@@ -1,0 +1,82 @@
+# Task_19: Jahreszeiten und Ereignisse
+
+> ## ⚠️ PFLICHT – BEVOR DU IRGENDETWAS ANDERES TUST
+>
+> 1. **Lies als Allererstes die Datei `AGENTS.md` im übergeordneten Ordner `Roadmap/`** (von hier: `../AGENTS.md`) und befolge sie strikt.
+> 2. **Deine allererste Aktion** ist, diese Datei in `RUN_Task_19.md` umzubenennen, um den Task als laufend zu markieren. Das passiert **noch bevor irgendein Code geschrieben** wird.
+
+## Ziel
+
+Partien verlaufen unterschiedlich, ohne dass der Zufall sie entscheidet.
+
+## Kontext & Abhängigkeiten
+
+- **Voraussetzung:** Task_17 archiviert.
+- **Relevantes Vorwissen:** 
+  - Design: `docs/design.md` und `Roadmap/README.md`, Abschnitt "Design-Referenz".
+  - Simulation nur mit Ganzzahlen und eigenem Zufallsgenerator (README, Architekturregeln).
+
+## Umfang
+
+**Gehört dazu:**
+
+- Vier Jahreszeiten zu je etwa 3 Minuten
+- Ereignisse: Markttag, Bibereinfall, Nebelwoche, Heiserkeit im Dorf, Wanderzirkus, Frühlingshochwasser
+- Vorwarnung und mindestens zwei Reaktionen je Ereignis
+
+**Gehört nicht dazu:**
+
+- Physisches Fluten von Gelände (Task_21)
+
+## Umsetzungsschritte
+
+1. Jahreszeiten in Ernte, Heizbedarf und Licht einbauen.
+2. Ereignisse als Datendateien mit Bedingungen beschreiben.
+3. Ziehung aus dem Spielzufall; im Mehrspieler trifft jedes Ereignis alle vergleichbar.
+4. Ereignisfenster ohne Zwangspause umsetzen.
+5. KI-Reaktionen ergänzen.
+
+## Tests
+
+Alle Tests dieses Tasks werden permanent in `tests/` im Hauptverzeichnis des Projekts abgelegt (siehe `AGENTS.md`).
+
+- Gleicher Startwert ergibt dieselbe Ereignisfolge.
+- Ein Ereignis wiederholt sich nicht direkt.
+- Jede Reaktion bewirkt genau das Angekündigte.
+
+## Akzeptanzkriterien
+
+Der Task gilt erst als fertig, wenn alle Punkte erfüllt und durch Tests oder einen konkreten Befehl belegt sind:
+
+- Im Vergleich mit und ohne Ereignisse verschiebt sich die Siegquote gleich starker KI um höchstens 5 Prozentpunkte.
+- Screenshots in Desktop- und Handygröße wurden mit dem abgenommenen Entwurf verglichen; Abweichungen sind behoben oder vom Nutzer bestätigt.
+
+## Offene Fragen / Annahmen
+
+- Abschaltbar in den Partieeinstellungen (Annahme).
+
+## Notizen zu diesem Task
+
+Taskspezifische Informationen während der Arbeit hier festhalten. Taskübergreifendes gehört in `Roadmap/README.md`.
+
+## Abschluss-Checkliste
+
+Reihenfolge und Details stehen in `AGENTS.md`, Abschnitt "Abschluss- und Archivierungs-Workflow".
+
+- [ ] Falls vorhanden: "Research vorab" abgeschlossen und verlinkt
+- [ ] Alle Akzeptanzkriterien erfüllt, Tests liegen permanent in `tests/` und laufen grün
+- [ ] Abschnitt "Erkenntnisse für Folge-Agenten" unten ausgefüllt
+- [ ] Folge-Tasks und `Roadmap/README.md` geprüft und bei Bedarf angepasst
+- [ ] Datei ohne `RUN_` nach `Roadmap/Archiv/` verschoben
+
+## Erkenntnisse für Folge-Agenten
+
+<!-- ERKENNTNISSE-OFFEN: Vor der Archivierung ausfüllen und diese Zeile löschen. -->
+
+Vor der Archivierung vom Agenten auszufüllen. Schreibe so, dass ein Agent, der diesen Task nie gesehen hat, davon bei späteren Tasks profitiert:
+
+- **Umgesetzt (und Abweichungen vom Plan):**
+- **Learnings & Stolpersteine:**
+- **Wichtige Entscheidungen und ihre Gründe:**
+- **Auswirkungen auf Folge-Tasks:**
+- **Hinweise zu Tests und Befehlen:**

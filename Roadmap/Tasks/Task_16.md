@@ -1,0 +1,104 @@
+# Task_16: KI-Kriegsführung und vier Familien (Research)
+
+> ## ⚠️ PFLICHT – BEVOR DU IRGENDETWAS ANDERES TUST
+>
+> 1. **Lies als Allererstes die Datei `AGENTS.md` im übergeordneten Ordner `Roadmap/`** (von hier: `../AGENTS.md`) und befolge sie strikt.
+> 2. **Deine allererste Aktion** ist, diese Datei in `RUN_Task_16.md` umzubenennen, um den Task als laufend zu markieren. Das passiert **noch bevor irgendein Code geschrieben** wird.
+
+## Ziel
+
+Vier erkennbare Gegner fordern Spieler auf unterschiedliche Weise und schummeln nicht.
+
+## Kontext & Abhängigkeiten
+
+- **Voraussetzung:** Task_14 und Task_15 archiviert.
+- **Relevantes Vorwissen:** 
+  - Design: `docs/design.md` und `Roadmap/README.md`, Abschnitt "Design-Referenz".
+  - Persönlichkeiten und faire Schwierigkeitsgrade in einem bekannten RTS: https://gamedeveloper.com/design/atriox-s-commander-ai-in-halo-wars-2
+  - Einflusskarten bewerten Gefahr und Schwachstellen je Feld.
+  - Eigene Familien: Rübsam (geizige Händler), Sturmhut (ungestüme Angreifer), Binsenkraut (Flusskenner), Quendel (Festungsbauer und Klatschmäuler).
+
+## Umfang
+
+**Gehört dazu:**
+
+- Aufklärung, Angriff, Verteidigung, Rückzug
+- Vier Familien mit eigenem Stil, Wappen und kurzen Sprüchen
+- Drei Schwierigkeitsgrade
+
+**Gehört nicht dazu:**
+
+- Sprachaufnahmen
+- Fluten und Gerüchte; Binsenkraut und Quendel werden in Task_20 und Task_21 erweitert
+
+## Research vorab
+
+Vom Nutzer für diesen Task gewählt. Vor dem ersten Code (aber nach der `RUN_`-Umbenennung) wird die Theorie aufgearbeitet. Erst wenn die Aufarbeitung steht, beginnen die Umsetzungsschritte.
+
+<!-- RESEARCH-OFFEN: Nach Abschluss der Aufarbeitung Link eintragen und diese Zeile löschen. -->
+
+- **Zu klärende Fragen:** Wie erkennt die KI lohnende Angriffspunkte einer Burg? Wie wirken Schwierigkeitsgrade ohne Rohstoffboni fair und spürbar?
+- **Vorgegebene Quellen / Normen / Referenzwerte:** keine vom Nutzer vorgegeben; Ausgangspunkt sind die Links unter "Relevantes Vorwissen"
+- **Freigabe durch den Nutzer vor der Umsetzung:** nein – nur informieren, wenn das Ergebnis vom Plan dieses Tasks abweicht
+
+Vorgehen:
+
+1. Recherchieren (Websuche, Fachliteratur, Dokumentation, Papers). Quellen mit Link notieren; keine Formel ohne Quelle oder eigene Herleitung übernehmen.
+2. Die Theorie in `docs/research/Task_16-<thema>.md` aufarbeiten: Modell und Formeln mit Einheiten, betrachtete Varianten mit Vor- und Nachteilen, gewählter Ansatz mit Begründung, Gültigkeitsgrenzen und Annahmen, numerische Fallstricke.
+3. **Testorakel ableiten:** Referenzwerte, analytische Lösungen, Grenzfälle oder Erhaltungsgrößen festhalten, gegen die die Tests in `tests/` prüfen. Die Tests prüfen gegen diese Werte, nicht gegen die eigene Implementierung.
+4. Weicht das Ergebnis vom Plan dieses Tasks ab, Umsetzungsschritte und Akzeptanzkriterien anpassen und den Nutzer informieren, bevor Code entsteht. Ist oben eine Freigabe verlangt, die Aufarbeitung dem Nutzer vorlegen und erst nach seiner ausdrücklichen Zustimmung mit der Umsetzung beginnen.
+5. Link auf die Aufarbeitung hier eintragen: **Aufarbeitung:** `docs/research/…`
+
+## Umsetzungsschritte
+
+1. Einflusskarte aus sichtbaren Einheiten berechnen.
+2. Mauerschwächen bewerten und passendes Gerät wählen.
+3. Angriffe sammeln, abbrechen und auswerten.
+4. Familien nur über Gewichte und Vorlieben unterscheiden.
+5. Schwierigkeit über Reaktionszeit und Planungstiefe steuern, nicht über Boni.
+
+## Tests
+
+Alle Tests dieses Tasks werden permanent in `tests/` im Hauptverzeichnis des Projekts abgelegt (siehe `AGENTS.md`).
+
+- KI greift eine schwache Mauerstelle statt der stärksten an.
+- Aussichtslose Angriffe werden abgebrochen.
+- Schwer gewinnt gegen Leicht in mindestens 85 von 100 Läufen.
+
+## Akzeptanzkriterien
+
+Der Task gilt erst als fertig, wenn alle Punkte erfüllt und durch Tests oder einen konkreten Befehl belegt sind:
+
+- Keine Familie gewinnt im Vergleich aller Paarungen mehr als 60 %.
+- Eine Partie endet im Simulationslauf in 90 % der Fälle innerhalb von 60 Minuten.
+- Screenshots in Desktop- und Handygröße wurden mit dem abgenommenen Entwurf verglichen; Abweichungen sind behoben oder vom Nutzer bestätigt.
+
+## Offene Fragen / Annahmen
+
+- Annahme: Grenzwerte für Siegquoten.
+
+## Notizen zu diesem Task
+
+Taskspezifische Informationen während der Arbeit hier festhalten. Taskübergreifendes gehört in `Roadmap/README.md`.
+
+## Abschluss-Checkliste
+
+Reihenfolge und Details stehen in `AGENTS.md`, Abschnitt "Abschluss- und Archivierungs-Workflow".
+
+- [ ] Falls vorhanden: "Research vorab" abgeschlossen und verlinkt
+- [ ] Alle Akzeptanzkriterien erfüllt, Tests liegen permanent in `tests/` und laufen grün
+- [ ] Abschnitt "Erkenntnisse für Folge-Agenten" unten ausgefüllt
+- [ ] Folge-Tasks und `Roadmap/README.md` geprüft und bei Bedarf angepasst
+- [ ] Datei ohne `RUN_` nach `Roadmap/Archiv/` verschoben
+
+## Erkenntnisse für Folge-Agenten
+
+<!-- ERKENNTNISSE-OFFEN: Vor der Archivierung ausfüllen und diese Zeile löschen. -->
+
+Vor der Archivierung vom Agenten auszufüllen. Schreibe so, dass ein Agent, der diesen Task nie gesehen hat, davon bei späteren Tasks profitiert:
+
+- **Umgesetzt (und Abweichungen vom Plan):**
+- **Learnings & Stolpersteine:**
+- **Wichtige Entscheidungen und ihre Gründe:**
+- **Auswirkungen auf Folge-Tasks:**
+- **Hinweise zu Tests und Befehlen:**

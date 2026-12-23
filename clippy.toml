@@ -1,0 +1,6 @@
+disallowed-types = [
+  { path = "std::collections::HashMap", reason = "random iteration order breaks determinism; use BTreeMap or Vec" },
+  { path = "std::collections::HashSet", reason = "random iteration order breaks determinism; use BTreeSet or Vec" },
+  { path = "std::time::Instant", reason = "simulation must not depend on real time" },
+  { path = "std::time::SystemTime", reason = "simulation must not depend on real time" },
+]

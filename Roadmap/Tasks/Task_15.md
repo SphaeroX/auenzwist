@@ -1,0 +1,101 @@
+# Task_15: KI-Wirtschaft (Research)
+
+> ## ⚠️ PFLICHT – BEVOR DU IRGENDETWAS ANDERES TUST
+>
+> 1. **Lies als Allererstes die Datei `AGENTS.md` im übergeordneten Ordner `Roadmap/`** (von hier: `../AGENTS.md`) und befolge sie strikt.
+> 2. **Deine allererste Aktion** ist, diese Datei in `RUN_Task_15.md` umzubenennen, um den Task als laufend zu markieren. Das passiert **noch bevor irgendein Code geschrieben** wird.
+
+## Ziel
+
+Ein Computergegner baut ohne geschenkte Rohstoffe eine funktionierende Siedlung.
+
+## Kontext & Abhängigkeiten
+
+- **Voraussetzung:** Task_10 archiviert; in der Reihenfolge nach Task_14.
+- **Relevantes Vorwissen:** 
+  - Simulation nur mit Ganzzahlen und eigenem Zufallsgenerator (README, Architekturregeln).
+  - Ziele als Abhängigkeitsnetz, Nutzen fließt zu Voraussetzungen zurück: https://www.cse.unr.edu/~quiroz/inc/docs/cig2007.pdf
+  - Arbeit zu einer RTS-KI ohne geschenkte Rohstoffe: https://ntnuopen.ntnu.no/ntnu-xmlui/bitstream/handle/11250/251139/348419_FULLTEXT01.pdf?sequence=1
+
+## Umfang
+
+**Gehört dazu:**
+
+- Bauplanung, Standortwahl, Arbeitskräfte, Handel
+- Reaktion auf Engpässe
+- Fehlersuch-Anzeige der KI-Gründe
+
+**Gehört nicht dazu:**
+
+- Angriff und Persönlichkeiten (Task_16)
+
+## Research vorab
+
+Vom Nutzer für diesen Task gewählt. Vor dem ersten Code (aber nach der `RUN_`-Umbenennung) wird die Theorie aufgearbeitet. Erst wenn die Aufarbeitung steht, beginnen die Umsetzungsschritte.
+
+<!-- RESEARCH-OFFEN: Nach Abschluss der Aufarbeitung Link eintragen und diese Zeile löschen. -->
+
+- **Zu klärende Fragen:** Bewertungsverfahren, feste Baupläne oder Mischung? Wie plant die KI Vorprodukte vorausschauend? Wie vermeidet sie Hin-und-her-Entscheidungen?
+- **Vorgegebene Quellen / Normen / Referenzwerte:** keine vom Nutzer vorgegeben; Ausgangspunkt sind die Links unter "Relevantes Vorwissen"
+- **Freigabe durch den Nutzer vor der Umsetzung:** nein – nur informieren, wenn das Ergebnis vom Plan dieses Tasks abweicht
+
+Vorgehen:
+
+1. Recherchieren (Websuche, Fachliteratur, Dokumentation, Papers). Quellen mit Link notieren; keine Formel ohne Quelle oder eigene Herleitung übernehmen.
+2. Die Theorie in `docs/research/Task_15-<thema>.md` aufarbeiten: Modell und Formeln mit Einheiten, betrachtete Varianten mit Vor- und Nachteilen, gewählter Ansatz mit Begründung, Gültigkeitsgrenzen und Annahmen, numerische Fallstricke.
+3. **Testorakel ableiten:** Referenzwerte, analytische Lösungen, Grenzfälle oder Erhaltungsgrößen festhalten, gegen die die Tests in `tests/` prüfen. Die Tests prüfen gegen diese Werte, nicht gegen die eigene Implementierung.
+4. Weicht das Ergebnis vom Plan dieses Tasks ab, Umsetzungsschritte und Akzeptanzkriterien anpassen und den Nutzer informieren, bevor Code entsteht. Ist oben eine Freigabe verlangt, die Aufarbeitung dem Nutzer vorlegen und erst nach seiner ausdrücklichen Zustimmung mit der Umsetzung beginnen.
+5. Link auf die Aufarbeitung hier eintragen: **Aufarbeitung:** `docs/research/…`
+
+## Umsetzungsschritte
+
+1. KI erhält nur Informationen, die ein Spieler hätte, und handelt nur über Spielbefehle.
+2. Bedarf bewerten und das wichtigste Ziel wählen.
+3. Standorte nach Laufweg, Fluss und Schutz bewerten.
+4. Rechenzeit über Takte verteilen.
+5. Automatische Läufe auf vielen Karten auswerten.
+
+## Tests
+
+Alle Tests dieses Tasks werden permanent in `tests/` im Hauptverzeichnis des Projekts abgelegt (siehe `AGENTS.md`).
+
+- KI nutzt keine Befehle, die Spielern verwehrt sind.
+- Nach Verlust der Käserei stellt sie die Versorgung wieder her.
+- Gleicher Startwert führt zu gleichen Entscheidungen.
+
+## Akzeptanzkriterien
+
+Der Task gilt erst als fertig, wenn alle Punkte erfüllt und durch Tests oder einen konkreten Befehl belegt sind:
+
+- Auf 95 von 100 Zufallskarten hat die KI nach 15 Minuten eine wachsende, versorgte Siedlung.
+- KI braucht im Mittel höchstens 2 ms je Takt und Gegner auf dem Laptop.
+
+## Offene Fragen / Annahmen
+
+- Annahme: Budget von 2 ms.
+
+## Notizen zu diesem Task
+
+Taskspezifische Informationen während der Arbeit hier festhalten. Taskübergreifendes gehört in `Roadmap/README.md`.
+
+## Abschluss-Checkliste
+
+Reihenfolge und Details stehen in `AGENTS.md`, Abschnitt "Abschluss- und Archivierungs-Workflow".
+
+- [ ] Falls vorhanden: "Research vorab" abgeschlossen und verlinkt
+- [ ] Alle Akzeptanzkriterien erfüllt, Tests liegen permanent in `tests/` und laufen grün
+- [ ] Abschnitt "Erkenntnisse für Folge-Agenten" unten ausgefüllt
+- [ ] Folge-Tasks und `Roadmap/README.md` geprüft und bei Bedarf angepasst
+- [ ] Datei ohne `RUN_` nach `Roadmap/Archiv/` verschoben
+
+## Erkenntnisse für Folge-Agenten
+
+<!-- ERKENNTNISSE-OFFEN: Vor der Archivierung ausfüllen und diese Zeile löschen. -->
+
+Vor der Archivierung vom Agenten auszufüllen. Schreibe so, dass ein Agent, der diesen Task nie gesehen hat, davon bei späteren Tasks profitiert:
+
+- **Umgesetzt (und Abweichungen vom Plan):**
+- **Learnings & Stolpersteine:**
+- **Wichtige Entscheidungen und ihre Gründe:**
+- **Auswirkungen auf Folge-Tasks:**
+- **Hinweise zu Tests und Befehlen:**

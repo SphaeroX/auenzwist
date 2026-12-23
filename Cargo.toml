@@ -1,0 +1,16 @@
+[workspace]
+resolver = "3"
+members = []
+
+[workspace.package]
+edition = "2024"
+publish = false
+
+# Crates opt in with `[lints] workspace = true`.
+[workspace.lints.clippy]
+float_arithmetic = "deny"
+disallowed_types = "deny"
+
+# Same integer overflow behaviour in debug and release builds.
+[profile.release]
+overflow-checks = true
