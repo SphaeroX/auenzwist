@@ -1,15 +1,18 @@
-//! Creates the river land of a match from a seed.
+//! The ground of a match, and the first, smallest land of 96 x 96 tiles. The lands of new
+//! matches come from `land.rs`; this one stays as it is for matches that name no land.
 //!
 //! The land is drawn with the river from north to south and half-turn symmetry of river,
 //! crossings and castles. Deposits and woods differ per side; a draft with unfair ways is
 //! thrown away. At the end the map is turned and mirrored by chance.
 
-use crate::data::{CASTLE_EXTRA, CASTLE_SIZE, Kind};
+use crate::data::{CASTLE_EXTRA, CASTLE_SIZE, Kind, RESOURCE_REACH, Site};
 use crate::math::{Point, UNIT, cos, sin};
 use crate::path::{self, FAR, Walk};
 use crate::rng::{Rng, mix};
+use crate::store::stored;
 use std::collections::VecDeque;
 
+/// Side of the smallest land. The size of any other map is in `Map::size`.
 pub const SIZE: i32 = 96;
 pub const TILES: usize = (SIZE * SIZE) as usize;
 pub const CORNERS: i32 = SIZE + 1;
@@ -45,13 +48,64 @@ impl Terrain {
 
 #[derive(Clone, Debug)]
 pub struct Map {
+    /// Tiles per side.
+    pub size: i32,
     pub terrain: Vec<Terrain>,
     /// Centimetres per tile corner.
     pub heights: Vec<i32>,
     /// North-west tile per player.
     pub castles: [(i32, i32); 2],
+    /// North-west castle tile of every seat, taken or not. The first two are `castles`.
+    pub starts: Vec<(i32, i32)>,
+    /// Middle tile of the bridge market, the west market and the ford market, in this order.
+    /// Empty on the smallest land.
+    pub markets: Vec<(i32, i32)>,
+    /// Where the water of a tile runs: 0 dry, 1 to 8 a neighbour as in `river_net::COURSE`,
+    /// 9 the end at the edge or in the lake. Empty on the smallest land.
+    pub flow: Vec<u8>,
 }
 
+/// Which land a match is played on. The seed does the rest. Always a possible one.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Land {
+    size: i32,
+    seats: i32,
+}
+
+stored!(Land { size, seats });
+
+impl Land {
+    /// The first land with 96 x 96 tiles, drawn by this file.
+    pub const FIRST: Self = Self {
+        size: SIZE,
+        seats: 2,
+    };
+    pub const SMALL: i32 = 128;
+    pub const LARGE: i32 = 256;
+
+    /// `None` if there is no such land. New lands have two to four seats.
+    pub fn new(size: i32, seats: i32) -> Option<Self> {
+        let land = Self { size, seats };
+        land.is_possible().then_some(land)
+    }
+
+    /// A stored land may be anything.
+    pub(crate) fn is_possible(self) -> bool {
+        let is_new = matches!(self.size, Self::SMALL | Self::LARGE);
+        self == Self::FIRST || (is_new && (2..=4).contains(&self.seats))
+    }
+
+    /// Tiles per side.
+    pub fn size(self) -> i32 {
+        self.size
+    }
+
+    pub fn seats(self) -> i32 {
+        self.seats
+    }
+}
+
+/// Tile of the smallest land.
 pub fn index(x: i32, y: i32) -> Option<usize> {
     ((0..SIZE).contains(&x) && (0..SIZE).contains(&y)).then(|| (y * SIZE + x) as usize)
 }
@@ -59,13 +113,28 @@ pub fn index(x: i32, y: i32) -> Option<usize> {
 const DRAFTS: u64 = 400;
 
 impl Map {
+    /// The same seed and land always give the same map.
+    pub fn draw(seed: u32, land: Land) -> Self {
+        Self::try_draw(seed, land)
+            .unwrap_or_else(|| unreachable!("no fair map for seed {seed} on {land:?}"))
+    }
+
+    pub(crate) fn try_draw(seed: u32, land: Land) -> Option<Self> {
+        if land == Land::FIRST {
+            Self::try_generate(seed)
+        } else {
+            crate::land::draw(seed, land).map(|(map, _)| map)
+        }
+    }
+
+    /// The first land.
     pub fn generate(seed: u32) -> Self {
         Self::try_generate(seed)
             .unwrap_or_else(|| unreachable!("no fair map within {DRAFTS} drafts for seed {seed}"))
     }
 
     /// `None` if no draft is fair. No such seed is known.
-    pub(crate) fn try_generate(seed: u32) -> Option<Self> {
+    fn try_generate(seed: u32) -> Option<Self> {
         for draft in 0..DRAFTS {
             let mut rng = Rng::new(mix(u64::from(seed) + (draft << 32)));
             if let Some(map) = draw(&mut rng)
@@ -79,23 +148,72 @@ impl Map {
     }
 
     pub fn at(&self, x: i32, y: i32) -> Option<Terrain> {
-        index(x, y).map(|tile| self.terrain[tile])
+        self.index(x, y).map(|tile| self.terrain[tile])
     }
 
     pub fn height(&self, x: i32, y: i32) -> i32 {
-        self.heights[(y * CORNERS + x) as usize]
+        self.heights[(y * (self.size + 1) + x) as usize]
+    }
+
+    pub fn index(&self, x: i32, y: i32) -> Option<usize> {
+        let inside = 0..self.size;
+        (inside.contains(&x) && inside.contains(&y)).then(|| (y * self.size + x) as usize)
     }
 
     pub fn walk(&self) -> Walk {
-        self.terrain
-            .iter()
-            .map(|terrain| terrain.walk_cost())
-            .collect()
+        let costs = self.terrain.iter().map(|terrain| terrain.walk_cost());
+        Walk::new(self.size, costs.collect())
+    }
+
+    /// Tiles of a square plot, row by row.
+    pub fn footprint(&self, x: i32, y: i32, size: i32) -> impl Iterator<Item = usize> + use<> {
+        tiles_of(self.size, x, y, size)
+    }
+
+    /// Tiles at most `reach` away from a plot, without the plot itself.
+    pub(crate) fn around(
+        &self,
+        x: i32,
+        y: i32,
+        size: i32,
+        reach: i32,
+    ) -> impl Iterator<Item = (i32, i32)> + use<> {
+        let inside = move |at: i32, from: i32| (from..from + size).contains(&at);
+        let land = 0..self.size;
+        let is_on_map = move |at: i32| land.contains(&at);
+        (y - reach..y + size + reach)
+            .flat_map(move |ty| (x - reach..x + size + reach).map(move |tx| (tx, ty)))
+            .filter(move |&(tx, ty)| !(inside(tx, x) && inside(ty, y)))
+            .filter(move |&(tx, ty)| is_on_map(tx) && is_on_map(ty))
+    }
+
+    /// Difference between the highest and the lowest corner of a plot.
+    pub(crate) fn slope(&self, x: i32, y: i32, size: i32) -> i32 {
+        let heights =
+            || (0..=size).flat_map(move |dy| (0..=size).map(move |dx| self.height(x + dx, y + dy)));
+        heights().max().unwrap_or(0) - heights().min().unwrap_or(0)
+    }
+
+    /// Whether a building has next to this plot what it lives on.
+    pub(crate) fn has_site(&self, kind: Kind, x: i32, y: i32) -> bool {
+        let data = kind.data();
+        let (needed, reach) = match data.site {
+            Site::Anywhere => return true,
+            Site::Near(needed) => (needed, RESOURCE_REACH),
+            Site::Shore => (Terrain::Water, 1),
+        };
+        self.around(x, y, data.size, reach)
+            .any(|(x, y)| self.at(x, y) == Some(needed))
     }
 
     pub fn castle_tiles(&self, player: usize) -> Vec<usize> {
-        let (x, y) = self.castles[player];
-        footprint(x, y, Kind::Castle.data().size).collect()
+        self.seat_tiles(player)
+    }
+
+    /// Tiles of the castle of a seat, taken or not.
+    pub fn seat_tiles(&self, seat: usize) -> Vec<usize> {
+        let (x, y) = self.starts[seat];
+        self.footprint(x, y, CASTLE_SIZE).collect()
     }
 
     pub fn is_shore(&self, x: i32, y: i32) -> bool {
@@ -106,23 +224,55 @@ impl Map {
                 .any(|(dx, dy)| self.at(x + dx, y + dy) == Some(Terrain::Water))
     }
 
-    /// Walking cost from a castle to the nearest wood, stone, iron and shore.
-    pub fn resource_ways(&self, player: usize) -> [u32; 4] {
-        let field = path::distances(&self.walk(), &self.castle_tiles(player));
-        let nearest = |matches: &dyn Fn(i32, i32) -> bool| {
-            (0..SIZE * SIZE)
-                .filter(|tile| matches(tile % SIZE, tile / SIZE))
-                .map(|tile| field[tile as usize])
-                .min()
-                .unwrap_or(FAR)
-        };
-        let of = |terrain: Terrain| nearest(&move |x, y| self.at(x, y) == Some(terrain));
-        [
-            of(Terrain::Forest),
-            of(Terrain::Stone),
-            of(Terrain::Iron),
-            nearest(&|x, y| self.is_shore(x, y)),
-        ]
+    /// Ways out of the gate of every seat, with all castles in the way: as carriers and squads
+    /// walk them in a match. `FAR` beyond `limit`.
+    pub(crate) fn ways_from_gates(&self, limit: u32) -> Vec<Vec<u32>> {
+        let mut walk = self.walk();
+        for seat in 0..self.starts.len() {
+            for tile in self.seat_tiles(seat) {
+                walk[tile] = 0;
+            }
+        }
+        let gates = self
+            .starts
+            .iter()
+            .map(|&(x, y)| gate_row(self.size, x, y + CASTLE_SIZE - 1));
+        gates
+            .map(|gate| path::distances_within(&walk, &gate, limit))
+            .collect()
+    }
+
+    /// The tile before the gate of a seat.
+    pub(crate) fn before_gate(&self, seat: usize) -> usize {
+        let (x, y) = self.starts[seat];
+        gate_row(self.size, x, y + CASTLE_SIZE)[0]
+    }
+
+    /// Walking cost from the walls of a castle to the nearest wood, stone, iron and shore. The
+    /// first land is balanced by it, new lands by `ways_from_gates`.
+    pub fn resource_ways(&self, seat: usize) -> [u32; 4] {
+        self.nearest_resources(&path::distances(&self.walk(), &self.seat_tiles(seat)))
+    }
+
+    pub(crate) fn nearest_resources(&self, field: &[u32]) -> [u32; 4] {
+        let mut ways = [FAR; 4];
+        let mut tile = 0;
+        for y in 0..self.size {
+            for x in 0..self.size {
+                let way = field[tile];
+                match self.terrain[tile] {
+                    Terrain::Forest => ways[0] = ways[0].min(way),
+                    Terrain::Stone => ways[1] = ways[1].min(way),
+                    Terrain::Iron => ways[2] = ways[2].min(way),
+                    _ => {}
+                }
+                if way < ways[3] && self.is_shore(x, y) {
+                    ways[3] = way;
+                }
+                tile += 1;
+            }
+        }
+        ways
     }
 
     fn is_fair(&self) -> bool {
@@ -145,18 +295,29 @@ impl Map {
             (0..length * length).map(move |cell| source(cell % length, cell / length, length - 1))
         };
         let last = SIZE - Kind::Castle.data().size;
+        let castles = self.castles.map(|(x, y)| {
+            let x = if flip_x { last - x } else { x };
+            let y = if flip_y { last - y } else { y };
+            if swap { (y, x) } else { (x, y) }
+        });
         Self {
+            size: SIZE,
             terrain: cells(SIZE)
                 .map(|(x, y)| self.terrain[(y * SIZE + x) as usize])
                 .collect(),
             heights: cells(CORNERS).map(|(x, y)| self.height(x, y)).collect(),
-            castles: self.castles.map(|(x, y)| {
-                let x = if flip_x { last - x } else { x };
-                let y = if flip_y { last - y } else { y };
-                if swap { (y, x) } else { (x, y) }
-            }),
+            castles,
+            starts: castles.to_vec(),
+            markets: Vec::new(),
+            flow: Vec::new(),
         }
     }
+}
+
+/// Two tiles beside the axis of the gate in the row `y`, for a castle that begins at `x`.
+pub(crate) fn gate_row(side: i32, x: i32, y: i32) -> [usize; 2] {
+    let first = (y * side + x + CASTLE_SIZE / 2 - 1) as usize;
+    [first, first + 1]
 }
 
 /// Middle of a castle with this north-west tile.
@@ -165,10 +326,16 @@ pub fn castle_center((x, y): (i32, i32)) -> Point {
     Point::new(x * UNIT + half, y * UNIT + half)
 }
 
-/// Row by row. Without a division on purpose: the optimizer of older browsers crashed on it,
-/// see `tests/unit/build-wasm-optimizer.test.ts`.
-pub fn footprint(x: i32, y: i32, size: i32) -> impl Iterator<Item = usize> {
-    (0..size).flat_map(move |down| (0..size).filter_map(move |right| index(x + right, y + down)))
+/// Tiles of a square plot on a land of `side` tiles, row by row. Without a division on purpose:
+/// the optimizer of older browsers crashed on it, see `tests/unit/build-wasm-optimizer.test.ts`.
+pub(crate) fn tiles_of(side: i32, x: i32, y: i32, size: i32) -> impl Iterator<Item = usize> {
+    let inside = move |at: i32| (0..side).contains(&at);
+    (0..size).flat_map(move |down| {
+        (0..size)
+            .map(move |right| (x + right, y + down))
+            .filter(move |&(x, y)| inside(x) && inside(y))
+            .map(move |(x, y)| (y * side + x) as usize)
+    })
 }
 
 fn draw(rng: &mut Rng) -> Option<Map> {
@@ -193,9 +360,13 @@ fn draw(rng: &mut Rng) -> Option<Map> {
     scatter_woods(&mut terrain, noise, centers);
     let heights = draw_heights(&terrain, noise, centers);
     Some(Map {
+        size: SIZE,
         terrain,
         heights,
         castles,
+        starts: castles.to_vec(),
+        markets: Vec::new(),
+        flow: Vec::new(),
     })
 }
 
@@ -372,21 +543,51 @@ fn corner_distances(sources: &[bool]) -> Vec<i32> {
 }
 
 /// Value noise, 0..1024.
-fn smooth_noise(seed: u64, x: i32, y: i32, wavelength: i32) -> i32 {
-    let node = |ix: i32, iy: i32| {
-        let place = ((ix as u64) << 32) | iy as u64;
-        (mix(seed.wrapping_mul(31).wrapping_add(place)) % 1025) as i32
-    };
-    let ease = |t: i32| {
-        let t = t * UNIT / wavelength;
-        t * t / UNIT * (3 * UNIT - 2 * t) / UNIT
-    };
-    let (ix, iy) = (x / wavelength, y / wavelength);
-    let (tx, ty) = (ease(x % wavelength), ease(y % wavelength));
-    let blend = |a: i32, b: i32, t: i32| a + (b - a) * t / UNIT;
-    blend(
-        blend(node(ix, iy), node(ix + 1, iy), tx),
-        blend(node(ix, iy + 1), node(ix + 1, iy + 1), tx),
-        ty,
-    )
+pub(crate) fn smooth_noise(seed: u64, x: i32, y: i32, wavelength: i32) -> i32 {
+    Noise::new(seed, wavelength).at(x, y)
+}
+
+/// `smooth_noise` for many places next to each other. Remembers the nodes around the last one.
+pub(crate) struct Noise {
+    seed: u64,
+    wavelength: i32,
+    cell: (i32, i32),
+    nodes: [i32; 4],
+}
+
+impl Noise {
+    pub fn new(seed: u64, wavelength: i32) -> Self {
+        Self {
+            seed,
+            wavelength,
+            cell: (-1, -1),
+            nodes: [0; 4],
+        }
+    }
+
+    pub fn at(&mut self, x: i32, y: i32) -> i32 {
+        let wavelength = self.wavelength;
+        let (ix, iy) = (x / wavelength, y / wavelength);
+        if self.cell != (ix, iy) {
+            let node = |ix: i32, iy: i32| {
+                let place = ((ix as u64) << 32) | iy as u64;
+                (mix(self.seed.wrapping_mul(31).wrapping_add(place)) % 1025) as i32
+            };
+            self.nodes = [
+                node(ix, iy),
+                node(ix + 1, iy),
+                node(ix, iy + 1),
+                node(ix + 1, iy + 1),
+            ];
+            self.cell = (ix, iy);
+        }
+        let ease = |t: i32| {
+            let t = t * UNIT / wavelength;
+            t * t / UNIT * (3 * UNIT - 2 * t) / UNIT
+        };
+        let (tx, ty) = (ease(x - ix * wavelength), ease(y - iy * wavelength));
+        let blend = |a: i32, b: i32, t: i32| a + (b - a) * t / UNIT;
+        let [a, b, c, d] = self.nodes;
+        blend(blend(a, b, tx), blend(c, d, tx), ty)
+    }
 }

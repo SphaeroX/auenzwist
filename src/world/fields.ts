@@ -1,6 +1,7 @@
 /** Strip fields around the castles. Decoration only; the simulation knows meadow. */
 
 import type { Ground } from "./ground";
+import { isOnMarket } from "./markets";
 import { createRandom, fractalNoise, smoothstep } from "./noise";
 import { layOutWays, type WayPoint } from "./ways";
 
@@ -57,7 +58,9 @@ const BESIDE_WAY = 0.6;
 
 export function layOutFields(ground: Ground, castleSize = 4): Field[] {
 	const { map } = ground;
-	const random = createRandom(map.width * 31 + map.castles.length);
+	const random = createRandom(
+		map.width * 31 + map.castles.length + (map.seed ?? 0),
+	);
 	const ways = layOutWays(ground, castleSize).flat();
 	const fields: Field[] = [];
 	for (const castle of map.castles) {
@@ -144,6 +147,7 @@ function isMeadow(ground: Ground, field: Field): boolean {
 			if (x < 0 || y < 0 || x >= map.width || y >= map.height) return false;
 			if (ground.terrainAt(x, y) !== "grass") return false;
 			if (ground.bedAt(x, y) < DRY) return false;
+			if (isOnMarket(ground, x, y)) return false;
 		}
 	}
 	return true;

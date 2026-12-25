@@ -63,6 +63,8 @@ Der Task gilt erst als fertig, wenn alle Punkte erfüllt und durch Tests oder ei
 
 ## Notizen zu diesem Task
 
+- **Aus Task_07 (2026-12-25):** Der Generator kann 3 und 4 Startplätze, die Partie bisher nur zwei Häuser. Rohstoffwege weichen auch dort höchstens 10 % ab, Marktwege bis 40 %.
+
 Taskspezifische Informationen während der Arbeit hier festhalten. Taskübergreifendes gehört in `Roadmap/README.md`.
 
 ## Abschluss-Checkliste

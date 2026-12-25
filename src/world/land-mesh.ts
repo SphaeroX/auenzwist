@@ -137,8 +137,59 @@ function gridIndices(columns: number, rows: number): Uint16Array<ArrayBuffer> {
 const WAVES_ALONG = 30;
 const WAVES_ACROSS = 9;
 
-/** `details` hold the wave coordinates along and across, and the depth in metres. */
+export interface WaterChunk {
+	mesh: ModelMesh;
+	/** Bounding sphere in metres. */
+	x: number;
+	z: number;
+	radius: number;
+}
+
+/** The surface in pieces as large as those of the ground. Pieces without water are left out. */
+export function waterChunks(ground: Ground, river: River): WaterChunk[] {
+	const chunks: WaterChunk[] = [];
+	const metres = (cells: number) => cells * CELL - MARGIN * METERS_PER_TILE;
+	for (let top = 0; top < ground.rows - 1; top += CHUNK) {
+		for (let left = 0; left < ground.side - 1; left += CHUNK) {
+			const right = Math.min(ground.side - 1, left + CHUNK);
+			const bottom = Math.min(ground.rows - 1, top + CHUNK);
+			const mesh = waterPiece(ground, river, left, top, right, bottom);
+			if (mesh.indices.length === 0) continue;
+			chunks.push({
+				mesh,
+				x: metres((left + right) / 2),
+				z: metres((top + bottom) / 2),
+				radius: (Math.hypot(right - left, bottom - top) * CELL) / 2,
+			});
+		}
+	}
+	return chunks;
+}
+
+/** The whole surface in one mesh, for small lands. */
 export function waterMesh(ground: Ground, river: River): ModelMesh {
+	return waterPiece(
+		ground,
+		river,
+		0,
+		0,
+		river.side * SAMPLES_PER_TILE,
+		river.rows * SAMPLES_PER_TILE,
+	);
+}
+
+/**
+ * Cells from `left` and `top` to before `right` and `bottom`. `details` hold the wave
+ * coordinates along and across, and the depth in metres.
+ */
+function waterPiece(
+	ground: Ground,
+	river: River,
+	left: number,
+	top: number,
+	right: number,
+	bottom: number,
+): ModelMesh {
 	const positions: number[] = [];
 	const details: number[] = [];
 	const indices: number[] = [];
@@ -160,8 +211,8 @@ export function waterMesh(ground: Ground, river: River): ModelMesh {
 		vertices.set(key, index);
 		return index;
 	};
-	for (let row = 0; row < river.rows * SAMPLES_PER_TILE; row++) {
-		for (let column = 0; column < river.side * SAMPLES_PER_TILE; column++) {
+	for (let row = top; row < bottom; row++) {
+		for (let column = left; column < right; column++) {
 			if (
 				!river.covers(
 					Math.floor(column / SAMPLES_PER_TILE),

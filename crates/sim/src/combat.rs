@@ -6,7 +6,6 @@ use crate::data::{
     MORALE_PER_SQUAD_LOST, Order, ROUT_MORALE, Reason, SECOND, STORM_PERCENT_PER_MAN, Troop,
     WEAR_FROM, WEAR_MOST_PERCENT, WEAR_PERCENT_PER_MINUTE,
 };
-use crate::map::index;
 use crate::math::{Point, UNIT, heading};
 use crate::movement::Crowd;
 use crate::path::{self, FAR, FieldKey};
@@ -77,7 +76,7 @@ impl Sim {
     pub(crate) fn order_move(&mut self, player: usize, id: i32, to: Point) -> Result<(), Reason> {
         let at = self.own_squad(player, id)?;
         let (x, y) = to.tile();
-        if index(x, y).is_none() {
+        if self.walk.index(x, y).is_none() {
             return Err(Reason::OutsideMap);
         }
         let target = self.free_target(at, to).ok_or(Reason::Unreachable)?;
@@ -170,10 +169,12 @@ impl Sim {
         const ROOM: i32 = 7 * UNIT / 4;
         let squad = &self.squads[at];
         let (id, owner) = (squad.id, squad.owner);
-        let from = path::tile_of(squad.anchor)?;
+        let from = self.walk.tile_of(squad.anchor)?;
         let reachable = path::distances(&self.walk, &[from]);
         let is_free = |point: Point| {
-            path::tile_of(point).is_some_and(|tile| self.walk[tile] > 0 && reachable[tile] != FAR)
+            self.walk
+                .tile_of(point)
+                .is_some_and(|tile| self.walk[tile] > 0 && reachable[tile] != FAR)
         };
         let is_taken = |point: Point| {
             self.squads.iter().any(|other| {
@@ -266,7 +267,7 @@ impl Sim {
         let centers: Vec<Point> = (0..self.squads.len())
             .map(|at| self.squad_center(at))
             .collect();
-        let mut crowd = Crowd::new(&self.soldiers);
+        let mut crowd = Crowd::new(self.map.size, &self.soldiers);
         for soldier in &mut self.soldiers {
             soldier.cooldown = (soldier.cooldown - 1).max(0);
         }
@@ -395,8 +396,10 @@ impl Sim {
         const LONGEST_WAY: u32 = 160;
         let id = self.squads[at].shot_by?;
         let shooter = self.squad_index(id)?;
-        let here = path::tile_of(self.squads[at].anchor)?;
-        let there = path::tile_of(self.nearest_member(shooter, self.squads[at].anchor))?;
+        let here = self.walk.tile_of(self.squads[at].anchor)?;
+        let there = self
+            .walk
+            .tile_of(self.nearest_member(shooter, self.squads[at].anchor))?;
         let way = self.field(FieldKey::Tile(there))[here];
         (way <= LONGEST_WAY).then_some(Foe::Squad(id))
     }
@@ -460,9 +463,9 @@ impl Sim {
     }
 
     fn chase(&mut self, at: usize, prey: Point, crowd: &mut Crowd) {
-        let known = path::center(self.squads[at].chase_tile);
+        let known = self.walk.center(self.squads[at].chase_tile);
         if !known.within(prey, 2 * UNIT)
-            && let Some(tile) = path::tile_of(prey)
+            && let Some(tile) = self.walk.tile_of(prey)
         {
             self.squads[at].chase_tile = tile;
         }
@@ -474,7 +477,7 @@ impl Sim {
     fn follow_order(&mut self, at: usize, centers: &[Point], crowd: &mut Crowd) {
         let squad = &self.squads[at];
         let target = squad.target;
-        let Some(tile) = path::tile_of(target) else {
+        let Some(tile) = self.walk.tile_of(target) else {
             return;
         };
         let key = FieldKey::Tile(tile);
@@ -547,7 +550,7 @@ impl Sim {
             let (pos, goal) = (self.soldiers[soldier].pos, self.soldiers[enemy].pos);
             let goal = if path::walkable_line(&self.walk, pos, goal) {
                 goal
-            } else if let Some(tile) = path::tile_of(goal) {
+            } else if let Some(tile) = self.walk.tile_of(goal) {
                 let field = self.field(FieldKey::Tile(tile));
                 self.way_ahead(&field, pos)
             } else {

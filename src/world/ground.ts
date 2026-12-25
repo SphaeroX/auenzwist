@@ -7,6 +7,8 @@ import { clamp, fractalNoise, mix, smoothstep } from "./noise";
 export const SAMPLES_PER_TILE = 2;
 /** Tiles drawn around the map, so that the picture never shows its edge. */
 export const MARGIN = 32;
+/** Tiles that a wood at the edge of the map goes on beyond it. */
+export const WOOD_BEYOND = 5;
 
 const FORD_SHALLOW = 0.17;
 const FORD_DEEP = 0.46;
@@ -213,6 +215,17 @@ export function deckHeight(
 
 /** Tiles around a castle over which its level ground runs out into the land. */
 const TERRACE = 3;
+
+const known = new WeakMap<GameMap, Map<number, Ground>>();
+
+/** Calculated once per map: the world and the drawn map need the same ground. */
+export function groundOf(map: GameMap, castleSize: number): Ground {
+	const sizes = known.get(map) ?? new Map<number, Ground>();
+	known.set(map, sizes);
+	const ground = sizes.get(castleSize) ?? createGround(map, castleSize);
+	sizes.set(castleSize, ground);
+	return ground;
+}
 
 /** `castleSize` in tiles levels the ground under the castles, so that no hill grows in a yard. */
 export function createGround(map: GameMap, castleSize = 0): Ground {

@@ -1,17 +1,22 @@
 import { SimClock } from "./clock";
-import type { Engine, StateAccess } from "./engine";
+import type { Engine, LandAccess, StateAccess } from "./engine";
 import {
 	BUILDINGS,
 	COMMANDS,
 	DIFFICULTIES,
 	type FromWorker,
 	HUMAN,
+	type Land,
 	REASONS,
 	type Reason,
 	SAVE_PROBLEMS,
 	SNAPSHOT_HEADER,
 	type ToWorker,
 } from "./protocol";
+
+function messageOf(error: unknown): string {
+	return error instanceof Error ? error.message : String(error);
+}
 
 /** Runs the simulation in the worker: handles messages and the fixed step. */
 export class SimHost {
@@ -22,7 +27,7 @@ export class SimHost {
 	constructor(
 		private readonly engine: Engine,
 		private readonly send: (message: FromWorker) => void,
-		private readonly state?: StateAccess,
+		private readonly state?: StateAccess & Partial<LandAccess>,
 	) {
 		this.clock.speed = "paused";
 	}
@@ -47,8 +52,12 @@ export class SimHost {
 				this.engine.create(
 					message.seed,
 					DIFFICULTIES.indexOf(message.difficulty),
+					message.land,
 				);
 				this.begin(message.tempo);
+				break;
+			case "preview":
+				this.preview(message.request, message.seed, message.land);
 				break;
 			case "save":
 				if (!this.hasMatch) {
@@ -105,8 +114,20 @@ export class SimHost {
 			type: "started",
 			map: this.engine.map(),
 			definitions: this.engine.definitions(),
+			places: this.state?.places?.(),
 		});
 		this.sendSnapshot();
+	}
+
+	/** An impossible land is no reason to end the running match. */
+	private preview(request: number, seed: number, land: Land): void {
+		try {
+			const drawn = this.state?.preview?.(seed, land);
+			if (!drawn) throw new Error("no access to the lands");
+			this.send({ type: "previewed", request, ...drawn });
+		} catch (error) {
+			this.send({ type: "notPreviewed", request, message: messageOf(error) });
+		}
 	}
 
 	private access(): StateAccess {
@@ -133,7 +154,7 @@ export class SimHost {
 			this.running = false;
 			this.send({
 				type: "failed",
-				message: error instanceof Error ? error.message : String(error),
+				message: messageOf(error),
 			});
 		}
 	}

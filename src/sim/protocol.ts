@@ -7,7 +7,14 @@
  *
  * WebAssembly exports, plain C ABI without wasm-bindgen:
  *   sim_new(seed: u32, difficulty: u32)
+ *   sim_new_on(seed: u32, difficulty: u32, size, seats: i32) -> i32   on a new land. 0, or 1 if
+ *                                                        there is no such land: then the running
+ *                                                        match stays as it was
  *   sim_map() -> ptr, sim_map_len() -> u32               layout: MAP
+ *   sim_places() -> ptr, sim_places_len() -> u32         layout: PLACES
+ *   sim_preview(seed: u32, size, seats: i32) -> i32      a land without a match, result as above
+ *   sim_preview_map(), sim_preview_map_len()             layout: MAP
+ *   sim_preview_places(), sim_preview_places_len()       layout: PLACES
  *   sim_definitions() -> ptr, sim_definitions_len()      layout: DEFINITIONS
  *   sim_command(player, kind, a, b, c, d: i32) -> i32    result: Reason
  *   sim_can_place(player, building, x, y, rotation) -> i32   result: Reason
@@ -32,6 +39,21 @@ export const COMPUTER = 1;
 
 export const DIFFICULTIES = ["easy", "medium", "hard"] as const;
 export type Difficulty = (typeof DIFFICULTIES)[number];
+
+/** Tiles per side of the small and the large new land. */
+export const LAND_SIZES = [128, 256] as const;
+export const LAND_SEATS = [2, 3, 4] as const;
+/** A new land. The seed does the rest: the same three numbers always give the same map. */
+export interface Land {
+	size: (typeof LAND_SIZES)[number];
+	seats: (typeof LAND_SEATS)[number];
+}
+
+/** For numbers from outside, for example from a shared link. */
+export function isLand(land: { size: number; seats: number }): land is Land {
+	const { size, seats } = land as Land;
+	return LAND_SIZES.includes(size) && LAND_SEATS.includes(seats);
+}
 
 /** Index = id. */
 export const TERRAINS = [
@@ -257,6 +279,37 @@ export const MOOD_FLAGS = {
 export const MAP_HEADER = 3;
 
 /**
+ * PLACES: [version, seed (as i32), count of starts, count of markets, length of the flow,
+ *          x and y of the north-west castle tile of every seat, taken or not,
+ *          x and y of the middle tile of every market in the order of MARKETS,
+ *          course of the water per tile, layout of FLOW]
+ * Empty for the land of 96 x 96 tiles.
+ */
+export const PLACES_HEADER = 5;
+
+/** Index = place in `GameMap.markets`. */
+export const MARKETS = ["bridge", "west", "ford"] as const;
+
+/**
+ * Course of the water on a tile: 0 is dry, `n` runs on to the neighbour `courses[n - 1]`, `end`
+ * is the edge of the land or a lake. The surface is level, only the course says where it runs.
+ */
+export const FLOW = {
+	dry: 0,
+	courses: [
+		[0, 1],
+		[1, 1],
+		[1, 0],
+		[1, -1],
+		[0, -1],
+		[-1, -1],
+		[-1, 0],
+		[-1, 1],
+	],
+	end: 9,
+} as const;
+
+/**
  * DEFINITIONS: [version, building count, troop count,
  *   per building: size in tiles, cost of the 5 goods, build ticks, workers, hit points,
  *                 housing, storage, produced good or -1, amount per minute with all workers,
@@ -411,6 +464,17 @@ export interface GameMap {
 	/** Meters per tile corner. */
 	heights: Float32Array;
 	castles: readonly { x: number; y: number }[];
+	/**
+	 * This and all that follows only on new lands. Gives the same map again, together with its
+	 * size and the number of `starts`.
+	 */
+	seed?: number;
+	/** North-west castle tile of every seat. The first two are `castles`. */
+	starts?: readonly { x: number; y: number }[];
+	/** Middle tiles, order of `MARKETS`. */
+	markets?: readonly { x: number; y: number }[];
+	/** Layout of `FLOW`. */
+	flow?: Uint8Array;
 }
 
 export type Goods = Record<Good, number>;
@@ -559,7 +623,15 @@ export interface ScheduledCommand extends Command {
 
 /** Display to worker. */
 export type ToWorker =
-	| { type: "start"; seed: number; difficulty: Difficulty; tempo?: number }
+	| {
+			type: "start";
+			seed: number;
+			difficulty: Difficulty;
+			tempo?: number;
+			land?: Land;
+	  }
+	/** Answer: `previewed` or `notPreviewed`. */
+	| { type: "preview"; request: number; seed: number; land: Land }
 	| { type: "speed"; speed: Speed }
 	| { type: "command"; request: number; command: Command }
 	| {
@@ -577,7 +649,21 @@ export type ToWorker =
 
 /** Worker to display. Buffers are transferred, not shared. */
 export type FromWorker =
-	| { type: "started"; map: Int32Array; definitions: Int32Array }
+	| {
+			type: "started";
+			map: Int32Array;
+			definitions: Int32Array;
+			/** Only on new lands. */
+			places?: Int32Array;
+	  }
+	| {
+			type: "previewed";
+			request: number;
+			map: Int32Array;
+			places: Int32Array;
+	  }
+	/** The match that was running goes on. */
+	| { type: "notPreviewed"; request: number; message: string }
 	| { type: "snapshot"; data: Int32Array }
 	| { type: "answer"; request: number; reason: Reason }
 	| { type: "saved"; request: number; data: Int32Array }
@@ -599,6 +685,8 @@ export interface SimClient {
 		difficulty: Difficulty;
 		/** Multiplies every speed, for tests. Default 1. */
 		tempo?: number;
+		/** Without it the match is on the first land of 96 x 96 tiles. */
+		land?: Land;
 	}): Promise<{ map: GameMap; definitions: Definitions }>;
 	setSpeed(speed: Speed): void;
 	command(command: Command): Promise<Reason>;
@@ -621,4 +709,12 @@ export interface SavingSimClient extends SimClient {
 		data: Int32Array,
 		options?: { tempo?: number },
 	): ReturnType<SimClient["start"]>;
+}
+
+export interface LandSimClient extends SavingSimClient {
+	/**
+	 * Draws a land without beginning a match on it. A running match stands still meanwhile, on
+	 * a large land for a good part of a second. Rejects if there is no such land.
+	 */
+	preview(options: { seed: number; land: Land }): Promise<GameMap>;
 }

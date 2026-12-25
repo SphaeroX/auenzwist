@@ -1,9 +1,16 @@
 /** Picture of the whole ground from above: meadow, forest floor, banks, fields. */
 
-import { TERRAINS } from "../sim/protocol";
+import { type GameMap, TERRAINS } from "../sim/protocol";
 import { type Crop, cropAt, layOutFields } from "./fields";
-import { fordShare, type Ground, MARGIN, terrainId } from "./ground";
-import { clamp, fractalNoise, mix, smoothstep } from "./noise";
+import {
+	fordShare,
+	type Ground,
+	MARGIN,
+	terrainId,
+	WOOD_BEYOND,
+} from "./ground";
+import { clamp, fractalNoise, smoothstep } from "./noise";
+import type { QualitySettings } from "./quality";
 import { finish, type Steps } from "./steps";
 
 type Color = readonly [number, number, number];
@@ -56,6 +63,18 @@ function noiseTable(period: number, octaves: number): NoiseAt {
 		] as number;
 }
 
+/** Pixels per side of the picture on lands of up to 128 tiles. */
+const PICTURE = 2048;
+const LARGE = 128;
+
+/** Pixels per side of the picture: enough for the size of the land. */
+export function groundPixelsFor(
+	{ width }: { width: number },
+	{ largeGround }: Pick<QualitySettings, "largeGround">,
+): number {
+	return width > LARGE ? largeGround : PICTURE;
+}
+
 /** Pixels that share one value of the slowest noise. */
 const BROAD_STEP = 4;
 
@@ -69,6 +88,36 @@ export function paintGround(
 	castleSize = 4,
 ): Uint8Array<ArrayBuffer> {
 	return finish(groundSteps(ground, size, castleSize));
+}
+
+/** `share` of a colour laid over another. Numbers in a typed array: this runs per pixel. */
+function blend(rgb: Float64Array, color: Color, share: number): void {
+	if (share <= 0) return;
+	const [r, g, b] = [rgb[0] as number, rgb[1] as number, rgb[2] as number];
+	rgb[0] = r + (color[0] - r) * share;
+	rgb[1] = g + (color[1] - g) * share;
+	rgb[2] = b + (color[2] - b) * share;
+}
+
+/** A map whose terrain is 1 on all tiles that lie beside one of the kinds, else 0. */
+function nearKinds(map: GameMap, kinds: readonly number[]): GameMap {
+	const { width, height } = map;
+	const terrain = new Uint8Array(width * height);
+	for (let row = 0; row < height; row++) {
+		for (let column = 0; column < width; column++) {
+			if (!kinds.includes(terrainId(map, column, row))) continue;
+			const bottom = Math.min(height - 1, row + 2);
+			for (let y = Math.max(0, row - 2); y <= bottom; y++) {
+				const left = Math.max(0, column - 2);
+				terrain.fill(
+					1,
+					y * width + left,
+					y * width + Math.min(width, column + 3),
+				);
+			}
+		}
+	}
+	return { ...map, terrain };
 }
 
 export function* groundSteps(
@@ -88,31 +137,20 @@ export function* groundSteps(
 	const fineAt = noiseTable(128, 2);
 	yield;
 	const broads = new Float32Array(Math.ceil(size / BROAD_STEP));
-	let r = 0;
-	let g = 0;
-	let b = 0;
-	const blend = (color: Color, share: number): void => {
-		r = mix(r, color[0], share);
-		g = mix(g, color[1], share);
-		b = mix(b, color[2], share);
-	};
-	/** How much of each kind lies around a point: borders without steps. */
-	const near = { forest: 0, stone: 0, iron: 0 };
-	const look = (x: number, y: number): void => {
+	const rgb = new Float64Array(3);
+	const isSpecial = nearKinds(map, [forest, stone, iron]);
+	/** How much of a kind lies around a point: borders without steps. */
+	const near = (kind: number, x: number, y: number): number => {
 		const column = Math.floor(x - 0.5);
 		const row = Math.floor(y - 0.5);
 		const u = x - 0.5 - column;
 		const v = y - 0.5 - row;
-		near.forest = near.stone = near.iron = 0;
-		for (let corner = 0; corner < 4; corner++) {
-			const right = corner & 1;
-			const below = corner >> 1;
-			const kind = terrainId(map, column + right, row + below);
-			const weight = (right ? u : 1 - u) * (below ? v : 1 - v);
-			if (kind === forest) near.forest += weight;
-			else if (kind === stone) near.stone += weight;
-			else if (kind === iron) near.iron += weight;
-		}
+		return (
+			(terrainId(map, column, row) === kind ? (1 - u) * (1 - v) : 0) +
+			(terrainId(map, column + 1, row) === kind ? u * (1 - v) : 0) +
+			(terrainId(map, column, row + 1) === kind ? (1 - u) * v : 0) +
+			(terrainId(map, column + 1, row + 1) === kind ? u * v : 0)
+		);
 	};
 	const stepX = (map.width + 2 * MARGIN) / size;
 	const stepY = (map.height + 2 * MARGIN) / size;
@@ -135,26 +173,37 @@ export function* groundSteps(
 			const small = smallAt(x, y);
 			const tuft = tuftAt(x, y);
 			const fine = fineAt(x, y);
-			r = MEADOW[0];
-			g = MEADOW[1];
-			b = MEADOW[2];
-			blend(MEADOW_LUSH, smoothstep(0.4, 0.7, broad) * 0.8);
-			blend(MEADOW_DRY, smoothstep(0.5, 0.8, small) * (1.1 - broad) * 1.1);
-			blend(MEADOW_LUSH, smoothstep(0.52, 0.8, tuft) * 0.6);
-			blend(MEADOW_DRY, smoothstep(0.42, 0.18, tuft) * 0.45);
+			// Not with `set`, which is slow for three numbers.
+			rgb[0] = MEADOW[0];
+			rgb[1] = MEADOW[1];
+			rgb[2] = MEADOW[2];
+			blend(rgb, MEADOW_LUSH, smoothstep(0.4, 0.7, broad) * 0.8);
+			blend(rgb, MEADOW_DRY, smoothstep(0.5, 0.8, small) * (1.1 - broad) * 1.1);
+			blend(rgb, MEADOW_LUSH, smoothstep(0.52, 0.8, tuft) * 0.6);
+			blend(rgb, MEADOW_DRY, smoothstep(0.42, 0.18, tuft) * 0.45);
 
-			look(x + (small - 0.5) * 1.5, y + (tuft - 0.5) * 1.3);
-			if (near.forest > 0) {
-				const shade = smoothstep(0.15, 0.85, near.forest);
-				blend(FOREST_FLOOR, shade * (0.62 + 0.3 * small));
-			}
-			if (near.stone > 0) {
-				const bare = smoothstep(0.25, 0.75, near.stone + (tuft - 0.5) * 0.5);
-				blend(STONE, bare * (0.55 + 0.4 * small));
-			}
-			if (near.iron > 0) {
-				const bare = smoothstep(0.25, 0.75, near.iron + (tuft - 0.5) * 0.5);
-				blend(ORE, bare * (0.6 + 0.4 * small));
+			if (terrainId(isSpecial, x, y) === 1) {
+				const lookX = x + (small - 0.5) * 1.5;
+				const lookY = y + (tuft - 0.5) * 1.3;
+				const beyond = Math.max(-x, -y, x - map.width, y - map.height);
+				// Its floor ends with the wood, or bare strips would run on beyond the map.
+				const wood =
+					near(forest, lookX, lookY) *
+					smoothstep(WOOD_BEYOND + 1, WOOD_BEYOND - 2, beyond);
+				if (wood > 0) {
+					const shade = smoothstep(0.15, 0.85, wood);
+					blend(rgb, FOREST_FLOOR, shade * (0.62 + 0.3 * small));
+				}
+				const rock = near(stone, lookX, lookY);
+				if (rock > 0) {
+					const bare = smoothstep(0.25, 0.75, rock + (tuft - 0.5) * 0.5);
+					blend(rgb, STONE, bare * (0.55 + 0.4 * small));
+				}
+				const ore = near(iron, lookX, lookY);
+				if (ore > 0) {
+					const bare = smoothstep(0.25, 0.75, ore + (tuft - 0.5) * 0.5);
+					blend(rgb, ORE, bare * (0.6 + 0.4 * small));
+				}
 			}
 
 			for (const field of crossed) {
@@ -163,28 +212,30 @@ export function* groundSteps(
 				const rows = 0.93 + 0.1 * Math.sin(spot.across * 24);
 				const [cr, cg, cb] = CROPS[spot.crop];
 				const tone = rows * (0.86 + 0.28 * tuft);
-				blend([cr * tone, cg * tone, cb * tone], spot.share * 0.92);
+				blend(rgb, [cr * tone, cg * tone, cb * tone], spot.share * 0.92);
 			}
 
 			// Meadow, dry grass, sand, wet sand and bed, in this order down the bank.
 			const height = ground.bedAt(x, y) + (small - 0.5) * 0.42;
-			blend(STRAW, smoothstep(0.95, 0.5, height) * 0.7);
-			blend(SAND, smoothstep(0.55, 0.28, height) * (0.8 + 0.2 * fine));
-			blend(WET_SAND, smoothstep(0.16, -0.06, height) * 0.8);
-			blend(BED, smoothstep(-0.1, -0.8, height));
-			const bank = fordShare(map, x, y);
-			if (bank > 0) {
-				const gravel = smoothstep(0.25, 1, bank + (tuft - 0.5) * 0.7);
+			if (height < 0.95) {
+				blend(rgb, STRAW, smoothstep(0.95, 0.5, height) * 0.7);
+				blend(rgb, SAND, smoothstep(0.55, 0.28, height) * (0.8 + 0.2 * fine));
+				blend(rgb, WET_SAND, smoothstep(0.16, -0.06, height) * 0.8);
+				blend(rgb, BED, smoothstep(-0.1, -0.8, height));
 				// On land the gravel ends where the grass begins.
-				const low = smoothstep(0.75, 0.2, height);
-				blend(GRAVEL, gravel * low * (0.5 + 0.4 * fine));
+				const bank = height < 0.75 ? fordShare(map, x, y) : 0;
+				if (bank > 0) {
+					const gravel = smoothstep(0.25, 1, bank + (tuft - 0.5) * 0.7);
+					const low = smoothstep(0.75, 0.2, height);
+					blend(rgb, GRAVEL, gravel * low * (0.5 + 0.4 * fine));
+				}
 			}
 
 			const tone = 0.89 + 0.22 * fine;
 			const at = (row * size + column) * 4;
-			pixels[at] = clamp(r * tone * 255, 0, 255);
-			pixels[at + 1] = clamp(g * tone * 255, 0, 255);
-			pixels[at + 2] = clamp(b * tone * 255, 0, 255);
+			pixels[at] = clamp((rgb[0] as number) * tone * 255, 0, 255);
+			pixels[at + 1] = clamp((rgb[1] as number) * tone * 255, 0, 255);
+			pixels[at + 2] = clamp((rgb[2] as number) * tone * 255, 0, 255);
 			pixels[at + 3] = 255;
 		}
 	}

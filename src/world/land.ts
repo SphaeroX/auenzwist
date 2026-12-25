@@ -16,7 +16,8 @@ import { type Eye, sphereInView } from "./camera-rig";
 import { drawLate } from "./draw-order";
 import { Flock } from "./flock";
 import type { Ground } from "./ground";
-import { terrainChunks, waterMesh } from "./land-mesh";
+import { terrainChunks, waterChunks } from "./land-mesh";
+import { paintMarkets } from "./markets";
 import type { ModelMesh } from "./model-builder";
 import { clearPlots, plantNature } from "./nature";
 import {
@@ -35,14 +36,15 @@ import {
 	fenceModel,
 	flowerModel,
 	haystackModel,
+	marketCrossModel,
 	sheepModel,
+	stallModel,
 } from "./scenery-models";
 import { createSurfaceMaterial } from "./surface-material";
 import { layOutWays, paintWays } from "./ways";
-import { paintWear, type SizeOf, WEAR_SIZE, wearArea } from "./wear";
+import { paintWear, type SizeOf, wearArea, wearSizeFor } from "./wear";
 import { MakeWay, type Man, soldiersOf, viewOf } from "./yield";
 
-export const PICTURE = 2048;
 /** Animals, fences and hay are left out from here on where graphics are weak, in metres. */
 const WEAK_TO = 170;
 /** Metres outside the picture from which a tree still throws its shadow into it. */
@@ -85,17 +87,18 @@ export function createLand(
 	shadows: ShadowGenerator,
 	sizeOf: SizeOf,
 	castleSize: number,
-	/** From `groundSteps`, `PICTURE` pixels per side. */
+	/** Square picture from `groundSteps`. */
 	groundPixels: Uint8Array,
 	/** Weak graphics do without the shadows of small things and without fine ground. */
 	{ fineDetail }: QualitySettings,
 ): Land {
 	const { map } = ground;
 	const soil = createSurfaceMaterial("ground", scene, surfaces, "ground");
+	const pictureSide = Math.sqrt(groundPixels.length / 4);
 	const picture = RawTexture.CreateRGBATexture(
 		groundPixels,
-		PICTURE,
-		PICTURE,
+		pictureSide,
+		pictureSide,
 		scene,
 		true,
 		false,
@@ -104,11 +107,12 @@ export function createLand(
 	picture.wrapU = picture.wrapV = Constants.TEXTURE_CLAMP_ADDRESSMODE;
 	picture.anisotropicFilteringLevel = 4;
 	soil.material.diffuseTexture = picture;
-	const wearPixels = new Uint8Array(WEAR_SIZE * WEAR_SIZE * 4);
+	const wearSize = wearSizeFor(map);
+	const wearPixels = new Uint8Array(wearSize * wearSize * 4);
 	const wear = RawTexture.CreateRGBATexture(
 		wearPixels,
-		WEAR_SIZE,
-		WEAR_SIZE,
+		wearSize,
+		wearSize,
 		scene,
 		false,
 		false,
@@ -117,7 +121,10 @@ export function createLand(
 	wear.wrapU = wear.wrapV = Constants.TEXTURE_CLAMP_ADDRESSMODE;
 	soil.plugin.wear = { texture: wear, area: wearArea(map) };
 
-	const ways = layOutWays(ground, castleSize);
+	/** Ways and markets never change; the paths between buildings are laid over them. */
+	const trodden = new Uint8Array(wearPixels.length);
+	paintWays(trodden, ground, layOutWays(ground, castleSize));
+	paintMarkets(trodden, ground);
 
 	const chunks = terrainChunks(ground, fineDetail ? 0 : 1).map(
 		(chunk, index) => {
@@ -136,14 +143,19 @@ export function createLand(
 
 	const river = createSurfaceMaterial("river", scene, surfaces, "water");
 	river.material.transparencyMode = Material.MATERIAL_ALPHABLEND;
-	const water = createMesh(
-		"river",
-		waterMesh(ground, createRiver(ground)),
-		river.material,
-		scene,
+	const waters = waterChunks(ground, createRiver(ground)).map(
+		(chunk, index) => {
+			const mesh = createMesh(
+				`river ${index}`,
+				chunk.mesh,
+				river.material,
+				scene,
+			);
+			mesh.receiveShadows = true;
+			mesh.alphaIndex = 1;
+			return { mesh, chunk };
+		},
 	);
-	water.receiveShadows = true;
-	water.alphaIndex = 1;
 
 	for (const [index, bridge] of ground.bridges.entries()) {
 		const mesh = createMesh(
@@ -207,6 +219,19 @@ export function createLand(
 		solid("haystack", nature.haystacks, haystackModel()),
 		sheep,
 		solid("fence", nature.fences, fenceModel()),
+		// Markets matter for the match, so they are seen from everywhere.
+		...(map.markets
+			? [
+					{
+						...solid("market cross", nature.crosses, marketCrossModel()),
+						weakTo: Number.POSITIVE_INFINITY,
+					},
+					{
+						...solid("stall", nature.stalls, stallModel()),
+						weakTo: Number.POSITIVE_INFINITY,
+					},
+				]
+			: []),
 	];
 
 	let houses: readonly BuildingState[] = [];
@@ -237,6 +262,7 @@ export function createLand(
 		[nature.rocks, "sink"],
 		[nature.haystacks, "sink"],
 		[nature.fences, "sink"],
+		[nature.stalls, "sink"],
 	];
 	const yielding = plants.flatMap((plant) => {
 		const manner = manners.find(([scatter]) => scatter === plant.scatter);
@@ -279,7 +305,11 @@ export function createLand(
 			houses = buildings;
 			clearPlots(nature, buildings, sizeOf);
 			paintWear(wearPixels, map, buildings, sizeOf);
-			paintWays(wearPixels, ground, ways);
+			for (let i = 0; i < trodden.length; i += 4) {
+				if ((trodden[i] as number) > (wearPixels[i] as number)) {
+					wearPixels[i] = trodden[i] as number;
+				}
+			}
 			wear.update(wearPixels);
 			stale = true;
 		},
@@ -298,6 +328,9 @@ export function createLand(
 					mesh.setEnabled(
 						sphereInView(eye, chunk.x, chunk.y, chunk.z, chunk.radius),
 					);
+				}
+				for (const { mesh, chunk } of waters) {
+					mesh.setEnabled(sphereInView(eye, chunk.x, 0, chunk.z, chunk.radius));
 				}
 			}
 			// Seen from close up, a tree in between would hide the target.

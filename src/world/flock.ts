@@ -232,5 +232,6 @@ export class Flock {
 		scatter.z[entry] = y * METERS_PER_TILE;
 		scatter.sin[entry] = Math.sin(yaw);
 		scatter.cos[entry] = Math.cos(yaw);
+		scatter.moved();
 	}
 }

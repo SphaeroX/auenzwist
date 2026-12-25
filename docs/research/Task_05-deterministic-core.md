@@ -235,7 +235,7 @@ Bausteine: Option = 0 oder 1 und Wert. Liste = Anzahl und Einträge. Aufzählung
 
 | Abschnitt | Felder in dieser Folge | Wörter | In der Prüfsumme |
 | --- | --- | --- | --- |
-| setup | Regel-Fingerabdruck, Startwert, Schwierigkeit? (0 = ohne Computergegner begonnen), Summe der Karte | 4 bis 5 | nein, Karte eigens |
+| setup | Regel-Fingerabdruck, Startwert, Schwierigkeit? (0 = ohne Computergegner begonnen), Größe und Sitze des Landes (seit Task_07), Summe der Karte | 6 bis 7 | nein, Karte eigens |
 | core | `tick`, `winner?`, Zufallszustand (`u64`), `next_id` | 5 bis 6 | ja |
 | players | 2 x: `goods`[5], `residents`, `mood`, `mood_flags`, `fallen`, `coins_earned`, `harm_done`, `received`[5], `spent`[5], `meal_fund`, `coin_fund`, `next_arrival`, `next_leaving`, `last_fish?`, `last_vegetables?`, `last_loss?`, `last_alert?`, `last_home_alert?`, `is_hungry` | je 31 bis 36 | ja |
 | buildings | Liste: `id`, `kind`, `owner`, `x`, `y`, `rotation`, `hp`, `built`, `priority`, `queue` (Liste), `training_ticks`, `stall`, `cooldown` | je 13 + Aufträge | ja |

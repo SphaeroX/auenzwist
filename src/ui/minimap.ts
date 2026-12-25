@@ -1,11 +1,11 @@
 /** Draws the overview map and translates between its picture and tiles. */
+import { t } from "../i18n";
 import {
 	type BuildingKind,
 	type GameMap,
 	HUMAN,
+	MARKETS,
 	type Snapshot,
-	TERRAINS,
-	type Terrain,
 } from "../sim/protocol";
 
 interface Size {
@@ -59,61 +59,37 @@ export function footprint(
 	};
 }
 
-/** Design tokens, or a mix of two of them. */
-const COLORS: Record<Terrain, [token: string, mixed?: string]> = {
-	grass: ["--parchment-300"],
-	water: ["--woad-600", "--woad-100"],
-	ford: ["--woad-100"],
-	bridge: ["--oak-600"],
-	forest: ["--green-600", "--parchment-300"],
-	stone: ["--limestone-400"],
-	iron: ["--iron-600"],
-};
-
-function tokenColor(style: CSSStyleDeclaration, token: string): number[] {
-	const hex = style.getPropertyValue(token).trim().slice(1);
-	return [0, 2, 4].map((at) => Number.parseInt(hex.slice(at, at + 2), 16));
-}
-
-/** The ground never changes, so it is painted once, one pixel per tile. */
-export function paintGround(map: GameMap): HTMLCanvasElement {
-	const canvas = document.createElement("canvas");
-	canvas.width = map.width;
-	canvas.height = map.height;
-	const context = canvas.getContext("2d");
-	if (!context) return canvas;
-	const style = getComputedStyle(document.documentElement);
-	const palette = TERRAINS.map((terrain) => {
-		const [first, second = first] = COLORS[terrain];
-		const other = tokenColor(style, second);
-		return tokenColor(style, first).map(
-			(part, i) => part * 0.65 + (other[i] ?? 0) * 0.35,
-		);
-	});
-	const image = context.createImageData(map.width, map.height);
-	map.terrain.forEach((terrain, i) => {
-		image.data.set([...(palette[terrain] ?? [0, 0, 0]), 255], i * 4);
-	});
-	context.putImageData(image, 0, 0);
-	return canvas;
-}
-
 export interface MapMarks {
 	snapshot: Snapshot;
 	/** Edge length of a building in tiles. */
 	sizeOf(kind: BuildingKind): number;
 	selectedSquads: ReadonlySet<number>;
+	/** Middle of every noted group of own squads, in tiles. */
+	groups: readonly (Point & { number: number })[];
+	/** Where the name of the river stands, in tiles. */
+	riverName: Point | null;
+	/** Crests of both houses, as soon as they are loaded. */
+	crests: readonly HTMLImageElement[];
 	/** Corners of the visible ground, in tiles. */
 	view: readonly Point[];
 	/** Marker of the keyboard, in tiles. */
 	marker: Point | null;
 }
 
+/** Sizes in CSS pixels in a picture of 448, the approved size. Smaller pictures shrink them. */
+const APPROVED = 448;
+const NAME_SIZE = 18;
+const CREST = 22;
+const NUMBER = 22;
+/** From the middle of a castle to its crest, and of a market to its name. */
+const CREST_AT = [-29, -17] as const;
+const NAME_BELOW = 21;
+
 export function drawMap(
 	canvas: HTMLCanvasElement,
-	ground: HTMLCanvasElement,
+	land: HTMLCanvasElement,
 	map: GameMap,
-	{ snapshot, sizeOf, selectedSquads, view, marker }: MapMarks,
+	marks: MapMarks,
 ): void {
 	const context = canvas.getContext("2d");
 	const picture = canvas.clientWidth;
@@ -126,30 +102,167 @@ export function drawMap(
 	}
 	const style = getComputedStyle(document.documentElement);
 	const color = (token: string) => style.getPropertyValue(token).trim();
-	const house = (owner: number) =>
-		color(owner === HUMAN ? "--house-binsenfurt" : "--house-sturmhut");
 	const at = (x: number, y: number) => tileToMap(map, picture, x, y);
-
 	context.setTransform(ratio, 0, 0, ratio, 0, 0);
-	context.imageSmoothingEnabled = true;
-	context.drawImage(ground, 0, 0, picture, picture);
+	context.imageSmoothingQuality = "high";
+	context.drawImage(land, 0, 0, picture, picture);
 
+	drawBuildings(context, map, picture, marks, color);
+	drawNames(context, map, picture, marks, color);
+	drawSquads(context, at, marks, color);
+	drawNumbers(context, picture, at, marks, color);
+	drawView(context, at, marks, color);
+}
+
+type Color = (token: string) => string;
+type At = (x: number, y: number) => Point;
+const houseToken = (owner: number) =>
+	owner === HUMAN ? "--house-binsenfurt" : "--house-sturmhut";
+/** Shrinks less than the picture, or nobody could read it. */
+const shrunk = (picture: number) => Math.max(0.8, picture / APPROVED);
+
+function drawBuildings(
+	context: CanvasRenderingContext2D,
+	map: GameMap,
+	picture: number,
+	{ snapshot, sizeOf, crests }: MapMarks,
+	color: Color,
+): void {
 	context.lineWidth = 1;
 	context.strokeStyle = color("--parchment-100");
 	for (const building of snapshot.buildings) {
-		const { x, y, size } = footprint(
-			map,
-			picture,
-			building,
-			sizeOf(building.kind),
-		);
-		context.fillStyle = house(building.owner);
+		const size = sizeOf(building.kind);
+		if (building.kind === "castle") {
+			// The land shows the castle itself.
+			const crest = crests[building.owner];
+			if (!crest?.complete || crest.naturalWidth === 0) continue;
+			const scale = shrunk(picture);
+			const { x, y } = tileToMap(
+				map,
+				picture,
+				building.x + size / 2,
+				building.y + size / 2,
+			);
+			const wide = CREST * scale;
+			const high = (wide * crest.naturalHeight) / crest.naturalWidth;
+			context.drawImage(
+				crest,
+				x + CREST_AT[0] * scale - wide / 2,
+				y + CREST_AT[1] * scale - high / 2,
+				wide,
+				high,
+			);
+			continue;
+		}
+		const plot = footprint(map, picture, building, size);
+		context.fillStyle = color(houseToken(building.owner));
 		context.globalAlpha = building.progress < 1 ? 0.55 : 1;
-		context.fillRect(x, y, size, size);
-		context.strokeRect(x, y, size, size);
+		context.fillRect(plot.x, plot.y, plot.size, plot.size);
+		context.strokeRect(plot.x, plot.y, plot.size, plot.size);
 	}
 	context.globalAlpha = 1;
+}
 
+function drawNames(
+	context: CanvasRenderingContext2D,
+	map: GameMap,
+	picture: number,
+	{ riverName }: MapMarks,
+	color: Color,
+): void {
+	const size = Math.round(NAME_SIZE * shrunk(picture));
+	context.font = `italic 500 ${size}px ${color("--font-serif")}`;
+	context.textAlign = "center";
+	context.textBaseline = "middle";
+	context.lineJoin = "round";
+	context.strokeStyle = color("--parchment-100");
+	context.lineWidth = 4;
+	const scale = shrunk(picture);
+	/** Boxes that names must not cover: castles and names already written. */
+	const taken = map.castles.map(({ x, y }) => {
+		const middle = tileToMap(map, picture, x + 4, y + 4);
+		return boxAround(middle.x - 4 * scale, middle.y - 6 * scale, ...CASTLE_BOX);
+	});
+	const write = (text: string, spots: readonly Point[], ink: string) => {
+		const half = context.measureText(text).width / 2 + 3;
+		const boxes = spots.map((spot) =>
+			boxAround(
+				// Names near the edge move into the picture.
+				Math.min(picture - half, Math.max(half, spot.x)),
+				Math.min(picture - size / 2, Math.max(size / 2, spot.y)),
+				half,
+				size / 2,
+			),
+		);
+		const covers = (box: Box) =>
+			taken.reduce((sum, other) => sum + overlap(box, other), 0);
+		const best = boxes.reduce((a, b) => (covers(b) < covers(a) ? b : a));
+		taken.push(best);
+		const [x, y] = [(best.x0 + best.x1) / 2, (best.y0 + best.y1) / 2];
+		context.globalAlpha = 0.85;
+		context.strokeText(text, x, y);
+		context.globalAlpha = 1;
+		context.fillStyle = color(ink);
+		context.fillText(text, x, y);
+	};
+	for (const [i, market] of (map.markets ?? []).entries()) {
+		const name = MARKETS[i];
+		if (!name) continue;
+		const text = t(`map.market.${name}`);
+		const { x, y } = tileToMap(map, picture, market.x + 0.5, market.y + 0.5);
+		const aside = context.measureText(text).width / 2 + 15 * scale;
+		write(
+			text,
+			[
+				{ x, y: y + NAME_BELOW * scale },
+				{ x: x + aside, y },
+				{ x: x - aside, y },
+				{ x, y: y - (NAME_BELOW - 2) * scale },
+			],
+			"--ink",
+		);
+	}
+	if (riverName) {
+		context.letterSpacing = "0.12em";
+		write(
+			t("map.river"),
+			[tileToMap(map, picture, riverName.x, riverName.y)],
+			"--woad-900",
+		);
+		context.letterSpacing = "0em";
+	}
+}
+
+/** Half width and half height of a drawn castle with its crest. */
+const CASTLE_BOX = [36, 24] as const;
+
+interface Box {
+	x0: number;
+	y0: number;
+	x1: number;
+	y1: number;
+}
+
+const boxAround = (x: number, y: number, wide: number, high: number): Box => ({
+	x0: x - wide,
+	y0: y - high,
+	x1: x + wide,
+	y1: y + high,
+});
+
+function overlap(a: Box, b: Box): number {
+	const wide = Math.min(a.x1, b.x1) - Math.max(a.x0, b.x0);
+	const high = Math.min(a.y1, b.y1) - Math.max(a.y0, b.y0);
+	return Math.max(0, wide) * Math.max(0, high);
+}
+
+function drawSquads(
+	context: CanvasRenderingContext2D,
+	at: At,
+	{ snapshot, selectedSquads }: MapMarks,
+	color: Color,
+): void {
+	context.strokeStyle = color("--parchment-100");
 	// Squads are round for the own house and pointed for the opponent, not only coloured.
 	for (const squad of snapshot.squads) {
 		const { x, y } = at(squad.x, squad.y);
@@ -163,12 +276,50 @@ export function drawMap(
 			context.lineTo(x - radius, y + radius);
 			context.closePath();
 		}
-		context.fillStyle = house(squad.owner);
+		context.fillStyle = color(houseToken(squad.owner));
 		context.lineWidth = 2;
 		context.fill();
 		context.stroke();
 	}
+}
 
+/** The numbers of the noted groups above their squads, so that nothing hides the squads. */
+function drawNumbers(
+	context: CanvasRenderingContext2D,
+	picture: number,
+	at: At,
+	{ groups }: MapMarks,
+	color: Color,
+): void {
+	const size = NUMBER * shrunk(picture);
+	context.font = `800 ${Math.round(size * 0.72)}px ${color("--font-sans")}`;
+	context.textAlign = "center";
+	context.textBaseline = "middle";
+	for (const group of groups) {
+		const { x, y } = at(group.x, group.y);
+		const top = Math.max(2, y - size - 9);
+		const left = Math.min(picture - size - 2, Math.max(2, x - size / 2));
+		context.beginPath();
+		context.roundRect(left, top, size, size, 4);
+		context.lineWidth = 4;
+		context.strokeStyle = color("--parchment-100");
+		context.stroke();
+		context.fillStyle = color("--woad-600");
+		context.fill();
+		context.lineWidth = 1;
+		context.strokeStyle = color("--ink");
+		context.stroke();
+		context.fillStyle = color("--parchment-100");
+		context.fillText(String(group.number), left + size / 2, top + size / 2 + 1);
+	}
+}
+
+function drawView(
+	context: CanvasRenderingContext2D,
+	at: At,
+	{ view, marker }: MapMarks,
+	color: Color,
+): void {
 	if (view.length > 2) {
 		context.beginPath();
 		for (const corner of view) {
@@ -176,14 +327,13 @@ export function drawMap(
 			context.lineTo(x, y);
 		}
 		context.closePath();
-		context.lineWidth = 3;
+		context.lineWidth = 3.5;
 		context.strokeStyle = color("--ink");
 		context.stroke();
-		context.lineWidth = 1.5;
+		context.lineWidth = 1.8;
 		context.strokeStyle = color("--parchment-100");
 		context.stroke();
 	}
-
 	if (marker) {
 		const { x, y } = at(marker.x, marker.y);
 		context.lineWidth = 2;

@@ -1,6 +1,7 @@
 /** Puts the 3D view together. */
 
 import { Camera } from "@babylonjs/core/Cameras/camera";
+import { FloatingOriginCurrentScene } from "@babylonjs/core/Materials/floatingOriginMatrixOverrides";
 import { Matrix, Vector3 } from "@babylonjs/core/Maths/math.vector";
 import { Scene } from "@babylonjs/core/scene";
 import type { BuildingKind, Snapshot } from "../sim/protocol";
@@ -10,9 +11,9 @@ import { createCrowd } from "./crowd";
 import { isLate } from "./draw-order";
 import { FigureTracker } from "./figure-tracker";
 import { createGraphics } from "./graphics";
-import { createGround } from "./ground";
-import { groundSteps } from "./ground-paint";
-import { createLand, PICTURE } from "./land";
+import { groundOf } from "./ground";
+import { groundPixelsFor, groundSteps } from "./ground-paint";
+import { createLand } from "./land";
 import { createLighting } from "./lighting";
 import { createMarks } from "./marks";
 import { pickAt, pickSquadsIn } from "./picking";
@@ -71,6 +72,12 @@ const EMPTY: Snapshot = {
 	events: [],
 };
 
+/**
+ * Babylon remembers the scene drawn last. With it the whole world would stay in memory until
+ * the next one is drawn. Out here, because a function inside a view would hold that view.
+ */
+const noScene = () => undefined;
+
 export const createWorldView: CreateWorldView = async ({
 	canvas,
 	map,
@@ -108,7 +115,7 @@ export const createWorldView: CreateWorldView = async ({
 		definitions.buildings.map(({ kind, size }) => [kind, size]),
 	);
 	const sizeOf = (kind: BuildingKind): number => sizes.get(kind) ?? 2;
-	const ground = createGround(map, sizeOf("castle"));
+	const ground = groundOf(map, sizeOf("castle"));
 	const rig = new CameraRig(ground, map);
 	await breathe();
 	const figures = new FigureTracker();
@@ -122,7 +129,7 @@ export const createWorldView: CreateWorldView = async ({
 	await breathe();
 	const castleSize = sizeOf("castle");
 	const groundPixels = await finishSlowly(
-		groundSteps(ground, PICTURE, castleSize),
+		groundSteps(ground, groundPixelsFor(map, settings()), castleSize),
 	);
 	await breathe();
 	const land = createLand(
@@ -306,6 +313,7 @@ export const createWorldView: CreateWorldView = async ({
 		dispose() {
 			scene.dispose();
 			engine.dispose();
+			FloatingOriginCurrentScene.getScene = noScene;
 		},
 	};
 	await breathe();

@@ -2,7 +2,7 @@
 
 use crate::construction::per_mille;
 use crate::data::{Activity, Kind, PROTOCOL_VERSION, Troop};
-use crate::map::SIZE;
+use crate::map::Map;
 use crate::sim::{Sim, Task};
 
 impl Sim {
@@ -169,12 +169,39 @@ impl Sim {
     }
 
     pub fn map_words(&self) -> Vec<i32> {
-        let mut out = vec![PROTOCOL_VERSION, SIZE, SIZE];
-        out.extend(self.map.terrain.iter().map(|&terrain| terrain as i32));
-        out.extend(&self.map.heights);
-        out.extend(self.map.castles.iter().flat_map(|&(x, y)| [x, y]));
-        out
+        map_words(&self.map)
     }
+
+    pub fn places_words(&self) -> Vec<i32> {
+        places_words(self.seed, &self.map)
+    }
+}
+
+/// Layout: `MAP`.
+pub fn map_words(map: &Map) -> Vec<i32> {
+    let mut out = vec![PROTOCOL_VERSION, map.size, map.size];
+    out.extend(map.terrain.iter().map(|&terrain| terrain as i32));
+    out.extend(&map.heights);
+    out.extend(map.castles.iter().flat_map(|&(x, y)| [x, y]));
+    out
+}
+
+/// Layout: `PLACES`. Nothing for the first land, which has neither markets nor a flow.
+pub fn places_words(seed: u32, map: &Map) -> Vec<i32> {
+    if map.flow.is_empty() {
+        return Vec::new();
+    }
+    let mut out = vec![
+        PROTOCOL_VERSION,
+        seed.cast_signed(),
+        map.starts.len() as i32,
+        map.markets.len() as i32,
+        map.flow.len() as i32,
+    ];
+    let places = map.starts.iter().chain(&map.markets);
+    out.extend(places.flat_map(|&(x, y)| [x, y]));
+    out.extend(map.flow.iter().map(|&course| i32::from(course)));
+    out
 }
 
 pub fn definition_words() -> Vec<i32> {

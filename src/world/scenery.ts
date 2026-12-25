@@ -57,12 +57,15 @@ const ROW_LANE = 0.6;
 /** Tiles between a vessel and the nearest building. */
 const BUILDING_GAP = 1;
 
+/** Tiles between two points of a course that cannot follow each other. */
+const LEAP = 3;
+
 interface Water extends WayPoint {
 	sin: number;
 	cos: number;
 	along: number;
-	/** Tiles from the middle of the river. */
-	across: number;
+	/** 0 amid the river and larger towards the banks. */
+	offMiddle: number;
 }
 
 export function layOutBoats(ground: Ground, river: River): Boats {
@@ -89,7 +92,7 @@ export function layOutBoats(ground: Ground, river: River): Boats {
 				sin: dx / steep,
 				cos: dy / steep,
 				along: river.along(x, y),
-				across: river.across(x, y),
+				offMiddle: river.offMiddle(x, y),
 			});
 		}
 	}
@@ -175,12 +178,18 @@ function rowingCourse(
 	for (const spot of spots) {
 		const at = Math.round(spot.along);
 		const known = middle[at];
-		if (!known || Math.abs(spot.across) < Math.abs(known.across)) {
+		if (!known || spot.offMiddle < known.offMiddle) {
 			middle[at] = spot;
 		}
 	}
 	const line = smoothLine(
-		Array.from(middle, (spot) => (spot ? { x: spot.x, y: spot.y } : null)),
+		Array.from(middle, (spot, at) => {
+			if (!spot) return null;
+			// Where the line leaps to another arm of the water it ends.
+			const before = middle[at - 1];
+			const leap = before && Math.hypot(before.x - spot.x, before.y - spot.y);
+			return leap && leap > LEAP ? null : { x: spot.x, y: spot.y };
+		}),
 	);
 	const reach = ROW_LANE + 0.35;
 	const isOpen = (point: WayPoint): boolean => {

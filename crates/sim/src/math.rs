@@ -32,6 +32,16 @@ impl Point {
         self.dist2(other).isqrt() as i32
     }
 
+    /// The distance, but at most `limit`. Quick for the many places that are farther away.
+    pub fn dist_within(self, other: Self, limit: i32) -> i32 {
+        let is_far = (self.x - other.x).abs().max((self.y - other.y).abs()) >= limit;
+        if is_far {
+            limit
+        } else {
+            self.dist(other).min(limit)
+        }
+    }
+
     pub fn within(self, other: Self, range: i32) -> bool {
         self.dist2(other) <= i64::from(range) * i64::from(range)
     }

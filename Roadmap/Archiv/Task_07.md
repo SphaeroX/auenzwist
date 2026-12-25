@@ -63,26 +63,27 @@ Der Task gilt erst als fertig, wenn alle Punkte erfüllt und durch Tests oder ei
 
 - **Aus Task_04 (2026-12-25):** Ein einfacher Generator mit Fluss, zwei Furten, Brücke, Rohstoffen und Ausgleich der Laufwege besteht (`crates/sim/src/map.rs`, 96 x 96 Felder, 2 Spieler).
 
+- **Nachweise (2026-12-25):** 500 Länder aus 500 Startwerten bestehen die Fairness-Prüfung (`tests/sim/land.rs`). Rust-Tests, 1147 TypeScript-Tests und 20 Browser-Tests bestanden, Partievergleich auch in Firefox und WebKit. Ein großes Land entsteht auf dem Messlaptop (Core i9-13900HX) als WebAssembly in Node in höchstens 1,4 s; langsamere Laptops sind nicht gemessen.
+- **Balance (2026-12-25):** Mit den alten Werten gewannen die Spielprogramme auf 128 Feldern seltener. Eigene Werte für neue Länder stehen in `Difficulty::data_on`, Messwerte in `docs/demo.md`; vom Agenten entschieden (Auftrag vom 2026-12-25).
+
 Taskspezifische Informationen während der Arbeit hier festhalten. Taskübergreifendes gehört in `Roadmap/README.md`.
 
 ## Abschluss-Checkliste
 
 Reihenfolge und Details stehen in `AGENTS.md`, Abschnitt "Abschluss- und Archivierungs-Workflow".
 
-- [ ] Falls vorhanden: "Research vorab" abgeschlossen und verlinkt
-- [ ] Alle Akzeptanzkriterien erfüllt, Tests liegen permanent in `tests/` und laufen grün
-- [ ] Abschnitt "Erkenntnisse für Folge-Agenten" unten ausgefüllt
-- [ ] Folge-Tasks und `Roadmap/README.md` geprüft und bei Bedarf angepasst
-- [ ] Datei ohne `RUN_` nach `Roadmap/Archiv/` verschoben
+- [x] Falls vorhanden: "Research vorab" abgeschlossen und verlinkt
+- [x] Alle Akzeptanzkriterien erfüllt, Tests liegen permanent in `tests/` und laufen grün
+- [x] Abschnitt "Erkenntnisse für Folge-Agenten" unten ausgefüllt
+- [x] Folge-Tasks und `Roadmap/README.md` geprüft und bei Bedarf angepasst
+- [x] Datei ohne `RUN_` nach `Roadmap/Archiv/` verschoben
 
 ## Erkenntnisse für Folge-Agenten
 
-<!-- ERKENNTNISSE-OFFEN: Vor der Archivierung ausfüllen und diese Zeile löschen. -->
-
 Vor der Archivierung vom Agenten auszufüllen. Schreibe so, dass ein Agent, der diesen Task nie gesehen hat, davon bei späteren Tasks profitiert:
 
-- **Umgesetzt (und Abweichungen vom Plan):**
-- **Learnings & Stolpersteine:**
-- **Wichtige Entscheidungen und ihre Gründe:**
-- **Auswirkungen auf Folge-Tasks:**
-- **Hinweise zu Tests und Befehlen:**
+- **Umgesetzt (und Abweichungen vom Plan):** Länder mit 128 oder 256 Feldern und 2 bis 4 Startplätzen, Flussnetz, See, Furten, Brücke, drei Marktorte, Kartenauflage und Gelände in Kacheln. Neue Partien beginnen auf dem kleinen Land mit zwei Häusern; das große ist nur über die Adresse erreichbar. Das Kartenbild für die Lobby ist fertig, der Einbau liegt in Task_22.
+- **Learnings & Stolpersteine:** Laufwege müssen ab dem Burgtor und mit allen Burgen als Hindernis gemessen werden; durch die Mauern gemessen sah die Karte fair aus, Stein wich aber um bis zu 128 % ab. Babylon hält die zuletzt gezeichnete Szene fest, `dispose` in `src/world/create-view.ts` löst sie.
+- **Wichtige Entscheidungen und ihre Gründe:** Das Land mit 96 Feldern bleibt unverändert, weil ältere Tests darauf beruhen. Wasser liegt überall auf Höhe 0, die Fließrichtung je Feld sichert den Lauf. Erstes Holz und erster Stein liegen bevorzugt im Startbild. Die Summe der Marktwege darf bei 3 und 4 Plätzen um 40 % abweichen, bei 2 um 10 %.
+- **Auswirkungen auf Folge-Tasks:** Notizen in Task_11, 16, 17, 21, 22 und 24.
+- **Hinweise zu Tests und Befehlen:** `cargo test --release --test land_tempo -- --nocapture` misst Zeiten, `land_balance` die Siegquoten. Nach Änderungen am Generator ergeben Startwerte andere Länder; dann `land_sight`, `land_match` und `demo.spec.ts` prüfen. Vor Browser-Tests mit `E2E_DIST` neu bauen, sonst weicht `determinism` ab. Einige Tests entstanden erst nach dem Code; Fairness, Flusslauf und Bauplätze sind durch Gegenproben abgesichert, der Weg durch das Tor und der Stein im Startbild nicht.

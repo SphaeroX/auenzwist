@@ -2,12 +2,13 @@
 
 use crate::data::{
     CASTLE_EXTRA, CASTLE_REACH, CASTLE_SIZE, DEMOLISH_REFUND_PERCENT, EventKind, Goods, Kind,
-    MAX_SLOPE_PER_TILE, QUEUE_LIMIT, RESOURCE_REACH, Reason, STOREHOUSE_REACH, Site, Stall, Troop,
+    MAX_SLOPE_PER_TILE, QUEUE_LIMIT, Reason, STOREHOUSE_REACH, Site, Stall, Troop,
 };
-use crate::map::{SIZE, Terrain, index};
+use crate::map::Terrain;
 use crate::math::{Point, UNIT};
 use crate::path::{self, FAR, FieldKey};
 use crate::sim::{Building, Sim};
+use std::ops::RangeInclusive;
 
 /// Tiles before the gate, across and along the road, where the computer builds only in need.
 const GATE_SQUARE: (i32, i32) = (6, 4);
@@ -57,61 +58,42 @@ impl Sim {
         y: i32,
     ) -> Result<(), Reason> {
         let size = kind.data().size;
-        let inside = |at: i32| at >= 0 && at <= SIZE - size;
+        let inside = |at: i32| at >= 0 && at <= self.map.size - size;
         if !inside(x) || !inside(y) {
             return Err(Reason::OutsideMap);
         }
         if !self.is_in_reach(player, x, y, size) {
             return Err(Reason::TooFarFromCastle);
         }
-        let terrain = || crate::map::footprint(x, y, size).map(|tile| self.map.terrain[tile]);
+        let plot = || self.map.footprint(x, y, size);
+        let terrain = || plot().map(|tile| self.map.terrain[tile]);
         if terrain().any(Terrain::is_wet) {
             return Err(Reason::NotOnWater);
         }
         if terrain().any(|terrain| terrain != Terrain::Grass) || self.is_occupied(x, y, size) {
             return Err(Reason::Blocked);
         }
-        if self.slope(x, y, size) > MAX_SLOPE_PER_TILE * size {
+        if self.map.slope(x, y, size) > MAX_SLOPE_PER_TILE * size {
             return Err(Reason::TooSteep);
         }
-        match kind.data().site {
-            Site::Anywhere => Ok(()),
-            Site::Near(needed) => {
-                if self
-                    .around(x, y, size, RESOURCE_REACH)
-                    .any(|(x, y)| self.map.at(x, y) == Some(needed))
-                {
-                    Ok(())
-                } else {
-                    Err(match needed {
-                        Terrain::Forest => Reason::NeedsForest,
-                        Terrain::Stone => Reason::NeedsStone,
-                        _ => Reason::NeedsIron,
-                    })
-                }
-            }
-            Site::Shore => {
-                if self
-                    .around(x, y, size, 1)
-                    .any(|(x, y)| self.map.at(x, y) == Some(Terrain::Water))
-                {
-                    Ok(())
-                } else {
-                    Err(Reason::NeedsShore)
-                }
-            }
+        if self.map.has_site(kind, x, y) {
+            return Ok(());
         }
+        Err(match kind.data().site {
+            Site::Near(Terrain::Forest) => Reason::NeedsForest,
+            Site::Near(Terrain::Stone) => Reason::NeedsStone,
+            Site::Near(_) => Reason::NeedsIron,
+            Site::Shore | Site::Anywhere => Reason::NeedsShore,
+        })
     }
 
     fn is_in_reach(&self, player: usize, x: i32, y: i32, size: i32) -> bool {
         let center = Point::new(x * UNIT + size * UNIT / 2, y * UNIT + size * UNIT / 2);
         self.buildings.iter().any(|building| {
-            let reach = match building.kind {
-                Kind::Castle => CASTLE_REACH,
-                Kind::Storehouse if building.is_finished() => STOREHOUSE_REACH,
-                _ => return false,
-            };
-            building.owner == player && building.center().within(center, reach)
+            building.owner == player
+                && building
+                    .reach()
+                    .is_some_and(|reach| building.center().within(center, reach))
         })
     }
 
@@ -131,49 +113,29 @@ impl Sim {
             })
     }
 
-    fn slope(&self, x: i32, y: i32, size: i32) -> i32 {
-        let heights = || {
-            (0..=size).flat_map(move |dy| (0..=size).map(move |dx| self.map.height(x + dx, y + dy)))
-        };
-        heights().max().unwrap_or(0) - heights().min().unwrap_or(0)
-    }
-
-    /// Tiles at most `reach` away from a footprint, without the footprint itself.
-    pub(crate) fn around(
-        &self,
-        x: i32,
-        y: i32,
-        size: i32,
-        reach: i32,
-    ) -> impl Iterator<Item = (i32, i32)> + use<> {
-        let inside = move |at: i32, from: i32| (from..from + size).contains(&at);
-        (y - reach..y + size + reach)
-            .flat_map(move |ty| (x - reach..x + size + reach).map(move |tx| (tx, ty)))
-            .filter(move |&(tx, ty)| !(inside(tx, x) && inside(ty, y)))
-            .filter(|&(tx, ty)| index(tx, ty).is_some())
-    }
-
     /// No building and no squad may be cut off from the castles.
     fn leaves_ways_open(&self, kind: Kind, x: i32, y: i32) -> bool {
         let size = kind.data().size;
         let mut walk = self.walk.clone();
-        for tile in crate::map::footprint(x, y, size) {
+        for tile in self.map.footprint(x, y, size) {
             walk[tile] = 0;
         }
         let field = path::distances(&walk, &self.map.castle_tiles(0));
         let is_open = |x: i32, y: i32, size: i32| {
-            self.around(x, y, size, 1)
-                .any(|(x, y)| index(x, y).is_some_and(|tile| field[tile] != FAR))
+            self.map
+                .around(x, y, size, 1)
+                .any(|(x, y)| walk.index(x, y).is_some_and(|tile| field[tile] != FAR))
         };
         is_open(x, y, size)
             && self
                 .buildings
                 .iter()
                 .all(|other| is_open(other.x, other.y, other.kind.data().size))
-            && self
-                .soldiers
-                .iter()
-                .all(|soldier| path::tile_of(soldier.pos).is_none_or(|tile| field[tile] != FAR))
+            && self.soldiers.iter().all(|soldier| {
+                self.walk
+                    .tile_of(soldier.pos)
+                    .is_none_or(|tile| field[tile] != FAR)
+            })
     }
 
     pub(crate) fn can_pay(&self, player: usize, cost: &Goods) -> bool {
@@ -361,8 +323,9 @@ impl Sim {
         let enemy = self.castle_center(1 - player);
         let outpost = home.towards(enemy, 9 * UNIT + CASTLE_EXTRA);
         let mut places: Vec<(i32, i32, i32)> = Vec::new();
-        for y in 0..=SIZE - size {
-            for x in 0..=SIZE - size {
+        let (columns, rows) = self.reach(player, size);
+        for y in rows {
+            for x in columns.clone() {
                 if self.check_ground(player, kind, x, y).is_err() {
                     continue;
                 }
@@ -372,7 +335,7 @@ impl Sim {
                     Site::Anywhere if kind == Kind::Tower => center.dist(outpost),
                     // Leaves a square in front of the castle.
                     Site::Anywhere => (from_home - 6 * UNIT - CASTLE_EXTRA).abs(),
-                    _ => ways[(y * SIZE + x) as usize].min(9_999) as i32,
+                    _ => ways[(y * self.map.size + x) as usize].min(9_999) as i32,
                 };
                 let is_in_the_way = self.is_before_gate(player, x, y, size);
                 places.push((score + i32::from(is_in_the_way) * FAR_OFF, x, y));
@@ -384,6 +347,27 @@ impl Sim {
             .take(12)
             .find(|&(_, x, y)| self.leaves_ways_open(kind, x, y))
             .map(|(_, x, y)| (x, y))
+    }
+
+    /// Columns and rows with every plot in reach of the castle or a store. Spares a large land
+    /// most of the search.
+    fn reach(&self, player: usize, size: i32) -> (RangeInclusive<i32>, RangeInclusive<i32>) {
+        let last = self.map.size - size;
+        let (mut low, mut high) = ((last, last), (0, 0));
+        for building in self.buildings.iter().filter(|b| b.owner == player) {
+            let Some(reach) = building.reach() else {
+                continue;
+            };
+            let middle = building.center();
+            let from = Point::new(middle.x - reach, middle.y - reach).tile();
+            let to = Point::new(middle.x + reach, middle.y + reach).tile();
+            low = (low.0.min(from.0 - size), low.1.min(from.1 - size));
+            high = (high.0.max(to.0), high.1.max(to.1));
+        }
+        (
+            low.0.max(0)..=high.0.min(last),
+            low.1.max(0)..=high.1.min(last),
+        )
     }
 
     /// Whether a plot takes from the square between the gate and its road.
@@ -423,6 +407,17 @@ impl Sim {
         let soldiers = self.soldiers.iter().filter(|s| s.owner == player).count();
         let workers = self.workers.iter().filter(|w| w.owner == player).count();
         self.players[player].residents - (soldiers + workers) as i32 - self.in_training(player)
+    }
+}
+
+impl Building {
+    /// How far from its middle the owner may build.
+    fn reach(&self) -> Option<i32> {
+        match self.kind {
+            Kind::Castle => Some(CASTLE_REACH),
+            Kind::Storehouse if self.is_finished() => Some(STOREHOUSE_REACH),
+            _ => None,
+        }
     }
 }
 

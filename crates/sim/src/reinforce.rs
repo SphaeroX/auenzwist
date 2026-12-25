@@ -6,7 +6,7 @@ use crate::data::{
 };
 use crate::math::{Point, UNIT};
 use crate::movement::Crowd;
-use crate::path::{self, FieldKey, STEP};
+use crate::path::{FieldKey, STEP};
 use crate::sim::{Foe, Sim, Soldier, Squad};
 use crate::store::stored;
 
@@ -133,8 +133,8 @@ impl Sim {
             return false;
         }
         let (Some(from), Some(to)) = (
-            path::tile_of(self.nearest_member(a, there)),
-            path::tile_of(self.nearest_member(b, here)),
+            self.walk.tile_of(self.nearest_member(a, there)),
+            self.walk.tile_of(self.nearest_member(b, here)),
         ) else {
             return false;
         };
@@ -215,29 +215,30 @@ impl Sim {
                     && building.nearest_point(center).within(center, HOME_REACH)
             })
             .min_by_key(|&home| self.buildings[home].nearest_point(center).dist2(center));
-        let (Some(home), Some(here)) = (home, path::tile_of(self.squads[at].anchor)) else {
+        let (Some(home), Some(here)) = (home, self.walk.tile_of(self.squads[at].anchor)) else {
             return Vec::new();
         };
         let ways = self.field(FieldKey::Tile(here));
         let door = self.door(home);
         let building = &self.buildings[home];
         let mut places: Vec<usize> = self
+            .map
             .around(building.x, building.y, building.kind.data().size, 2)
-            .filter_map(|(x, y)| crate::map::index(x, y))
+            .filter_map(|(x, y)| self.walk.index(x, y))
             .filter(|&tile| self.walk[tile] > 0 && ways[tile] <= LONGEST_WAY)
             .collect();
-        places.sort_by_key(|&tile| (path::center(tile).dist2(door), tile));
+        places.sort_by_key(|&tile| (self.walk.center(tile).dist2(door), tile));
         places
     }
 
     /// A resident takes up arms and walks to his squad. False if there is no room for him.
     fn join(&mut self, at: usize, places: &[usize]) -> bool {
         const CORNER: i32 = UNIT / 4;
-        let crowd = Crowd::new(&self.soldiers);
+        let crowd = Crowd::new(self.map.size, &self.soldiers);
         let place = places
             .iter()
             .flat_map(|&tile| {
-                let center = path::center(tile);
+                let center = self.walk.center(tile);
                 [(-1, -1), (1, -1), (-1, 1), (1, 1)]
                     .map(|(x, y)| Point::new(center.x + x * CORNER, center.y + y * CORNER))
             })

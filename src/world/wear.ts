@@ -11,6 +11,20 @@ import { fractalNoise, smoothstep } from "./noise";
 /** Pixels per side of the picture, which covers the map and its margin. */
 export const WEAR_SIZE = 512;
 
+/** The same for a land of this size: larger lands need more pixels for equal sharpness. */
+export function wearSizeFor({
+	width,
+	height,
+}: {
+	width: number;
+	height: number;
+}): number {
+	return Math.max(width, height) <= 96 ? WEAR_SIZE : 2 * WEAR_SIZE;
+}
+
+/** Steps of the noise per tile that makes the edges uneven. */
+const GRAIN = 0.704;
+
 /** Half width and greatest length of a path, and width of the bare strip around a plot, in tiles. */
 const PATH_WIDTH = 0.42;
 const PATH_REACH = 26;
@@ -29,7 +43,7 @@ export interface Plot {
 /** Edge length of a building in tiles. */
 export type SizeOf = (building: BuildingState) => number;
 
-/** Writes the red channel: 255 is bare earth. */
+/** Writes the red channel of a square picture: 255 is bare earth. */
 export function paintWear(
 	pixels: Uint8Array,
 	map: GameMap,
@@ -37,8 +51,10 @@ export function paintWear(
 	sizeOf: SizeOf = () => 2,
 ): void {
 	pixels.fill(0);
-	const scaleX = WEAR_SIZE / (map.width + 2 * MARGIN);
-	const scaleY = WEAR_SIZE / (map.height + 2 * MARGIN);
+	const pixelSide = Math.sqrt(pixels.length / 4);
+	const scaleX = pixelSide / (map.width + 2 * MARGIN);
+	const scaleY = pixelSide / (map.height + 2 * MARGIN);
+	const [grainX, grainY] = [GRAIN / scaleX, GRAIN / scaleY];
 	const paint = (
 		x0: number,
 		y0: number,
@@ -47,19 +63,20 @@ export function paintWear(
 		strength: (x: number, y: number) => number,
 	): void => {
 		const first = Math.max(0, Math.floor((x0 + MARGIN) * scaleX));
-		const last = Math.min(WEAR_SIZE - 1, Math.ceil((x1 + MARGIN) * scaleX));
+		const last = Math.min(pixelSide - 1, Math.ceil((x1 + MARGIN) * scaleX));
 		const top = Math.max(0, Math.floor((y0 + MARGIN) * scaleY));
-		const bottom = Math.min(WEAR_SIZE - 1, Math.ceil((y1 + MARGIN) * scaleY));
+		const bottom = Math.min(pixelSide - 1, Math.ceil((y1 + MARGIN) * scaleY));
 		for (let row = top; row <= bottom; row++) {
 			for (let column = first; column <= last; column++) {
 				const value = strength(
 					(column + 0.5) / scaleX - MARGIN,
 					(row + 0.5) / scaleY - MARGIN,
 				);
-				const at = (row * WEAR_SIZE + column) * 4;
+				const at = (row * pixelSide + column) * 4;
 				if (value <= 0) continue;
 				// Uneven edges: nobody treads straight.
-				const uneven = 0.5 + 0.86 * fractalNoise(column * 0.22, row * 0.22, 2);
+				const uneven =
+					0.5 + 0.86 * fractalNoise(column * grainX, row * grainY, 2);
 				const wear = Math.min(1, value * uneven) * 255;
 				pixels[at] = Math.max(pixels[at] as number, wear);
 			}

@@ -4,7 +4,7 @@ import type { Good, Goods } from "../../sim/protocol";
 import { goodsList } from "../rules";
 import { type Attributes, h, type VNode } from "../vdom";
 
-const IMAGES = `${import.meta.env.BASE_URL}images`;
+export const IMAGES = `${import.meta.env.BASE_URL}images`;
 
 export const GOOD_ICONS: Record<Good, string> = {
 	wood: "wood",

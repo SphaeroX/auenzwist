@@ -84,6 +84,8 @@ Der Task gilt erst als fertig, wenn alle Punkte erfüllt und durch Tests oder ei
 
 - **Aus Task_05 (2026-12-25):** 800 Soldaten im Gedränge brauchten rund 9,9 ms je Takt in Chrome (Agentenmessung), mehr als die geplanten 8 ms. Neue Zustandsfelder in die Feldlisten aufnehmen (`store.rs`).
 
+- **Aus Task_07 (2026-12-25):** Auf dem großen Land dauern einzelne Schritte nativ bis 58 ms, wenn viele Trupps zugleich neue Wege brauchen. Neue Wegfindung auch auf 256 Feldern messen (`tests/sim/land_tempo.rs`).
+
 Taskspezifische Informationen während der Arbeit hier festhalten. Taskübergreifendes gehört in `Roadmap/README.md`.
 
 ## Abschluss-Checkliste

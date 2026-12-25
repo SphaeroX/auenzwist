@@ -68,6 +68,8 @@ Der Task gilt erst als fertig, wenn alle Punkte erfüllt und durch Tests oder ei
 
 ## Notizen zu diesem Task
 
+- **Aus Task_07 (2026-12-25):** Kartenbild für die Lobby: `preview({ seed, land })` und `paintLand(map, map.starts)` (`src/ui/land-paint.ts`). Es fehlen Farben für Platz 3 und 4.
+
 Taskspezifische Informationen während der Arbeit hier festhalten. Taskübergreifendes gehört in `Roadmap/README.md`.
 
 ## Abschluss-Checkliste

@@ -18,6 +18,7 @@ import {
 	type Goods,
 	MAP_HEADER,
 	ORDERS,
+	PLACES_HEADER,
 	PLAYER,
 	type PlayerState,
 	PROJECTILE,
@@ -77,7 +78,35 @@ function goodsAt(read: Read, start: number): Goods {
 	return goods as Goods;
 }
 
-export function decodeMap(data: Int32Array): GameMap {
+/** What new lands have in addition. */
+function decodePlaces(
+	data: Int32Array,
+	tiles: number,
+): Pick<GameMap, "seed" | "starts" | "markets" | "flow"> {
+	checkVersion(data, "places");
+	const read = reader(data, 0);
+	const starts = read(2);
+	const markets = read(3);
+	const length = read(4);
+	const flow = PLACES_HEADER + 2 * (starts + markets);
+	check(data, flow + length, "places");
+	if (length !== tiles) {
+		throw new Error(`places: flow of ${length}, expected ${tiles}`);
+	}
+	const places = (first: number, count: number) =>
+		Array.from({ length: count }, (_, i) => {
+			const at = PLACES_HEADER + 2 * (first + i);
+			return { x: read(at), y: read(at + 1) };
+		});
+	return {
+		seed: read(1) >>> 0,
+		starts: places(0, starts),
+		markets: places(starts, markets),
+		flow: Uint8Array.from(data.subarray(flow)),
+	};
+}
+
+export function decodeMap(data: Int32Array, places?: Int32Array): GameMap {
 	checkVersion(data, "map");
 	const read = reader(data, 0);
 	const width = read(1);
@@ -98,6 +127,7 @@ export function decodeMap(data: Int32Array): GameMap {
 			{ x: read(castles), y: read(castles + 1) },
 			{ x: read(castles + 2), y: read(castles + 3) },
 		],
+		...(places && decodePlaces(places, tiles)),
 	};
 }
 

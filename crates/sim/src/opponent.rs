@@ -2,10 +2,10 @@
 
 use crate::data::{
     COINS, Difficulty, EventKind, FEUD_NOTICE, FOOD, Formation, IRON, Kind, LATE_MATCH, MINUTE,
-    Order, Reason, SECOND, Troop, command,
+    OpponentData, Order, Reason, SECOND, Troop, command,
 };
 use crate::math::{Point, UNIT};
-use crate::path::{self, FAR, FieldKey, STEP};
+use crate::path::{FAR, FieldKey, STEP};
 use crate::sim::{Foe, Sim, Squad};
 use crate::store::stored;
 
@@ -54,9 +54,13 @@ impl Opponent {
         }
     }
 
+    fn data(&self, sim: &Sim) -> OpponentData {
+        self.difficulty.data_on(sim.map.size)
+    }
+
     pub(crate) fn think(&mut self, sim: &mut Sim) {
         self.start_feud(sim);
-        if sim.tick % self.difficulty.data().think_ticks != 0 {
+        if sim.tick % self.data(sim).think_ticks != 0 {
             return;
         }
         self.campaign.retain(|&id| {
@@ -115,7 +119,7 @@ impl Opponent {
 
     fn next_building(&self, sim: &mut Sim) -> Option<Kind> {
         const FOOD_PER_PLACE: i32 = 11;
-        let data = self.difficulty.data();
+        let data = self.data(sim);
         let sites = sim
             .buildings
             .iter()
@@ -207,7 +211,7 @@ impl Opponent {
     /// The army lags behind its plan and there are people for it.
     fn needs_army(&self, sim: &Sim) -> bool {
         const LARGEST_SQUAD: i32 = 12;
-        let data = self.difficulty.data();
+        let data = self.data(sim);
         let has_barracks = sim
             .finished(self.player)
             .any(|building| building.kind == Kind::Barracks);
@@ -217,7 +221,7 @@ impl Opponent {
     }
 
     fn train(&mut self, sim: &mut Sim, saving_for: Option<Kind>) {
-        if self.squad_count(sim) >= self.difficulty.data().max_squads {
+        if self.squad_count(sim) >= self.data(sim).max_squads {
             return;
         }
         let troop = self.next_troop(sim);
@@ -296,9 +300,7 @@ impl Opponent {
         match self.trained % 4 {
             1 => Troop::Archer,
             // The third, the fourth and the first squad, in this order.
-            turn if has_iron && (turn + 2) % 4 < self.difficulty.data().knights => {
-                Troop::FootKnight
-            }
+            turn if has_iron && (turn + 2) % 4 < self.data(sim).knights => Troop::FootKnight,
             _ => Troop::Spearman,
         }
     }
@@ -353,7 +355,7 @@ impl Opponent {
     }
 
     fn announce_feud(&mut self, sim: &mut Sim) {
-        let data = self.difficulty.data();
+        let data = self.data(sim);
         let is_chance = self.waves > 0 && self.are_superior(sim, &self.ready_squads(sim));
         if self.feud.is_some() || (sim.tick < self.next_feud && !is_chance) {
             return;
@@ -362,7 +364,7 @@ impl Opponent {
         let wanted = if is_impatient || is_chance {
             1
         } else {
-            self.wave_size()
+            self.wave_size(sim)
         };
         let mut strong = self.ready_squads(sim);
         strong.retain(|&id| is_fit(sim, id));
@@ -399,8 +401,8 @@ impl Opponent {
     }
 
     /// Squads of the next attack.
-    fn wave_size(&self) -> i32 {
-        let data = self.difficulty.data();
+    fn wave_size(&self, sim: &Sim) -> i32 {
+        let data = self.data(sim);
         (data.first_wave + self.waves).min(data.largest_wave)
     }
 
@@ -408,10 +410,10 @@ impl Opponent {
         if self.feud.is_none_or(|start| sim.tick < start) {
             return;
         }
-        let size = self.wave_size() as usize;
+        let size = self.wave_size(sim) as usize;
         self.feud = None;
         self.waves += 1;
-        self.next_feud = sim.tick + self.difficulty.data().feud_pause;
+        self.next_feud = sim.tick + self.data(sim).feud_pause;
         let mut squads = self.ready_squads(sim);
         squads.retain(|&id| is_fit(sim, id));
         // One squad stays as a guard once there are enough.
@@ -499,7 +501,7 @@ impl Opponent {
                     && from_home[tile] != FAR
             })
             .min_by_key(|&tile| (from_home[tile] + to_goal[tile], tile))
-            .map(path::center);
+            .map(|tile| sim.walk.center(tile));
         if let Some(place) = place {
             self.rally = Some((place, sim.tick + LONGEST_WAIT));
             for &id in &self.campaign {

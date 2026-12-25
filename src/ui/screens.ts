@@ -1,7 +1,7 @@
 /** Full pages around the match: start, loading and errors. */
 import { t } from "../i18n";
 import { KeyBindings } from "../input/bindings";
-import { DIFFICULTIES, type Difficulty } from "../sim/protocol";
+import { DIFFICULTIES, type Difficulty, type Land } from "../sim/protocol";
 import { button, crest, icon, picture } from "./parts/common";
 import { keysWindow } from "./parts/dialogs";
 import { settingsWindow } from "./parts/settings-window";
@@ -10,10 +10,15 @@ import { h, type VNode } from "./vdom";
 
 export const MAX_SEED = 999_999;
 
+/** What a match is played on if nobody asks for more. */
+export const SMALL_LAND: Land = { size: 128, seats: 2 };
+
 export interface StartState {
 	difficulty: Difficulty;
 	seed: number;
 	guide: boolean;
+	/** Default `SMALL_LAND`. */
+	land?: Land;
 	showsKeys: boolean;
 	showsSettings?: boolean;
 }
@@ -59,6 +64,7 @@ export function startScreen(
 	settings = new KeySettings(new KeyBindings()),
 ): VNode[] {
 	const { change } = actions;
+	const { size } = state.land ?? SMALL_LAND;
 	return page(
 		backdrop(),
 		h(
@@ -90,6 +96,7 @@ export function startScreen(
 							{ class: "caption" },
 							t("start.against", {
 								difficulty: t(`start.difficulty.${state.difficulty}`),
+								land: t(`start.land.${size}`),
 							}),
 						),
 					),

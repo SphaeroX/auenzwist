@@ -90,6 +90,8 @@ Der Task gilt erst als fertig, wenn alle Punkte erfüllt und durch Tests oder ei
 
 - **Aus Task_04 (2026-12-25):** Fehde-Ankündigung und drei Schwierigkeitsgrade bestehen vereinfacht. "schwer" gewinnt gegen den geübten Aufbauer in rund der Hälfte der Partien; Messwerte in `docs/demo.md`.
 
+- **Aus Task_07 (2026-12-25):** Länder bieten bis zu 4 Startplätze, es spielen aber nur zwei Häuser. Häuser 3 und 4 haben auf der Karte graue Fahnen, Wege führen nur zu den ersten zwei Burgen.
+
 Taskspezifische Informationen während der Arbeit hier festhalten. Taskübergreifendes gehört in `Roadmap/README.md`.
 
 ## Abschluss-Checkliste

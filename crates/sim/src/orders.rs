@@ -5,6 +5,7 @@
 //! not matter.
 
 use crate::data::{Difficulty, Reason};
+use crate::map::Land;
 use crate::sim::Sim;
 use crate::store::stored;
 use std::collections::BTreeMap;
@@ -161,7 +162,17 @@ impl Sim {
         log: &[TimedCommand],
         until: i32,
     ) -> Sim {
-        let mut sim = Sim::start(seed, difficulty);
+        Self::replay_on(Land::FIRST, seed, difficulty, log, until)
+    }
+
+    pub fn replay_on(
+        land: Land,
+        seed: u32,
+        difficulty: Option<Difficulty>,
+        log: &[TimedCommand],
+        until: i32,
+    ) -> Sim {
+        let mut sim = Sim::on(land, seed, difficulty);
         for command in log.iter().take_while(|command| command.tick <= until) {
             sim.run_until(command.tick);
             let [a, b, c, d] = command.operands;

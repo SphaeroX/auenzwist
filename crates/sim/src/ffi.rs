@@ -7,16 +7,20 @@
 )]
 
 use crate::data::{Difficulty, Reason};
+use crate::map::{Land, Map};
 use crate::orders::{Receipt, TimedCommand};
 use crate::save::SaveProblem;
 use crate::sim::Sim;
-use crate::snapshot::definition_words;
+use crate::snapshot::{definition_words, map_words, places_words};
 use std::cell::RefCell;
 
 #[derive(Default)]
 struct Session {
     sim: Option<Sim>,
     map: Vec<i32>,
+    places: Vec<i32>,
+    preview_map: Vec<i32>,
+    preview_places: Vec<i32>,
     definitions: Vec<i32>,
     snapshot: Vec<i32>,
     save: Vec<i32>,
@@ -28,6 +32,7 @@ struct Session {
 impl Session {
     fn begin(&mut self, sim: Sim) {
         self.map = sim.map_words();
+        self.places = sim.places_words();
         self.definitions = definition_words();
         self.snapshot.clear();
         self.sim = Some(sim);
@@ -43,14 +48,73 @@ fn with<R>(action: impl FnOnce(&mut Session) -> R) -> R {
 }
 
 /// Unknown difficulties count as the easiest one.
-#[unsafe(no_mangle)]
-pub extern "C" fn sim_new(seed: u32, difficulty: u32) {
-    let difficulty = i32::try_from(difficulty)
+fn difficulty_of(id: u32) -> Difficulty {
+    i32::try_from(id)
         .ok()
         .and_then(Difficulty::from_id)
-        .unwrap_or(Difficulty::Easy);
-    let sim = Sim::new(seed, difficulty);
+        .unwrap_or(Difficulty::Easy)
+}
+
+/// On the first land.
+#[unsafe(no_mangle)]
+pub extern "C" fn sim_new(seed: u32, difficulty: u32) {
+    let sim = Sim::new(seed, difficulty_of(difficulty));
     with(|session| session.begin(sim));
+}
+
+/// Result: 0, or 1 if there is no such land; then the running match goes on unchanged.
+#[unsafe(no_mangle)]
+pub extern "C" fn sim_new_on(seed: u32, difficulty: u32, size: i32, seats: i32) -> i32 {
+    let Some(land) = Land::new(size, seats) else {
+        return 1;
+    };
+    let sim = Sim::on(land, seed, Some(difficulty_of(difficulty)));
+    with(|session| session.begin(sim));
+    0
+}
+
+/// Draws a land without a match. Result as for `sim_new_on`; then the preview stays as it was.
+#[unsafe(no_mangle)]
+pub extern "C" fn sim_preview(seed: u32, size: i32, seats: i32) -> i32 {
+    let Some(land) = Land::new(size, seats) else {
+        return 1;
+    };
+    let map = Map::draw(seed, land);
+    with(|session| {
+        session.preview_map = map_words(&map);
+        session.preview_places = places_words(seed, &map);
+    });
+    0
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn sim_preview_map() -> *const i32 {
+    with(|session| session.preview_map.as_ptr())
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn sim_preview_map_len() -> u32 {
+    with(|session| session.preview_map.len() as u32)
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn sim_preview_places() -> *const i32 {
+    with(|session| session.preview_places.as_ptr())
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn sim_preview_places_len() -> u32 {
+    with(|session| session.preview_places.len() as u32)
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn sim_places() -> *const i32 {
+    with(|session| session.places.as_ptr())
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn sim_places_len() -> u32 {
+    with(|session| session.places.len() as u32)
 }
 
 #[unsafe(no_mangle)]

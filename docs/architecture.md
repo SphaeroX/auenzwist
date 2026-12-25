@@ -51,7 +51,7 @@ Seit der Demo (Task_04) ohne `wasm-bindgen`: Die Schnittstelle besteht nur aus G
 
 Herleitung und Dateiformat: [research/Task_05-deterministic-core.md](research/Task_05-deterministic-core.md), Abschnitt 7.
 
-- **Eine Feldliste für alles:** `stored!` (`store.rs`) nennt jedes Zustandsfeld einmal. Daraus entstehen Speichern, Laden und Prüfsumme. Ein neues Feld gehört in die Liste seiner Struktur, sonst übersetzt das Programm nicht. Ein neues Feld in `Sim` selbst zusätzlich in `save.rs` aufnehmen (`Core` oder `parts`); das prüft der Compiler nur beim Laden. Ändert sich der Aufbau, `FORMAT` erhöhen.
+- **Eine Feldliste für alles:** `stored!` (`store.rs`) nennt jedes Zustandsfeld einmal. Daraus entstehen Speichern, Laden und Prüfsumme. Ein neues Feld gehört in die Liste seiner Struktur, sonst übersetzt das Programm nicht. Ein neues Feld in `Sim` selbst zusätzlich in `save.rs` aufnehmen (`Core` oder `parts`); das prüft der Compiler nur beim Laden. Ändert sich der Aufbau, `FORMAT` erhöhen. Ausnahme: Die Felder für das Land kamen ohne neue Nummer dazu, weil der Regel-Fingerabdruck alte Stände ohnehin ablehnt und die Tests Nummer 1 festhalten.
 - **`save.rs`:** `save`, `load`, `checksums` (Karte und 7 Teilsysteme, XXH64) und `differences` für die Fehlersuche. `load` lehnt beliebige Daten ohne Absturz ab. Nur eine gefälschte Datei mit richtigen Summen kann eine Partie später noch abbrechen.
 - **`orders.rs`:** `command` wirkt sofort und wird aufgezeichnet. `schedule` lässt einen Befehl auf seinen Zieltakt warten (für Online-Partien, Task_23); nach dem Ende der Partie antwortet es `MatchOver`. `replay` rechnet eine Partie aus Startwert und Befehlsliste nach. Der Computergegner nutzt `execute`, damit seine Befehle nicht aufgezeichnet werden.
 - **`rules.rs`:** Ein Spielstand gilt nur für den Rust-Quelltext, mit dem er entstand; jede Änderung daran, auch an Kommentaren, macht alte Stände unlesbar. Neue Dateien in `crates/sim/src/` dort eintragen, ein Test erinnert daran.
@@ -59,6 +59,41 @@ Herleitung und Dateiformat: [research/Task_05-deterministic-core.md](research/Ta
 - **Anzeige und Worker:** `createSimClient` liefert einen `SavingSimClient` mit `save()` und `load()`; einen abgelehnten Stand meldet `load()` als `SaveRefused` mit Grund (`SAVE_PROBLEMS`), die laufende Partie geht weiter. Nach dem Laden kommen wie beim Start Karte, Festwerte und Schnappschuss, das Tempo bleibt wie zuletzt eingestellt, in einem neuen Worker also Pause. `save()` ohne begonnene Partie wird abgelehnt. Bedienung dafür fehlt noch (Task_17).
 - **Ausfall des Workers:** Offene und spätere Aufrufe von `start`, `save` und `load` werden abgelehnt, `onFailure` meldet den Grund, nur ein neuer Worker hilft. Antworten auf `command` und `canPlace` bleiben dann absichtlich aus: Die App ersetzt die Partie durch die Fehlermeldung.
 - **`divergence.ts`:** `firstDivergence` vergleicht zwei Listen aus `sim_checksums` und nennt den ersten gemeinsamen Takt mit einem Unterschied und die Teilsysteme (`PARTS`). Der Worker verschickt noch keine Summen (Task_23).
+
+## Simulation: Länder
+
+Vom Agenten entschieden (Auftrag vom 2026-12-25): Größen, Zahl der Sitze, Lage der Märkte und alle Grenzwerte.
+
+- **Zwei Generatoren:** `Land::FIRST` (96 x 96, `map.rs`) bleibt Bit für Bit, wie es war, und gilt, wenn eine Partie kein Land nennt. Neue Länder (`Land::new`, 128 oder 256 Felder, 2 bis 4 Sitze) zeichnet `land.rs`. Startwert, Größe und Sitze ergeben immer dieselbe Karte; mehr muss man nicht teilen.
+- **Ablauf in `land.rs`:** `river_net.rs` (Fluss, Zuflüsse, See, Brücke, Furten), dann drehen und spiegeln, `places.rs` (Burgen, Vorkommen, Wälder, Märkte), `relief.rs` (Höhen), zuletzt prüft `is_good` das fertige Land. Wege und Bauland werden schon vor Märkten und Höhen geprüft, damit ein schlechter Entwurf wenig kostet. Fällt er durch, folgt der nächste mit eigenem Zufall, höchstens 200. Bei 5760 Ländern wurden höchstens 8 verworfen, bei 5000 großen für vier Spieler höchstens 9; ein handgemachtes Ersatzland gibt es deshalb nicht.
+- **Geprüft wird:** alles Land hängt zusammen; Laufwege zu Holz, Stein, Eisen und Ufer weichen höchstens 10 % ab; Bauland um die Burgen höchstens 30 %; jede Burg hat mindestens 6 Bauplätze je für Holzfäller, Steinbruch, Eisengrube und Fischer; Burgen liegen mindestens 450 (klein) oder 800 (groß) Wegkosten auseinander (10 = ein Feld Gras).
+- **Gemessen wird wie im Spiel:** `Map::ways_from_gates` beginnt vor dem Burgtor, das immer nach Süden zeigt, und alle Burgen stehen im Weg. `resource_ways` misst ab der Mauer und gilt nur noch für das Land mit 96 Feldern.
+- **Märkte** (`Map::markets`): Brückenmarkt, Westmarkt, Furtmarkt, je 7 x 7 freie Felder. Die Summe der drei Wege weicht bei 2 Sitzen höchstens 10 % ab, bei 3 und 4 Sitzen bis 40 %. Die Simulation nutzt die Märkte noch nicht.
+- **Holz und Stein in Sicht:** Das erste Holz und der erste Stein jeder Burg liegen bevorzugt dort, wo sie beim Start im Bild sind (neben oder über der Burg), sonst irgendwo in gleicher Entfernung. Die Einführung verlangt gleich einen Holzfäller, danach einen Steinbruch. `land_sight.rs` verlangt beides für 90 % der Burgen.
+- **Wasser:** Die Oberfläche liegt überall auf Höhe 0. Wohin es fließt, sagt allein `Map::flow` je Feld (`COURSE` in `river_net.rs`, `FLOW` in `protocol.ts`); jeder Lauf endet am Rand oder im See.
+- **Sitze:** Eine Partie hat weiterhin zwei Häuser, sie nehmen die ersten beiden. Alle Sitze stehen in `Map::starts`.
+- **Größe:** Nie `map::SIZE` für eine Partie verwenden, sondern `sim.map.size` oder `sim.walk.size()`.
+- **Schnittstelle:** `start({ …, land })` beginnt auf einem neuen Land, `preview({ seed, land })` zeichnet es ohne Partie (`LandSimClient`). Nur bei neuen Ländern hat `GameMap` zusätzlich `seed`, `starts`, `markets` und `flow`. `isLand` prüft Werte von außen.
+- **Dauer** als WebAssembly in Node auf dem Entwicklungsrechner: klein unter 0,1 s, groß 0,25 bis 0,35 s, mit 9 verworfenen Entwürfen 1,4 s. `land_tempo.rs` misst die langsamsten bekannten Startwerte mit. Auf einem Laptop noch nicht gemessen (Ziel unter 3 s).
+- **Schrittzeit** nativ mit 444 Soldaten: klein 0,8 ms im Mittel, 99 % unter 3,5 ms; groß 1,5 ms, 99 % unter 12 ms, einzelne Schritte bis 58 ms, wenn viele Trupps zugleich neue Wege brauchen. Ein Schritt hat 100 ms.
+- **Computergegner:** `Difficulty::data_on` gibt ihm auf neuen Ländern eigene Werte (mittel: weniger Bewohner, schwer: weniger Ritter), weil er dort sonst zu oft gewinnt. Messung in `docs/demo.md`.
+
+### Anzeige neuer Länder
+
+Vom Agenten entschieden (Auftrag vom 2026-12-25). Alles gilt nur, wenn `GameMap` die Felder der neuen Länder hat; das Land mit 96 Feldern nutzt den alten Weg.
+
+- **Lauf des Wassers:** `river-net.ts` glättet die Richtungen aus `map.flow` und passt daraus die Wellenrichtung ein (kleinste Quadrate). Seen bewegen sich in eine Richtung.
+- **Nur Sichtbares:** Boden und Wasser liegen in Kacheln und werden einzeln weggelassen. `Scatter` sucht ab 1500 Einträgen über ein Gitter mit 32 m Weite (`scatter-grid.ts`). Wer Einträge verschiebt, ruft `scatter.moved()` auf.
+- **Bodenbild:** 2048 Pixel bis 128 Felder, darüber `largeGround` je Grafikstufe (2560 oder 3200). Es ist der größte Teil der Ladezeit; in der Schleife je Pixel keine Objekte anlegen.
+- **Märkte:** `markets.ts` legt Marktkreuz und fünf Stände auf festgetretenen Boden, `ways.ts` führt Wege von den Burgen dorthin. Stände versinken, wenn dort gebaut wird.
+- **Rand:** Wald an der Kartengrenze geht `WOOD_BEYOND` Felder weiter, Bäume und Waldboden gemeinsam.
+- **Kartenbild:** `planPicture` (`src/ui/land-picture.ts`, ohne DOM) ordnet Ufer, Wege, Wald, Äcker, Übergänge und Märkte an, `paintLand` (`land-paint.ts`) zeichnet sie, `drawMap` (`minimap.ts`) legt Namen, Wappen, Trupps und Bildausschnitt darüber. Für die Lobby: `preview({ seed, land })`, dann `paintLand(map, map.starts)`. Alle Vorkommen bekommen ein Zeichen; was eine gezeichnete Burg verdecken würde, rückt an ihren Rand (`moveAside`), verdeckte Wälder als kleine Baumgruppe (`groves`). Farben haben nur die ersten zwei Sitze, die übrigen Fahnen sind grau.
+- **Vorbereitung:** Das Kartenbild entsteht am Ende des Ladens in kurzen Schritten (`landSteps` in `hud.ts`), nicht erst beim Öffnen der Karte.
+- **Speicher:** Babylon merkt sich die zuletzt gezeichnete Szene. `dispose` in `create-view.ts` löst sie, sonst bliebe die ganze Welt der letzten Partie liegen (32 MB klein). Die Funktion dafür steht außerhalb von `createWorldView`, weil sie sonst selbst die Welt festhielte.
+
+### Ältere Browser
+
+V8 13.6 (Chrome 136, Node 24) stürzte beim Optimieren einer Schleife ab, in der Rust `feld / breite` in einen Rückwärtszähler verwandelt hatte. Alle Felder deshalb mit zwei Schleifen für Zeile und Spalte durchlaufen und den Index mitzählen. `tests/unit/build-wasm-optimizer.test.ts` prüft das, aussagekräftig nur mit Node 24.
 
 ## Simulation: Weg in die Burg
 

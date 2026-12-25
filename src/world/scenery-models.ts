@@ -707,3 +707,117 @@ export function flowerModel(): ModelMesh {
 	}
 	return b.build();
 }
+
+const AWNING: Surface = { layer: "cloth", house: true };
+const CROSS_STONE: Surface = { layer: "rubble", color: [1.12, 1.08, 1] };
+
+/** Stall with a sloping awning. The counter looks to +z, the tint colors the cloth. */
+export function stallModel(): ModelMesh {
+	const b = new ModelBuilder(false);
+	const [half, front, back] = [1.5, 1.05, -0.95];
+	for (const x of [-half, half]) {
+		b.box([x, 0.85, front], [0.1, 2.2, 0.1], OAK, { open: true });
+		b.box([x, 1.1, back], [0.1, 2.7, 0.1], OAK, { open: true });
+	}
+	// Cloth from the high back pole down over the front one, with a hanging edge.
+	const cloth = (
+		points: readonly Vec3[],
+		normal: Vec3,
+		uv: readonly (readonly [number, number])[],
+	) => {
+		face(b, points, normal, AWNING, uv);
+		face(b, points, minus([0, 0, 0], normal), AWNING, uv);
+	};
+	const [wide, high, low] = [half + 0.22, 2.46, 1.95];
+	const segments = 4;
+	for (let i = 0; i < segments; i++) {
+		const [x0, x1] = [i, i + 1].map(
+			(k) => -wide + (2 * wide * k) / segments,
+		) as [number, number];
+		const sag = (k: number) => (k % segments === 0 ? 0 : 0.07);
+		const [s0, s1] = [sag(i), sag(i + 1)];
+		cloth(
+			[
+				[x0, high - s0, back - 0.15],
+				[x0, low - s0, front + 0.35],
+				[x1, low - s1, front + 0.35],
+				[x1, high - s1, back - 0.15],
+			],
+			[0, 1, 0.25],
+			[
+				[x0, 0],
+				[x0, 2.4],
+				[x1, 2.4],
+				[x1, 0],
+			],
+		);
+		cloth(
+			[
+				[x0, low - s0, front + 0.35],
+				[x0, low - s0 - 0.24, front + 0.38],
+				[x1, low - s1 - 0.24, front + 0.38],
+				[x1, low - s1, front + 0.35],
+			],
+			[0, 0, 1],
+			[
+				[x0, 0],
+				[x0, 0.24],
+				[x1, 0.24],
+				[x1, 0],
+			],
+		);
+	}
+	b.box([0, 0.86, 0.75], [2 * half, 0.08, 0.7], PLANKS);
+	for (const x of [-1.2, 1.2]) {
+		b.box([x, 0.35, 0.75], [0.1, 1, 0.55], OAK_DARK, { open: true });
+	}
+	// Wares: baskets, a barrel, sacks and bales of cloth.
+	const random = createRandom(23);
+	const colors: readonly Vec3[] = [
+		[0.62, 0.3, 0.16],
+		[0.72, 0.58, 0.24],
+		[0.42, 0.48, 0.22],
+	];
+	for (const [i, color] of colors.entries()) {
+		const x = -1 + i * 0.62;
+		b.round([x, 0.9, 0.78], 0.18, 0.2, 0.25, 6, PLANKS, null);
+		b.round([x, 1.02, 0.78], 0.12, 0.21, 0.08, 6, {
+			layer: "plain",
+			color,
+		});
+	}
+	for (let i = 0; i < 2; i++) {
+		b.box(
+			[0.95, 0.98 + i * 0.15, 0.74],
+			[0.62 - i * 0.12, 0.14, 0.34],
+			i === 0 ? MADDER : MOSS,
+			{ turn: [0, (random() - 0.5) * 0.4, 0] },
+		);
+	}
+	barrel(b, -1.15, -0.55);
+	sack(b, 0.55, -0.5);
+	return b.build();
+}
+
+/** Stone cross on steps, the sign of market peace. */
+export function marketCrossModel(): ModelMesh {
+	const b = new ModelBuilder(false);
+	for (const [i, radius] of [1.5, 1.08, 0.7].entries()) {
+		// The lowest step reaches into sloping ground.
+		const low = i === 0 ? -0.6 : i * 0.28;
+		b.round(
+			[0, low, 0],
+			(i + 1) * 0.28 - low,
+			radius,
+			radius,
+			8,
+			CROSS_STONE,
+			CROSS_STONE,
+		);
+	}
+	b.box([0, 1.1, 0], [0.46, 0.52, 0.46], CROSS_STONE, { open: true });
+	b.round([0, 1.36, 0], 2.1, 0.17, 0.13, 8, CROSS_STONE);
+	b.box([0, 3.86, 0], [0.2, 0.95, 0.18], CROSS_STONE);
+	b.box([0, 3.95, 0], [0.78, 0.2, 0.18], CROSS_STONE);
+	return b.build();
+}

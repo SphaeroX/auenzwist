@@ -3,6 +3,7 @@
 import { TERRAINS } from "../sim/protocol";
 import { type Ground, MARGIN, terrainId } from "./ground";
 import { clamp } from "./noise";
+import { fitNet } from "./river-net";
 
 /** Dry tiles around the river that the water surface still covers. */
 const SHORE = 2;
@@ -17,6 +18,8 @@ export interface River {
 	along(x: number, y: number): number;
 	/** Tiles across the river, from one bank to the other without a fold in the middle. */
 	across(x: number, y: number): number;
+	/** 0 amid the river and larger towards the banks. */
+	offMiddle(x: number, y: number): number;
 	/** Covered by the water surface: wet tiles and their banks. */
 	covers(column: number, row: number): boolean;
 }
@@ -46,6 +49,42 @@ function followRiver(ground: Ground): River {
 				wet[row * side + column] = 1;
 			}
 		}
+	}
+
+	const covered = widen(wet, side, rows, SHORE);
+	const read =
+		(field: Float32Array) =>
+		(x: number, y: number): number => {
+			const fx = clamp(x + MARGIN - 0.5, 0, side - 1.001);
+			const fy = clamp(y + MARGIN - 0.5, 0, rows - 1.001);
+			const column = Math.floor(fx);
+			const row = Math.floor(fy);
+			const at = (dx: number, dy: number): number =>
+				field[(row + dy) * side + column + dx] as number;
+			const u = fx - column;
+			const v = fy - row;
+			return (
+				(at(0, 0) * (1 - u) + at(1, 0) * u) * (1 - v) +
+				(at(0, 1) * (1 - u) + at(1, 1) * u) * v
+			);
+		};
+	const isWet = (x: number, y: number) => wetKinds.has(terrainId(map, x, y));
+	const covers = (column: number, row: number) =>
+		covered[row * side + column] === 1;
+
+	if (map.flow) {
+		// One tile more: the surface asks for values at the outer corners, too.
+		const domain = widen(covered, side, rows, 1);
+		const net = fitNet({ ...map, flow: map.flow }, side, rows, wet, domain);
+		return {
+			side,
+			rows,
+			isWet,
+			along: read(net.along),
+			across: read(net.across),
+			offMiddle: read(bankDistance(wet, side, rows).map((away) => -away)),
+			covers,
+		};
 	}
 
 	/** Distances over allowed tiles, by repeated widening (straight 1, diagonal 1.41). */
@@ -166,48 +205,71 @@ function followRiver(ground: Ground): River {
 		}
 	}
 
-	const covered = wet.slice();
-	for (let row = 0; row < rows; row++) {
-		for (let column = 0; column < side; column++) {
-			if (!wet[row * side + column]) continue;
-			for (
-				let y = Math.max(0, row - SHORE);
-				y <= Math.min(rows - 1, row + SHORE);
-				y++
-			) {
-				for (
-					let x = Math.max(0, column - SHORE);
-					x <= Math.min(side - 1, column + SHORE);
-					x++
-				) {
-					covered[y * side + x] = 1;
-				}
-			}
-		}
-	}
-
-	const read =
-		(field: Float32Array) =>
-		(x: number, y: number): number => {
-			const fx = clamp(x + MARGIN - 0.5, 0, side - 1.001);
-			const fy = clamp(y + MARGIN - 0.5, 0, rows - 1.001);
-			const column = Math.floor(fx);
-			const row = Math.floor(fy);
-			const at = (dx: number, dy: number): number =>
-				field[(row + dy) * side + column + dx] as number;
-			const u = fx - column;
-			const v = fy - row;
-			return (
-				(at(0, 0) * (1 - u) + at(1, 0) * u) * (1 - v) +
-				(at(0, 1) * (1 - u) + at(1, 1) * u) * v
-			);
-		};
+	const across = read(smooth(bank));
 	return {
 		side,
 		rows,
-		isWet: (x, y) => wetKinds.has(terrainId(map, x, y)),
+		isWet,
 		along: read(smooth(course)),
-		across: read(smooth(bank)),
-		covers: (column, row) => covered[row * side + column] === 1,
+		across,
+		offMiddle: (x, y) => Math.abs(across(x, y)),
+		covers,
 	};
+}
+
+/** The marked tiles and all within `reach` of them. */
+function widen(
+	marked: Uint8Array,
+	side: number,
+	rows: number,
+	reach: number,
+): Uint8Array {
+	const wide = marked.slice();
+	for (let row = 0; row < rows; row++) {
+		for (let column = 0; column < side; column++) {
+			if (!marked[row * side + column]) continue;
+			const bottom = Math.min(rows - 1, row + reach);
+			const right = Math.min(side - 1, column + reach);
+			for (let y = Math.max(0, row - reach); y <= bottom; y++) {
+				const left = Math.max(0, column - reach);
+				wide.fill(1, y * side + left, y * side + right + 1);
+			}
+		}
+	}
+	return wide;
+}
+
+/** Tiles from every wet tile to the nearest dry one, in steps of a chess king. */
+function bankDistance(
+	wet: Uint8Array,
+	side: number,
+	rows: number,
+): Float32Array {
+	const away = new Float32Array(side * rows);
+	let ring = wet;
+	for (let more = true; more; ) {
+		more = false;
+		const inner = new Uint8Array(side * rows);
+		for (let row = 0; row < rows; row++) {
+			for (let column = 0; column < side; column++) {
+				const at = row * side + column;
+				if (!ring[at]) continue;
+				away[at] = (away[at] as number) + 1;
+				const isInner =
+					row > 0 &&
+					column > 0 &&
+					row < rows - 1 &&
+					column < side - 1 &&
+					ring[at - 1] &&
+					ring[at + 1] &&
+					ring[at - side] &&
+					ring[at + side];
+				if (!isInner) continue;
+				inner[at] = 1;
+				more = true;
+			}
+		}
+		ring = inner;
+	}
+	return away;
 }

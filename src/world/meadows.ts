@@ -2,6 +2,7 @@
 
 import { cropAt, type Field } from "./fields";
 import type { Ground } from "./ground";
+import { isOnMarket } from "./markets";
 import { createRandom, mix } from "./noise";
 import { distanceToWays, type Way } from "./ways";
 
@@ -37,7 +38,7 @@ const PASTURE = [2.5, 1.9] as const;
 const PENNED = 6;
 const FREE_FLOCK = 5;
 const STACKS_PER_FIELD = 2;
-/** Groups of field stones and patches of flowers on the whole map. */
+/** Groups of field stones and patches of flowers on a land of 96 x 96 tiles. */
 const STONES = 16;
 const FLOWER_PATCHES = 26;
 
@@ -48,7 +49,7 @@ export function layOutMeadows(
 	ways: readonly Way[],
 ): Meadows {
 	const { map } = ground;
-	const random = createRandom(map.width * 13 + castleSize);
+	const random = createRandom(map.width * 13 + castleSize + (map.seed ?? 0));
 	const meadows: Meadows = {
 		sheep: [],
 		haystacks: [],
@@ -65,6 +66,7 @@ export function layOutMeadows(
 		reach: number,
 		way: number,
 	): boolean => {
+		if (isOnMarket(ground, x, y, reach)) return false;
 		if (distanceToWays(ways, x, y, reach + way) < reach + way) return false;
 		const half = castleSize / 2;
 		for (const castle of map.castles) {
@@ -182,7 +184,9 @@ export function layOutMeadows(
 		}
 	}
 
-	for (let i = 0; i < STONES; i++) {
+	const share = (map.width * map.height) / 96 ** 2;
+	const [stones, patches] = [STONES * share, FLOWER_PATCHES * share];
+	for (let i = 0; i < stones; i++) {
 		const place = find(1, 0.6, anywhere, 60);
 		if (!place) continue;
 		const beside = (away: number, scale: number): Spot => {
@@ -205,7 +209,7 @@ export function layOutMeadows(
 		}
 	}
 
-	for (let patch = 0; patch < FLOWER_PATCHES; patch++) {
+	for (let patch = 0; patch < patches; patch++) {
 		const place = find(1.1, 0.4, anywhere, 60);
 		if (!place) continue;
 		const kind = Math.floor(random() * 4);

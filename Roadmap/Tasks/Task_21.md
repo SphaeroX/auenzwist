@@ -63,6 +63,8 @@ Der Task gilt erst als fertig, wenn alle Punkte erfüllt und durch Tests oder ei
 
 ## Notizen zu diesem Task
 
+- **Aus Task_07 (2026-12-25):** Wasser liegt überall auf Höhe 0. Die Fließrichtung je Feld führt ohne Kreis zum Rand oder in einen See (`crates/sim/src/river_net.rs`).
+
 Taskspezifische Informationen während der Arbeit hier festhalten. Taskübergreifendes gehört in `Roadmap/README.md`.
 
 ## Abschluss-Checkliste

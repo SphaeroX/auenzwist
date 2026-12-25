@@ -7,6 +7,12 @@ import { join } from "node:path";
 import { expect, type Page, test } from "@playwright/test";
 import { firstDivergence } from "../../src/sim/divergence";
 import {
+	type LandSum,
+	landsNatively,
+	playLands,
+	recordLandNatively,
+} from "../support/native-land";
+import {
 	FINGERPRINT,
 	playAgain,
 	type Recording,
@@ -14,6 +20,8 @@ import {
 } from "../support/native-match";
 
 let recording: Recording;
+let lands: LandSum[];
+let onNewLand: Recording;
 
 /** Address of the one file in the finished build that matches. */
 function asset(pattern: RegExp): string {
@@ -35,6 +43,8 @@ test.beforeAll(() => {
 	// Without earlier Rust tests cargo builds the simulation first.
 	test.setTimeout(300_000);
 	recording = recordNatively();
+	lands = landsNatively();
+	onNewLand = recordLandNatively();
 });
 
 test("10,000 steps with commands and loading give the native checksums", async ({
@@ -90,4 +100,22 @@ test("the worker loads a native save and gives it back unchanged", async ({
 		...["snapshot", "saved"],
 	]);
 	expect(answers.saved).toEqual(recording.half);
+});
+
+test("new lands and a match on one of them are the native ones", async ({
+	page,
+}, info) => {
+	test.setTimeout(180_000);
+	expect(lands).toHaveLength(48);
+	await open(page);
+	const url = asset(/^sim-.*\.wasm$/);
+	const given = { url, lands, recording: onNewLand };
+	const played = await page.evaluate(playLands, given);
+	const slowest = `${Math.round(played.slowest)} ms for the slowest land`;
+	info.annotations.push({ type: "time", description: slowest });
+	expect(played.drawn).toEqual(lands);
+	expect(played.loaded).toBe(0);
+	expect(played.given).toBe(onNewLand.commands.length);
+	expect(firstDivergence(onNewLand.sums, played.sums)).toBeNull();
+	expect(played.half).toEqual(onNewLand.half);
 });

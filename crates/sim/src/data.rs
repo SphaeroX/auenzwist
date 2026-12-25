@@ -1,7 +1,7 @@
 //! All contents and balance values of the match as tables. Rules live in the other modules.
 //! Ids and orders match `src/sim/protocol.ts`.
 
-use crate::map::Terrain;
+use crate::map::{Land, Terrain};
 use crate::math::UNIT;
 
 pub const PROTOCOL_VERSION: i32 = 1;
@@ -672,5 +672,21 @@ const OPPONENTS: [OpponentData; 3] = [
 impl Difficulty {
     pub fn data(self) -> &'static OpponentData {
         &OPPONENTS[self as usize]
+    }
+
+    /// The same for a land of this many tiles per side. The new lands were measured on their own,
+    /// `docs/demo.md` has the results.
+    pub fn data_on(self, size: i32) -> OpponentData {
+        let mut data = *self.data();
+        if size == Land::FIRST.size() {
+            return data;
+        }
+        match self {
+            Self::Easy => {}
+            Self::Medium => data.residents = 54,
+            // Fewer knights among his squads.
+            Self::Hard => data.knights = 1,
+        }
+        data
     }
 }

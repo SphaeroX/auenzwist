@@ -121,3 +121,39 @@ path = "../../tests/sim/orders_after_end.rs"
 [[test]]
 name = "save_checks"
 path = "../../tests/sim/save_checks.rs"
+
+[[test]]
+name = "land"
+path = "../../tests/sim/land.rs"
+
+[[test]]
+name = "rivers"
+path = "../../tests/sim/rivers.rs"
+
+[[test]]
+name = "land_size"
+path = "../../tests/sim/land_size.rs"
+
+[[test]]
+name = "land_save"
+path = "../../tests/sim/land_save.rs"
+
+[[test]]
+name = "land_match"
+path = "../../tests/sim/land_match.rs"
+
+[[test]]
+name = "land_tempo"
+path = "../../tests/sim/land_tempo.rs"
+
+[[test]]
+name = "land_sight"
+path = "../../tests/sim/land_sight.rs"
+
+[[test]]
+name = "land_places"
+path = "../../tests/sim/land_places.rs"
+
+[[test]]
+name = "land_balance"
+path = "../../tests/sim/land_balance.rs"

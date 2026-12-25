@@ -1,9 +1,11 @@
-/** Trodden ways from the castles to bridges and fords. Decoration only; squads walk freely. */
+/**
+ * Trodden ways from the castles to bridges and fords, on new lands also to the markets.
+ * Decoration only; squads walk freely.
+ */
 
 import { type GameMap, TERRAINS } from "../sim/protocol";
 import { type Ground, MARGIN } from "./ground";
 import { fractalNoise, smoothstep } from "./noise";
-import { WEAR_SIZE } from "./wear";
 
 export interface WayPoint {
 	/** Tiles. */
@@ -23,6 +25,8 @@ const COSTS: Partial<Record<(typeof TERRAINS)[number], number>> = {
 };
 /** A way that is there already is walked again. */
 const TRODDEN = 0.45;
+/** On new lands the ways lead to so many of the nearest crossings, not over the whole land. */
+const NEAREST_CROSSINGS = 3;
 
 /** Connected tiles of bridges and fords, each as a list of tile numbers. */
 function findCrossings({ width, height, terrain }: GameMap): number[][] {
@@ -57,6 +61,8 @@ function findCrossings({ width, height, terrain }: GameMap): number[][] {
 	return crossings;
 }
 
+type Heads = Map<number, readonly WayPoint[]>;
+
 /**
  * Tiles where a way to a crossing may end, each with the points that follow it. A ford is
  * reached anywhere, a bridge in the middle of its head and not over its railing.
@@ -64,10 +70,10 @@ function findCrossings({ width, height, terrain }: GameMap): number[][] {
 function headsOf(
 	{ map, bridges, terrainAt }: Ground,
 	tiles: readonly number[],
-): Map<number, readonly WayPoint[]> {
+): Heads {
 	const [first = 0] = tiles;
 	const [column, row] = [first % map.width, Math.floor(first / map.width)];
-	const heads = new Map<number, readonly WayPoint[]>();
+	const heads: Heads = new Map();
 	const bridge = bridges.find(
 		({ x0, y0, x1, y1 }) =>
 			column >= x0 && column < x1 && row >= y0 && row < y1,
@@ -168,25 +174,58 @@ export function distanceToWays(
 	y: number,
 	reach: number,
 ): number {
+	const squares = squaresOf(ways);
 	let nearest = reach;
-	for (const way of ways) {
-		for (let i = 1; i < way.length; i++) {
-			const a = way[i - 1] as WayPoint;
-			const b = way[i] as WayPoint;
-			if (Math.abs(a.x - x) > reach + 2 || Math.abs(a.y - y) > reach + 2) {
-				continue;
+	const right = Math.floor((x + reach) / SQUARE);
+	const bottom = Math.floor((y + reach) / SQUARE);
+	for (let row = Math.floor((y - reach) / SQUARE); row <= bottom; row++) {
+		for (let column = Math.floor((x - reach) / SQUARE); column <= right; ) {
+			for (const [a, b] of squares.get(keyOf(column, row)) ?? []) {
+				const [dx, dy] = [b.x - a.x, b.y - a.y];
+				const along =
+					((x - a.x) * dx + (y - a.y) * dy) / (dx * dx + dy * dy || 1);
+				const share = Math.min(1, Math.max(0, along));
+				nearest = Math.min(
+					nearest,
+					Math.hypot(x - a.x - dx * share, y - a.y - dy * share),
+				);
 			}
-			const [dx, dy] = [b.x - a.x, b.y - a.y];
-			const along =
-				((x - a.x) * dx + (y - a.y) * dy) / (dx * dx + dy * dy || 1);
-			const share = Math.min(1, Math.max(0, along));
-			nearest = Math.min(
-				nearest,
-				Math.hypot(x - a.x - dx * share, y - a.y - dy * share),
-			);
+			column++;
 		}
 	}
 	return nearest < reach ? nearest : Number.POSITIVE_INFINITY;
+}
+
+/** Tiles per edge of the squares in which pieces of the ways are looked up. */
+const SQUARE = 4;
+type Piece = readonly [WayPoint, WayPoint];
+const looked = new WeakMap<readonly Way[], Map<number, Piece[]>>();
+const keyOf = (column: number, row: number) => (row + 512) * 4096 + column;
+
+/** The pieces of all ways by the squares they touch. */
+function squaresOf(ways: readonly Way[]): Map<number, Piece[]> {
+	const known = looked.get(ways);
+	if (known) return known;
+	const squares = new Map<number, Piece[]>();
+	looked.set(ways, squares);
+	for (const way of ways) {
+		for (let i = 1; i < way.length; i++) {
+			const [a, b] = [way[i - 1] as WayPoint, way[i] as WayPoint];
+			const right = Math.floor(Math.max(a.x, b.x) / SQUARE);
+			const bottom = Math.floor(Math.max(a.y, b.y) / SQUARE);
+			const top = Math.floor(Math.min(a.y, b.y) / SQUARE);
+			const left = Math.floor(Math.min(a.x, b.x) / SQUARE);
+			for (let row = top; row <= bottom; row++) {
+				for (let column = left; column <= right; column++) {
+					const key = keyOf(column, row);
+					const pieces = squares.get(key) ?? [];
+					squares.set(key, pieces);
+					pieces.push([a, b]);
+				}
+			}
+		}
+	}
+	return squares;
 }
 
 function findWays(ground: Ground, castleSize: number): Way[] {
@@ -204,12 +243,28 @@ function findWays(ground: Ground, castleSize: number): Way[] {
 		}
 	}
 	const ways: Way[] = [];
-	const crossings = findCrossings(map).map((tiles) => headsOf(ground, tiles));
+	const crossings = findCrossings(map).map((tiles) => ({
+		tile: tiles[0] ?? 0,
+		heads: headsOf(ground, tiles),
+	}));
+	const markets = map.markets?.map(({ x, y }) => ({
+		heads: new Map([[y * map.width + x, []]]),
+	}));
 	for (const { x, y } of castles) {
 		// Before the gate in the southern wall.
 		const row = Math.min(map.height - 1, y + castleSize);
 		const gate = row * map.width + x + Math.floor(castleSize / 2);
-		for (const heads of crossings) {
+		const awayFrom = ({ tile }: { tile: number }) =>
+			Math.hypot((tile % map.width) - x, Math.floor(tile / map.width) - y);
+		const goals = markets
+			? [
+					...markets,
+					...crossings
+						.toSorted((a, b) => awayFrom(a) - awayFrom(b))
+						.slice(0, NEAREST_CROSSINGS),
+				]
+			: crossings;
+		for (const { heads } of goals as { heads: Heads }[]) {
 			const way = findWay(map, costs, gate, new Set(heads.keys()));
 			if (way.length < 2) continue;
 			for (const tile of way) {
@@ -239,8 +294,9 @@ export function paintWays(
 	{ map, bedAt }: Ground,
 	ways: readonly Way[],
 ): void {
-	const scaleX = WEAR_SIZE / (map.width + 2 * MARGIN);
-	const scaleY = WEAR_SIZE / (map.height + 2 * MARGIN);
+	const side = Math.sqrt(pixels.length / 4);
+	const scaleX = side / (map.width + 2 * MARGIN);
+	const scaleY = side / (map.height + 2 * MARGIN);
 	const reach = HALF_WIDTH + 0.5;
 	const column = (x: number) => Math.floor((x + MARGIN) * scaleX);
 	const row = (y: number) => Math.floor((y + MARGIN) * scaleY);
@@ -254,7 +310,7 @@ export function paintWays(
 			const right = column(Math.max(a.x, b.x) + reach);
 			for (let r = row(Math.min(a.y, b.y) - reach); r <= bottom; r++) {
 				for (let c = column(Math.min(a.x, b.x) - reach); c <= right; c++) {
-					if (r < 0 || c < 0 || r >= WEAR_SIZE || c >= WEAR_SIZE) continue;
+					if (r < 0 || c < 0 || r >= side || c >= side) continue;
 					const x = (c + 0.5) / scaleX - MARGIN;
 					const y = (r + 0.5) / scaleY - MARGIN;
 					const along = ((x - a.x) * dx + (y - a.y) * dy) / squared;
@@ -266,7 +322,7 @@ export function paintWays(
 					const dry = smoothstep(0, 0.6, bedAt(x, y));
 					const value =
 						used * dry * smoothstep(reach, HALF_WIDTH * 0.4, away) * 255;
-					const at = (r * WEAR_SIZE + c) * 4;
+					const at = (r * side + c) * 4;
 					pixels[at] = Math.max(pixels[at] as number, value);
 				}
 			}

@@ -1,9 +1,10 @@
 import { decodeDefinitions, decodeMap, decodeSnapshot } from "./decode";
 import type {
 	FromWorker,
+	GameMap,
+	LandSimClient,
 	Reason,
 	SaveProblem,
-	SavingSimClient,
 	SimClient,
 	Snapshot,
 	ToWorker,
@@ -39,7 +40,7 @@ function subscribe<T>(listeners: Set<T>, listener: T): () => void {
 	return () => listeners.delete(listener);
 }
 
-export function createSimClient(worker = startWorker()): SavingSimClient {
+export function createSimClient(worker = startWorker()): LandSimClient {
 	const snapshots = new Set<(snapshot: Snapshot) => void>();
 	const failures = new Set<(message: string) => void>();
 	const requests = new Map<number, (reason: Reason) => void>();
@@ -47,6 +48,7 @@ export function createSimClient(worker = startWorker()): SavingSimClient {
 	let latest: Snapshot | null = null;
 	let nextRequest = 1;
 	const saves = new Map<number, Waiting<Int32Array>>();
+	const previews = new Map<number, Waiting<GameMap>>();
 	/** Starts and loads. The worker answers them in their order. */
 	const begins: Waiting<Awaited<ReturnType<SimClient["start"]>>>[] = [];
 	/** Set once the worker has failed. It answers nothing any more. */
@@ -54,10 +56,15 @@ export function createSimClient(worker = startWorker()): SavingSimClient {
 
 	const fail = (message: string) => {
 		failed = new Error(message);
-		for (const { reject } of [...begins.splice(0), ...saves.values()]) {
+		for (const { reject } of [
+			...begins.splice(0),
+			...saves.values(),
+			...previews.values(),
+		]) {
 			reject(failed);
 		}
 		saves.clear();
+		previews.clear();
 		for (const listener of failures) listener(message);
 	};
 
@@ -75,7 +82,7 @@ export function createSimClient(worker = startWorker()): SavingSimClient {
 				// It belongs to the match before.
 				latest = null;
 				begins.shift()?.resolve({
-					map: decodeMap(data.map),
+					map: decodeMap(data.map, data.places),
 					definitions: decodeDefinitions(data.definitions),
 				});
 				break;
@@ -97,6 +104,14 @@ export function createSimClient(worker = startWorker()): SavingSimClient {
 					.get(data.request)
 					?.reject(new Error("no match has begun that could be saved"));
 				saves.delete(data.request);
+				break;
+			case "previewed":
+				previews.get(data.request)?.resolve(decodeMap(data.map, data.places));
+				previews.delete(data.request);
+				break;
+			case "notPreviewed":
+				previews.get(data.request)?.reject(new Error(data.message));
+				previews.delete(data.request);
 				break;
 			case "refused":
 				begins.shift()?.reject(new SaveRefused(data.problem));
@@ -122,6 +137,13 @@ export function createSimClient(worker = startWorker()): SavingSimClient {
 				const request = nextRequest++;
 				saves.set(request, { resolve, reject });
 				worker.postMessage({ type: "save", request });
+			}),
+		preview: (options) =>
+			new Promise((resolve, reject) => {
+				if (failed) return reject(failed);
+				const request = nextRequest++;
+				previews.set(request, { resolve, reject });
+				worker.postMessage({ type: "preview", request, ...options });
 			}),
 		setSpeed: (speed) => worker.postMessage({ type: "speed", speed }),
 		command: (command) =>

@@ -6,7 +6,6 @@ use crate::data::{
     RESOURCE_REACH, SECOND, SHAKEN_ARRIVAL, SLOW_ARRIVAL, Site, Stall, VARIETY_TICKS, WOOD,
     WORKER_SPEED, mood,
 };
-use crate::map::{SIZE, index};
 use crate::math::{Point, UNIT, heading};
 use crate::path::{self, FAR, FieldKey, STEP};
 use crate::sim::{Building, Sim, Task, Worker};
@@ -145,7 +144,7 @@ impl Sim {
         let pos = if from_castle {
             self.gate(player).yard
         } else {
-            walker_point(id, route[0] as usize)
+            walker_point(id, self.walk.center(route[0] as usize))
         };
         self.workers.push(Worker {
             id,
@@ -173,21 +172,26 @@ impl Sim {
         let storages = self.field(FieldKey::Storages(building.owner));
         let size = building.kind.data().size;
         let reachable = |&(x, y): &(i32, i32)| {
-            index(x, y).is_some_and(|tile| self.walk[tile] > 0 && storages[tile] != FAR)
+            self.walk
+                .index(x, y)
+                .is_some_and(|tile| self.walk[tile] > 0 && storages[tile] != FAR)
         };
         let ring = || {
-            self.around(building.x, building.y, size, 1)
+            self.map
+                .around(building.x, building.y, size, 1)
                 .filter(reachable)
         };
         let mut places: Vec<(i32, i32)> = match building.kind.data().site {
             _ if !building.is_finished() => ring().collect(),
             Site::Anywhere => ring().collect(),
             Site::Near(terrain) => self
+                .map
                 .around(building.x, building.y, size, RESOURCE_REACH)
                 .filter(|&(x, y)| self.map.at(x, y) == Some(terrain))
                 .filter(reachable)
                 .collect(),
             Site::Shore => self
+                .map
                 .around(building.x, building.y, size, 2)
                 .filter(|&(x, y)| self.map.is_shore(x, y))
                 .filter(reachable)
@@ -200,7 +204,7 @@ impl Sim {
         places.sort_by_key(|&(x, y)| Point::tile_center(x, y).dist2(center));
         places
             .into_iter()
-            .map(|(x, y)| (y * SIZE + x) as usize)
+            .map(|(x, y)| (y * self.map.size + x) as usize)
             .collect()
     }
 
@@ -280,7 +284,9 @@ impl Sim {
         if worker.pos == gate.yard {
             return true;
         }
-        let is_before = path::tile_of(worker.pos)
+        let is_before = self
+            .walk
+            .tile_of(worker.pos)
             .is_some_and(|tile| self.gate_tiles(worker.owner).contains(&tile));
         if !is_before && !self.is_in_gate(worker) {
             return true;
@@ -328,10 +334,10 @@ impl Sim {
             self.find_new_route(at);
             return false;
         }
-        let ground = path::tile_of(worker.pos).map_or(STEP as i32, |tile| {
+        let ground = self.walk.tile_of(worker.pos).map_or(STEP as i32, |tile| {
             i32::from(self.walk[tile]).max(STEP as i32)
         });
-        let goal = walker_point(worker.id, tile);
+        let goal = walker_point(worker.id, self.walk.center(tile));
         let speed = WORKER_SPEED * STEP as i32 / ground;
         let worker = &mut self.workers[at];
         let next = worker.pos.towards(goal, speed);
@@ -348,15 +354,13 @@ impl Sim {
     /// A building was put on the route.
     fn find_new_route(&mut self, at: usize) {
         let worker = self.workers[at].clone();
-        let Some(here) = path::tile_of(worker.pos) else {
+        let Some(here) = self.walk.tile_of(worker.pos) else {
             return;
         };
         // Whoever a building was put on leaves it straight away, then looks for his way.
         let is_buried = self.walk[here] == 0;
         let here = if is_buried {
-            let free = (0..self.walk.len()).filter(|&tile| self.walk[tile] > 0);
-            free.min_by_key(|&tile| (path::center(tile).dist2(worker.pos), tile))
-                .unwrap_or(here)
+            self.walk.nearest_open(worker.pos).unwrap_or(here)
         } else {
             here
         };
@@ -424,7 +428,7 @@ impl Sim {
         worker.good = trade.good;
         worker.task = Task::Carrying;
         worker.step = 0;
-        if let Some(here) = path::tile_of(worker.pos) {
+        if let Some(here) = self.walk.tile_of(worker.pos) {
             worker.route = path::route(&self.walk, &storages, here);
         }
     }
@@ -466,7 +470,7 @@ impl Sim {
         } else {
             worker.pos
         };
-        let Some(here) = path::tile_of(from) else {
+        let Some(here) = self.walk.tile_of(from) else {
             return;
         };
         let route = self.route_between(here, place);
@@ -645,8 +649,7 @@ impl Sim {
 }
 
 /// Every worker keeps his own line within a tile, so they do not walk inside each other.
-fn walker_point(id: i32, tile: usize) -> Point {
-    let center = path::center(tile);
+fn walker_point(id: i32, center: Point) -> Point {
     let shift = |step: i32| (id * step).rem_euclid(5) * 90 - 180;
     Point::new(center.x + shift(3), center.y + shift(2))
 }

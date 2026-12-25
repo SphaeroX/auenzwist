@@ -6,10 +6,38 @@ Auftrag des Nutzers vom 24.12.2026: selbständig weiterarbeiten, bis es eine ers
 
 ## Partie
 
-- Karte: 96 x 96 Felder (1 Feld = 4 m), aus einem Startwert erzeugt. Ein Fluss trennt beide Seiten, eine Brücke und zwei Furten führen hinüber. Beide Burgen haben Wald, Stein, Eisen und Ufer in ähnlicher Entfernung (Abweichung der Laufwege höchstens 25 %). Alle Übergänge sind von beiden Burgen aus erreichbar.
+- Karte: Neue Partien beginnen auf einem kleinen Land mit 128 x 128 Feldern (1 Feld = 4 m), aus einem Startwert erzeugt, siehe `docs/architecture.md`, "Simulation: Länder". Der Startwert steht auf der Startseite und lässt sich dort kopieren und eintragen. `?seed=7&size=256&seats=4` öffnet ein großes Land; es ist nur über die Adresse zu erreichen.
+- Das Land der ersten Demo hat 96 x 96 Felder und dient nur noch Tests und Messungen. Ein Fluss trennt beide Seiten, eine Brücke und zwei Furten führen hinüber. Beide Burgen haben Wald, Stein, Eisen und Ufer in ähnlicher Entfernung (Abweichung der Laufwege höchstens 25 %). Alle Übergänge sind von beiden Burgen aus erreichbar.
 - Du bist Binsenfurt, der Computer Sturmhut.
 - Sieg: Marktburg des Gegners zerstört. Niederlage: eigene Marktburg zerstört oder aufgegeben.
-- Ziel-Länge: 12 bis 25 Minuten auf "leicht", 18 bis 30 auf "mittel", 20 bis 35 auf "schwer". Gemessen mit einfachen Spielprogrammen (je 120 Partien, Startwerte 2000 bis 2119). Eine Fehde-Ankündigung geht jedem Angriff 60 Sekunden voraus.
+- Ziel-Länge: 12 bis 25 Minuten auf "leicht", 18 bis 30 auf "mittel", 20 bis 35 auf "schwer". Gemessen mit einfachen Spielprogrammen. Eine Fehde-Ankündigung geht jedem Angriff 60 Sekunden voraus.
+
+  Auf dem kleinen Land mit 128 Feldern, auf dem neue Partien spielen (je 120 Partien, Startwerte 2000 bis 2119):
+
+  | Stufe | Spielweise | Siege / Niederlagen / offen | Minuten: kürzeste, unteres Viertel, Median, oberes Viertel, längste |
+  |---|---|---|---|
+  | leicht | Aufbauer | 120 / 0 / 0 | 16, 18, 19, 20, 26 |
+  | leicht | Aufbauer, füllt Trupps auf | 120 / 0 / 0 | 16, 18, 19, 20, 30 |
+  | leicht | Anfänger ohne Ritter | 120 / 0 / 0 | 17, 19, 21, 25, 46 |
+  | leicht | Verteidiger, greift nie an | 2 / 118 / 0 | 56, 60, 60, 60, 60 |
+  | mittel | Aufbauer | 99 / 21 / 0 | 14, 21, 24, 28, 50 |
+  | mittel | Aufbauer, füllt Trupps auf | 96 / 24 / 0 | 14, 21, 24, 28, 55 |
+  | mittel | Anfänger ohne Ritter | 82 / 38 / 0 | 14, 25, 28, 36, 60 |
+  | mittel | Verteidiger, greift nie an | 1 / 119 / 0 | 14, 55, 59, 60, 60 |
+  | schwer | Aufbauer | 61 / 59 / 0 | 11, 24, 33, 43, 58 |
+  | schwer | Aufbauer, füllt Trupps auf | 60 / 60 / 0 | 11, 25, 31, 46, 59 |
+  | schwer | Anfänger ohne Ritter | 31 / 89 / 0 | 11, 28, 36, 47, 59 |
+  | schwer | Verteidiger, greift nie an | 0 / 120 / 0 | 11, 43, 51, 55, 60 |
+
+  | Stufe | Frühester erster Schaden | Wer nichts tut (Median) |
+  |---|---|---|
+  | leicht | 9:31 | verliert, 19 min |
+  | mittel | 7:52 | verliert, 13 min |
+  | schwer | 7:07 | verliert, 12 min |
+
+  Vom Agenten entschieden (Auftrag vom 2026-12-25): Auf neuen Ländern hat der Computer auf "mittel" 54 statt 66 Bewohner als Ziel und auf "schwer" weniger Ritter (`Difficulty::data_on`). Mit den alten Werten gewann der Aufbauer auf "mittel" 180 von 240 Partien, der Anfänger nur 117; mit den neuen sind es 201 und 162, wer auffüllt 195 (Startwerte 2000 bis 2119 und 3000 bis 3119). Über die drei Spielweisen sind das 78 % Siege, auf dem Land mit 96 Feldern 74 %. Eine Gegenprobe mit anderen Startwerten (5000 bis 5119) ergab 105, 102 und 85 Siege von 120, also 81 %.
+
+  Auf dem Land mit 96 Feldern, das nur noch Tests nutzen (je 120 Partien, Startwerte 2000 bis 2119):
 
   | Stufe | Spielweise | Siege / Niederlagen / offen | Minuten: kürzeste, unteres Viertel, Median, oberes Viertel, längste |
   |---|---|---|---|

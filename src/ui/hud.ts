@@ -1,9 +1,14 @@
 import { t } from "../i18n";
+import type { GameMap } from "../sim/protocol";
+import type { Steps } from "../world/steps";
 import type { WorldView } from "../world/view";
+import { paintSteps } from "./land-paint";
+import { PICTURE_SIDE, planSteps } from "./land-picture";
 import type { Explanation, Match, Overlay } from "./match";
-import { drawMap, paintGround } from "./minimap";
+import { drawMap, type MapMarks } from "./minimap";
 import { buildBand } from "./parts/build-bar";
 import { buildingPanel } from "./parts/building-panel";
+import { IMAGES } from "./parts/common";
 import { dialog } from "./parts/dialogs";
 import { type EndActions, endPanel } from "./parts/end-panel";
 import { guidePanel } from "./parts/guide-panel";
@@ -20,10 +25,45 @@ const REDRAW_MS = 50;
 const EXPLAIN_ROOM = 190;
 const EXPLAIN_EDGE = 140;
 
+export interface DrawnLand extends Pick<MapMarks, "riverName" | "crests"> {
+	picture: HTMLCanvasElement;
+}
+
+/** Draws the picture of the map while loading: at the first opening the match would halt. */
+export function* landSteps(map: GameMap): Steps<DrawnLand> {
+	const plan = yield* planSteps(map);
+	const scale = map.width / PICTURE_SIDE;
+	const { riverName } = plan;
+	// A canvas does not call for the font by itself.
+	void document.fonts.load("italic 500 18px Alegreya");
+	return {
+		picture: yield* paintSteps(map, map.castles, plan),
+		riverName: riverName && {
+			x: riverName.x * scale,
+			y: riverName.y * scale,
+		},
+		crests: ["binsenfurt", "sturmhut"].map((name) => {
+			const crest = new Image();
+			crest.src = `${IMAGES}/icons/crest-${name}.svg`;
+			return crest;
+		}),
+	};
+}
+
+/** Middle of the squads of every noted group. */
+function groupSpots(match: Match): MapMarks["groups"] {
+	return match.groups.flatMap((ids, i) => {
+		const squads = ids.flatMap((id) => match.squad(id) ?? []);
+		if (squads.length === 0) return [];
+		const mean = (axis: "x" | "y") =>
+			squads.reduce((sum, squad) => sum + squad[axis], 0) / squads.length;
+		return [{ number: i + 1, x: mean("x"), y: mean("y") }];
+	});
+}
+
 /** Draws the interface of a running match over the world. */
 export class Hud {
 	private readonly keyboard: MapMarker = { marker: null };
-	private readonly ground: HTMLCanvasElement;
 	private last = Number.NEGATIVE_INFINITY;
 	private focusedWindow: unknown = null;
 	private shownOverlay: Overlay | null = null;
@@ -40,10 +80,10 @@ export class Hud {
 		private readonly canvas: HTMLElement,
 		private readonly match: Match,
 		private readonly world: WorldView,
+		private readonly land: DrawnLand,
 		private readonly settings: KeySettings,
 		private readonly actions: EndActions,
 	) {
-		this.ground = paintGround(match.map);
 		canvas.addEventListener("keydown", (event) => this.tabToPanel(event));
 	}
 
@@ -224,7 +264,9 @@ export class Hud {
 			world.groundAt(width, height),
 			world.groundAt(0, height),
 		].filter((corner) => corner !== null);
-		drawMap(picture, this.ground, match.map, {
+		drawMap(picture, this.land.picture, match.map, {
+			...this.land,
+			groups: groupSpots(match),
 			snapshot: match.snapshot,
 			sizeOf: (kind) => match.definition(kind).size,
 			selectedSquads: new Set(match.squads),

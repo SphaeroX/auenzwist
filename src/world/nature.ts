@@ -2,7 +2,14 @@
 
 import { type BuildingState, METERS_PER_TILE, TERRAINS } from "../sim/protocol";
 import { type CropSpot, cropAt, type Field, layOutFields } from "./fields";
-import { fordShare, type Ground, MARGIN, terrainId } from "./ground";
+import {
+	fordShare,
+	type Ground,
+	MARGIN,
+	terrainId,
+	WOOD_BEYOND,
+} from "./ground";
+import { isOnMarket, layOutMarkets } from "./markets";
 import { layOutMeadows } from "./meadows";
 import { createRandom, fractalNoise, mix } from "./noise";
 import { Scatter } from "./scatter";
@@ -22,6 +29,9 @@ export interface Nature {
 	sheep: Scatter;
 	/** Lengths of a pasture fence. */
 	fences: Scatter;
+	/** Market crosses, in the order of the markets, and the stalls around them. */
+	crosses: Scatter;
+	stalls: Scatter;
 }
 
 type Color = readonly [number, number, number];
@@ -93,6 +103,11 @@ const HAY: readonly [Color, Color] = [
 	[0.88, 0.86, 0.8],
 	[1.04, 1, 0.92],
 ];
+/** Bleached and undyed cloth: markets belong to nobody. */
+const AWNING: readonly [Color, Color] = [
+	[0.86, 0.78, 0.6],
+	[1, 0.97, 0.9],
+];
 const FIELD_STONE: readonly [Color, Color] = [
 	[0.6, 0.59, 0.54],
 	[0.76, 0.73, 0.66],
@@ -112,7 +127,7 @@ const CROP_STEP = 1.15;
 
 export function plantNature(ground: Ground, castleSize = 4): Nature {
 	const { map } = ground;
-	const random = createRandom(map.width * 7 + map.height);
+	const random = createRandom(map.width * 7 + map.height + (map.seed ?? 0));
 	const nature: Nature = {
 		conifers: new Scatter(5.2),
 		broadleaves: new Scatter(4.4),
@@ -124,6 +139,8 @@ export function plantNature(ground: Ground, castleSize = 4): Nature {
 		haystacks: new Scatter(2.2),
 		sheep: new Scatter(0.9, SHEEP_VISIBLE),
 		fences: new Scatter(1.6, SHEEP_VISIBLE),
+		crosses: new Scatter(2.2),
+		stalls: new Scatter(1.9),
 	};
 	const ways = layOutWays(ground, castleSize);
 	const isOnWay = (x: number, y: number): boolean => {
@@ -134,6 +151,7 @@ export function plantNature(ground: Ground, castleSize = 4): Nature {
 	const fields = layOutFields(ground, castleSize);
 	const isField = (x: number, y: number): boolean =>
 		fields.some((field) => cropAt(field, x, y) !== null);
+	const markets = layOutMarkets(ground);
 	const put = (
 		scatter: Scatter,
 		x: number,
@@ -186,12 +204,13 @@ export function plantNature(ground: Ground, castleSize = 4): Nature {
 			const wood = fractalNoise(column * 0.07 + 9, row * 0.07 + 5, 3);
 			const x = column + random();
 			const y = row + random();
-			if (outside > 0) {
+			const isWood = kind === FOREST && outside <= WOOD_BEYOND;
+			if (outside > 0 && !isWood) {
 				// Woods around the map hide its edge.
 				if (bed > 0.7 && wood + outside * 0.02 > 0.56 && random() < 0.75) {
 					tree(x, y);
 				}
-			} else if (kind === FOREST) {
+			} else if (isWood) {
 				for (let count = DENSITY + random(); count >= 1; count--) {
 					const px = column + random();
 					const py = row + random();
@@ -214,7 +233,7 @@ export function plantNature(ground: Ground, castleSize = 4): Nature {
 					);
 				}
 			} else if (kind === GRASS) {
-				if (isField(x, y)) continue;
+				if (isField(x, y) || isOnMarket(ground, x, y)) continue;
 				if (random() < 0.012 && bed > 0.8) tree(x, y);
 				else if (random() < 0.018) {
 					bush(x, y, 0.6 + random() * 0.7);
@@ -267,6 +286,8 @@ export function plantNature(ground: Ground, castleSize = 4): Nature {
 	for (const spot of meadows.sheep) place(nature.sheep, spot, WOOL);
 	for (const spot of meadows.haystacks) place(nature.haystacks, spot, HAY);
 	for (const spot of meadows.fences) place(nature.fences, spot, HAY);
+	for (const spot of markets.crosses) place(nature.crosses, spot, HAY);
+	for (const spot of markets.stalls) place(nature.stalls, spot, AWNING);
 	for (const spot of meadows.bushes) place(nature.bushes, spot, LEAVES);
 	for (const spot of meadows.rocks) {
 		place(nature.rocks, spot, FIELD_STONE, spot.scale * 0.3);
@@ -373,7 +394,9 @@ export function clearPlots(
 			const size = sizeOf(building);
 			// Crowns must not grow through roofs, and even less through castle walls.
 			const crown = building.kind === "castle" ? 0.95 : 0.5;
-			const isLarge = scatter === nature.fences || scatter === nature.haystacks;
+			const isLarge = [nature.fences, nature.haystacks, nature.stalls].includes(
+				scatter,
+			);
 			const gap = scatter.radius > 3 ? crown : isLarge ? 0.45 : 0.15;
 			const low = (at: number) => (at - gap) * METERS_PER_TILE;
 			const high = (at: number) => (at + size + gap) * METERS_PER_TILE;

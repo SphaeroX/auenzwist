@@ -17,6 +17,8 @@ export interface QualitySettings {
 	softShadows: boolean;
 	/** Standing corn and further small things without use for the game. */
 	fineDetail: boolean;
+	/** Pixels per side of the picture of the ground on a large land. */
+	largeGround: number;
 }
 
 export const QUALITY_SETTINGS: Record<Quality, QualitySettings> = {
@@ -29,6 +31,7 @@ export const QUALITY_SETTINGS: Record<Quality, QualitySettings> = {
 		treeDistance: 70,
 		softShadows: false,
 		fineDetail: false,
+		largeGround: 2560,
 	},
 	medium: {
 		maxPixels: 1920 * 1080,
@@ -39,6 +42,7 @@ export const QUALITY_SETTINGS: Record<Quality, QualitySettings> = {
 		treeDistance: 130,
 		softShadows: false,
 		fineDetail: true,
+		largeGround: 3200,
 	},
 	high: {
 		maxPixels: 3440 * 1440,
@@ -49,6 +53,7 @@ export const QUALITY_SETTINGS: Record<Quality, QualitySettings> = {
 		treeDistance: 260,
 		softShadows: true,
 		fineDetail: true,
+		largeGround: 3200,
 	},
 };
 

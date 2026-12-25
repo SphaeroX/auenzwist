@@ -227,6 +227,10 @@
 	"map.turnLeft": "Links drehen",
 	"map.turnRight": "Rechts drehen",
 	"map.castle": "Burg",
+	"map.market.bridge": "Brückenmarkt",
+	"map.market.west": "Westmarkt",
+	"map.market.ford": "Furtmarkt",
+	"map.river": "Aue",
 	"map.goal": "Du gewinnst, wenn die Marktburg von Sturmhut fällt. Schütze dabei deine eigene.",
 
 	"head.goods": "Vorräte",
@@ -436,7 +440,9 @@
 
 	"start.claim": "Baue am Fluss, versorge dein Volk und nimm die Marktburg von Sturmhut.",
 	"start.play": "Partie beginnen",
-	"start.against": "Gegen Sturmhut, {difficulty}",
+	"start.against": "Gegen Sturmhut, {difficulty}, {land}",
+	"start.land.128": "kleine Karte",
+	"start.land.256": "große Karte",
 	"start.difficulty": "Schwierigkeit",
 	"start.difficulty.easy": "leicht",
 	"start.difficulty.medium": "mittel",

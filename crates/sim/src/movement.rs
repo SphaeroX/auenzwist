@@ -1,7 +1,6 @@
 //! Formations and steps of soldiers. Two soldiers never stand closer than `BODY`.
 
 use crate::data::{Activity, BODY, ELBOW_ROOM, Formation, Order, Troop};
-use crate::map::SIZE;
 use crate::math::{Point, TURN, UNIT, heading, turn_between};
 use crate::path::{self, FAR, FieldKey, STEP};
 use crate::sim::{Sim, Soldier};
@@ -9,24 +8,23 @@ use std::ops::Range;
 
 /// Side length of a cell, at least `BODY`.
 const CELL: i32 = UNIT / 2;
-const CELLS: i32 = SIZE * UNIT / CELL;
 const NOBODY: u16 = u16::MAX;
 
 /// Finds soldiers around a point quickly. Rebuilt every step.
 pub struct Crowd {
+    /// Cells per side of the land.
+    cells: i32,
     first: Vec<u16>,
     next: Vec<u16>,
 }
 
-fn cell(point: Point) -> usize {
-    let at = |value: i32| (value / CELL).clamp(0, CELLS - 1);
-    (at(point.y) * CELLS + at(point.x)) as usize
-}
-
 impl Crowd {
-    pub fn new(soldiers: &[Soldier]) -> Self {
+    /// `land` is the side of the map in tiles.
+    pub fn new(land: i32, soldiers: &[Soldier]) -> Self {
+        let cells = land * UNIT / CELL;
         let mut crowd = Self {
-            first: vec![NOBODY; (CELLS * CELLS) as usize],
+            cells,
+            first: vec![NOBODY; (cells * cells) as usize],
             next: vec![NOBODY; soldiers.len()],
         };
         for (at, soldier) in soldiers.iter().enumerate() {
@@ -35,14 +33,19 @@ impl Crowd {
         crowd
     }
 
+    fn cell(&self, point: Point) -> usize {
+        let at = |value: i32| (value / CELL).clamp(0, self.cells - 1);
+        (at(point.y) * self.cells + at(point.x)) as usize
+    }
+
     fn insert(&mut self, at: usize, pos: Point) {
-        let cell = cell(pos);
+        let cell = self.cell(pos);
         self.next[at] = self.first[cell];
         self.first[cell] = at as u16;
     }
 
     fn remove(&mut self, at: usize, pos: Point) {
-        let cell = cell(pos);
+        let cell = self.cell(pos);
         if usize::from(self.first[cell]) == at {
             self.first[cell] = self.next[at];
             return;
@@ -72,12 +75,12 @@ impl Crowd {
         mut matches: impl FnMut(usize) -> bool,
     ) -> Option<usize> {
         let cells = |value: i32| {
-            let at = |value: i32| (value / CELL).clamp(0, CELLS - 1);
+            let at = |value: i32| (value / CELL).clamp(0, self.cells - 1);
             at(value - reach)..=at(value + reach)
         };
         for y in cells(pos.y) {
             for x in cells(pos.x) {
-                let mut at = self.first[(y * CELLS + x) as usize];
+                let mut at = self.first[(y * self.cells + x) as usize];
                 while at != NOBODY {
                     let other = usize::from(at);
                     if matches(other) {
@@ -170,7 +173,7 @@ impl Sim {
     /// Point a few tiles ahead on the way to the source of the field.
     pub(crate) fn way_ahead(&self, field: &[u32], from: Point) -> Point {
         const LOOK_AHEAD: usize = 5;
-        let Some(mut tile) = path::tile_of(from) else {
+        let Some(mut tile) = self.walk.tile_of(from) else {
             return from;
         };
         let mut ahead = from;
@@ -178,7 +181,7 @@ impl Sim {
             let Some(next) = path::next_tile(&self.walk, field, tile) else {
                 break;
             };
-            let center = path::center(next);
+            let center = self.walk.center(next);
             if step > 0 && !path::walkable_line(&self.walk, from, center) {
                 break;
             }
@@ -249,7 +252,7 @@ impl Sim {
         if !matches!(me.order, Order::Move | Order::Attack) {
             return own;
         }
-        let way = |point: Point| path::tile_of(point).map_or(FAR, |tile| field[tile]);
+        let way = |point: Point| self.walk.tile_of(point).map_or(FAR, |tile| field[tile]);
         let left = way(at);
         let mut speed = own;
         let mut is_ahead = false;
@@ -275,7 +278,10 @@ impl Sim {
     }
 
     fn on_ground(&self, speed: i32, at: Point) -> i32 {
-        let cost = path::tile_of(at).map_or(0, |tile| i32::from(self.walk[tile]));
+        let cost = self
+            .walk
+            .tile_of(at)
+            .map_or(0, |tile| i32::from(self.walk[tile]));
         speed * STEP as i32 / cost.max(STEP as i32)
     }
 
@@ -534,19 +540,19 @@ impl Sim {
         let id = self.new_id();
         let enemy = self.castle_center(1 - owner);
         let facing = heading(enemy.x - near.x, enemy.y - near.y);
-        let start = path::tile_of(near).unwrap_or(0);
+        let start = self.walk.tile_of(near).unwrap_or(0);
         // Every tile by walking distance; the first ones with room are taken.
         let field = path::distances(&self.walk, &[start]);
         let mut tiles: Vec<usize> = (0..field.len())
             .filter(|&tile| field[tile] != FAR && self.walk[tile] > 0)
             .collect();
         tiles.sort_by_key(|&tile| (field[tile], tile));
-        let anchor = path::center(tiles.first().copied().unwrap_or(start));
+        let anchor = self.walk.center(tiles.first().copied().unwrap_or(start));
 
-        let mut crowd = Crowd::new(&self.soldiers);
+        let mut crowd = Crowd::new(self.map.size, &self.soldiers);
         let mut left = kind.data().figures as usize;
         'places: for tile in tiles {
-            let center = path::center(tile);
+            let center = self.walk.center(tile);
             for (dx, dy) in [(-256, -256), (256, -256), (-256, 256), (256, 256)] {
                 if left == 0 {
                     break 'places;

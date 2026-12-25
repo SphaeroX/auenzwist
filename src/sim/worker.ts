@@ -15,7 +15,13 @@ const scope = globalThis as unknown as {
 function lists(message: FromWorker): Int32Array[] {
 	switch (message.type) {
 		case "started":
-			return [message.map, message.definitions];
+			return [
+				message.map,
+				message.definitions,
+				...(message.places ? [message.places] : []),
+			];
+		case "previewed":
+			return [message.map, message.places];
 		case "snapshot":
 		case "saved":
 			return [message.data];

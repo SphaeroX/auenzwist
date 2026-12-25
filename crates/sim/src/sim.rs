@@ -4,7 +4,7 @@ use crate::data::{
     self, Activity, Difficulty, EventKind, Formation, Goods, Kind, Order, Reason, Stall, Troop,
     command,
 };
-use crate::map::{Map, SIZE, castle_center, index};
+use crate::map::{Land, Map, castle_center, gate_row};
 use crate::math::{Point, UNIT};
 use crate::opponent::Opponent;
 use crate::orders::{Pending, TimedCommand};
@@ -133,8 +133,14 @@ impl Building {
         )
     }
 
+    /// On the smallest land, see `map::SIZE`.
     pub fn tiles(&self) -> impl Iterator<Item = usize> + use<> {
-        crate::map::footprint(self.x, self.y, self.kind.data().size)
+        self.tiles_on(crate::map::SIZE)
+    }
+
+    /// On a land of `side` tiles.
+    pub(crate) fn tiles_on(&self, side: i32) -> impl Iterator<Item = usize> + use<> {
+        crate::map::tiles_of(side, self.x, self.y, self.kind.data().size)
     }
 }
 
@@ -340,6 +346,7 @@ const EVENT_LIMIT: usize = 256;
 
 pub struct Sim {
     pub(crate) seed: u32,
+    pub(crate) land: Land,
     /// At the beginning of the match. `opponent` may change later.
     pub(crate) difficulty: Option<Difficulty>,
     pub map: Map,
@@ -374,12 +381,6 @@ pub(crate) struct Gate {
     pub yard: Point,
 }
 
-/// Two tiles beside the axis of the gate in the row `y`, for a castle that begins at `x`.
-fn gate_row(x: i32, y: i32) -> [usize; 2] {
-    let first = (y * SIZE + x + data::CASTLE_SIZE / 2 - 1) as usize;
-    [first, first + 1]
-}
-
 /// Ways to the nearest store. The castle is entered through the gate only, unless buildings
 /// close the gate off: then goods go over the nearest wall, so that no village starves.
 fn storage_field(walk: &Walk, buildings: &[Building], player: usize) -> Vec<u32> {
@@ -392,9 +393,10 @@ fn storage_field(walk: &Walk, buildings: &[Building], player: usize) -> Vec<u32>
         }
         if building.kind == Kind::Castle {
             castle = Some(building);
-            sources.extend(gate_row(building.x, building.y + data::CASTLE_SIZE - 1));
+            let wall = building.y + data::CASTLE_SIZE - 1;
+            sources.extend(gate_row(walk.size(), building.x, wall));
         } else {
-            sources.extend(building.tiles());
+            sources.extend(building.tiles_on(walk.size()));
         }
     }
     let field = path::distances(walk, &sources);
@@ -404,31 +406,33 @@ fn storage_field(walk: &Walk, buildings: &[Building], player: usize) -> Vec<u32>
     let edge = data::CASTLE_SIZE;
     let is_cut_off = (-1..=edge)
         .flat_map(|dy| (-1..=edge).map(move |dx| (castle.x + dx, castle.y + dy)))
-        .filter_map(|(x, y)| index(x, y))
+        .filter_map(|(x, y)| walk.index(x, y))
         .any(|tile| walk[tile] > 0 && field[tile] == FAR);
     if !is_cut_off {
         return field;
     }
-    sources.extend(castle.tiles());
+    sources.extend(castle.tiles_on(walk.size()));
     path::distances(walk, &sources)
 }
 
 impl Sim {
     pub fn new(seed: u32, difficulty: Difficulty) -> Self {
-        Self::start(seed, Some(difficulty))
+        Self::on(Land::FIRST, seed, Some(difficulty))
     }
 
     /// Both sides are controlled by commands.
     pub fn without_opponent(seed: u32) -> Self {
-        Self::start(seed, None)
+        Self::on(Land::FIRST, seed, None)
     }
 
-    pub(crate) fn start(seed: u32, difficulty: Option<Difficulty>) -> Self {
-        let map = Map::generate(seed);
+    /// On any land. Without a difficulty there is no computer player.
+    pub fn on(land: Land, seed: u32, difficulty: Option<Difficulty>) -> Self {
+        let map = Map::draw(seed, land);
         let walk = map.walk();
         let castles = map.castles;
         let mut sim = Self {
             seed,
+            land,
             difficulty,
             map_sum: save::map_sum(&map),
             map,
@@ -569,7 +573,7 @@ impl Sim {
     /// The two tiles before the gate, in the middle of the south wall.
     pub(crate) fn gate_tiles(&self, player: usize) -> [usize; 2] {
         let (x, y) = self.map.castles[player];
-        gate_row(x, y + data::CASTLE_SIZE)
+        gate_row(self.map.size, x, y + data::CASTLE_SIZE)
     }
 
     pub(crate) fn building_index(&self, id: i32) -> Option<usize> {
@@ -608,7 +612,7 @@ impl Sim {
                 FieldKey::Building(id) => buildings
                     .iter()
                     .filter(|building| building.id == id)
-                    .flat_map(Building::tiles)
+                    .flat_map(|building| building.tiles_on(walk.size()))
                     .collect(),
                 FieldKey::Storages(player) => return storage_field(walk, buildings, player),
             };
@@ -620,7 +624,7 @@ impl Sim {
     pub(crate) fn ways_changed(&mut self) {
         self.walk = self.map.walk();
         for building in &self.buildings {
-            for tile in building.tiles() {
+            for tile in building.tiles_on(self.map.size) {
                 self.walk[tile] = 0;
             }
         }

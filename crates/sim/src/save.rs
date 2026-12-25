@@ -2,9 +2,9 @@
 //! Format: `docs/research/Task_05-deterministic-core.md`, section 7.4.
 
 use crate::data::Difficulty;
-use crate::map::{Map, SIZE, TILES};
+use crate::map::{Land, Map};
 use crate::orders::{Pending, TimedCommand, Waiting};
-use crate::path::{self, Fields};
+use crate::path::Fields;
 use crate::rng::Rng;
 use crate::rules::FINGERPRINT;
 use crate::sim::{Building, Sim};
@@ -128,6 +128,7 @@ struct Setup {
     seed: u32,
     /// At the beginning of the match, `None` without a computer player.
     difficulty: Option<Difficulty>,
+    land: Land,
     map_sum: u32,
 }
 
@@ -135,6 +136,7 @@ stored!(Setup {
     rules,
     seed,
     difficulty,
+    land,
     map_sum,
 });
 
@@ -153,11 +155,18 @@ stored!(Core {
     next_id,
 });
 
-/// Checksum of a map. Maps are not saved, their seed gives them again.
+/// Checksum of a map. Maps are not saved, their seed and their land give them again.
 pub(crate) fn map_sum(map: &Map) -> u32 {
     let mut words: Vec<i32> = map.terrain.iter().map(|&terrain| terrain as i32).collect();
     words.extend(&map.heights);
     map.castles.write(&mut words);
+    // The first land has none of this.
+    if !map.flow.is_empty() {
+        map.size.write(&mut words);
+        map.starts.write(&mut words);
+        map.markets.write(&mut words);
+        words.extend(map.flow.iter().map(|&course| i32::from(course)));
+    }
     sum_of(&words)
 }
 
@@ -208,6 +217,7 @@ impl Sim {
             rules: FINGERPRINT,
             seed: self.seed,
             difficulty: self.difficulty,
+            land: self.land,
             map_sum: self.map_sum,
         };
         let waiting: Vec<Waiting> = self.pending.values().copied().collect();
@@ -260,7 +270,10 @@ impl Sim {
             return Err(SaveProblem::OtherRules);
         }
         let setup = Setup::from_words(setup)?;
-        let map = Map::try_generate(setup.seed)
+        if !setup.land.is_possible() {
+            return Err(SaveProblem::Damaged);
+        }
+        let map = Map::try_draw(setup.seed, setup.land)
             .filter(|map| map_sum(map) == setup.map_sum)
             .ok_or(SaveProblem::OtherMap)?;
 
@@ -273,6 +286,7 @@ impl Sim {
         let pending: Pending = waiting.into_iter().map(|w| (w.key(), w)).collect();
         let mut sim = Self {
             seed: setup.seed,
+            land: setup.land,
             difficulty: setup.difficulty,
             map_sum: setup.map_sum,
             tick: core.tick,
@@ -307,7 +321,7 @@ impl Sim {
         let is_owner = |owner: usize| owner < 2;
         let is_player = |player: i32| (0..2).contains(&player);
         let is_id = |id: i32| (1..self.next_id).contains(&id);
-        let is_on_map = |point| path::tile_of(point).is_some();
+        let is_on_map = |point| self.walk.tile_of(point).is_some();
         let ascend = |ids: Vec<i32>| {
             ids.iter().all(|&id| is_id(id)) && ids.is_sorted_by(|before, after| before < after)
         };
@@ -317,19 +331,22 @@ impl Sim {
             && self
                 .buildings
                 .iter()
-                .all(|building| is_owner(building.owner) && has_ground(building));
+                .all(|building| is_owner(building.owner) && has_ground(building, self.map.size));
         let are_workers_sound = ascend(self.workers.iter().map(|w| w.id).collect())
             && self.workers.iter().all(|worker| {
                 is_owner(worker.owner)
                     && worker.good < 5
                     && is_on_map(worker.pos)
                     && worker.step <= worker.route.len()
-                    && worker.route.iter().all(|&tile| (tile as usize) < TILES)
+                    && worker
+                        .route
+                        .iter()
+                        .all(|&tile| (tile as usize) < self.walk.len())
             });
         let are_squads_sound = ascend(self.squads.iter().map(|s| s.id).collect())
             && self.squads.iter().all(|squad| {
                 is_owner(squad.owner)
-                    && squad.chase_tile < TILES
+                    && squad.chase_tile < self.walk.len()
                     && [squad.anchor, squad.target, squad.post]
                         .into_iter()
                         .all(is_on_map)
@@ -376,8 +393,8 @@ fn read_section<'a>(input: &mut Reader<'a>) -> Result<&'a [i32], Damaged> {
     (sum_of(content) == sum).then_some(content).ok_or(Damaged)
 }
 
-fn has_ground(building: &Building) -> bool {
-    let inside = 0..=SIZE - building.kind.data().size;
+fn has_ground(building: &Building, land: i32) -> bool {
+    let inside = 0..=land - building.kind.data().size;
     inside.contains(&building.x)
         && inside.contains(&building.y)
         && (0..4).contains(&building.rotation)
@@ -390,7 +407,7 @@ pub fn differences(a: &Sim, b: &Sim) -> Vec<Difference> {
         found.entry += a.squads.len();
         Some(found)
     });
-    let map = |sim: &Sim| [(sim.seed, sim.map_sum)];
+    let map = |sim: &Sim| [((sim.seed, sim.land), sim.map_sum)];
     [
         first_difference(Part::Map, &map(a), &map(b)),
         first_difference(Part::Core, &[a.core()], &[b.core()]),

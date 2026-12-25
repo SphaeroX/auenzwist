@@ -1,3 +1,4 @@
+import "@fontsource/alegreya/500-italic.css";
 import "@fontsource/alegreya/700.css";
 import "@fontsource/alegreya/800.css";
 import "@fontsource/alegreya-sans/500.css";

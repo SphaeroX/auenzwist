@@ -1,8 +1,14 @@
 /** Typed access to the exports of `sim.wasm`, listed in `protocol.ts`. */
-import { COMMANDS, SAVE_PROBLEMS, type ScheduledCommand } from "./protocol";
+import {
+	COMMANDS,
+	type Land,
+	SAVE_PROBLEMS,
+	type ScheduledCommand,
+} from "./protocol";
 
 export interface Engine {
-	create(seed: number, difficulty: number): void;
+	/** Without a land on the first one. Throws if there is no such land. */
+	create(seed: number, difficulty: number, land?: Land): void;
 	map(): Int32Array;
 	definitions(): Int32Array;
 	command(
@@ -34,9 +40,30 @@ export interface StateAccess {
 	schedule(command: ScheduledCommand): number;
 }
 
+/** What the display has to know about new lands. */
+export interface LandAccess {
+	/** Nothing on the first land. */
+	places(): Int32Array | undefined;
+	/** Throws if there is no such land. */
+	preview(seed: number, land: Land): { map: Int32Array; places: Int32Array };
+}
+
 interface SimExports {
 	memory: WebAssembly.Memory;
 	sim_new(seed: number, difficulty: number): void;
+	sim_new_on(
+		seed: number,
+		difficulty: number,
+		size: number,
+		seats: number,
+	): number;
+	sim_places(): number;
+	sim_places_len(): number;
+	sim_preview(seed: number, size: number, seats: number): number;
+	sim_preview_map(): number;
+	sim_preview_map_len(): number;
+	sim_preview_places(): number;
+	sim_preview_places_len(): number;
 	sim_map(): number;
 	sim_map_len(): number;
 	sim_definitions(): number;
@@ -66,14 +93,32 @@ interface SimExports {
 
 export async function loadEngine(
 	wasm: BufferSource,
-): Promise<Engine & StateAccess> {
+): Promise<Engine & StateAccess & LandAccess> {
 	const { instance } = await WebAssembly.instantiate(wasm);
 	const sim = instance.exports as unknown as SimExports;
 	// The view is made anew each time, because the memory may have grown.
 	const copy = (pointer: number, length: number) =>
 		new Int32Array(sim.memory.buffer, pointer >>> 0, length).slice();
+	const check = (problem: number, { size, seats }: Land) => {
+		if (problem !== 0) throw new Error(`no land ${size} for ${seats}`);
+	};
 	return {
-		create: (seed, difficulty) => sim.sim_new(seed, difficulty),
+		create: (seed, difficulty, land) => {
+			if (!land) return sim.sim_new(seed, difficulty);
+			const { size, seats } = land;
+			check(sim.sim_new_on(seed, difficulty, size, seats), land);
+		},
+		places: () => {
+			const length = sim.sim_places_len();
+			return length > 0 ? copy(sim.sim_places(), length) : undefined;
+		},
+		preview: (seed, land) => {
+			check(sim.sim_preview(seed, land.size, land.seats), land);
+			return {
+				map: copy(sim.sim_preview_map(), sim.sim_preview_map_len()),
+				places: copy(sim.sim_preview_places(), sim.sim_preview_places_len()),
+			};
+		},
 		map: () => copy(sim.sim_map(), sim.sim_map_len()),
 		definitions: () => copy(sim.sim_definitions(), sim.sim_definitions_len()),
 		command: (...args) => sim.sim_command(...args),

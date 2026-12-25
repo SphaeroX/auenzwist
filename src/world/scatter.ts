@@ -2,6 +2,7 @@
 
 import { type Eye, sphereInView } from "./camera-rig";
 import { type InstanceList, writePlacement } from "./instance-list";
+import { ScatterGrid } from "./scatter-grid";
 
 /** Up to this multiple of the cleared distance things grow to their full size. */
 const FADE = 1.25;
@@ -29,6 +30,7 @@ export class Scatter {
 	/** How far the entry made way: 0 it stands as ever, 1 no more. */
 	readonly away: number[] = [];
 	yields: Yielding = "sink";
+	private grid: ScatterGrid | null = null;
 
 	/** `radius` of the model at scale 1 and the farthest eye that sees it, in metres. */
 	constructor(
@@ -57,11 +59,23 @@ export class Scatter {
 		this.tint.push(...tint);
 		this.hidden.push(0);
 		this.away.push(0);
+		this.grid = null;
+	}
+
+	/** Call after `x`, `y`, `z` or `scale` were changed. */
+	moved(): void {
+		this.grid = null;
+	}
+
+	/** Entries that may lie in view, in no order. Valid until the next call. */
+	candidates(eye: Eye, reach: number): Int32Array {
+		this.grid ??= new ScatterGrid(this);
+		return this.grid.near(eye, reach);
 	}
 }
 
 /** Entries that one key can hold beside the distance, and steps per square metre. */
-const ENTRIES = 65_536;
+const ENTRIES = 2 ** 20;
 const STEPS = 16;
 /** What is in view, as distance and entry in one number. Grows and is reused. */
 let seen = new Float64Array(1024);
@@ -83,10 +97,13 @@ export function cullScatter(
 ): void {
 	const limit = nearDistance * nearDistance;
 	const [ex, ey, ez] = eye.position as unknown as [number, number, number];
-	if (seen.length < scatter.count) seen = new Float64Array(scatter.count * 2);
+	const candidates = scatter.candidates(eye, reach);
+	if (seen.length < candidates.length) {
+		seen = new Float64Array(candidates.length * 2);
+	}
 	const sinks = scatter.yields === "sink";
 	let count = 0;
-	for (let i = 0; i < scatter.count; i++) {
+	for (const i of candidates) {
 		if (scatter.hidden[i] || (sinks && scatter.away[i] === 1)) continue;
 		const x = scatter.x[i] as number;
 		const y = scatter.y[i] as number;

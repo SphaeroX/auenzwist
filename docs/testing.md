@@ -44,7 +44,7 @@ Umgebungsvariablen für das Projekt `chromium`:
 | `E2E_PORT`, `E2E_PAGES_PORT` | andere Ports statt 4179 und 4180 |
 | `E2E_SOFTWARE=1` | zeichnet ohne GPU wie auf den Rechnern von GitHub, mit weniger Bildpunkten und ein Test nach dem anderen; nur für Funktion, nicht für Bildvergleiche |
 
-`npm test` nicht neben Browser-Tests oder Bauten laufen lassen: Unter Last überschreiten einzelne Tests ihre 5 s. Bei einer Zeitüberschreitung allein wiederholen.
+`npm test` nicht neben Browser-Tests oder Bauten laufen lassen: Unter Last überschreiten einzelne Tests ihre 5 s. Bei einer Zeitüberschreitung allein wiederholen. `benchmark-frame.test.ts` braucht allein schon Sekunden und läuft deshalb in `vitest.config.ts` als eigenes Projekt nach allen anderen.
 
 ## Auslieferung
 
@@ -61,7 +61,8 @@ Umgebungsvariablen für das Projekt `chromium`:
 - `tests/unit/input-world.test.ts` schickt Maus-, Finger-, Stift- und Tastenereignisse durch `WorldInput` bis zum Befehl, ohne Browser; die nachgestellte Seite steht in `tests/support/input-page.ts`, auf Wunsch mit der echten Kamera.
 - `tests/e2e/keyboard-way.spec.ts` prüft den Weg mit Tab (Fenster, Bauen, Fokusring) und dass die Karte die offene Tafel frei lässt, nur in Chromium.
 - `tests/e2e/demo.spec.ts` spielt mit echter Simulation und echter 3D-Welt, nur in Chromium: Holzfäller, Dorf, Trupp ausbilden und bewegen, aufgeben. Der Test bedient nur, was auch Spieler sehen.
-- Adressparameter (`src/ui/page-options.ts`): `?seed=7` legt die erste Karte fest, `?tempo=12` vervielfacht das Tempo (höchstens 20).
+- `tests/e2e/land.spec.ts` lädt ein großes Land über die Adresse und prüft, dass die Karte gezeichnet ist, nur in Chromium.
+- Adressparameter (`src/ui/page-options.ts`): `?seed=7` legt die erste Karte fest, `?size=256&seats=2` Größe und Sitze, `?tempo=12` vervielfacht das Tempo (höchstens 20).
 - Oberfläche ohne 3D: `npx vite --config tests/support/flat.config.ts`
 - Mehrere Vite-Entwicklungsserver zugleich teilen sich `node_modules/.vite`. Meldet ein laufender Server danach `504 (Outdated Optimize Dep)` und bleibt die Seite leer, den Server neu starten.
 - 3D-Welt ohne Simulation: `node tests/pages/shoot-world.mjs <Ordner> near,mid,far webgpu NVIDIA quality=high` fotografiert `tests/pages/world.html`. Die Burg steht dort wie in den Spielregeln auf 8 x 8 Feldern; `"quality=high&castle=4"` zeigt die kleine Bauform. `fallen` und `fallenNear` zeigen die Ruine der Burg, `burning` die brennende Burg, `garden` den Garten am Hang.
@@ -80,6 +81,14 @@ Umgebungsvariablen für das Projekt `chromium`:
 - Keine festen Prüfsummen von Partien in Tests eintragen, sie ändern sich mit jeder Regel.
 - Prüfsummen-, Speicher- und Ladezeit: `cargo test --release --test save -- --ignored --nocapture times`
 
+## Neue Länder
+
+- `tests/sim/land.rs` prüft Fairness und Zusammenhang an 500 Ländern aus 500 verschiedenen Startwerten über beide Größen und 2 bis 4 Sitze. Gemessen wird wie im Spiel ab dem Burgtor, alle Burgen stehen im Weg. `land_places.rs` zählt Bauplätze und Bauland nach; die Startwerte in `NEEDS_CHECKS` fallen nur durch, wenn die Prüfung im Generator fehlt. `land_balance.rs` spielt wie `balance.rs`, aber auf dem kleinen Land. Weiter prüfen `rivers.rs` Lauf und Ende des Wassers, `land_size.rs` Wege, Bauen und Kämpfen auf großen Karten, `land_save.rs` Speichern und Laden, `land_match.rs` ganze Partien bis zum Sieg auf dem kleinen Land, `land_tempo.rs` die Dauer (aussagekräftig nur mit `--release`, die Messungen warten aufeinander), `land_sight.rs`, dass mindestens 90 % der Burgen am Anfang Holz und ebenso viele Stein sehen.
+- Balance auf dem kleinen Land messen: `PACING_SEEDS=2000-2120 cargo test --release --test land_balance -- --ignored --nocapture pacing` (etwa 10 Minuten), mit `PACING_ONLY="Medium builder"` nur eine Spielweise. Ergebnisse stehen in `docs/demo.md`.
+- Das Kartenbild prüfen `ui-land-picture`, `ui-land-castles` (jedes Vorkommen hat ein Zeichen, nichts liegt hinter einer Burg) und `ui-land-steps`. `memory.spec.ts` prüft, dass eine beendete Partie ihren Speicher freigibt.
+- Echte neue Länder für Tests der Anzeige zeichnet `tests/support/new-land.ts` aus der gebauten `sim.wasm`, also vorher `npm run build:sim`.
+- `tests/unit/sim-land.test.ts` prüft Exporte, Client und Vorschau und vergleicht 48 Länder und eine Partie mit dem nativen Lauf. Denselben Vergleich macht `determinism.spec.ts` in allen drei Browsern; die Vergleichswerte rechnet `tests/support/native-land.ts` jedes Mal neu.
+
 ## Welche Tests wann ausführen
 
 - Änderung in `src/` oder `server/`: passende Tests in `tests/unit/`, nach Bereich benannt: `npx vitest run sim-`, `ui-`, `input-`, `i18n-` oder `world-`
@@ -91,6 +100,8 @@ Umgebungsvariablen für das Projekt `chromium`:
 - Änderung in `benchmarks/run/`, `benchmarks/three/`, `benchmarks/babylon/` oder der Messseite: `npx vitest run benchmark-` und die beiden Playwright-Projekte `benchmark-*`. Messbefehle und Bedienung stehen in `benchmarks/README.md`
 - Änderung in `crates/sim/`: `npm run test:sim`, dann `npm run build` und `npx vitest run sim-`, danach `npx playwright test determinism --project=chromium` (mit `E2E_CHANNEL=chrome` ohne Download). Sind Firefox und WebKit installiert, zusätzlich `--project=firefox --project=webkit`
 - Änderung an Zustand, Spielstand, Prüfsummen oder Befehlen: zuerst `cargo test --test save --test save_checks --test orders --test orders_after_end --test replay --test divergence`
+- Änderung am Generator (`land.rs`, `river_net.rs`, `places.rs`, `relief.rs`): zuerst `cargo test --test land --test rivers --test land_places`, dann `--test land_match` und mit `--release` `--test land_tempo`
+- Änderung am Computergegner: `cargo test --test balance --test land_balance`, bei neuen Werten beide Tabellen in `docs/demo.md` neu messen
 - Änderung an `math.rs`, `rng.rs` oder `checksum.rs`: zuerst `cargo test --test numbers`
 - Änderung an `clippy.toml`, `Cargo.toml` oder `lint:sim`: `npx vitest run build-lint`
 - Änderung am Nachrichtenformat zwischen Rust, Anzeige und Server: komplette Suite

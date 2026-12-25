@@ -7,7 +7,9 @@ const DEMO = [
 	"**/demo.spec.ts",
 	"**/graphics.spec.ts",
 	"**/keyboard-way.spec.ts",
+	"**/land.spec.ts",
 	"**/loading.spec.ts",
+	"**/memory.spec.ts",
 	"**/pages.spec.ts",
 	"**/settings.spec.ts",
 ];

@@ -3,16 +3,18 @@ import { t } from "../i18n";
 import { KeyBindings } from "../input/bindings";
 import { WorldInput } from "../input/world-input";
 import { createSimClient } from "../sim/client";
-import { DIFFICULTIES, type SimClient } from "../sim/protocol";
+import { DIFFICULTIES, type LandSimClient } from "../sim/protocol";
 import { createWorldView } from "../world/create-view";
+import { finishSlowly } from "../world/steps";
 import type { WorldView } from "../world/view";
-import { Hud } from "./hud";
+import { Hud, landSteps } from "./hud";
 import { Match } from "./match";
 import { readPageOptions } from "./page-options";
 import {
 	failedScreen,
 	loadingScreen,
 	randomSeed,
+	SMALL_LAND,
 	type StartState,
 	startScreen,
 	unsupportedScreen,
@@ -69,6 +71,7 @@ export function startApp(root: HTMLElement): void {
 	const state: StartState = {
 		...loadSettings(),
 		seed: options.seed ?? randomSeed(),
+		land: options.land,
 		showsKeys: false,
 		showsSettings: false,
 	};
@@ -193,14 +196,19 @@ interface MatchExits {
 /** Runs one match and returns what ends it. */
 async function runMatch(
 	root: HTMLElement,
-	sim: SimClient,
-	{ seed, difficulty, guide }: StartState,
+	sim: LandSimClient,
+	{ seed, difficulty, guide, land = SMALL_LAND }: StartState,
 	settings: KeySettings,
 	tempo: number | undefined,
 	cancelled: AbortSignal,
 	exits: MatchExits,
 ): Promise<(() => void) | null> {
-	const { map, definitions } = await sim.start({ seed, difficulty, tempo });
+	const { map, definitions } = await sim.start({
+		seed,
+		difficulty,
+		tempo,
+		land,
+	});
 	if (cancelled.aborted) return null;
 
 	const stage = document.createElement("div");
@@ -235,7 +243,8 @@ async function runMatch(
 		return null;
 	}
 
-	if (cancelled.aborted) {
+	const drawn = cancelled.aborted ? null : await finishSlowly(landSteps(map));
+	if (!drawn || cancelled.aborted) {
 		world.dispose();
 		stage.remove();
 		return null;
@@ -248,7 +257,7 @@ async function runMatch(
 		world.setSnapshot(snapshot, now()),
 	);
 	sim.onFailure((message) => exits.failed(t("failed.text"), message));
-	const hud = new Hud(layer, canvas, match, world, settings, exits);
+	const hud = new Hud(layer, canvas, match, world, drawn, settings, exits);
 	const input = new WorldInput(canvas, match, world);
 	const listeners = new AbortController();
 	const { signal } = listeners;
