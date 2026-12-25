@@ -42,7 +42,7 @@ Umgebungsvariablen für das Projekt `chromium`:
 | `E2E_CHANNEL=chrome` | installiertes Chrome statt des geladenen Browsers |
 | `E2E_DIST=<Ordner>` | prüft diesen fertigen Bau, statt neu zu bauen |
 | `E2E_PORT`, `E2E_PAGES_PORT` | andere Ports statt 4179 und 4180 |
-| `E2E_SOFTWARE=1` | zeichnet ohne GPU wie auf den Rechnern von GitHub, ein Test nach dem anderen |
+| `E2E_SOFTWARE=1` | zeichnet ohne GPU wie auf den Rechnern von GitHub, mit weniger Bildpunkten und ein Test nach dem anderen; nur für Funktion, nicht für Bildvergleiche |
 
 ## Auslieferung
 
@@ -68,7 +68,7 @@ Umgebungsvariablen für das Projekt `chromium`:
 
 - `tests/sim/numbers.rs` prüft Prüfsumme, Zufall und Winkel gegen fremde Referenzwerte, `save.rs` Speichern, Laden und das Ablehnen beschädigter oder gefälschter Daten, `save_checks.rs` jede einzelne Prüfung beim Laden und die Summe der Karte, `orders.rs` Befehle mit Zieltakt, `orders_after_end.rs` Befehle nach dem Ende der Partie, `replay.rs` Wiederholungen über 10.000 Takte, `divergence.rs` das Finden einer Abweichung.
 - `tests/sim/common/script.rs` spielt nur nach dem Zustand: gleicher Stand, gleiche Befehle.
-- `tests/unit/sim-exports.test.ts` prüft die Exporte der gebauten `sim.wasm`. `tests/unit/build-lint.test.ts` belegt in einem Wegwerf-Crate außerhalb des Projekts, dass die Lint-Regeln anschlagen.
+- `tests/unit/sim-exports.test.ts` prüft die Exporte der gebauten `sim.wasm`. `tests/unit/build-lint.test.ts` belegt in einem Wegwerf-Crate außerhalb des Projekts, dass die Lint-Regeln anschlagen. `tests/unit/build-wasm-optimizer.test.ts` schickt die ganze `sim.wasm` durch die Optimierung von V8; aussagekräftig ist das nur mit Node 24 auf GitHub.
 - **Browserübergreifend:** `tests/e2e/determinism.spec.ts` spielt mit der `sim.wasm` aus `dist/` 10.000 Takte mit Befehlen, speichert auf halbem Weg und lädt in eine frische Instanz. Alle Teilsummen (alle 100 Takte) und der Spielstand müssen dem nativen Lauf gleichen. Braucht keine GPU und dauert rund 5 s. Läuft in `chromium`, `firefox` und `webkit`; alle anderen Browser-Tests nur in `chromium`: `npx playwright test determinism --project=firefox --project=webkit`
 - Den Vergleichswert rechnet `tests/sim/recording.rs` bei jedem Lauf frisch, gestartet von `tests/support/native-match.ts` (braucht `cargo`). Meldet der Test einen veralteten Bau, zuerst `npm run build` oder `npm run build:sim`.
 - `tests/unit/sim-native.test.ts` macht denselben Vergleich in Node und meldet eine eingebaute Abweichung, `sim-divergence.test.ts` prüft die Meldung selbst, `sim-save.test.ts` Speichern und Laden zwischen Anzeige und Worker, `sim-failure.test.ts` den ausgefallenen Worker und das Speichern ohne Partie. `build-browsers.test.ts` sichert, dass der Workflow alle drei Browser nutzt.

@@ -46,7 +46,9 @@ export default defineConfig<object, { gpu: string }>({
 				// E2E_CHANNEL=chrome takes the installed Chrome instead of the downloaded browser.
 				channel: process.env.E2E_CHANNEL,
 				screenshot: "only-on-failure",
-				// E2E_SOFTWARE=1 draws without a GPU, as on the machines of GitHub.
+				// E2E_SOFTWARE=1 draws without a GPU, as on the machines of GitHub. Fewer pixels
+				// make an image 2.3 times as fast there; layout and mouse positions stay the same.
+				...(process.env.E2E_SOFTWARE && { deviceScaleFactor: 0.25 }),
 				launchOptions: {
 					args: process.env.E2E_SOFTWARE
 						? ["--use-angle=swiftshader", "--disable-gpu"]
