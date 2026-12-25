@@ -14,7 +14,7 @@ Auenzwist ist ein eigenständiges, kostenloses 3D-Aufbau- und Strategiespiel im 
 
 ## Aktueller Status
 
-Stand: 2026-12-25 – Task_01 bis Task_04 erledigt. Task_05 ist gebaut und lokal geprüft; offen sind die Nachweise in Firefox, WebKit und GitHub Actions. Design-System und Kern-Screens sind abgenommen, die Engine ist Babylon.js. Eine vollständige kleine Partie gegen den Computer läuft lokal (`npm run dev`, Regeln in `docs/demo.md`). Task_04 wurde auf Wunsch des Nutzers ("und 4 abschließen") ohne Veröffentlichung abgeschlossen: Sie ist vorbereitet (`docs/deployment.md`) und liegt jetzt in Task_17, die Abnahme der vorläufigen Ansichten in Task_08, 09, 12 und 17.
+Stand: 2026-12-25 – Task_01 bis Task_05 erledigt, Task_06 läuft. Der Quelltext liegt öffentlich unter https://github.com/SphaeroX/auenzwist, der Prüflauf dort ist grün; die Spielseite ist nicht freigegeben. Design-System und Kern-Screens sind abgenommen, die Engine ist Babylon.js. Eine vollständige kleine Partie gegen den Computer läuft lokal (`npm run dev`, Regeln in `docs/demo.md`). Task_04 wurde auf Wunsch des Nutzers ("und 4 abschließen") ohne Veröffentlichung abgeschlossen: Sie ist vorbereitet (`docs/deployment.md`) und liegt jetzt in Task_17, die Abnahme der vorläufigen Ansichten in Task_08, 09, 12 und 17.
 
 **Auftrag des Nutzers vom 2026-12-24, im Wortlaut:** "Fahre selbständig immer weiter fort bis ich stop sage oder die erste brauche Demo zum spielen gibt" (mit "brauche" ist vermutlich "brauchbare" gemeint). Die Grenzen aus der Root-`AGENTS.md` gelten weiter, auch für Veröffentlichung und neue Laufzeit-Abhängigkeiten.
 
@@ -29,8 +29,8 @@ Stand: 2026-12-25 – Task_01 bis Task_04 erledigt. Task_05 ist gebaut und lokal
 | 02 | Kern-Screens entwerfen (Abnahme) | erledigt |
 | 03 | Engine-Messung (Research) | erledigt |
 | 04 | Durchstich: Spielbare Karte auf GitHub Pages | erledigt, Veröffentlichung in Task_17 |
-| 05 | Deterministischer Simulationskern (Research) | läuft |
-| 06 | Kamera und Steuerung für Maus, Tastatur und Touch | offen |
+| 05 | Deterministischer Simulationskern (Research) | erledigt |
+| 06 | Kamera und Steuerung für Maus, Tastatur und Touch | läuft |
 | 07 | Flussland-Generator | offen |
 | 08 | Bauen und Rohstoffe | offen |
 | 09 | Volk, Nahrung und Stimmung | offen |

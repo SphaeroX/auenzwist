@@ -13,7 +13,7 @@ Stand 25.12.2026: Das Spiel ist nicht veröffentlicht. Der Quelltext liegt seit 
 
 Die Rechner von GitHub haben keine GPU. Chromium zeichnet dort WebGL2 in Software; der WebGPU-Test wird übersprungen.
 
-Offenes Risiko: Der Ablauf lief noch nie unter Linux. Private Repositorys bekommen 2 Prozessoren, öffentliche 4. Auf dem Laptop mit 2 Threads brauchte der Demo-Test 2 von erlaubten 4 Minuten; langsamere Kerne bei GitHub können die Reserve aufzehren.
+Der Lauf dauert dort rund 8 Minuten, davon die ganze Demo-Partie unter 4 (Stand 25.12.2026). Node bleibt auf Fassung 24, siehe `tests/unit/build-wasm-optimizer.test.ts`.
 
 ## Entscheidungen des Nutzers
 

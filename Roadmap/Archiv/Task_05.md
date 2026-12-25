@@ -85,26 +85,24 @@ Taskspezifische Informationen während der Arbeit hier festhalten. Taskübergrei
 - **Abweichungen nach dem Research (2026-12-25):** Schritte 3 bis 5 angepasst, dem Nutzer vor dem Code mitgeteilt.
 - **Nur Kern:** Knöpfe für Speichern und Laden gehören zu Task_17.
 - **Stand 2026-12-25:** Kern, Tests und Doku fertig, lokal alles grün. Der Verlauf ist über 30 Partien Takt für Takt gleich wie vorher (Agentenmessung).
-- **Es fehlt zum Abschluss:** (1) Prüfsummen-Test in Firefox und WebKit; der Download braucht die Zustimmung des Nutzers, danach `npx playwright test determinism --project=firefox --project=webkit` gegen einen frischen Bau. (2) Nachweis in GitHub Actions nach einem freigegebenen Push; bis dahin ist nur der Text des Workflows geprüft.
+- **Nachweise (2026-12-25):** Prüfsummen in Chromium, Firefox und WebKit gleich dem nativen Lauf, lokal und in GitHub Actions (https://github.com/SphaeroX/auenzwist/actions/runs/51803217988). Die Lint-Regeln prüft `build-lint.test.ts`.
 
 ## Abschluss-Checkliste
 
 Reihenfolge und Details stehen in `AGENTS.md`, Abschnitt "Abschluss- und Archivierungs-Workflow".
 
 - [x] Falls vorhanden: "Research vorab" abgeschlossen und verlinkt
-- [ ] Alle Akzeptanzkriterien erfüllt, Tests liegen permanent in `tests/` und laufen grün
-- [ ] Abschnitt "Erkenntnisse für Folge-Agenten" unten ausgefüllt
-- [ ] Folge-Tasks und `Roadmap/README.md` geprüft und bei Bedarf angepasst
-- [ ] Datei ohne `RUN_` nach `Roadmap/Archiv/` verschoben
+- [x] Alle Akzeptanzkriterien erfüllt, Tests liegen permanent in `tests/` und laufen grün
+- [x] Abschnitt "Erkenntnisse für Folge-Agenten" unten ausgefüllt
+- [x] Folge-Tasks und `Roadmap/README.md` geprüft und bei Bedarf angepasst
+- [x] Datei ohne `RUN_` nach `Roadmap/Archiv/` verschoben
 
 ## Erkenntnisse für Folge-Agenten
-
-<!-- ERKENNTNISSE-OFFEN: Vor der Archivierung ausfüllen und diese Zeile löschen. -->
 
 Vor der Archivierung vom Agenten auszufüllen. Schreibe so, dass ein Agent, der diesen Task nie gesehen hat, davon bei späteren Tasks profitiert:
 
 - **Umgesetzt (und Abweichungen vom Plan):** Speichern, Laden, Wiederholung, Befehle mit Zieltakt, Prüfsummen je Teilsystem samt Karte (XXH64), Suche nach der ersten Abweichung. Winkeltabellen entfallen; der Einzelspieler nutzt weiter sofortige Befehle. Einzelheiten: Research-Dokument, Abschnitt 10.
-- **Learnings & Stolpersteine:** Jedes neue Zustandsfeld gehört in die Feldliste seines Typs (`store.rs`), sonst übersetzt der Kern nicht. Ein `build.rs` scheiterte am zu langen Windows-Pfad. Gibt `sim_load_buffer` 0 zurück, darf JavaScript nichts schreiben.
+- **Learnings & Stolpersteine:** Jedes neue Zustandsfeld gehört in die Feldliste seines Typs (`store.rs`), sonst übersetzt der Kern nicht. Ein `build.rs` scheiterte am zu langen Windows-Pfad. Gibt `sim_load_buffer` 0 zurück, darf JavaScript nichts schreiben. Der erste Lauf auf GitHub fand einen Absturz im Optimierer älterer V8-Fassungen (`README.md`, "Ältere Browser"). Ohne GPU war der Demo-Test dort zu langsam; `E2E_SOFTWARE` zeichnet deshalb weniger Bildpunkte.
 - **Wichtige Entscheidungen und ihre Gründe:** Spielstände gelten nur für genau dieselbe Fassung der Regeln, weil sonst Wiederholung und Verlauf nicht mehr stimmen. Beschädigte oder fremde Stände werden abgelehnt, die laufende Partie bleibt.
 - **Auswirkungen auf Folge-Tasks:** Notizen in Task_11, Task_17 und Task_23.
 - **Hinweise zu Tests und Befehlen:** Nie feste Prüfsummen von Partien eintragen; der Vergleichswert wird bei jedem Lauf nativ neu gerechnet (`recording.rs`). `npm run test:e2e` ohne `--project` braucht alle drei Browser.

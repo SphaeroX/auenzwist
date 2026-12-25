@@ -360,7 +360,7 @@ Schritte 3 bis 5 im Taskplan sind entsprechend angepasst.
 ### 10.2 Offen
 
 - **Firefox und WebKit** (erledigt am 25.12.2026): Beide liefern dieselben Prüfsummen wie der native Lauf und Chromium. Installiert die Claude-App die Browser, startet Firefox aus dem Standardordner nicht (`spawn UNKNOWN`), weil Windows den umgeleiteten Ordner nicht sieht. Dann `PLAYWRIGHT_BROWSERS_PATH` auf einen Ordner außerhalb der Umleitung setzen.
-- **GitHub Actions:** Das Akzeptanzkriterium "läuft automatisch" lässt sich erst nach einem Push belegen, und den gibt nur der Nutzer frei. Bis dahin ist nur der Workflow-Text prüfbar.
+- **GitHub Actions** (erledigt am 25.12.2026): Der Vergleich läuft bei jedem Push in allen drei Browsern.
 - **Andere Regeln beim Laden** ablehnen oder weiterspielen: Task_17 (7.4).
 
 ### 10.3 Hinweise für spätere Tasks
