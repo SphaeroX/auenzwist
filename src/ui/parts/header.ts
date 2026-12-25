@@ -1,4 +1,5 @@
 import { t } from "../../i18n";
+import type { KeySign } from "../../input/key-names";
 import { GOODS, type Good } from "../../sim/protocol";
 import { formatNumber, formatTicks } from "../format";
 import type { Match } from "../match";
@@ -176,24 +177,31 @@ export function header(match: Match): VNode {
 		headButton(
 			t(match.paused ? "head.resume" : "head.pause"),
 			icon(match.paused ? "resume" : "pause"),
-			"P",
+			match.keys.sign("togglePause"),
 			() => match.act("togglePause"),
 		),
-		headButton(t("head.menu"), icon("menu"), "M", () => match.act("openMenu")),
+		headButton(t("head.menu"), icon("menu"), match.keys.sign("openMenu"), () =>
+			match.act("openMenu"),
+		),
 	);
 }
 
 function headButton(
 	label: string,
 	image: VNode,
-	key: string,
+	key: KeySign | undefined,
 	onClick: () => void,
 ): VNode {
 	return h(
 		"button",
-		{ type: "button", class: "azs-dhead__btn label", onClick },
+		{
+			type: "button",
+			class: "azs-dhead__btn label",
+			"aria-keyshortcuts": key?.shortcut,
+			onClick,
+		},
 		image,
 		h("span", {}, label),
-		keySign(key),
+		key && keySign(key.label),
 	);
 }

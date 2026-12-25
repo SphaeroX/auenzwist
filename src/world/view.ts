@@ -56,6 +56,8 @@ export interface CameraPose {
 	angle: number;
 	/** 0 far away, 1 near. While it glides, the zoom at which it will arrive. */
 	zoom: number;
+	/** On its way to a place it was sent to. Views that jump there leave it out. */
+	isTravelling?: boolean;
 }
 
 /** Slow journey of the camera. Any other movement ends it. */

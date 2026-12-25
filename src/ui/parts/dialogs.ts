@@ -1,16 +1,26 @@
 import { t } from "../../i18n";
+import type { KeyBindings } from "../../input/bindings";
+import { escapeSign } from "../../input/key-names";
+import type { KeyId } from "../../input/keys";
 import type { Match } from "../match";
+import { KeySettings } from "../settings";
 import { h, type VNode } from "../vdom";
 import { button } from "./common";
+import { settingsWindow } from "./settings-window";
 import { nameOf } from "./squad-panel";
 
 /** Fixed window of the match. Its `key` lets the focus follow a change. */
-export function dialog(match: Match): VNode | null {
+export function dialog(
+	match: Match,
+	settings = new KeySettings(match.keys),
+): VNode | null {
 	switch (match.dialog?.type) {
 		case "menu":
 			return menu(match);
 		case "keys":
-			return keysWindow(() => match.act("cancel"));
+			return keysWindow(match.keys, () => match.act("cancel"));
+		case "settings":
+			return settingsWindow(settings, () => match.act("cancel"));
 		case "surrender":
 			return question({
 				title: t("surrender.title"),
@@ -100,7 +110,7 @@ function menu(match: Match): VNode {
 		"",
 		button({
 			label: t("menu.resume"),
-			key: t("key.escape"),
+			key: escapeSign(),
 			kind: "main",
 			onClick: () => match.act("cancel"),
 		}),
@@ -126,8 +136,14 @@ function menu(match: Match): VNode {
 			),
 		),
 		button({
+			label: t("settings.title"),
+			onClick: () => match.setDialog({ type: "settings" }),
+			extra: { "data-opens": "settings" },
+		}),
+		button({
 			label: t("menu.keys"),
 			onClick: () => match.setDialog({ type: "keys" }),
+			extra: { "data-opens": "keys" },
 		}),
 		match.guide?.current
 			? null
@@ -168,7 +184,7 @@ function question(options: {
 			}),
 			button({
 				label: options.keep,
-				key: t("key.escape"),
+				key: escapeSign(),
 				onClick: options.onKeep,
 				extra: { "data-autofocus": true },
 			}),
@@ -184,45 +200,67 @@ const MOUSE_KEYS = [
 	"middle",
 	"wheel",
 ] as const;
-const KEYBOARD_KEYS = [
-	"move",
-	"turn",
-	"zoom",
-	"arrows",
-	"build",
-	"building",
-	"squad",
-	"strength",
-	"groups",
-	"several",
-	"views",
-	"time",
-	"menu",
-	"escape",
-] as const;
+/** Rows of the keyboard: fixed keys with a text of their own, all others by their action. */
+const KEYBOARD_KEYS: readonly (
+	| { name: "arrows" | "escape" }
+	| { name: KeyboardRow; ids: readonly KeyId[] }
+)[] = [
+	{ name: "move", ids: ["panUp", "panLeft", "panDown", "panRight"] },
+	{ name: "turn", ids: ["turnLeft", "turnRight"] },
+	{ name: "zoom", ids: ["closer", "farther"] },
+	{ name: "arrows" },
+	{ name: "build", ids: ["openBuild", "rotatePreview"] },
+	{ name: "building", ids: ["togglePriority", "askDemolish"] },
+	{ name: "squad", ids: ["nextFormation", "toggleHold", "retreat"] },
+	{ name: "strength", ids: ["toggleRefill", "merge", "askDismiss"] },
+	{ name: "groups", ids: ["group1", "group2", "group3"] },
+	{ name: "several", ids: ["toggleSeveral"] },
+	{
+		name: "views",
+		ids: ["showCastle", "toggleMap", "toggleLetter", "explain"],
+	},
+	{ name: "time", ids: ["togglePause", "slower", "faster"] },
+	{ name: "menu", ids: ["openMenu"] },
+	{ name: "escape" },
+];
+type KeyboardRow =
+	| "move"
+	| "turn"
+	| "zoom"
+	| "build"
+	| "building"
+	| "squad"
+	| "strength"
+	| "groups"
+	| "several"
+	| "views"
+	| "time"
+	| "menu";
 
-export function keysWindow(onClose: () => void): VNode {
-	const list = (
-		title: string,
-		names: readonly (typeof MOUSE_KEYS | typeof KEYBOARD_KEYS)[number][],
-	) =>
+export function keysWindow(keys: KeyBindings, onClose: () => void): VNode {
+	const row = (sign: string, text: string) =>
+		h(
+			"div",
+			{},
+			h("dt", { class: "label" }, sign),
+			h("dd", { class: "body" }, text),
+		);
+	const list = (title: string, rows: (VNode | null)[]) =>
 		h(
 			"div",
 			{},
 			h("h2", { class: "title-sm" }, title),
-			h(
-				"dl",
-				{ class: "ui-keys" },
-				names.map((name) =>
-					h(
-						"div",
-						{},
-						h("dt", { class: "label" }, t(`keys.${name}`)),
-						h("dd", { class: "body" }, t(`keys.${name}.does`)),
-					),
-				),
-			),
+			h("dl", { class: "ui-keys" }, rows),
 		);
+	const ofActions = (name: KeyboardRow, ids: readonly KeyId[]) => {
+		const labels = ids.map((id) => keys.sign(id)?.label);
+		if (labels.every((label) => label === undefined)) return null;
+		const isShort = name === "move" && labels.every((l) => l?.length === 1);
+		return row(
+			labels.map((l) => l ?? t("key.none")).join(isShort ? " " : ", "),
+			t(`keys.${name}.does`),
+		);
+	};
 	return frame(
 		"keys",
 		t("keys.title"),
@@ -231,12 +269,24 @@ export function keysWindow(onClose: () => void): VNode {
 		h(
 			"div",
 			{ class: "ui-keys-lists" },
-			list(t("keys.mouse"), MOUSE_KEYS),
-			list(t("keys.keyboard"), KEYBOARD_KEYS),
+			list(
+				t("keys.mouse"),
+				MOUSE_KEYS.map((name) =>
+					row(t(`keys.${name}`), t(`keys.${name}.does`)),
+				),
+			),
+			list(
+				t("keys.keyboard"),
+				KEYBOARD_KEYS.map((entry) =>
+					"ids" in entry
+						? ofActions(entry.name, entry.ids)
+						: row(t(`keys.${entry.name}`), t(`keys.${entry.name}.does`)),
+				),
+			),
 		),
 		button({
 			label: t("keys.close"),
-			key: t("key.escape"),
+			key: escapeSign(),
 			kind: "main",
 			onClick: onClose,
 		}),

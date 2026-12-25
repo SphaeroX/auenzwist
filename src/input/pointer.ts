@@ -27,6 +27,10 @@ interface Position {
 	shift: boolean;
 }
 
+/** Place of a button in `buttons`, where right and middle are swapped. */
+const maskOf = (button: number) =>
+	button === RIGHT ? 2 : button === MIDDLE ? 4 : 1 << button;
+
 export class PointerGestures {
 	private button: number | null = null;
 	private start: Position = { x: 0, y: 0, shift: false };
@@ -43,7 +47,13 @@ export class PointerGestures {
 		this.dragging = false;
 	}
 
-	move(at: Position): void {
+	/** `buttons` as the browser tells them: with several, it reports only the last release. */
+	move(at: Position, buttons?: number): void {
+		const held = this.button;
+		if (held !== null && buttons !== undefined && !(buttons & maskOf(held))) {
+			this.up(held, at);
+			return;
+		}
 		if (this.button === null) {
 			this.report({ type: "hover", x: at.x, y: at.y });
 			return;

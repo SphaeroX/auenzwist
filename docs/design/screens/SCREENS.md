@@ -377,6 +377,49 @@ Alles Übrige in diesem Dokument und in `CONTROLS.md`, sofern es nicht unter 12.
 ### 12.3 Weiter offen
 
 - **Rechtliches:** ob die Startseite ein Impressum braucht, und die Prüfung der Namen. Beides ist nicht geprüft.
-- **Nicht gezeichnet:** Rückfragen „Partie verlassen“ und „Neu beginnen“, Siegbild für die Burgeroberung, Abschluss der gewonnenen Eroberung, Hochformat außerhalb einer Partie, „Einstellungen“ mit Tastenbelegung, „Einführung“, „Spielstand laden“, Gruppenwahl „Merken als 1, 2, 3“, Ziehen von Weg, Palisade und Mauer. Weitere fehlende Ansichten nennt Schritt 1 des jeweiligen Tasks. Alle zuerst im Artefakt ergänzen und vom Nutzer abnehmen lassen, dann umsetzen.
+- **Nicht gezeichnet:** Rückfragen „Partie verlassen“ und „Neu beginnen“, Siegbild für die Burgeroberung, Abschluss der gewonnenen Eroberung, Hochformat außerhalb einer Partie, „Einführung“, „Spielstand laden“, Ziehen von Weg, Palisade und Mauer. Weitere fehlende Ansichten nennt Schritt 1 des jeweiligen Tasks. Alle zuerst im Artefakt ergänzen und vom Nutzer abnehmen lassen, dann umsetzen.
 - **Nicht geprüft:** Die Tafeln haben keine Logik und liefen nicht auf einem echten Handy. Die Weltbilder sind Standbilder.
 - **Spielregeln und weitere Ansichten:** `CONTROLS.md` Abschnitt 5.
+
+## 13. Einstellungen und Gruppenwahl
+
+**Vom Agenten entschieden (Auftrag vom 2026-12-25), nicht vom Nutzer abgenommen.** Entstanden in Task_06, nur für den Computer. Verhalten: `CONTROLS.md` 2.7 und 3.4. Quelle: `panels/part-settings.cjs`.
+
+| Tafel | Zeigt |
+|---|---|
+| `DeskSettings` | aus dem Menü, alles auf Standard |
+| `DeskSettingsStart` | von der Startseite, drei Tasten geändert |
+| `DeskSettingsKey` | Aufnahme läuft |
+| `DeskSettingsTaken` | Taste schon belegt |
+| `DeskSettingsOff` | „Tastenkürzel aus“, Zeilen gesperrt |
+| `DeskGroups`, `DeskGroupsEmpty` | Gruppenwahl mit Inhalt und leer |
+| `SettingsStates` | Übersicht aller Zustände von Zeile, Fußzeile und Gruppenplatz |
+
+### 13.1 Aufbau
+
+- Fenster höchstens 1120 px breit, drei Spalten. Bei 1280 x 720 passt alles ohne Scrollen; wird es höher, scrollen nur die Spalten, Kopf und Fußzeile bleiben stehen.
+- Die ganze Zeile ist der Knopf, mindestens 44 px hoch, rechts die Taste. Rechts daneben sind 44 px für das Zurücksetzen frei, damit beim Ändern nichts springt.
+- Hinweis und Ablehnung nutzen den Baustein Tooltip direkt unter der Zeile, bei den untersten Zeilen darüber.
+- **Platz für Task_17:** Kommen Ton und Grafik dazu, stehen rechts neben „Einstellungen“ Reiter („Tasten“, „Ton“, „Grafik“) und darunter jeweils ein Bereich. Vorher gibt es keine Reiter.
+
+### 13.2 Texte
+
+| Ort | Text |
+|---|---|
+| Kopf | „Einstellungen“, „Tastenbelegung“, „Wähle eine Aktion und drück dann die neue Taste.“ |
+| Schalter | „Tastenkürzel aus“, „Hilft bei Vorlese- und Spracheingabe.“ |
+| Spalte 1 | „Karte“: Nach oben, Nach links, Nach unten, Nach rechts, Links drehen, Rechts drehen, Näher, Weiter weg, Zur Burg, Übersichtskarte |
+| Spalte 2 | „Bauen“: Bauen öffnen, Vorschau drehen, Vorrang, Abreißen. „Partie“: Pause, Langsamer, Schneller, Fehdebrief, Erklärung, Menü |
+| Spalte 3 | „Trupp“: Formation wechseln, Halten, Rückzug, Auffüllen, Zusammenlegen, Entlassen, Mehrere. „Gruppen“ („Mit Umschalt merkst du sie.“): Gruppe 1, 2, 3 |
+| Geändert | „Standard: H“; Zurücksetzen `aria-label` „Halten auf H zurücksetzen“ |
+| Aufnahme | „Taste drücken“, „Drück die neue Taste für „Halten“. Esc bricht ab.“ |
+| Schon belegt | „F ist schon mit „Formation wechseln“ belegt. Drück eine andere Taste.“ |
+| Fest, nicht möglich | „Eingabe ist fest belegt. Drück eine andere Taste.“ / „F5 gehört dem Browser. Drück eine andere Taste.“ / „Diese Taste lässt sich nicht belegen. Drück eine andere Taste.“ |
+| Standard nicht frei | „H gehört jetzt zu „Rückzug“. Ändere zuerst diese Taste.“ |
+| Ohne Taste | „Keine“ |
+| Fußzeile | „Alle Tasten stehen auf Standard.“ / „1 Taste geändert.“ / „3 Tasten geändert.“ / „Alle Tasten stehen wieder auf Standard.“ / „Die Tastenkürzel sind aus.“, darunter „Fest belegt: Pfeiltasten, Eingabe, Rücktaste, Esc und Tab.“ |
+| Knöpfe | „Alle zurücksetzen“ (gesperrt, wenn nichts geändert ist oder die Tastenkürzel aus sind), danach „Zurücksetzen widerrufen“; „Fertig“ |
+| Kürzel aus | statt der Anleitung „Schalte die Tastenkürzel ein, um Tasten zu ändern.“; „Mit Umschalt merkst du sie.“ entfällt |
+| Gruppenwahl | „Merken als“, „Eine belegte Gruppe wird ersetzt.“, ganz leer „Mit der Ziffer rufst du sie später ab.“, „Noch frei“, „gerade gewählt“, Kreuz `aria-label` „Gruppenwahl schließen“ |
+
+„Auffüllen“ (U), „Zusammenlegen“ (J) und „Entlassen“ (Entf) stehen im Spiel, aber noch nicht in der Tabelle `CONTROLS.md` 2.2 (`docs/demo.md`).

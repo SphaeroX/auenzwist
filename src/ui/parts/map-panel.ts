@@ -3,7 +3,9 @@ import type { WorldView } from "../../world/view";
 import type { Match } from "../match";
 import { mapToTile } from "../minimap";
 import { h, type VNode } from "../vdom";
+import { TROOP_ICONS } from "./building-panel";
 import { button, closeButton, icon } from "./common";
+import { groupName } from "./squad-panel";
 
 /** Per press of a button. */
 const ZOOM_STEP = 0.12;
@@ -28,7 +30,9 @@ export function mapPanel(
 		world.lookAt(x, y);
 	};
 	const steer = (event: Event) => {
-		const { key } = event as KeyboardEvent;
+		const { key, shiftKey } = event as KeyboardEvent;
+		// With Shift these keys draw frames and choose squads in the world, not here.
+		if (shiftKey) return;
 		const step = {
 			ArrowLeft: [-MARKER_STEP, 0],
 			ArrowRight: [MARKER_STEP, 0],
@@ -48,8 +52,21 @@ export function mapPanel(
 	};
 	return h(
 		"section",
-		{ class: "azs-game-mapp ui-map", "aria-labelledby": "map-title" },
-		h("h2", { class: "title-md", id: "map-title" }, t("map.open")),
+		{
+			class: `azs-game-mapp ui-map${match.zone.type === "rest" ? "" : " ui-map--above"}`,
+			"aria-labelledby": "map-title",
+			"data-overlay": true,
+		},
+		h(
+			"h2",
+			{
+				class: "title-md",
+				id: "map-title",
+				tabindex: -1,
+				"data-overlay-focus": true,
+			},
+			t("map.open"),
+		),
 		h(
 			"div",
 			{ class: "azs-game-mapp__mid" },
@@ -67,36 +84,61 @@ export function mapPanel(
 				button({
 					label: t("map.closer"),
 					icon: icon("game-naeher"),
-					key: "T",
+					key: match.keys.sign("closer"),
 					onClick: () => world.zoom(ZOOM_STEP),
 				}),
 				button({
 					label: t("map.farther"),
 					icon: icon("game-weiter"),
-					key: "G",
+					key: match.keys.sign("farther"),
 					onClick: () => world.zoom(-ZOOM_STEP),
 				}),
 				button({
 					label: t("map.turnLeft"),
 					icon: icon("game-links"),
-					key: "Q",
+					key: match.keys.sign("turnLeft"),
 					onClick: () => world.rotate(-TURN_STEP),
 				}),
 				button({
 					label: t("map.turnRight"),
 					icon: icon("game-rechts"),
-					key: "E",
+					key: match.keys.sign("turnRight"),
 					onClick: () => world.rotate(TURN_STEP),
 				}),
 				button({
 					label: t("map.castle"),
 					icon: icon("castle"),
-					key: "C",
+					key: match.keys.sign("showCastle"),
 					onClick: () => match.act("showCastle"),
 				}),
+				h(
+					"div",
+					{ class: "azs-game-grps" },
+					([1, 2, 3] as const).map((number) => groupKey(match, number)),
+				),
 			),
 		),
 		h("p", { class: "body azs-game-satz" }, t("map.goal")),
 		closeButton(t("map.close"), () => match.act("toggleMap")),
+	);
+}
+
+function groupKey(match: Match, number: 1 | 2 | 3): VNode {
+	const block = match.groupBlock(number - 1);
+	const name = groupName(match, number - 1);
+	const [id = -1, ...more] = match.groups[number - 1] ?? [];
+	const first = match.squad(id);
+	return h(
+		"button",
+		{
+			type: "button",
+			class: "az-btn az-btn--secondary",
+			"aria-keyshortcuts": match.keys.sign(`group${number}`)?.shortcut,
+			"aria-disabled": block ? "true" : null,
+			"aria-label": block ?? t("group.label", { number, name: name ?? "" }),
+			onClick: () => match.recallGroup(number - 1),
+		},
+		first && icon(more.length > 0 ? "several" : TROOP_ICONS[first.kind]),
+		h("span", { class: "value" }, String(number)),
 	);
 }

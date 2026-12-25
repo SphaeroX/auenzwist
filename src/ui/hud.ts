@@ -1,6 +1,6 @@
 import { t } from "../i18n";
 import type { WorldView } from "../world/view";
-import type { Match } from "./match";
+import type { Explanation, Match, Overlay } from "./match";
 import { drawMap, paintGround } from "./minimap";
 import { buildBand } from "./parts/build-bar";
 import { buildingPanel } from "./parts/building-panel";
@@ -12,9 +12,13 @@ import { type MapMarker, mapPanel } from "./parts/map-panel";
 import { newsBar } from "./parts/news";
 import { restBar, viewBar } from "./parts/rest-bar";
 import { squadPanel } from "./parts/squad-panel";
+import type { KeySettings } from "./settings";
 import { h, patch, type VNode } from "./vdom";
 
 const REDRAW_MS = 50;
+/** Pixels that an explanation needs above its point and to the left and right. */
+const EXPLAIN_ROOM = 190;
+const EXPLAIN_EDGE = 140;
 
 /** Draws the interface of a running match over the world. */
 export class Hud {
@@ -22,15 +26,25 @@ export class Hud {
 	private readonly ground: HTMLCanvasElement;
 	private last = Number.NEGATIVE_INFINITY;
 	private focusedWindow: unknown = null;
+	private shownOverlay: Overlay | null = null;
+	/** The open overlay was called with a focused button, which gets the focus back. */
+	private hasOpener = false;
+	private wasPlacing = false;
+	private shownZone = "rest";
+	private lastTile = "";
+	/** The next Tab in the world leads to the panel that just opened. */
+	private leadsToPanel = false;
 
 	constructor(
 		private readonly root: HTMLElement,
 		private readonly canvas: HTMLElement,
 		private readonly match: Match,
 		private readonly world: WorldView,
+		private readonly settings: KeySettings,
 		private readonly actions: EndActions,
 	) {
 		this.ground = paintGround(match.map);
+		canvas.addEventListener("keydown", (event) => this.tabToPanel(event));
 	}
 
 	render(now: number): void {
@@ -39,7 +53,8 @@ export class Hud {
 		const { match, world } = this;
 		const fixed = match.outcome
 			? endPanel(match, match.outcome, this.actions)
-			: dialog(match);
+			: dialog(match, this.settings);
+		const focused = document.activeElement;
 		patch(this.root, [
 			h(
 				"div",
@@ -51,10 +66,15 @@ export class Hud {
 					: !match.outcome && guidePanel(match),
 				...this.lower(),
 				this.marquee(),
+				!fixed && match.explanation && this.explanation(match.explanation),
 			),
 			fixed ?? "",
 		]);
+		// The world lies behind the window like everything else.
+		this.canvas.inert = fixed !== null;
 		this.followFocus(fixed);
+		this.followZone();
+		if (!fixed) this.followOverlay(focused);
 		this.drawMap();
 	}
 
@@ -73,7 +93,7 @@ export class Hud {
 							"p",
 							{
 								class: "azs-game-hint label",
-								hidden: zone.type !== "preview",
+								hidden: zone.type !== "preview" || match.overlay !== null,
 							},
 							match.previewBlock ?? t("build.hint"),
 						),
@@ -104,10 +124,91 @@ export class Hud {
 	/** A window takes the focus when it opens and gives it back to the world. */
 	private followFocus(fixed: VNode | null): void {
 		const key = fixed?.attributes.key ?? null;
-		if (key === this.focusedWindow) return;
+		const before = this.focusedWindow;
+		if (key === before) return;
 		this.focusedWindow = key;
+		if (before === "settings") this.settings.close();
+		const opener =
+			key === "menu" &&
+			this.root.querySelector<HTMLElement>(`[data-opens="${before}"]`);
 		if (key === null) this.canvas.focus();
+		else if (opener) opener.focus();
 		else this.root.querySelector<HTMLElement>("[data-autofocus]")?.focus();
+	}
+
+	private followZone(): void {
+		const { zone } = this.match;
+		if (zone.type === "preview") this.lastTile = zone.building;
+		if (zone.type === this.shownZone) return;
+		this.shownZone = zone.type;
+		this.leadsToPanel = zone.type !== "rest";
+	}
+
+	/** Else header, news and map would lie between the world and every new building. */
+	private tabToPanel(event: KeyboardEvent): void {
+		const { code, shiftKey, ctrlKey, altKey, metaKey } = event;
+		if (code !== "Tab" || ctrlKey || altKey || metaKey) return;
+		const leads = this.leadsToPanel && !shiftKey;
+		this.leadsToPanel = false;
+		const tiles = "li:not([hidden]) > .az-build-tile";
+		const target =
+			leads &&
+			(this.root.querySelector<HTMLElement>(
+				`${tiles}[data-kind="${this.lastTile}"]`,
+			) ??
+				this.root.querySelector<HTMLElement>(
+					`${tiles}, .azs-game-stack > .azs-game-tafel:not(.ui-strength) button`,
+				));
+		if (!target) return;
+		event.preventDefault();
+		target.focus();
+	}
+
+	/** `focused` had the focus before this image. */
+	private followOverlay(focused: Element | null): void {
+		const { overlay, zone } = this.match;
+		const before = this.shownOverlay;
+		this.shownOverlay = overlay;
+		const find = (selector: string) =>
+			this.root.querySelector<HTMLElement>(selector);
+		const isPlacing = zone.type === "preview";
+		// A chosen building is set in the world, not on its tile.
+		if (isPlacing && !this.wasPlacing) this.canvas.focus();
+		this.wasPlacing = isPlacing;
+		if (overlay && overlay !== before) {
+			this.hasOpener =
+				focused?.getAttribute("data-opens") === overlay && focused !== null;
+			find("[data-overlay-focus]")?.focus();
+			return;
+		}
+		// The control with the focus went away with its panel.
+		const isLost = focused !== null && !focused.isConnected;
+		if (!isLost) return;
+		const opener =
+			before && this.hasOpener ? find(`[data-opens="${before}"]`) : null;
+		(opener ?? this.canvas).focus();
+	}
+
+	/** Words beside a point of the world. Below it where there is no room above. */
+	private explanation({ title, text, x, y }: Explanation): VNode {
+		const isHigh = y < EXPLAIN_ROOM;
+		const left = Math.min(
+			this.canvas.clientWidth - EXPLAIN_EDGE,
+			Math.max(EXPLAIN_EDGE, x),
+		);
+		return h(
+			"div",
+			{ class: "ui-explain", style: `left:${left}px;top:${y}px` },
+			h(
+				"span",
+				{
+					class: `az-tooltip caption${isHigh ? " az-tooltip--below" : ""}`,
+					role: "status",
+				},
+				h("span", { class: "az-tooltip__title label" }, title),
+				text && h("span", { class: "ui-tip-line" }, text),
+			),
+		);
 	}
 
 	private drawMap(): void {

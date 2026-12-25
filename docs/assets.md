@@ -36,4 +36,4 @@ Die Spielwelt braucht keine Bilddateien: Modelle und Oberflächen entstehen beim
 
 ## Gestaltung der Oberfläche
 
-`src/ui/styles/tokens.css` und `src/ui/styles/design.css` sind aus `docs/design/screens/project/assets/ds/` übernommen, `design.css` gekürzt auf die Klassen, die das Spiel benutzt. Was das Spiel zusätzlich braucht, steht in `src/ui/styles/app.css`.
+`src/ui/styles/tokens.css` und `src/ui/styles/design.css` sind aus `docs/design/screens/project/assets/ds/` übernommen, `design.css` gekürzt auf die Klassen, die das Spiel benutzt. `settings.css` ist ebenso aus der gleichnamigen Datei übernommen. Was das Spiel zusätzlich braucht, steht in `src/ui/styles/app.css`.

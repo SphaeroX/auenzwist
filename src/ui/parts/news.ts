@@ -38,12 +38,15 @@ export function newsBar(match: Match, world: WorldView, now: number): VNode {
 }
 
 function letterTab(match: Match, seconds: number): VNode {
+	const sign = match.keys.sign("toggleLetter");
 	return h(
 		"button",
 		{
 			type: "button",
 			class: "az-dialog-tab",
 			"aria-expanded": "false",
+			"aria-keyshortcuts": sign?.shortcut,
+			"data-opens": "letter",
 			onClick: () => match.act("toggleLetter"),
 		},
 		crest(COMPUTER, "az-crest--sm"),
@@ -52,7 +55,7 @@ function letterTab(match: Match, seconds: number): VNode {
 			{ class: "az-dialog-tab__text label" },
 			t("feud.tab", { time: formatSeconds(seconds) }),
 		),
-		keySign("L"),
+		sign && keySign(sign.label),
 		line("down", true),
 	);
 }
@@ -60,14 +63,23 @@ function letterTab(match: Match, seconds: number): VNode {
 function letter(match: Match, seconds: number): VNode {
 	return h(
 		"section",
-		{ class: "az-dialog", "aria-labelledby": "letter-title" },
+		{
+			class: "az-dialog",
+			"aria-labelledby": "letter-title",
+			"data-overlay": true,
+		},
 		h(
 			"header",
 			{ class: "az-dialog__head" },
 			crest(COMPUTER),
 			h(
 				"h2",
-				{ class: "az-dialog__title title-sm", id: "letter-title" },
+				{
+					class: "az-dialog__title title-sm",
+					id: "letter-title",
+					tabindex: -1,
+					"data-overlay-focus": true,
+				},
 				t("feud.title"),
 			),
 			closeButton(t("feud.later"), () => match.act("toggleLetter")),
@@ -121,7 +133,7 @@ function messageBox(match: Match, world: WorldView, message: Message): VNode {
 					},
 					t("news.jump"),
 				),
-			closeButton(t("news.close"), () => match.news.close()),
+			closeButton(t("news.close"), () => match.news.close(), false),
 		),
 	);
 }

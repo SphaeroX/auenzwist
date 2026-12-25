@@ -1,4 +1,5 @@
 import { t } from "../../i18n";
+import { enterSign, escapeSign } from "../../input/key-names";
 import type { BuildingDefinition, BuildingKind } from "../../sim/protocol";
 import type { Category, Match } from "../match";
 import { buildBlock, costText } from "../rules";
@@ -91,6 +92,7 @@ function tile(match: Match, building: BuildingDefinition): VNode {
 		{
 			type: "button",
 			class: "az-build-tile",
+			"data-kind": kind,
 			title: words.slice(1).join(". "),
 			"aria-label": words.join(". "),
 			"aria-pressed": String(zone.type === "preview" && zone.building === kind),
@@ -141,18 +143,18 @@ function placing(match: Match, kind: BuildingKind): VNode {
 			button({
 				label: t("build.rotate"),
 				icon: icon("rotate"),
-				key: "R",
+				key: match.keys.sign("rotatePreview"),
 				onClick: () => match.act("rotatePreview"),
 			}),
 			button({
 				label: t("build.cancel"),
-				key: t("key.escape"),
+				key: escapeSign(),
 				onClick: () => match.act("cancel"),
 			}),
 		),
 		button({
 			label: t("build.confirm"),
-			key: t("key.enter"),
+			key: enterSign(),
 			kind: "main",
 			className: "az-btn--block",
 			blocked: block !== null,

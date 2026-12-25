@@ -110,6 +110,7 @@ Die Marktburg steht auf 8 x 8 Feldern (32 x 32 m), vom Nutzer am 25.12.2026 frei
 - Angeklickt wird die Burg als mehrere Körper (`castleSolids`), nicht als ein Kasten. Was zwischen den Türmen hindurch zu sehen ist, bleibt erreichbar.
 - Jedes Gebäudemodell nennt mindestens drei feste Brandstellen (`fires`). Ab halben Trefferpunkten rauchen die ersten zwei deutlich sichtbar, ab einem Viertel brennen alle; bei der Burg sind das Palas, Stall und Torhaus.
 - Eine gefallene Burg bleibt als Ruine mit Mauerresten, Turmstümpfen und verkohlten Balken bis zum Ende liegen, ebenso die Trümmer daneben. Trümmer anderer Gebäude versinken nach einer Minute.
+- Tasten lassen sich im Menü und auf der Startseite unter "Einstellungen" ändern oder ganz abschalten.
 - Aus der Nähe steigt die Kamera über Dächer und Mauern, statt in ihnen zu stehen.
 - Der Lebensbalken eines Gebäudes bleibt im Bild, solange sein Fuß zu sehen ist.
 

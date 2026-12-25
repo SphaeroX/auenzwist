@@ -42,7 +42,6 @@ body,
 		.azs-game-tafel,
 		.azs-game-band,
 		.azs-game-mapp,
-		.ui-groups,
 		.azs-drest .az-btn,
 		.azs-veil
 	) {
@@ -69,7 +68,7 @@ body,
 	margin-left: auto;
 }
 /* Headings only take the focus so that a screen reader starts there. */
-h1[tabindex]:focus {
+.ui-page :is(h1, h2)[tabindex]:focus {
 	outline: none;
 }
 .az-build-tiles.ui-tiles {
@@ -219,11 +218,6 @@ h1[tabindex]:focus {
 .ui-join > .az-tooltip-host:not(:first-child) .az-btn {
 	border-left-width: 0;
 }
-.ui-groups {
-	display: flex;
-	align-items: center;
-	gap: var(--space-2);
-}
 .ui-guide {
 	inset: calc(var(--azs-head) + 16px) var(--azs-edge) auto auto;
 	display: grid;
@@ -237,10 +231,28 @@ h1[tabindex]:focus {
 .ui-map-picture {
 	display: block;
 	flex: none;
-	width: 448px;
-	height: 448px;
+	width: var(--ui-map-size, 448px);
+	height: var(--ui-map-size, 448px);
 	border: 1px solid var(--ink);
 	cursor: crosshair;
+}
+.ui-map .azs-game-mapp__mid {
+	gap: var(--space-3);
+}
+/* In a low window the map ends above the open panel instead of covering half of its buttons. */
+.ui-map--above {
+	--ui-map-size: clamp(292px, 100vh - 434px, 448px);
+	width: calc(var(--ui-map-size) + 240px);
+}
+@media (max-height: 940px) {
+	.ui-map--above .azs-game-satz {
+		display: none;
+	}
+}
+@media (max-height: 800px) {
+	.ui-map--above {
+		--ui-map-size: clamp(292px, 100vh - 406px, 448px);
+	}
 }
 :is(
 	.ui-map-picture,
@@ -389,4 +401,20 @@ h1[tabindex]:focus {
 }
 .ui-queue .azs-lines .caption {
 	white-space: normal;
+}
+
+/* Words about something in the world, at its place on the screen */
+.ui-explain {
+	position: absolute;
+	z-index: 5;
+}
+.ui-explain > .az-tooltip {
+	visibility: visible;
+	opacity: 1;
+}
+/* Beside other panels the wide window of the settings scrolls only inside. */
+.azs-menuw.azs-set {
+	display: flex;
+	flex-direction: column;
+	overflow: visible;
 }

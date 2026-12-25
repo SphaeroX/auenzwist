@@ -1,4 +1,5 @@
 import { t } from "../../i18n";
+import type { KeySign } from "../../input/key-names";
 import type { Good, Goods } from "../../sim/protocol";
 import { goodsList } from "../rules";
 import { type Attributes, h, type VNode } from "../vdom";
@@ -69,8 +70,8 @@ export interface ButtonOptions {
 	label: string;
 	onClick(): void;
 	icon?: VNode;
-	/** Sign on the key. */
-	key?: string;
+	/** Key that does the same; without one there is no sign. */
+	key?: KeySign | undefined;
 	/** Main buttons are blue, dangerous ones red, all others parchment. */
 	kind?: "main" | "danger" | "plain";
 	pressed?: boolean;
@@ -95,12 +96,13 @@ export function button(options: ButtonOptions): VNode {
 			"aria-pressed": state(options.pressed),
 			"aria-expanded": state(options.expanded),
 			"aria-disabled": options.blocked ? "true" : null,
+			"aria-keyshortcuts": options.key?.shortcut,
 			onClick: options.onClick,
 			...options.extra,
 		},
 		options.icon,
 		h("span", {}, options.label),
-		options.key && keySign(options.key),
+		options.key && keySign(options.key.label),
 	);
 }
 
@@ -116,10 +118,21 @@ function state(on: boolean | undefined): string | null {
 	return on === undefined ? null : String(on);
 }
 
-export function closeButton(label: string, onClick: () => void): VNode {
+/** Cross of something that Escape closes too, unless told otherwise. */
+export function closeButton(
+	label: string,
+	onClick: () => void,
+	byEscape = true,
+): VNode {
 	return h(
 		"button",
-		{ type: "button", class: "az-close", "aria-label": label, onClick },
+		{
+			type: "button",
+			class: "az-close",
+			"aria-label": label,
+			"aria-keyshortcuts": byEscape ? "Escape" : null,
+			onClick,
+		},
 		line("close"),
 	);
 }

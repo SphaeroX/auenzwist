@@ -1,8 +1,11 @@
 /** Full pages around the match: start, loading and errors. */
 import { t } from "../i18n";
+import { KeyBindings } from "../input/bindings";
 import { DIFFICULTIES, type Difficulty } from "../sim/protocol";
 import { button, crest, icon, picture } from "./parts/common";
 import { keysWindow } from "./parts/dialogs";
+import { settingsWindow } from "./parts/settings-window";
+import { KeySettings } from "./settings";
 import { h, type VNode } from "./vdom";
 
 export const MAX_SEED = 999_999;
@@ -12,6 +15,7 @@ export interface StartState {
 	seed: number;
 	guide: boolean;
 	showsKeys: boolean;
+	showsSettings?: boolean;
 }
 
 export interface StartActions {
@@ -49,7 +53,11 @@ function page(...content: (VNode | null)[]): VNode[] {
 	];
 }
 
-export function startScreen(state: StartState, actions: StartActions): VNode[] {
+export function startScreen(
+	state: StartState,
+	actions: StartActions,
+	settings = new KeySettings(new KeyBindings()),
+): VNode[] {
 	const { change } = actions;
 	return page(
 		backdrop(),
@@ -57,7 +65,7 @@ export function startScreen(state: StartState, actions: StartActions): VNode[] {
 			"main",
 			{
 				class: "azs-menu-start azs-menu-paper",
-				inert: state.showsKeys,
+				inert: state.showsKeys || state.showsSettings === true,
 			},
 			h("h1", {}, wordmark()),
 			h("p", { class: "azs-menu-claim body" }, t("start.claim")),
@@ -162,10 +170,22 @@ export function startScreen(state: StartState, actions: StartActions): VNode[] {
 					{
 						type: "button",
 						class: "azs-menu-small label",
+						"data-opens": "keys",
 						onClick: () => change({ showsKeys: true }),
 					},
 					icon("menu-learn", 20),
 					t("start.keys"),
+				),
+				h(
+					"button",
+					{
+						type: "button",
+						class: "azs-menu-small label",
+						"data-opens": "settings",
+						onClick: () => change({ showsSettings: true }),
+					},
+					icon("settings"),
+					t("settings.title"),
 				),
 			),
 			h(
@@ -174,7 +194,12 @@ export function startScreen(state: StartState, actions: StartActions): VNode[] {
 				h("span", {}, t("start.free")),
 			),
 		),
-		state.showsKeys ? keysWindow(() => change({ showsKeys: false })) : null,
+		state.showsKeys
+			? keysWindow(settings.keys, () => change({ showsKeys: false }))
+			: null,
+		state.showsSettings
+			? settingsWindow(settings, () => change({ showsSettings: false }))
+			: null,
 	);
 }
 

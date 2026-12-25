@@ -67,26 +67,27 @@ Der Task gilt erst als fertig, wenn alle Punkte erfüllt und durch Tests oder ei
 
 - **Aus Task_04 (2026-12-25):** Kamera, Einzel- und Rahmenauswahl, Bewegen, Bauen, Abbrechen, Kartenauflage und Menü mit Tempo laufen in der Demo (`src/input/`, `src/ui/`). Prüfen und vertiefen statt neu bauen. Es fehlen Tastenbelegung, Gruppen und Einstellungen.
 
+- **Entwurf (2026-12-25):** acht Tafeln für Einstellungen und Gruppenwahl, vom Agenten entschieden (Auftrag vom 2026-12-25), nicht vom Nutzer abgenommen. Sie liegen im Artefakt (Version `1798215698-673b`) und in `docs/design/screens/project/`.
+- **Nachweise (2026-12-25):** 1031 Unit-Tests, 16 Browser-Tests im Desktopprofil und der Partievergleich in Firefox und WebKit bestanden. Aufnahmen aus dem Spiel in 1440 x 900 mit den Tafeln verglichen.
+
 Taskspezifische Informationen während der Arbeit hier festhalten. Taskübergreifendes gehört in `Roadmap/README.md`.
 
 ## Abschluss-Checkliste
 
 Reihenfolge und Details stehen in `AGENTS.md`, Abschnitt "Abschluss- und Archivierungs-Workflow".
 
-- [ ] Falls vorhanden: "Research vorab" abgeschlossen und verlinkt
-- [ ] Alle Akzeptanzkriterien erfüllt, Tests liegen permanent in `tests/` und laufen grün
-- [ ] Abschnitt "Erkenntnisse für Folge-Agenten" unten ausgefüllt
-- [ ] Folge-Tasks und `Roadmap/README.md` geprüft und bei Bedarf angepasst
-- [ ] Datei ohne `RUN_` nach `Roadmap/Archiv/` verschoben
+- [x] Falls vorhanden: "Research vorab" abgeschlossen und verlinkt
+- [x] Alle Akzeptanzkriterien erfüllt, Tests liegen permanent in `tests/` und laufen grün
+- [x] Abschnitt "Erkenntnisse für Folge-Agenten" unten ausgefüllt
+- [x] Folge-Tasks und `Roadmap/README.md` geprüft und bei Bedarf angepasst
+- [x] Datei ohne `RUN_` nach `Roadmap/Archiv/` verschoben
 
 ## Erkenntnisse für Folge-Agenten
 
-<!-- ERKENNTNISSE-OFFEN: Vor der Archivierung ausfüllen und diese Zeile löschen. -->
-
 Vor der Archivierung vom Agenten auszufüllen. Schreibe so, dass ein Agent, der diesen Task nie gesehen hat, davon bei späteren Tasks profitiert:
 
-- **Umgesetzt (und Abweichungen vom Plan):**
-- **Learnings & Stolpersteine:**
-- **Wichtige Entscheidungen und ihre Gründe:**
-- **Auswirkungen auf Folge-Tasks:**
-- **Hinweise zu Tests und Befehlen:**
+- **Umgesetzt (und Abweichungen vom Plan):** Fenster "Einstellungen" mit 30 änderbaren Tasten und "Tastenkürzel aus", Gruppen 1 bis 3, Kameragrenzen mit An- und Auslauf, getrennte Touch-Gesten, Tastaturweg durch alle Fenster. Weggelassen, weil das Ziel der Computer ist: Hinweis im Hochformat und Android-Zurück.
+- **Learnings & Stolpersteine:** Der Auslauf der Kamera darf eine laufende Fahrt nicht abbrechen (`CameraPose.isTravelling`). Bei mehreren Maustasten zählt `event.buttons`, nicht nur das Loslassen. Öffnet sich ein Fenster, müssen begonnene Gesten verfallen und die Leinwand `inert` sein.
+- **Wichtige Entscheidungen und ihre Gründe:** Eine belegte Taste wird abgelehnt, nie getauscht, damit keine Aktion unbemerkt ihre Taste verliert. Pfeile, Eingabe, Rücktaste, Esc, Tab und Umschalt bleiben fest, weil sie den Weg ohne Maus tragen. Regeln: `CONTROLS.md` 2.7 und 3.4.
+- **Auswirkungen auf Folge-Tasks:** Neue Aktionen mit Taste in `src/input/keys.ts` eintragen; Anzeige, Einstellungen und Konfliktprüfung folgen daraus. Neue Fenster über den vorhandenen Weg in `src/ui/parts/dialogs.ts` öffnen. Notiz in Task_17.
+- **Hinweise zu Tests und Befehlen:** Eingaben als echte Ereignisse über `tests/support/input-page.ts` prüfen, nicht nur die Methoden von `Match`. `npm test` nicht neben den Browser-Tests laufen lassen, sonst reißen Zeitgrenzen. Ungeprüft: echte Touchgeräte und Vorleseprogramme.

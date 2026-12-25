@@ -1,12 +1,12 @@
-/** Connects mouse and keyboard with the match and the camera. */
+/** Connects mouse, touch and keyboard with the match and the camera. */
 import type { Match } from "../ui/match";
+import { zoomForScale } from "../world/camera-rig";
 import type { WorldView } from "../world/view";
 import { heldKey, keyAction } from "./keys";
 import { PointerGestures, type WorldGesture } from "./pointer";
+import { Momentum, Steering } from "./steering";
+import { type TouchGesture, TouchGestures } from "./touch";
 
-const PAN_PIXELS_PER_SECOND = 900;
-const TURN_PER_SECOND = 1.5;
-const ZOOM_PER_SECOND = 0.7;
 const ZOOM_PER_WHEEL_PIXEL = 0.0007;
 const TURN_PER_PIXEL = 0.006;
 /** Tiles per second. */
@@ -16,12 +16,19 @@ const PREVIEW_STEP_MS = 110;
 /** Share of the picture at its edge where the crosshair takes the camera along. */
 const EDGE = 0.15;
 
+/** The mouse has to rest this long before the world explains itself. */
+const REST_MS = 600;
+
 /** Keys that belong to a focused control instead of the world. */
 const CONTROL_KEYS = /^(Enter|Space|Tab|Arrow)/;
 
 export class WorldInput {
-	private readonly held = new Map<string, boolean>();
+	private readonly steering = new Steering();
+	private readonly momentum = new Momentum();
+	private readonly lessMotion = matchMedia("(prefers-reduced-motion: reduce)");
+	private rest: ReturnType<typeof setTimeout> | undefined;
 	private readonly listeners = new AbortController();
+	private readonly cancelGestures: () => void;
 	private nextPreviewStep = 0;
 
 	constructor(
@@ -31,6 +38,22 @@ export class WorldInput {
 	) {
 		const { signal } = this.listeners;
 		const gestures = new PointerGestures((gesture) => this.gesture(gesture));
+		const touches = new TouchGestures(
+			(gesture) => this.touch(gesture),
+			(start) => {
+				if (match.zone.type === "preview" && match.grab(start.x, start.y)) {
+					return "carry";
+				}
+				return match.state === "Z6" ? "frame" : "pan";
+			},
+		);
+		this.cancelGestures = () => {
+			gestures.cancel();
+			touches.cancel();
+			match.endAimedFrame(false);
+		};
+		// A pen points like a finger and has no second button at hand.
+		const isMouse = ({ pointerType }: PointerEvent) => pointerType === "mouse";
 		const at = (event: PointerEvent) => {
 			const { left, top } = canvas.getBoundingClientRect();
 			return {
@@ -45,30 +68,55 @@ export class WorldInput {
 				canvas.setPointerCapture(event.pointerId);
 				canvas.focus();
 				event.preventDefault();
-				gestures.down(event.button, at(event));
+				this.stopRest();
+				this.momentum.stop();
+				if (isMouse(event)) gestures.down(event.button, at(event));
+				else if (!this.isBlocked) touches.down(event.pointerId, at(event));
 			},
 			{ signal },
 		);
 		canvas.addEventListener(
 			"pointermove",
-			(event) => gestures.move(at(event)),
-			{
-				signal,
+			(event) => {
+				if (isMouse(event)) gestures.move(at(event), event.buttons);
+				else touches.move(event.pointerId, at(event));
 			},
+			{ signal },
 		);
 		canvas.addEventListener(
 			"pointerup",
-			(event) => gestures.up(event.button, at(event)),
+			(event) => {
+				if (isMouse(event)) gestures.up(event.button, at(event));
+				else touches.up(event.pointerId, at(event));
+				this.momentum.release(performance.now());
+			},
 			{ signal },
 		);
-		canvas.addEventListener("pointercancel", () => gestures.cancel(), {
-			signal,
-		});
+		canvas.addEventListener(
+			"pointercancel",
+			(event) => {
+				if (isMouse(event)) gestures.cancel();
+				else touches.cancel();
+				this.momentum.stop();
+			},
+			{ signal },
+		);
+		canvas.addEventListener(
+			"pointerleave",
+			() => {
+				this.stopRest();
+				match.leaveWorld();
+			},
+			{ signal },
+		);
 		canvas.addEventListener(
 			"wheel",
 			(event) => {
 				event.preventDefault();
 				if (this.isBlocked) return;
+				this.momentum.stop();
+				this.stopRest();
+				match.closeExplanation();
 				const { left, top } = canvas.getBoundingClientRect();
 				const lines = event.deltaMode === WheelEvent.DOM_DELTA_LINE ? 33 : 1;
 				// Spreading fingers on a touchpad arrives as Ctrl and small steps.
@@ -91,8 +139,10 @@ export class WorldInput {
 		window.addEventListener(
 			"blur",
 			() => {
-				this.held.clear();
-				gestures.cancel();
+				this.steering.clear();
+				this.momentum.stop();
+				this.stopRest();
+				this.cancelGestures();
 			},
 			{ signal },
 		);
@@ -100,32 +150,30 @@ export class WorldInput {
 
 	dispose(): void {
 		this.listeners.abort();
+		this.stopRest();
 	}
 
-	/** Moves what is steered by held keys. */
+	/** Moves what is steered by held keys or runs out after a drag. */
 	update(now: number, seconds: number): void {
 		if (this.isBlocked) {
-			this.held.clear();
+			this.steering.clear();
+			this.momentum.stop();
+			this.cancelGestures();
 			return;
 		}
-		let aimX = 0;
-		let aimY = 0;
-		let frame = false;
-		for (const [code, shift] of this.held) {
-			const motion = heldKey(code);
-			if (motion?.type === "pan") {
-				const pixels = -PAN_PIXELS_PER_SECOND * seconds;
-				this.world.pan(motion.x * pixels, motion.y * pixels);
-			} else if (motion?.type === "rotate") {
-				this.world.rotate(motion.by * TURN_PER_SECOND * seconds);
-			} else if (motion?.type === "zoom") {
-				this.world.zoom(motion.by * ZOOM_PER_SECOND * seconds);
-			} else if (motion) {
-				aimX += motion.x;
-				aimY += motion.y;
-				frame ||= shift;
-			}
-		}
+		const { world, match } = this;
+		// On the way to a place nothing may run out, or it would end the journey there.
+		const calm = this.lessMotion.matches || world.camera().isTravelling;
+		const steps = this.steering.step(seconds, match.keys.codes, calm === true);
+		const { panX, panY, turn, zoom, aimX, aimY, frame } = steps;
+		// A movement without a way would still end a journey of the camera.
+		if (panX !== 0 || panY !== 0) world.pan(panX, panY);
+		if (turn !== 0) world.rotate(turn);
+		if (zoom !== 0) world.zoom(zoom);
+		if (panX || panY || turn || zoom) match.closeExplanation();
+		if (calm || panX || panY || turn || zoom) this.momentum.stop();
+		const run = this.momentum.step(seconds);
+		if (run) world.pan(run.x, run.y);
 		if (aimX !== 0 || aimY !== 0) this.aim(now, seconds, aimX, aimY, frame);
 	}
 
@@ -177,14 +225,75 @@ export class WorldInput {
 				this.match.marquee = null;
 				break;
 			case "pan":
-				this.world.pan(gesture.x, gesture.y);
+				this.drag(gesture.x, gesture.y);
 				break;
 			case "turn":
 				this.world.rotate(gesture.x * TURN_PER_PIXEL);
 				break;
 			case "hover":
 				this.match.hover(gesture.x, gesture.y);
+				this.startRest(gesture.x, gesture.y);
 		}
+	}
+
+	/** Every intention ends in the same call as with the mouse. */
+	private touch(gesture: TouchGesture): void {
+		if (this.isBlocked) return;
+		const { match, world } = this;
+		switch (gesture.type) {
+			case "tap":
+				match.tap(gesture.x, gesture.y);
+				break;
+			case "hold":
+				match.explainAt(gesture.x, gesture.y, true);
+				break;
+			case "pan":
+				this.drag(gesture.x, gesture.y);
+				break;
+			case "frame":
+				match.frame(gesture, gesture.done);
+				break;
+			case "frameCancelled":
+				match.marquee = null;
+				break;
+			case "carry":
+				match.carry(gesture.x, gesture.y);
+				break;
+			case "pinch":
+				this.momentum.stop();
+				match.closeExplanation();
+				world.pan(gesture.panX, gesture.panY);
+				if (gesture.turn !== 0) this.turnAt(gesture);
+				world.zoom(zoomForScale(gesture.scale), gesture.x, gesture.y);
+		}
+	}
+
+	private drag(x: number, y: number): void {
+		this.match.closeExplanation();
+		this.world.pan(x, y);
+		this.momentum.drag(x, y, performance.now());
+	}
+
+	/** The ground between the fingers stays there and turns with them. */
+	private turnAt({ x, y, turn }: { x: number; y: number; turn: number }): void {
+		const { world } = this;
+		const ground = world.groundAt(x, y);
+		world.rotate(-turn);
+		const moved = ground && world.toScreen(ground.x, ground.y);
+		if (moved) world.pan(x - moved.x, y - moved.y);
+	}
+
+	private startRest(x: number, y: number): void {
+		this.stopRest();
+		this.rest = setTimeout(() => {
+			const { state } = this.match;
+			if (this.isBlocked || state === "Z2") return;
+			this.match.explainAt(x, y, false);
+		}, REST_MS);
+	}
+
+	private stopRest(): void {
+		clearTimeout(this.rest);
 	}
 
 	private keyDown(event: KeyboardEvent): void {
@@ -197,20 +306,23 @@ export class WorldInput {
 		if (target instanceof HTMLInputElement) return;
 		const isOnControl = target !== this.canvas && target !== document.body;
 		if (isOnControl && CONTROL_KEYS.test(code)) return;
-		if (heldKey(code)) {
+		const { codes } = this.match.keys;
+		if (heldKey(code, codes)) {
 			event.preventDefault();
-			if (!this.isBlocked) this.held.set(code, shiftKey);
+			if (!this.isBlocked) this.steering.press(code, shiftKey);
 			return;
 		}
 		if (event.repeat) return;
-		const action = keyAction(code, shiftKey, this.match.state);
+		const action = keyAction(code, shiftKey, this.match.state, codes);
 		if (!action) return;
 		event.preventDefault();
 		this.match.act(action);
 	}
 
 	private keyUp({ code }: KeyboardEvent): void {
-		this.held.delete(code);
-		if (code.startsWith("Shift")) this.match.endAimedFrame(true);
+		this.steering.release(code);
+		if (!code.startsWith("Shift")) return;
+		this.steering.releaseShift();
+		this.match.endAimedFrame(true);
 	}
 }

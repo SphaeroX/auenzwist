@@ -14,6 +14,7 @@ export function restBar(match: Match): VNode {
 			"div",
 			{ class: "ui-rest-left" },
 			match.several &&
+				!match.overlay &&
 				h("p", { class: "azs-game-hint label" }, t("several.hint")),
 			h(
 				"div",
@@ -21,7 +22,7 @@ export function restBar(match: Match): VNode {
 				button({
 					label: t("build.open"),
 					icon: line("hammer"),
-					key: "B",
+					key: match.keys.sign("openBuild"),
 					kind: "main",
 					onClick: () => match.act("openBuild"),
 				}),
@@ -35,7 +36,7 @@ export function restBar(match: Match): VNode {
 				button({
 					label: t("several"),
 					icon: icon("several"),
-					key: "V",
+					key: match.keys.sign("toggleSeveral"),
 					pressed: match.several,
 					onClick: () => match.act("toggleSeveral"),
 				}),
@@ -51,7 +52,7 @@ function groupButton(match: Match, number: 1 | 2 | 3): VNode | null {
 	return button({
 		label: name,
 		icon: icon(TROOP_ICONS[first.kind]),
-		key: String(number),
+		key: match.keys.sign(`group${number}`),
 		onClick: () => match.act(`group${number}`),
 		extra: { "aria-label": t("group.label", { number, name }) },
 	});
@@ -62,14 +63,15 @@ function viewButtons(match: Match): VNode[] {
 		button({
 			label: t("map.open"),
 			icon: icon("map"),
-			key: "K",
+			key: match.keys.sign("toggleMap"),
 			expanded: match.overlay === "map",
 			onClick: () => match.act("toggleMap"),
+			extra: { "data-opens": "map" },
 		}),
 		button({
 			label: t("map.castle"),
 			icon: icon("castle"),
-			key: "C",
+			key: match.keys.sign("showCastle"),
 			onClick: () => match.act("showCastle"),
 		}),
 	];

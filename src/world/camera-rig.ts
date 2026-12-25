@@ -25,6 +25,23 @@ const GLIDE = 90;
 const RISE = 200;
 /** Zoom of a new view. */
 export const START_ZOOM = 0.45;
+/** Share of the way farther back than that by which the target keeps off the edge. */
+const EDGE_SHARE = 0.12;
+
+/** Change of the zoom that shows everything `scale` times as large. */
+export function zoomForScale(scale: number): number {
+	return Math.log(scale) / Math.log(FAR_DISTANCE / NEAR_DISTANCE);
+}
+
+function distanceAt(zoom: number): number {
+	return FAR_DISTANCE * (NEAR_DISTANCE / FAR_DISTANCE) ** zoom;
+}
+
+/** Tiles that the target keeps from the edge, so that a far view is not half empty. */
+function marginAt(zoom: number): number {
+	const farther = Math.max(0, distanceAt(zoom) - distanceAt(START_ZOOM));
+	return (farther * EDGE_SHARE) / METERS_PER_TILE;
+}
 
 export interface HeightSource {
 	/** Metres at a point in tiles. */
@@ -98,6 +115,7 @@ export class CameraRig {
 		passed: number;
 		ms: number;
 	} | null = null;
+	private isTravelling = false;
 	/** What the eye rises above. */
 	obstacles: readonly Obstacle[] = [];
 	/** Radians by which the eye looks down more steeply because of buildings. */
@@ -122,14 +140,14 @@ export class CameraRig {
 
 	/** The zoom is the one it glides to, so that whoever wants another counts from there. */
 	pose(): CameraPose {
-		return { x: this.x, y: this.y, angle: this.angle, zoom: this.goalZoom };
+		const { x, y, angle, goalZoom: zoom, isTravelling } = this;
+		return { x, y, angle, zoom, isTravelling };
 	}
 
 	lookAt(x: number, y: number, instant = false, ride?: Ride): void {
 		this.anchor = null;
-		this.goalX = clamp(x, 0, this.map.width);
-		this.goalY = clamp(y, 0, this.map.height);
 		this.ride = null;
+		this.isTravelling = !instant;
 		if (ride) {
 			this.goalZoom = clamp(ride.zoom, 0, 1);
 			if (instant) this.zoomLevel = this.goalZoom;
@@ -138,6 +156,9 @@ export class CameraRig {
 				this.ride = { x, y, zoom, passed: 0, ms: ride.ms };
 			}
 		}
+		const margin = marginAt(instant ? this.zoomLevel : this.goalZoom);
+		this.goalX = clamp(x, margin, this.map.width - margin);
+		this.goalY = clamp(y, margin, this.map.height - margin);
 		if (!instant) return;
 		this.x = this.goalX;
 		this.y = this.goalY;
@@ -148,6 +169,7 @@ export class CameraRig {
 		this.anchor = null;
 		if (this.ride) {
 			this.ride = null;
+			this.isTravelling = false;
 			this.goalX = this.x;
 			this.goalY = this.y;
 			this.goalZoom = this.zoomLevel;
@@ -178,6 +200,7 @@ export class CameraRig {
 		this.goalY = this.y;
 		this.anchor = null;
 		this.ride = null;
+		this.isTravelling = false;
 		if (screenX === undefined || screenY === undefined) return;
 		const point = this.groundAt(screenX, screenY);
 		if (point) this.anchor = { point, screenX, screenY };
@@ -198,6 +221,10 @@ export class CameraRig {
 		if (moving && !this.ride) {
 			this.x = mix(this.x, this.goalX, share);
 			this.y = mix(this.y, this.goalY, share);
+		}
+		if (!this.ride) {
+			this.keepOnMap();
+			this.isTravelling &&= moving;
 		}
 		const lift = this.neededLift();
 		const isFirst = step === 0 && this.lift === 0;
@@ -220,6 +247,17 @@ export class CameraRig {
 		}
 	}
 
+	/** From farther away the target has to keep more distance from the edge. */
+	private keepOnMap(): void {
+		const margin = marginAt(this.zoomLevel);
+		const { width, height } = this.map;
+		this.x = clamp(this.x, margin, width - margin);
+		this.y = clamp(this.y, margin, height - margin);
+		const goal = marginAt(this.goalZoom);
+		this.goalX = clamp(this.goalX, goal, width - goal);
+		this.goalY = clamp(this.goalY, goal, height - goal);
+	}
+
 	private travel(ride: NonNullable<CameraRig["ride"]>, step: number): void {
 		ride.passed += step;
 		const share = smoothstep(0, ride.ms, ride.passed);
@@ -230,7 +268,7 @@ export class CameraRig {
 	}
 
 	private get distance(): number {
-		return FAR_DISTANCE * (NEAR_DISTANCE / FAR_DISTANCE) ** this.zoomLevel;
+		return distanceAt(this.zoomLevel);
 	}
 
 	private get pitch(): number {

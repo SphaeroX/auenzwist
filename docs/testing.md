@@ -44,6 +44,8 @@ Umgebungsvariablen für das Projekt `chromium`:
 | `E2E_PORT`, `E2E_PAGES_PORT` | andere Ports statt 4179 und 4180 |
 | `E2E_SOFTWARE=1` | zeichnet ohne GPU wie auf den Rechnern von GitHub, mit weniger Bildpunkten und ein Test nach dem anderen; nur für Funktion, nicht für Bildvergleiche |
 
+`npm test` nicht neben Browser-Tests oder Bauten laufen lassen: Unter Last überschreiten einzelne Tests ihre 5 s. Bei einer Zeitüberschreitung allein wiederholen.
+
 ## Auslieferung
 
 - `npm run check:build` prüft den fertigen Bau in `dist/`: alle Dateien zusammen unter 25 MB, Lizenztexte vorhanden (`scripts/check-build.mjs`, Test `build-check`).
@@ -55,6 +57,9 @@ Umgebungsvariablen für das Projekt `chromium`:
 
 ## Demo von Hand und im Test
 
+- `tests/e2e/settings.spec.ts` ändert eine Taste, lädt neu und benutzt sie, versucht eine belegte Taste und prüft Fokus und "Tastenkürzel aus", nur in Chromium. Gesten mit Fingern prüfen `tests/unit/input-touch.test.ts` und `ui-same-command.test.ts`.
+- `tests/unit/input-world.test.ts` schickt Maus-, Finger-, Stift- und Tastenereignisse durch `WorldInput` bis zum Befehl, ohne Browser; die nachgestellte Seite steht in `tests/support/input-page.ts`, auf Wunsch mit der echten Kamera.
+- `tests/e2e/keyboard-way.spec.ts` prüft den Weg mit Tab (Fenster, Bauen, Fokusring) und dass die Karte die offene Tafel frei lässt, nur in Chromium.
 - `tests/e2e/demo.spec.ts` spielt mit echter Simulation und echter 3D-Welt, nur in Chromium: Holzfäller, Dorf, Trupp ausbilden und bewegen, aufgeben. Der Test bedient nur, was auch Spieler sehen.
 - Adressparameter (`src/ui/page-options.ts`): `?seed=7` legt die erste Karte fest, `?tempo=12` vervielfacht das Tempo (höchstens 20).
 - Oberfläche ohne 3D: `npx vite --config tests/support/flat.config.ts`

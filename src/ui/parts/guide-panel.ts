@@ -1,4 +1,5 @@
 import { t } from "../../i18n";
+import type { KeyId } from "../../input/keys";
 import { ARMY } from "../guide";
 import type { Match } from "../match";
 import { h, type VNode } from "../vdom";
@@ -7,6 +8,10 @@ export function guidePanel(match: Match): VNode | null {
 	const { guide } = match;
 	const topic = guide?.topic;
 	if (!guide || !topic) return null;
+	const key = (id: KeyId) => {
+		const sign = match.keys.sign(id);
+		return sign ? ` (${sign.label})` : "";
+	};
 	return h(
 		"section",
 		{ class: "azs-game-tafel ui-guide", "aria-live": "polite" },
@@ -21,7 +26,15 @@ export function guidePanel(match: Match): VNode | null {
 		h(
 			"p",
 			{ class: "body" },
-			t(`guide.${topic}.text`, { squads: guide.squads, army: ARMY }),
+			t(`guide.${topic}.text`, {
+				squads: guide.squads,
+				army: ARMY,
+				build: key("openBuild"),
+				dismiss: key("askDismiss"),
+				refill: key("toggleRefill"),
+				merge: key("merge"),
+				formation: key("nextFormation"),
+			}),
 		),
 		h(
 			"button",

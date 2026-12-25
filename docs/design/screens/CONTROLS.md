@@ -88,6 +88,8 @@ Es gilt immer genau **ein** Zustand.
 
 **Fokus** ist die zweite Achse: *Welt* oder *Oberfläche*. Nur Eingabe, Leertaste und Pfeiltasten hängen davon ab. Kachel wählen setzt den Fokus in die Welt. Tab wechselt zwischen Welt und Knöpfen, die Welt ist ein einzelner Halt.
 
+**Erstes Tab nach dem Öffnen einer Zone** (vom Agenten entschieden, Auftrag vom 2026-12-25): Es führt aus der Welt direkt in die Zone, beim Bauen auf die zuletzt gewählte Kachel, sonst auf die erste, bei Gebäude und Trupp auf den ersten Knopf der Tafel. Das gilt auch nach jedem Bau. Danach gilt wieder die übliche Reihenfolge ab der Kopfzeile.
+
 **Fokus im Brief:** L oder die Lasche öffnet den Brief und setzt den Fokus auf seine Überschrift; danach folgen Kreuz, „Fehde annehmen“, „Weiden abtreten“. Der Brief steht in der Reihenfolge vor den unteren Knöpfen. Schließen gibt den Fokus an die Lasche zurück, wenn er von dort kam, sonst an die Welt.
 
 ### 2.2 Tasten (Fokus Welt)
@@ -194,7 +196,7 @@ Esc und Rücktaste folgen dieser Reihenfolge, je Druck ein Schritt: 1. Erklärun
 - **Laptop ohne mittlere Taste:** W A S D, Q und E oder die Übersichtskarte. Spreizen auf dem Touchpad kommt als Strg + Rad an und soll in der Welt zoomen, das ist die einzige Ausnahme von der Strg-Regel.
 - **In der Welt unterdrücken:** Kontextmenü, Auto-Scrollen der mittleren Taste, Scrollen durch Pfeile und Leertaste, Browser-Zoom per Finger (`touch-action: none`).
 - **Android-Zurück** soll wie Abbrechen wirken und die Partie nie ohne Rückfrage verlassen. Machbarkeit prüft Task 06. Die 24 px am Rand halten Abstand zur Systemgeste.
-- **Umbelegen (Task 06):** Die Einstellung lehnt eine Taste ab, die im selben Zustand schon belegt ist, und nennt die Aktion. Ein Schalter „Tastenkürzel aus“ hilft bei Vorlese- und Spracheingabe.
+- **Umbelegen (Task 06):** Die Einstellung lehnt eine Taste ab, die im selben Zustand schon belegt ist, und nennt die Aktion. Ein Schalter „Tastenkürzel aus“ hilft bei Vorlese- und Spracheingabe. Regeln: 2.7.
 - **Wiederholung beim Halten** gilt nur für W A S D, Q, E, T, G und Pfeile.
 
 ### 2.6 Tastaturwege für Karte, Forschung und Partieende
@@ -224,6 +226,22 @@ Esc und Rücktaste folgen dieser Reihenfolge, je Druck ein Schritt: 1. Erklärun
 
 - Der Fokus steht auf der Überschrift. Tab-Reihenfolge wie auf der Tafel, „Fortsetzen“ zuerst. Esc wirkt wie „Fortsetzen“.
 
+### 2.7 Tastenbelegung ändern
+
+**Vom Agenten entschieden (Auftrag vom 2026-12-25).** Tafeln `DeskSettings*` und `SettingsStates`, Texte in `SCREENS.md` 13.
+
+- **Ort:** Menü > „Einstellungen“ und Startseite > „Einstellungen“. Festes Fenster (Z7), gleich aufgebaut. „Fertig“ oder Esc führt dorthin zurück, der Fokus steht wieder auf dem Knopf „Einstellungen“.
+- **Änderbar** sind die 30 Aktionen auf der Tafel. **Fest** bleiben Pfeiltasten, Eingabe, Rücktaste, Esc, Tab und Umschalt; auch die Leertaste ist nicht belegbar.
+- **Aufnehmen:** Klick oder Eingabe auf einer Zeile, dann die Taste. Gespeichert wird sofort und nach `code`. Esc, Tab, ein Klick daneben oder das Verlassen des Browserfensters brechen ab und lassen die alte Taste stehen; Tab geht dabei wie üblich weiter. Die Taste, mit der die Aufnahme begann, zählt nicht. Wer die bisherige Taste drückt, beendet die Aufnahme ohne Änderung.
+- **Abgelehnt** wird eine Taste, die in mindestens einem gemeinsamen Zustand aus 2.2 schon wirkt. Das Fenster nennt die Aktion, die Aufnahme läuft weiter. Es wird nie getauscht oder überschrieben. „Abreißen“ und „Entlassen“ dürfen beide auf Entf liegen, weil Z4 und Z5 nie zugleich gelten.
+- **Nicht möglich** sind F1 bis F12 sowie die Tasten `Slash`, `Quote` und `NumpadDivide` (2.5). „Gehört dem Browser“ steht dort nur, wenn die Taste wirklich Schrägstrich oder Apostroph schreibt. Auf der deutschen Tastatur sind es - und Ä, dann heißt es „Diese Taste lässt sich nicht belegen.“ Strg, Alt und Cmd beachtet die Aufnahme nicht und lässt sie dem Browser.
+- **Gruppen:** Eine Zeile gilt für Abrufen und, mit Umschalt, für Merken.
+- **Zurücksetzen:** Der Knopf neben einer geänderten Taste stellt den Standard her, aber nur, wenn dieser frei ist. „Alle zurücksetzen“ fragt nicht nach, dafür lässt es sich bis zur nächsten Änderung oder bis zum Schließen widerrufen.
+- **„Tastenkürzel aus“:** Alle änderbaren Tasten ruhen, die festen wirken weiter. Tastenzeichen und `aria-keyshortcuts` verschwinden überall, außer Esc und Eingabe. Die Zeilen sind gesperrt, eigene Tasten bleiben gespeichert.
+- **Beschriftung:** Tastenzeichen, Erklärungen und Hilfstexte zeigen immer die gewählte Taste. Kennt der Browser das Tastaturlayout, zeigt er dessen Zeichen, sonst gilt die deutsche Beschriftung.
+- **Neue Aktionen späterer Tasks:** Ist ihre Standardtaste durch eine eigene Wahl belegt, behält die Wahl Vorrang und die neue Aktion steht auf „Keine“. „Forschung“ (N) kommt mit Task_18 in die Spalte „Partie“.
+- **Tastaturweg:** Fokus zuerst auf der Überschrift, dann Schalter, Zeilen spaltenweise (nach einer geänderten Zeile ihr Zurücksetzen), „Alle zurücksetzen“, „Fertig“. Gesperrte Zeilen bleiben erreichbar. Nach dem Aufnehmen bleibt der Fokus auf der Zeile, nach dem Zurücksetzen ebenso.
+
 ## 3. Bildschirm und die vier unteren Zonen
 
 Maße für 800 x 360. Nutzbare Breite 752 px (je 24 px Rand). Knöpfe mindestens 48 px hoch, Abstand 8 px.
@@ -235,6 +253,7 @@ Maße für 800 x 360. Nutzbare Breite 752 px (je 24 px Rand). Knöpfe mindestens
 - **Darunter rechts:** „Sommer, 16:20“ als ruhiger Text, kein Knopf.
 - **Darunter links:** Lasche „Fehdebrief: noch 3 Tage“. Daneben höchstens eine Meldung, bei offener Zone nur als Knopf mit Briefzeichen, 48 x 48 px. Aufgeklappt ist die Meldung höchstens 384 px breit und endet vor der Zeit.
 - **Karte (Auflage rechts, über der Zone):** Übersichtsbild, „Näher“, „Weiter weg“, „Links drehen“, „Rechts drehen“, „Burg“, die gemerkten Gruppen „1“, „2“, „3“, Kreuz. Darunter der Stand der Marktrechte. Bild antippen springt dorthin. In Z2 und Z3 sind die Gruppen gesperrt: „Beende zuerst den Bau.“
+- **Karte bei offener Zone im niedrigen Fenster** (vom Agenten entschieden, Auftrag vom 2026-12-25): Unter 940 px Höhe entfällt der Satz unter dem Bild, und das Bild wird so weit kleiner, dass die Karte über der Tafel endet. In Ruhe bleibt sie wie abgenommen.
 - **„Karte“ ist in jedem Zustand erreichbar:** in Ruhe unten rechts, bei offener Zone als Knopf mit Kartenzeichen (48 x 48 px) links neben der Zeit.
 - **Offene Auflage:** Solange eine Auflage offen ist, entfällt die Hinweiszeile über der Zone. Verdeckt die Auflage den gewählten Trupp oder das gewählte Gebäude, schiebt die Kamera das Ziel in die freie Fläche daneben und beim Schließen zurück, sofern du die Karte inzwischen nicht selbst bewegt hast. Tafel: `PhoneLetterTroops`.
 - **Ausnahme bei der freien Welt (vom Nutzer ausdrücklich abgenommen):** Die Vorgabe 65 % in Ruhe und 55 % bei offener Zone gilt nicht, solange du Karte oder Fehdebrief kurz öffnest. Gemessen bei 360 und 300 px Höhe: Brief 52,6 und 51,1 %, Brief bei gewähltem Trupp 39,1 und 39,1 %, Karte 36,1 und 32,0 %. Jede Auflage schließt mit einem Tipp.
@@ -322,6 +341,14 @@ Die Zone passt auf der Tafel ohne Überlauf in 752 px. Kreuz 48 x 48 px, Abstän
 Flieht der Trupp, sind 2 bis 4 gesperrt: „Der Trupp flieht und hört keine Befehle.“ Bei mehreren Trupps heißt Feld 1 „3 Trupps, 32 Mann“ und zeigt die niedrigste Moral; Formation gilt für alle, die sie können.
 
 Bewegen und Angreifen haben keinen Knopf, weil Antippen der Grundbefehl ist. Bis zum ersten Befehl steht über der Zone, solange Friede herrscht: „Boden antippen: bewegen. Angreifen erst nach Ende der Frist.“ Danach: „Boden antippen: bewegen. Gegner antippen: angreifen.“ Unerreichbares Ziel: „Dorthin führt kein Weg.“, der Trupp bleibt stehen.
+
+**Gruppenwahl, vom Agenten entschieden (Auftrag vom 2026-12-25).** Tafeln `DeskGroups`, `DeskGroupsEmpty`, `SettingsStates`.
+
+- Auflage über der Trupptafel, rechtsbündig mit ihr. Sie ersetzt die Hinweiszeile (3.0).
+- Drei gleich große Knöpfe mit Ziffer und bisherigem Inhalt: Zeichen, Name und Mannzahl, bei mehreren „2 Trupps“, „20 Mann“. Leer: „Noch frei“. Entspricht der Inhalt genau der Auswahl, steht „gerade gewählt“ dabei.
+- Ein Klick merkt, schließt die Auflage und meldet „Gruppe 3 gemerkt: Ritter zu Fuß.“ Ein Trupp darf in mehreren Gruppen stehen. Aufgeriebene Gruppen sind wieder frei.
+- Öffnen setzt den Fokus auf „1“, danach 2, 3, Kreuz. Esc, das Kreuz oder „Gruppe“ schließen, der Fokus geht an „Gruppe“ zurück.
+- 1, 2 und 3 rufen auch bei offener Auflage ab (2.2), nur mit Umschalt merken sie. Darum zeigt der Kopf „Umschalt + 1 2 3“ mit den gewählten Tasten; bei „Tastenkürzel aus“ entfällt das.
 
 Moralstufen **[Annahme]**: ab 70 % „standhaft“, 40 bis 69 % „unruhig“, 20 bis 39 % „wankt“, darunter „flieht“.
 

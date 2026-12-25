@@ -1,5 +1,6 @@
 /** A running match as the player sees it: selection, orders, dialogs and time. */
 import { t } from "../i18n";
+import { KeyBindings } from "../input/bindings";
 import type { MatchAction, MatchState } from "../input/keys";
 import type { Frame } from "../input/pointer";
 import {
@@ -60,10 +61,22 @@ interface Placing {
 export type Dialog =
 	| { type: "menu" }
 	| { type: "keys" }
+	| { type: "settings" }
 	| { type: "surrender" }
 	| { type: "demolish"; id: number }
 	| { type: "dismiss"; ids: readonly number[] };
 export type Overlay = "map" | "letter" | "groups";
+
+/** What lies at a point of the world, in words. */
+export interface Explanation {
+	title: string;
+	text: string;
+	/** Point on the screen. */
+	x: number;
+	y: number;
+	/** Stays until it is closed; otherwise it goes with the next movement of the mouse. */
+	stays: boolean;
+}
 export type Category = "all" | "supply" | "craft" | "trade" | "defence";
 export type Outcome = "won" | "lost" | "surrendered";
 
@@ -73,6 +86,8 @@ export interface MatchOptions {
 	map: GameMap;
 	definitions: Definitions;
 	guide: boolean;
+	/** Without it the standard keys work. */
+	keys?: KeyBindings;
 	/** Milliseconds of the page clock. */
 	now(): number;
 }
@@ -84,6 +99,8 @@ const SQUAD_SPACING = 3.5;
 const BEFORE_THE_WALL = 3;
 const IN_TOWN = 12;
 const AT_A_BUILDING = 6;
+/** Pixels around the middle of the preview in which a finger can take it. */
+const GRIP = 22;
 /** Tiles by which the castle moves up while the orders of a squad cover the gate. */
 const UNDER_ORDERS = 3;
 
@@ -95,7 +112,9 @@ export class Match {
 	readonly definitions: Definitions;
 	guide: Guide | null;
 	snapshot: Snapshot | null = null;
+	readonly keys: KeyBindings;
 	overlay: Overlay | null = null;
+	explanation: Explanation | null = null;
 	dialog: Dialog | null = null;
 	several = false;
 	category: Category = "all";
@@ -113,6 +132,8 @@ export class Match {
 	private shownSelection = "";
 	private crosshair: { x: number; y: number } | null = null;
 	private frameStart: { x: number; y: number } | null = null;
+	/** Way from the corner of the preview to the finger that carries it, in tiles. */
+	private grip = { x: 0, y: 0 };
 	private placeRequest = 0;
 	private previewAllowed = false;
 	private readonly sim: SimClient;
@@ -126,6 +147,7 @@ export class Match {
 		this.map = options.map;
 		this.definitions = options.definitions;
 		this.now = options.now;
+		this.keys = options.keys ?? new KeyBindings();
 		this.guide = options.guide ? this.newGuide() : null;
 		this.income = new Income(options.definitions);
 		this.unsubscribe = this.sim.onSnapshot((snapshot) =>
@@ -350,6 +372,7 @@ export class Match {
 	private finish(): void {
 		this.setZone({ type: "rest" });
 		this.overlay = null;
+		this.explanation = null;
 		this.several = false;
 		this.marquee = null;
 		this.setCrosshair(null);
@@ -377,6 +400,7 @@ export class Match {
 	// ---------- Selecting ----------
 
 	private setZone(zone: Zone): void {
+		this.explanation = null;
 		this.zoneNow = zone;
 		this.placeRequest += 1;
 		if (zone.type !== "squads" && this.overlay === "groups")
@@ -398,8 +422,26 @@ export class Match {
 		);
 	}
 
+	/**
+	 * A tap means what the buttons of the mouse tell apart: with a chosen squad it orders,
+	 * otherwise it chooses. It moves the preview but never builds.
+	 */
+	tap(x: number, y: number): void {
+		this.explanation = null;
+		if (this.zoneNow.type === "preview") this.hover(x, y);
+		else this.orderOrSelect(x, y);
+	}
+
+	private orderOrSelect(x: number, y: number): void {
+		const pick = this.world.pick(x, y);
+		const isOwn = pick !== null && this.ownerOf(pick) === HUMAN;
+		if (this.state === "Z5" && !isOwn) this.order(x, y);
+		else this.select(x, y, false);
+	}
+
 	/** Left click or the keyboard at the crosshair. */
 	select(x: number, y: number, add: boolean): void {
+		this.explanation = null;
 		if (this.zoneNow.type === "preview") {
 			this.hover(x, y);
 			this.place();
@@ -414,7 +456,8 @@ export class Match {
 		} else if (pick?.type === "building" && own) {
 			this.setZone({ type: "building", id: pick.id });
 		} else if (pick && pick.type !== "ground") {
-			this.explain(pick);
+			const { title, text } = this.describe(pick) ?? {};
+			if (title) this.hint(text ? `${title}, ${text}` : title);
 		} else if (this.zoneNow.type !== "build") {
 			this.setZone({ type: "rest" });
 		}
@@ -429,6 +472,7 @@ export class Match {
 
 	frame(frame: Frame, done: boolean): void {
 		if (this.zoneNow.type === "preview") return;
+		this.explanation = null;
 		this.marquee = done ? null : frame;
 		if (!done) return;
 		const found = this.world.pickSquads(frame.x0, frame.y0, frame.x1, frame.y1);
@@ -446,26 +490,41 @@ export class Match {
 			: this.building(pick.id)?.owner;
 	}
 
-	private explain(pick: Pick | null): void {
-		const squad = pick?.type === "squad" ? this.squad(pick.id) : undefined;
+	private describe(pick: Pick): { title: string; text: string } | null {
+		const squad = pick.type === "squad" ? this.squad(pick.id) : undefined;
 		const building =
-			pick?.type === "building" ? this.building(pick.id) : undefined;
+			pick.type === "building" ? this.building(pick.id) : undefined;
 		if (squad) {
 			const name = t(`troop.${squad.kind}.name`);
 			const { figures, maxFigures: max } = squad;
-			this.hint(
-				squad.owner === HUMAN
-					? `${name}: ${t("squad.men", { figures, max })}`
-					: t("squad.enemy", { name, figures }),
-			);
-		} else if (building) {
-			const name = t(`building.${building.kind}.name`);
-			this.hint(
-				building.owner === HUMAN
-					? `${name}: ${this.describeBuilding(building.kind)}`
-					: t("squad.enemyBuilding", { name }),
-			);
+			return squad.owner === HUMAN
+				? { title: name, text: t("squad.men", { figures, max }) }
+				: { title: t("squad.enemy", { name }), text: t("men", { figures }) };
 		}
+		if (!building) return null;
+		const name = t(`building.${building.kind}.name`);
+		return building.owner === HUMAN
+			? { title: name, text: this.describeBuilding(building.kind) }
+			: { title: t("squad.enemy", { name }), text: "" };
+	}
+
+	/** Tells what lies at the point, if there is anything. */
+	explainAt(x: number, y: number, stays: boolean): void {
+		const pick = this.world.pick(x, y);
+		const words = pick && this.describe(pick);
+		if (!words && !stays && this.explanation?.stays) return;
+		this.explanation = words && { ...words, x, y, stays };
+		if (stays && this.explanation) this.overlay = null;
+	}
+
+	private explainCrosshair(): void {
+		const { crosshair } = this;
+		const at = crosshair && this.world.toScreen(crosshair.x, crosshair.y);
+		if (at) this.explainAt(at.x, at.y, true);
+	}
+
+	closeExplanation(): void {
+		this.explanation = null;
 	}
 
 	describeBuilding(kind: BuildingKind): string {
@@ -498,6 +557,7 @@ export class Match {
 
 	/** Right click: attack the opponent or move there. */
 	order(x: number, y: number): void {
+		this.explanation = null;
 		if (this.state !== "Z5") return;
 		const pick = this.world.pick(x, y, true);
 		if (!pick) return;
@@ -670,16 +730,32 @@ export class Match {
 	private saveGroup(index: number): void {
 		if (this.squads.length === 0) return;
 		this.groups[index] = [...this.squads];
-		this.overlay = null;
+		if (this.overlay === "groups") this.overlay = null;
+		const [first, ...more] = this.selectedSquads;
+		if (!first) return;
+		const figures = more.reduce((sum, s) => sum + s.figures, first.figures);
+		const name =
+			more.length > 0
+				? t("squad.several", { count: more.length + 1, figures })
+				: t(`troop.${first.kind}.name`);
+		const text = t("group.saved", { number: index + 1, name });
+		this.news.succeedWith(text, null, this.now());
 	}
 
-	private recallGroup(index: number): void {
+	/** Why no group can be called now, or `null`. */
+	groupBlock(index: number): string | null {
+		if (this.zoneNow.type === "preview") return t("group.placing");
+		return this.groups[index]?.length
+			? null
+			: t("group.missing", { number: index + 1 });
+	}
+
+	recallGroup(index: number): void {
+		const block = this.groupBlock(index);
 		const group = this.groups[index] ?? [];
 		const first = this.squad(group[0] ?? -1);
-		if (!first) {
-			this.refuse(t("group.missing", { number: index + 1 }));
-			return;
-		}
+		if (block) this.refuse(block);
+		if (block || !first) return;
 		this.chooseSquads(group);
 		this.world.lookAt(first.x, first.y);
 	}
@@ -715,7 +791,36 @@ export class Match {
 		return { x: inside(x, this.map.width), y: inside(y, this.map.height) };
 	}
 
+	/** Whether a finger at this point takes the preview; then `carry` moves it. */
+	grab(x: number, y: number): boolean {
+		const zone = this.zoneNow;
+		const ground = this.world.groundAt(x, y);
+		if (zone.type !== "preview" || !ground) return false;
+		const { size } = this.definition(zone.building);
+		this.grip = { x: ground.x - zone.x, y: ground.y - zone.y };
+		const isOn = [this.grip.x, this.grip.y].every((v) => v >= 0 && v <= size);
+		const middle = this.world.toScreen(zone.x + size / 2, zone.y + size / 2);
+		const distance = middle && Math.hypot(middle.x - x, middle.y - y);
+		return isOn || (distance !== null && distance <= GRIP);
+	}
+
+	carry(x: number, y: number): void {
+		const ground = this.world.groundAt(x, y);
+		if (this.zoneNow.type !== "preview" || !ground) return;
+		const { size } = this.definition(this.zoneNow.building);
+		this.movePreview({
+			x: clamp(Math.round(ground.x - this.grip.x), this.map.width - size),
+			y: clamp(Math.round(ground.y - this.grip.y), this.map.height - size),
+		});
+	}
+
+	/** Words that only came because the mouse rested go with it. */
+	leaveWorld(): void {
+		if (!this.explanation?.stays) this.explanation = null;
+	}
+
 	hover(x: number, y: number): void {
+		this.leaveWorld();
 		this.setCrosshair(null);
 		if (this.zoneNow.type !== "preview") return;
 		const ground = this.world.groundAt(x, y);
@@ -881,6 +986,11 @@ export class Match {
 
 	setDialog(dialog: Dialog | null): void {
 		this.dialog = dialog;
+		this.explanation = null;
+		if (dialog) {
+			this.endAimedFrame(false);
+			this.marquee = null;
+		}
 		this.applySpeed();
 	}
 
@@ -933,7 +1043,7 @@ export class Match {
 				else this.refuse(t("several.none"));
 				break;
 			case "explain":
-				this.explain(this.pickAtCrosshair());
+				this.explainCrosshair();
 				break;
 			case "showCastle":
 				this.showCastle();
@@ -978,15 +1088,21 @@ export class Match {
 
 	toggleOverlay(overlay: Overlay): void {
 		this.overlay = this.overlay === overlay ? null : overlay;
+		this.explanation = null;
 	}
 
 	/** Closes exactly the topmost thing. */
 	private cancel(): void {
 		if (this.dialog) {
-			const back =
-				this.dialog.type === "keys" || this.dialog.type === "surrender";
-			this.setDialog(back ? { type: "menu" } : null);
-		} else if (this.overlay) this.overlay = null;
+			const fromMenu = ["keys", "settings", "surrender"];
+			const isBack = fromMenu.includes(this.dialog.type);
+			this.setDialog(isBack ? { type: "menu" } : null);
+			return;
+		}
+		const wasExplained = this.explanation?.stays;
+		this.explanation = null;
+		if (wasExplained) return;
+		if (this.overlay) this.overlay = null;
 		else if (this.several) this.several = false;
 		else {
 			this.setZone({
@@ -1046,6 +1162,7 @@ export class Match {
 			x: clamp(from.x + step.x, this.map.width),
 			y: clamp(from.y + step.y, this.map.height),
 		};
+		this.explanation = null;
 		this.setCrosshair(to);
 		if (frame) this.marquee = this.aimedFrame();
 		return to;
@@ -1073,12 +1190,6 @@ export class Match {
 		if (choose && frame) this.frame(frame, true);
 	}
 
-	private pickAtCrosshair(): Pick | null {
-		const screen =
-			this.crosshair && this.world.toScreen(this.crosshair.x, this.crosshair.y);
-		return screen && this.world.pick(screen.x, screen.y);
-	}
-
 	private confirm(add: boolean): void {
 		if (this.zoneNow.type === "preview") {
 			void this.place();
@@ -1087,10 +1198,15 @@ export class Match {
 		const screen =
 			this.crosshair && this.world.toScreen(this.crosshair.x, this.crosshair.y);
 		if (!screen) return;
-		const pick = this.pickAtCrosshair();
-		const isOwn = pick && this.ownerOf(pick) === HUMAN;
-		if (this.state === "Z5" && !isOwn) this.order(screen.x, screen.y);
-		else this.select(screen.x, screen.y, add);
+		if (!add) {
+			this.orderOrSelect(screen.x, screen.y);
+			return;
+		}
+		// With Shift nobody means to send a squad away.
+		const pick = this.world.pick(screen.x, screen.y);
+		if (pick?.type === "squad" && this.ownerOf(pick) === HUMAN) {
+			this.select(screen.x, screen.y, true);
+		}
 	}
 }
 

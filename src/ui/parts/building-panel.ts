@@ -53,7 +53,7 @@ export function buildingPanel(match: Match, building: BuildingState): VNode {
 				kind !== "castle" &&
 					button({
 						label: t("building.demolish"),
-						key: t("key.delete"),
+						key: match.keys.sign("askDemolish"),
 						kind: "danger",
 						onClick: () => match.act("askDemolish"),
 					}),
@@ -171,6 +171,7 @@ function priority(match: Match, building: BuildingState): VNode {
 			type: "button",
 			class: "az-btn az-btn--secondary azs-game-switch label",
 			"aria-pressed": String(building.priority),
+			"aria-keyshortcuts": match.keys.sign("togglePriority")?.shortcut,
 			onClick: () => match.act("togglePriority"),
 		},
 		h(

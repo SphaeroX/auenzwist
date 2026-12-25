@@ -14,7 +14,7 @@ Auenzwist ist ein eigenständiges, kostenloses 3D-Aufbau- und Strategiespiel im 
 
 ## Aktueller Status
 
-Stand: 2026-12-25 – Task_01 bis Task_05 erledigt, Task_06 läuft. Der Quelltext liegt öffentlich unter https://github.com/SphaeroX/auenzwist, der Prüflauf dort ist grün; die Spielseite ist nicht freigegeben. Design-System und Kern-Screens sind abgenommen, die Engine ist Babylon.js. Eine vollständige kleine Partie gegen den Computer läuft lokal (`npm run dev`, Regeln in `docs/demo.md`). Task_04 wurde auf Wunsch des Nutzers ("und 4 abschließen") ohne Veröffentlichung abgeschlossen: Sie ist vorbereitet (`docs/deployment.md`) und liegt jetzt in Task_17, die Abnahme der vorläufigen Ansichten in Task_08, 09, 12 und 17.
+Stand: 2026-12-25 – Task_01 bis Task_06 erledigt, Task_07 läuft. Der Quelltext liegt öffentlich unter https://github.com/SphaeroX/auenzwist, der Prüflauf dort ist grün; die Spielseite ist nicht freigegeben. Design-System und Kern-Screens sind abgenommen, die Engine ist Babylon.js. Eine vollständige kleine Partie gegen den Computer läuft lokal (`npm run dev`, Regeln in `docs/demo.md`). Task_04 wurde auf Wunsch des Nutzers ("und 4 abschließen") ohne Veröffentlichung abgeschlossen: Sie ist vorbereitet (`docs/deployment.md`) und liegt jetzt in Task_17, die Abnahme der vorläufigen Ansichten in Task_08, 09, 12 und 17.
 
 **Auftrag des Nutzers vom 2026-12-24, im Wortlaut:** "Fahre selbständig immer weiter fort bis ich stop sage oder die erste brauche Demo zum spielen gibt" (mit "brauche" ist vermutlich "brauchbare" gemeint). Die Grenzen aus der Root-`AGENTS.md` gelten weiter, auch für Veröffentlichung und neue Laufzeit-Abhängigkeiten.
 
@@ -30,8 +30,8 @@ Stand: 2026-12-25 – Task_01 bis Task_05 erledigt, Task_06 läuft. Der Quelltex
 | 03 | Engine-Messung (Research) | erledigt |
 | 04 | Durchstich: Spielbare Karte auf GitHub Pages | erledigt, Veröffentlichung in Task_17 |
 | 05 | Deterministischer Simulationskern (Research) | erledigt |
-| 06 | Kamera und Steuerung für Maus, Tastatur und Touch | läuft |
-| 07 | Flussland-Generator | offen |
+| 06 | Kamera und Steuerung für Maus, Tastatur und Touch | erledigt |
+| 07 | Flussland-Generator | läuft |
 | 08 | Bauen und Rohstoffe | offen |
 | 09 | Volk, Nahrung und Stimmung | offen |
 | 10 | Warenketten, Markt und Flöße (Research) | offen |
@@ -86,6 +86,7 @@ Globale Informationen, Architekturentscheidungen und Wissen, das für das gesamt
 - **Sprachen:** Das Spiel ist von Anfang an mehrsprachig vorbereitet; vorerst gibt es nur deutsche Sprachdateien. Kein sichtbarer Text steht fest im Code. Dokumentation auf Deutsch, Code und Dateinamen auf Englisch.
 - **Was die Demo schon mitbringt (Task_04):** einfache Fassungen von Kamera und Steuerung, Karte, Bauen, Volk, Trupps, Kampf, Computergegner und Auswertung. Die Tasks 06 bis 17 vertiefen oder ersetzen sie; je Task steht der Stand unter "Notizen". Bestehende Tests gelten weiter.
 - **Spielstand und Prüfsumme (Task_05):** Jedes Zustandsfeld steht einmal in einer Feldliste (`crates/sim/src/store.rs`); daraus entstehen Speichern, Laden und Prüfsumme. Aufbau und Format: `docs/research/Task_05-deterministic-core.md`.
+- **Tasten und Fenster (Task_06):** Jede Aktion mit Taste steht in `src/input/keys.ts`; sichtbare Tasten immer aus der Belegung lesen, nie fest in Texte schreiben. Aufbau: `docs/architecture.md`, Regeln: `CONTROLS.md` 2.7.
 - **Ältere Browser (Task_05):** V8 13.6 (um Chrome 136, auch Node 24) stürzte beim Optimieren von `sim.wasm` ab, weil Rust aus `zelle / breite` in einer Schleife ein Rückwärtszählen machte. Zeilen und Spalten daher mit zwei Schleifen durchlaufen. `build-wasm-optimizer.test.ts` fängt das ab, aber nur mit Node 24 auf GitHub; deshalb dort nicht hochsetzen und nach Rust-Änderungen den Lauf ansehen.
 - **Veröffentlichen (Task_04):** nur mit Freigabe des Nutzers. Der Workflow veröffentlicht erst mit der Repository-Variable `PAGES_FREIGEGEBEN` = `ja` (`docs/deployment.md`).
 - **Freie Modelle:** CC0-Pakete, z. B. https://www.kenney.nl/assets/castle-kit, höchstens als Platzhalter. Jede fremde Datei mit Quelle und Lizenz in `docs/assets.md` eintragen; Lizenz auf der Seite des Urhebers prüfen.

@@ -72,6 +72,7 @@ Der Task gilt erst als fertig, wenn alle Punkte erfüllt und durch Tests oder ei
 
 ## Notizen zu diesem Task
 
+- **Aus Task_06 (2026-12-25):** Das Fenster "Einstellungen" zeigt nur die Tastenbelegung. Ton und Grafik kommen als Reiter rechts neben dem Titel dazu (`SCREENS.md` 13).
 - **Aus Task_04 (2026-12-25):** Partie einrichten, Einführung, Auswertung, Grafikstufen und automatische Wahl des Grafikwegs laufen in der Demo. Vom Nutzer hier abzunehmen: Partie einrichten, Einführung, Meldungen und Ende durch Verfall sowie die Abweichungen bei "Laden" und "Browser zu alt" (`docs/demo.md`). Die Veröffentlichung ist nach `docs/deployment.md` vorbereitet; der Workflow lief noch nie auf GitHub.
 
 - **Aus Task_05 (2026-12-25):** `save()` und `load()` stehen im Client bereit; es fehlen Bedienung, IndexedDB, Datei und Texte zu den Ablehnungsgründen. Vor dem Laden pausieren. **Zu entscheiden:** Heute macht jede Änderung am Rust-Quelltext alte Spielstände unlesbar, also auch jede neue Fassung des Spiels. Sollen fremde Dateien ladbar sein, vorher Wertebereiche in `is_consistent` prüfen: Gefälschte Stände mit richtiger Summe können die Partie abbrechen.

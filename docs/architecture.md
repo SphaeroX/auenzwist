@@ -80,6 +80,7 @@ Herleitung und Dateiformat: [research/Task_05-deterministic-core.md](research/Ta
 - `yield.ts`: Schmuck macht Soldaten Platz, denn die Simulation lässt sie durch Wald und Steinbruch gehen. Bäume und Büsche zwischen Auge und Mann verlieren einen Teil ihrer Blätter (der vierte Wert von `tint` nennt bei Laub den Rest, das Muster steht in `surface-material.ts`); Felsen, Heuhaufen und Zäune sinken in den Boden. Damit nichts flackert, bleibt die Stelle danach 3 bis 7 s frei. Es gibt keinen weiteren Zeichenaufruf; neu geschrieben wird nur die Pflanzenart, bei der sich etwas bewegt.
 - `flock.ts`: Schafe laufen vor Soldaten davon, meiden Wasser und Häuser und gehen heim, wenn es ruhig ist. Ist die Weide überbaut oder kommen sie ihr 12 s lang nicht näher, bleiben sie, wo sie sind; das ist dann ihr neuer Platz.
 - `CameraRig.lookAt` nimmt eine Fahrt (`Ride`) mit Ziel-Zoom und Dauer an. Schieben, Drehen, Zoomen und ein neues Ziel brechen sie ab, bei `prefers-reduced-motion` springt sie. `Match` fährt so am Ende neben die gefallene Burg; die Endseite ist dabei sofort bedienbar, die Kamera dagegen für den Spieler gesperrt.
+- `CameraRig` hält die Bildmitte immer auf der Karte. Weiter draußen als beim Startzoom kommt ein Abstand zum Rand dazu, damit das Bild nicht halb leer ist.
 - Auf der Stufe "low" ohne Blumen und rudernden Fischer, nur ein Karren (ein Teil statt vier) und ohne Schatten für diesen Schmuck. `tests/unit/world-life.test.ts` begrenzt die Dreiecke.
 - Bei `prefers-reduced-motion` stehen Karren, Boote und Mühlrad still.
 - `houses.ts`, `clothOf`: Tuch trägt nah die Farbe des Wappens und wird mit der Entfernung heller, damit man die Häuser unterscheidet.
@@ -123,6 +124,16 @@ Schlussmessung vom 25.12.2026, Intel UHD, WebGL2, "low", 1200 x 675, dieselbe ge
 
 `vite.config.ts` baut mit relativen Pfaden (`base: "./"`), damit das Spiel in jedem Unterordner läuft. Pfade zu Dateien aus `public/` im Code deshalb immer mit `import.meta.env.BASE_URL` beginnen. Der Workflow `check-and-publish.yml` prüft jeden Push; veröffentlicht wird genau der geprüfte Bau und nur nach Freigabe: [deployment.md](deployment.md).
 
+## Eingabe
+
+- `keys.ts` kennt alle Aktionen mit Standardtaste und den Zuständen, in denen sie wirken. `bindings.ts` legt die eigene Wahl darüber: Gespeichert werden nur Abweichungen (`localStorage`, `auenzwist.keys`), nach `KeyboardEvent.code`. Beim Lesen fällt alles weg, was unbekannt, fest oder doppelt ist.
+- Jede Anzeige einer Taste fragt `match.keys.sign(<Aktion>)`. `key-names.ts` benennt sie nach dem Tastaturlayout, soweit der Browser es verrät (nur Chromium), sonst nach der deutschen Tastatur.
+- `ui/settings.ts` nimmt neue Tasten auf und hört vor allen anderen Zuhörern (`app.ts`, Phase `capture`).
+- `pointer.ts` (Maus) und `touch.ts` (Finger und Stift) erkennen nur Gesten. `world-input.ts` übersetzt beide in dieselben Aufrufe von `Match`, dort entsteht der Befehl.
+- `steering.ts`: Anlauf und Auslauf beim Schieben, Drehen und Zoomen mit Tasten, Nachlauf beim Ziehen. Beides entfällt bei `prefers-reduced-motion` und solange die Kamera zu einem Ort fährt (`CameraPose.isTravelling`), sonst bräche der Auslauf die Fahrt ab. Gehaltene Tasten beenden sie weiterhin.
+- Öffnet sich ein festes Fenster oder verliert die Seite den Fokus, verfallen laufende Gesten und Rahmen. Bei mehreren Maustasten meldet der Browser nur das letzte Loslassen, darum prüft `pointer.ts` bei jeder Bewegung `buttons`.
+- Fokus: Fenster und Auflagen bekommen ihn beim Öffnen (`data-autofocus`, `data-overlay-focus`), danach geht er an den Knopf mit `data-opens` oder an die Welt (`hud.ts`). Hinter festen Fenstern sind Oberfläche und Leinwand `inert`. Das erste Tab nach dem Öffnen einer Zone führt aus der Welt dorthin.
+
 ## Ordner
 
 | Ordner | Inhalt |
@@ -130,7 +141,7 @@ Schlussmessung vom 25.12.2026, Intel UHD, WebGL2, "low", 1200 x 675, dieselbe ge
 | `crates/sim/` | Simulation, Inhalte und Werte in `data.rs` |
 | `src/sim/` | Vertrag, Worker, Taktung, Übersetzung der Puffer |
 | `src/world/` | 3D-Welt mit Babylon.js; Vertrag zur Oberfläche in `view.ts` |
-| `src/ui/`, `src/input/` | Oberfläche und Ablauf, Maus und Tastatur |
+| `src/ui/`, `src/input/` | Oberfläche und Ablauf; Maus, Touch und Tastatur, siehe unten |
 | `src/i18n/` | Sprachdateien. Eine neue Datei `<sprache>.json` wirkt ohne Codeänderung, sobald der Browser diese Sprache bevorzugt; fehlende Texte bleiben deutsch. Ein Umschalter braucht erst einen abgenommenen Entwurf |
 | `public/` | Bilder, Zeichen, Lizenztexte |
 | `scripts/` | Bauhilfen und Prüfung des Baus |

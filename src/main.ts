@@ -5,6 +5,7 @@ import "@fontsource/alegreya-sans/700.css";
 import "@fontsource/alegreya-sans/800.css";
 import "./ui/styles/tokens.css";
 import "./ui/styles/design.css";
+import "./ui/styles/settings.css";
 import "./ui/styles/app.css";
 import { startApp } from "./ui/app";
 

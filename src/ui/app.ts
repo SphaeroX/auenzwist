@@ -1,5 +1,6 @@
 /** Way through the pages: start, loading, match, end. */
 import { t } from "../i18n";
+import { KeyBindings } from "../input/bindings";
 import { WorldInput } from "../input/world-input";
 import { createSimClient } from "../sim/client";
 import { DIFFICULTIES, type SimClient } from "../sim/protocol";
@@ -16,6 +17,7 @@ import {
 	startScreen,
 	unsupportedScreen,
 } from "./screens";
+import { KeySettings } from "./settings";
 import { patch, type VNode } from "./vdom";
 
 const SETTINGS = "auenzwist.start";
@@ -44,13 +46,33 @@ function saveSettings({ difficulty, guide }: StartState): void {
 	}
 }
 
+/** Without storage the keys last until the page is closed. */
+const keyStorage = {
+	getItem: (name: string) => localStorage.getItem(name),
+	setItem: (name: string, text: string) => localStorage.setItem(name, text),
+};
+
+/** Chromium tells what the keys write; the others keep the German signs. */
+async function readLayout(keys: KeyBindings): Promise<void> {
+	const { keyboard } = navigator as Navigator & {
+		keyboard?: { getLayoutMap?(): Promise<ReadonlyMap<string, string>> };
+	};
+	try {
+		keys.layout = (await keyboard?.getLayoutMap?.()) ?? null;
+	} catch {
+		// Not allowed inside a foreign page.
+	}
+}
+
 export function startApp(root: HTMLElement): void {
 	const options = readPageOptions(location.search);
 	const state: StartState = {
 		...loadSettings(),
 		seed: options.seed ?? randomSeed(),
 		showsKeys: false,
+		showsSettings: false,
 	};
+	const settings = new KeySettings(new KeyBindings(keyStorage));
 	let stopMatch: (() => void) | null = null;
 
 	const show = (nodes: VNode[]) => {
@@ -60,14 +82,19 @@ export function startApp(root: HTMLElement): void {
 	};
 
 	const showStart = () => {
-		show(startScreen(state, { change, play }));
+		show(startScreen(state, { change, play }, settings));
 	};
+	const openWindow = () =>
+		state.showsKeys ? "keys" : state.showsSettings ? "settings" : null;
 	const change = (part: Partial<StartState>) => {
-		const hadKeys = state.showsKeys;
+		const before = openWindow();
 		Object.assign(state, part);
 		saveSettings(state);
+		const now = openWindow();
+		if (before === "settings" && !now) settings.close();
 		showStart();
-		if (state.showsKeys !== hadKeys) focusFirst(root);
+		if (now && now !== before) focusFirst(root);
+		else if (before && !now) focusOpener(root, before);
 	};
 
 	const play = async () => {
@@ -82,15 +109,24 @@ export function startApp(root: HTMLElement): void {
 		};
 		show(loadingScreen(cancel));
 		try {
-			const stop = await runMatch(root, sim, state, options.tempo, signal, {
-				again: () => {
-					state.seed = randomSeed();
-					void play();
+			const stop = await runMatch(
+				root,
+				sim,
+				state,
+				settings,
+				options.tempo,
+				signal,
+				{
+					again: () => {
+						state.seed = randomSeed();
+						void play();
+					},
+					home: showStart,
+					unsupported: () => show(unsupportedScreen(() => void play())),
+					failed: (text, details) =>
+						show(failedScreen(text, details, showStart)),
 				},
-				home: showStart,
-				unsupported: () => show(unsupportedScreen(() => void play())),
-				failed: (text, details) => show(failedScreen(text, details, showStart)),
-			});
+			);
 			// After a cancel another match may be running already.
 			if (!signal.aborted) stopMatch = stop;
 		} catch (error) {
@@ -101,9 +137,37 @@ export function startApp(root: HTMLElement): void {
 	};
 
 	window.addEventListener("keydown", ({ code }) => {
-		root.classList.remove(QUIET_FOCUS);
-		if (code === "Escape" && state.showsKeys) change({ showsKeys: false });
+		const isBack = code === "Escape" || code === "Backspace";
+		if (isBack && openWindow()) {
+			change({ showsKeys: false, showsSettings: false });
+		}
 	});
+	// Before everything else: while a new key is recorded, no key does what it usually does.
+	window.addEventListener(
+		"keydown",
+		(event) => {
+			root.classList.remove(QUIET_FOCUS);
+			if (settings.keyDown(event)) event.stopImmediatePropagation();
+		},
+		{ capture: true },
+	);
+	window.addEventListener(
+		"pointerdown",
+		({ target }) => {
+			const isRow =
+				target instanceof Element && target.closest("[data-listening]");
+			if (!isRow) settings.stopListening();
+		},
+		{ capture: true },
+	);
+	window.addEventListener("blur", () => settings.stopListening());
+	const redraw = () => {
+		if (openWindow()) showStart();
+	};
+	settings.onChange = redraw;
+	const updateLayout = () => void readLayout(settings.keys).then(redraw);
+	window.addEventListener("focus", updateLayout);
+	updateLayout();
 	showStart();
 	root.classList.add(QUIET_FOCUS);
 	focusFirst(root);
@@ -112,6 +176,11 @@ export function startApp(root: HTMLElement): void {
 function focusFirst(root: HTMLElement): void {
 	const wanted = [...root.querySelectorAll<HTMLElement>("[data-autofocus]")];
 	wanted.at(-1)?.focus({ preventScroll: true });
+}
+
+/** Back to the button that opened a window. */
+function focusOpener(root: HTMLElement, name: string): void {
+	root.querySelector<HTMLElement>(`[data-opens="${name}"]`)?.focus();
 }
 
 interface MatchExits {
@@ -126,6 +195,7 @@ async function runMatch(
 	root: HTMLElement,
 	sim: SimClient,
 	{ seed, difficulty, guide }: StartState,
+	settings: KeySettings,
 	tempo: number | undefined,
 	cancelled: AbortSignal,
 	exits: MatchExits,
@@ -172,12 +242,13 @@ async function runMatch(
 	}
 
 	const now = () => performance.now();
-	const match = new Match({ sim, world, map, definitions, guide, now });
+	const { keys } = settings;
+	const match = new Match({ sim, world, map, definitions, guide, now, keys });
 	const stopSnapshots = sim.onSnapshot((snapshot) =>
 		world.setSnapshot(snapshot, now()),
 	);
 	sim.onFailure((message) => exits.failed(t("failed.text"), message));
-	const hud = new Hud(layer, canvas, match, world, exits);
+	const hud = new Hud(layer, canvas, match, world, settings, exits);
 	const input = new WorldInput(canvas, match, world);
 	const listeners = new AbortController();
 	const { signal } = listeners;

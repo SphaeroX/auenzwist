@@ -4,7 +4,7 @@ import type { Match } from "../match";
 import { refillPrice } from "../reinforce";
 import { formationBlock, moraleLevel } from "../rules";
 import { h, type VNode } from "../vdom";
-import { bar, percent, warning } from "./building-panel";
+import { bar, percent, TROOP_ICONS, warning } from "./building-panel";
 import {
 	button,
 	closeButton,
@@ -26,11 +26,12 @@ export function squadPanel(match: Match, squads: SquadState[]): VNode {
 	return h(
 		"div",
 		{ class: "azs-game-stack" },
-		h(
-			"p",
-			{ class: "azs-game-hint label" },
-			t(match.several ? "several.hint" : "squad.hint"),
-		),
+		!match.overlay &&
+			h(
+				"p",
+				{ class: "azs-game-hint label" },
+				t(match.several ? "several.hint" : "squad.hint"),
+			),
 		match.overlay === "groups" && groupChoice(match),
 		strength(match, squads),
 		h(
@@ -48,7 +49,7 @@ export function squadPanel(match: Match, squads: SquadState[]): VNode {
 					tool({
 						label: t("squad.hold"),
 						icon: icon("hold", 30),
-						key: "H",
+						key: match.keys.sign("toggleHold"),
 						pressed: match.isHolding,
 						onClick: () => match.act("toggleHold"),
 					}),
@@ -59,7 +60,7 @@ export function squadPanel(match: Match, squads: SquadState[]): VNode {
 					tool({
 						label: t("squad.retreat"),
 						icon: icon("retreat", 30),
-						key: "X",
+						key: match.keys.sign("retreat"),
 						onClick: () => match.act("retreat"),
 					}),
 					t("squad.retreat"),
@@ -68,7 +69,7 @@ export function squadPanel(match: Match, squads: SquadState[]): VNode {
 				tool({
 					label: t("several"),
 					icon: icon("several", 30),
-					key: "V",
+					key: match.keys.sign("toggleSeveral"),
 					pressed: match.several,
 					onClick: () => match.act("toggleSeveral"),
 				}),
@@ -77,6 +78,7 @@ export function squadPanel(match: Match, squads: SquadState[]): VNode {
 					icon: icon("group", 30),
 					expanded: match.overlay === "groups",
 					onClick: () => match.toggleOverlay("groups"),
+					extra: { "data-opens": "groups" },
 				}),
 				closeButton(t("deselect"), () => match.chooseSquads([])),
 			),
@@ -145,7 +147,7 @@ function strength(match: Match, squads: SquadState[]): VNode {
 			action(
 				button({
 					label: t("dismiss.confirm"),
-					key: t("key.delete"),
+					key: match.keys.sign("askDismiss"),
 					blocked: match.dismissBlock !== null,
 					onClick: () => match.act("askDismiss"),
 				}),
@@ -156,7 +158,7 @@ function strength(match: Match, squads: SquadState[]): VNode {
 			action(
 				button({
 					label: t("squad.refill"),
-					key: "U",
+					key: match.keys.sign("toggleRefill"),
 					pressed: match.isRefilling,
 					blocked: match.refillBlock !== null,
 					onClick: () => match.act("toggleRefill"),
@@ -168,7 +170,7 @@ function strength(match: Match, squads: SquadState[]): VNode {
 			action(
 				button({
 					label: t("squad.merge"),
-					key: "J",
+					key: match.keys.sign("merge"),
 					blocked: match.mergeBlock !== null,
 					onClick: () => match.act("merge"),
 				}),
@@ -219,12 +221,15 @@ function strengthLines(match: Match, squads: SquadState[]): VNode[] {
 }
 
 function formations(match: Match, squads: SquadState[]): VNode {
+	const sign = match.keys.sign("nextFormation");
 	return h(
 		"div",
 		{
 			class: "azs-game-form",
 			role: "group",
-			"aria-label": t("squad.formation"),
+			"aria-label": sign
+				? t("squad.formation.byKey", { key: sign.label })
+				: t("squad.formation"),
 		},
 		h(
 			"div",
@@ -249,7 +254,7 @@ function formations(match: Match, squads: SquadState[]): VNode {
 				);
 			}),
 		),
-		keySign("F"),
+		sign && keySign(sign.label),
 	);
 }
 
@@ -261,30 +266,82 @@ export function groupName(match: Match, index: number): string | null {
 	return squads.length > 0 ? nameOf(squads) : null;
 }
 
+/** Lies over the panel, so that nothing below moves. */
 function groupChoice(match: Match): VNode {
+	const slots = ([1, 2, 3] as const).map((number) => groupSlot(match, number));
+	const isFresh = match.groups.every((group) => group.length === 0);
+	const signs = ([1, 2, 3] as const).flatMap(
+		(number) => match.keys.sign(`group${number}`) ?? [],
+	);
 	return h(
-		"div",
+		"section",
 		{
-			class: "azs-game-hint ui-groups",
-			role: "group",
-			"aria-label": t("group.save"),
+			class: "azs-game-tafel azs-set-choice",
+			role: "dialog",
+			"aria-labelledby": "group-title",
+			"aria-describedby": "group-text",
+			"data-overlay": true,
 		},
-		h("span", { class: "label" }, t("group.save")),
-		([1, 2, 3] as const).map((number) =>
+		h(
+			"header",
+			{},
+			h("h2", { class: "title-sm", id: "group-title" }, t("group.save")),
 			h(
-				"button",
-				{
-					type: "button",
-					class: "az-btn az-btn--secondary label",
-					onClick: () => match.act(`saveGroup${number}`),
-				},
-				h("span", { class: "value" }, String(number)),
+				"p",
+				{ class: "body azs-dim", id: "group-text" },
+				t(isFresh && signs.length > 0 ? "group.saveFirst" : "group.saveHint"),
+			),
+			signs.length > 0 &&
 				h(
 					"span",
-					{ class: "caption" },
-					groupName(match, number - 1) ?? t("group.empty"),
+					{ class: "azs-set-keys caption azs-dim" },
+					keySign(t("key.shift")),
+					"+",
+					signs.map(({ label }) => keySign(label)),
 				),
+		),
+		h("div", { class: "azs-set-slots" }, slots),
+		closeButton(t("group.close"), () => match.toggleOverlay("groups")),
+	);
+}
+
+function groupSlot(match: Match, number: 1 | 2 | 3): VNode {
+	const ids = match.groups[number - 1] ?? [];
+	const squads = ids.flatMap((id) => match.squad(id) ?? []);
+	const [first] = squads;
+	const count = squads.length;
+	const isChosen =
+		count === match.squads.length &&
+		ids.every((id) => match.squads.includes(id));
+	const figures = squads.reduce((sum, squad) => sum + squad.figures, 0);
+	const plain = t("men", { figures });
+	const men = isChosen ? t("group.chosen", { men: plain }) : plain;
+	const name =
+		first && count === 1
+			? t(`troop.${first.kind}.name`)
+			: t("group.squads", { count });
+	return h(
+		"button",
+		{
+			type: "button",
+			class: "az-btn az-btn--secondary azs-set-slot",
+			"aria-label": first
+				? t("group.saveAs", { number, name, men })
+				: t("group.saveAsFree", { number }),
+			"data-overlay-focus": number === 1,
+			onClick: () => match.act(`saveGroup${number}`),
+		},
+		h("span", { class: "azs-set-num value" }, String(number)),
+		first && icon(count > 1 ? "several" : TROOP_ICONS[first.kind], 32),
+		h(
+			"span",
+			{ class: "azs-lines" },
+			h(
+				"span",
+				{ class: first ? "label" : "label azs-dim" },
+				first ? name : t("group.empty"),
 			),
+			first && h("span", { class: "caption azs-dim" }, men),
 		),
 	);
 }

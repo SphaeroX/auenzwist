@@ -6,8 +6,10 @@ const BENCHMARKS = "**/benchmark-*.spec.ts";
 const DEMO = [
 	"**/demo.spec.ts",
 	"**/graphics.spec.ts",
+	"**/keyboard-way.spec.ts",
 	"**/loading.spec.ts",
 	"**/pages.spec.ts",
+	"**/settings.spec.ts",
 ];
 /** The same match in every browser. */
 const DETERMINISM = "**/determinism.spec.ts";

@@ -1,0 +1,82 @@
+/* Einstellungen und Gruppenwahl (part-settings.cjs, Task 06). Vom Agenten entschieden (Auftrag vom 2026-12-25). */
+.azs-set { width: min(1120px, calc(100% - 48px)); max-height: calc(100% - 48px); padding: 24px 28px 24px; gap: 0; }
+.azs-set :is(h2, h3, ul), .azs-set-states :is(h2, h3, ul) { margin: 0; padding: 0; list-style: none; }
+/* Kopf: rechts neben dem Titel stehen später die Reiter weiterer Bereiche */
+.azs-set-head { min-height: 44px; align-items: center !important; }
+.azs-set-bar { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-6); padding: var(--space-2) 0 var(--space-3); border-bottom: 1px solid var(--limestone-400); }
+.azs-set-bar .body { line-height: 1.3; }
+.azs-set-off { flex: none; }
+.azs-set-switch { appearance: none; display: flex; align-items: center; gap: 10px; min-height: 44px; margin: -10px 0 -8px -8px; padding: 0 8px; color: var(--ink); background: transparent; border: 0; border-radius: var(--radius-md); cursor: pointer; }
+.azs-set-switch + p { padding-left: 40px; }
+.azs-set-switch[aria-checked="true"] .azs-switch__track { background: var(--woad-600); border-color: var(--woad-900); }
+.azs-set-switch[aria-checked="true"] .azs-switch__knob { background: var(--parchment-100); transform: translateX(14px); }
+@media (hover: hover) { .azs-set-switch:hover { background: var(--woad-100); } }
+/* Tastenkürzel aus: Tastenzeichen verschwinden überall, Esc am Fenster bleibt */
+.azs-set-silent [inert] .azs-kbd { display: none; }
+
+/* Drei Spalten, scrollen innen */
+.azs-set-cols { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-6); flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; margin: 0 -12px; padding: var(--space-3) 12px var(--space-3); }
+.azs-set-group { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; }
+.azs-set-group + .azs-set-group { margin-top: var(--space-3); }
+.azs-set-group > ul { flex: 1 0 100%; }
+.azs-set-group > h3 { padding: 0 0 4px 8px; }
+.azs-set-group > .caption { padding-right: 52px; }
+.azs-set-row { position: relative; display: flex; align-items: center; min-height: 45px; padding-right: 44px; border-top: 1px solid var(--limestone-400); }
+.azs-set-row > .az-close { position: absolute; right: 0; top: 0; }
+.azs-set-btn { appearance: none; display: flex; flex: 1; align-items: center; justify-content: space-between; gap: var(--space-2); min-width: 0; min-height: 44px; margin: 0; padding: 0 8px; color: var(--ink); background: transparent; border: 0; border-radius: var(--radius-sm); font-variant-numeric: inherit; text-align: left; cursor: pointer; transition: background-color var(--duration-state); }
+.azs-set-name { font: 500 17px/1.2 var(--font-sans); font-variant-numeric: lining-nums; }
+.azs-set-cap { flex: none; min-width: 44px; padding: 5px 9px 4px; background: var(--parchment-100); border: solid var(--edge); border-width: 1px 1px 3px; border-radius: var(--radius-md); text-align: center; }
+@media (hover: hover) { .azs-set-btn:not([aria-disabled="true"]):hover { background: var(--woad-100); } .azs-set-btn:not([aria-disabled="true"]):hover .azs-set-cap { border-color: var(--ink); } }
+.azs-set-btn.az-is-hover { background: var(--woad-100); }
+.azs-set-btn.az-is-hover .azs-set-cap { border-color: var(--ink); }
+:is(.azs-set-btn, .azs-set-switch):focus-visible, .azs-set-btn.az-is-focus { outline: var(--focus-width) solid var(--focus-color); outline-offset: var(--focus-offset-inset); }
+.azs-set-btn[aria-pressed="true"] { background: var(--woad-100); }
+.azs-set-btn[aria-pressed="true"] .azs-set-cap { color: var(--parchment-100); background: var(--woad-600); border-color: var(--woad-900); }
+.azs-set-btn .azs-set-cap[data-bad] { color: var(--madder-600); background: var(--madder-100); border-color: var(--madder-600); }
+.azs-set-btn[aria-disabled="true"] { color: var(--disabled-text); cursor: not-allowed; }
+.azs-set-btn[aria-disabled="true"] .azs-set-cap { background: var(--disabled-surface); border-width: 1px; }
+/* Erklärung hängt an der Zeile und verschiebt nichts */
+.azs-set-tip.az-tooltip { left: -8px; right: 44px; width: auto; text-wrap: pretty; max-width: none; transform: none; }
+.azs-set-tip.az-tooltip::after { left: auto; right: 18px; }
+.azs-set-tip.az-tooltip--below { top: calc(100% + 6px); }
+.azs-set-tip .body { line-height: 1.3; }
+.azs-set-tip img { flex: none; }
+
+.azs-set-foot { display: flex; align-items: center; justify-content: space-between; gap: var(--space-4); padding-top: var(--space-3); border-top: 1px solid var(--limestone-400); }
+.azs-set-foot p { margin: 0; gap: 3px; }
+.azs-set-foot .az-btn { min-height: 48px; padding-inline: 16px; }
+.azs-set-done { min-width: 132px; }
+
+/* Gruppenwahl über der Trupptafel, rechtsbündig zum Knopf „Gruppe“ */
+.azs-game-stack .azs-set-choice.azs-game-tafel { position: relative; inset: auto; flex-direction: column; align-items: stretch; align-self: flex-end; gap: var(--space-2); padding: 10px 14px 14px 16px; }
+.azs-set-choice header { display: flex; align-items: center; gap: var(--space-3); min-height: 44px; padding-right: 52px; }
+.azs-set-choice > .az-close { position: absolute; top: 10px; right: 10px; }
+.azs-set-keys { display: flex; align-items: center; gap: 4px; margin-left: auto; }
+.azs-set-slots { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--space-2); }
+.az-btn.azs-set-slot { justify-content: flex-start; gap: 10px; min-width: 252px; min-height: 60px; padding: 6px 12px 6px 10px; text-align: left; }
+.azs-set-slot img { display: block; flex: none; }
+.azs-set-slot .azs-lines { gap: 3px; }
+.azs-set-num { display: grid; flex: none; place-items: center; width: 28px; height: 28px; color: var(--parchment-100); background: var(--woad-600); border: 1px solid var(--ink); border-radius: var(--radius-sm); }
+
+/* Zustandstafel */
+.azs-set-states { display: grid; align-content: start; gap: 22px; height: 100%; padding: 28px 40px; background: var(--parchment-100); }
+.azs-set-demo { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px 28px; margin-top: 8px !important; }
+.azs-set-demo .az-tooltip-host { margin-bottom: 78px; }
+.azs-set-demo--foot { grid-template-columns: 1064px; }
+.azs-set-demo h3 { margin-bottom: 4px; }
+
+/* Kleiner Laptop */
+@media (min-width: 900px) and (max-height: 800px) {
+  .azs-set { max-height: calc(100% - 32px); padding: 10px 24px 12px; }
+  .azs-set-head { min-height: 36px; }
+  .azs-set-head h1 { font-size: 28px; }
+  .azs-set-group > h3 { padding-bottom: 1px; }
+  .azs-set-bar { align-items: center; padding: 0 0 4px; }
+  .azs-set-bar > div { display: flex; align-items: center; gap: var(--space-3); }
+  .azs-set-off { flex-direction: row-reverse; }
+  .azs-set-switch { margin-block: 0; }
+  .azs-set-switch + p { padding: 0; }
+  .azs-set-cols { padding-block: 6px; }
+  .azs-set-group + .azs-set-group { margin-top: 6px; }
+  .azs-set-foot { padding-top: 8px; }
+}
