@@ -64,7 +64,7 @@ Vorgehen:
 Alle Tests dieses Tasks werden permanent in `tests/` im Hauptverzeichnis des Projekts abgelegt (siehe `AGENTS.md`).
 
 - 300 Einheiten durchqueren eine Furt und kommen alle an.
-- Ein versperrter Weg führt zu Umweg oder klarer Meldung, nie zu endlosem Zittern.
+- Ein versperrter Weg führt zu Umweg oder klarer Meldung ("Dorthin führt kein Weg.", der Trupp bleibt stehen), nie zu endlosem Zittern.
 - Ergebnis der Teilberechnung entspricht der vollen Berechnung.
 - Prüfsummen bleiben in allen Browsern gleich.
 
@@ -72,13 +72,17 @@ Alle Tests dieses Tasks werden permanent in `tests/` im Hauptverzeichnis des Pro
 
 Der Task gilt erst als fertig, wenn alle Punkte erfüllt und durch Tests oder einen konkreten Befehl belegt sind:
 
-- 800 Einheiten brauchen im Mittel höchstens 8 ms je Takt auf dem Laptop; der Wert für das Handy ist gemessen und dokumentiert.
+- 800 Einheiten brauchen im Mittel höchstens 8 ms je Takt auf dem Laptop.
 
 ## Offene Fragen / Annahmen
 
-- Annahme: 8 ms Budget; nach der Messung aus Task_03 prüfen.
+- Annahme: 8 ms Budget im Worker. Task_03 spricht nicht dagegen: Die Anzeige braucht auf der CPU im Median höchstens rund 1 ms je Bild (mit 300 einzeln gezeichneten Gebäuden bis rund 2 ms). Simulation und Anzeige zusammen sind noch nicht gemessen.
 
 ## Notizen zu diesem Task
+
+- **Aus Task_04 (2026-12-25):** Entfernungsfelder je Ziel, Platztausch und Ausweichen bestehen (`path.rs`, `movement.rs`). Bekannt offen: je ein hängender Ritter beim Sturm auf "mittel" 1061 und 3159. Die Tests `passing`, `to_and_fro`, `at_the_goal` und `crowd` müssen auch mit neuer Wegfindung bestehen.
+
+- **Aus Task_05 (2026-12-25):** 800 Soldaten im Gedränge brauchten rund 9,9 ms je Takt in Chrome (Agentenmessung), mehr als die geplanten 8 ms. Neue Zustandsfelder in die Feldlisten aufnehmen (`store.rs`).
 
 Taskspezifische Informationen während der Arbeit hier festhalten. Taskübergreifendes gehört in `Roadmap/README.md`.
 

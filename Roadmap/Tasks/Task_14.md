@@ -14,16 +14,17 @@ Angreifer und Verteidiger haben mehrere sinnvolle Wege, eine Burg zu nehmen oder
 - **Voraussetzung:** Task_13 archiviert.
 - **Relevantes Vorwissen:** 
   - Design: `docs/design.md` und `Roadmap/README.md`, Abschnitt "Design-Referenz".
+  - Tafeln in `docs/design/screens/project/`: `WorldMarks` (Brand, Gelöscht, Schaden, Verwundung). Zeichen nie nur über Farbe unterscheiden.
   - Simulation nur mit Ganzzahlen und eigenem Zufallsgenerator (README, Architekturregeln).
   - Zur Belagerung in Spielen fand die Vorrecherche keine belastbaren Quellen; das Research beginnt hier fast bei null.
-  - Eigene, heitere Note: Die Käselaib-Schleuder macht Boden rutschig, der Bienenkorb-Wurf vertreibt Schützen kurz von der Mauer.
+  - Eigene Note, glaubwürdig gehalten (Tonregel in der README): Brennende Pechkrüge sperren kurz einen Bereich, geworfene Bienenkörbe vertreiben Schützen kurz von der Mauer.
 
 ## Umfang
 
 **Gehört dazu:**
 
 - Leitern, Ramme, Schleuder, Schutzdach
-- Käselaib-Schleuder und Bienenkorb
+- Pechkrüge und Bienenkörbe als Wurfgut
 - Verteidigung: Steine, Löschwasser, Ausfall durch Nebentor
 
 **Gehört nicht dazu:**
@@ -51,12 +52,13 @@ Vorgehen:
 
 ## Umsetzungsschritte
 
-1. Rollen und Gegenmittel jedes Geräts festlegen.
-2. Pioniere bauen Gerät vor Ort aus mitgebrachtem Holz.
-3. Leitern als zeitweise Verbindung der Ebenen umsetzen.
-4. Schaden an Mauern und Flächenwirkungen berechnen.
-5. Verteidigungsaktionen einbauen.
-6. Darstellung und eigene Geräusche ergänzen.
+1. Fehlende Ansichten für den Computer im Artefakt der Kern-Screens ergänzen und vom Nutzer abnehmen lassen, bevor sie umgesetzt werden (`Roadmap/AGENTS.md`, Abschnitt 6): Bedienung von Belagerungsgerät und Verteidigungsaktionen.
+2. Rollen und Gegenmittel jedes Geräts festlegen.
+3. Pioniere bauen Gerät vor Ort aus mitgebrachtem Holz.
+4. Leitern als zeitweise Verbindung der Ebenen umsetzen.
+5. Schaden an Mauern und Flächenwirkungen berechnen.
+6. Verteidigungsaktionen einbauen.
+7. Darstellung und eigene Geräusche ergänzen.
 
 ## Tests
 
@@ -64,7 +66,7 @@ Alle Tests dieses Tasks werden permanent in `tests/` im Hauptverzeichnis des Pro
 
 - Jedes Gerät hat ein wirksames Gegenmittel.
 - Umgestoßene Leitern sperren den Weg sofort.
-- Rutschiger Boden verlangsamt nur für die angegebene Zeit.
+- Brennende Pechkrüge sperren den Bereich und Bienenkörbe vertreiben Schützen nur für die angegebene Zeit.
 - Belagerung im Simulationslauf bleibt deterministisch.
 
 ## Akzeptanzkriterien
@@ -72,6 +74,7 @@ Alle Tests dieses Tasks werden permanent in `tests/` im Hauptverzeichnis des Pro
 Der Task gilt erst als fertig, wenn alle Punkte erfüllt und durch Tests oder einen konkreten Befehl belegt sind:
 
 - In einem Balancelauf gewinnt bei gleichen Kosten keine Seite mehr als 65 % der 200 Belagerungen.
+- Screenshots in Desktopgröße wurden mit dem abgenommenen Entwurf verglichen; Abweichungen sind behoben oder vom Nutzer bestätigt.
 
 ## Offene Fragen / Annahmen
 

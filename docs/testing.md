@@ -6,6 +6,7 @@
 
 - **Vitest** für TypeScript-Logik; nutzt dieselbe Umgebung wie Vite.
 - **Playwright** für echte Browser: Chromium, Firefox, WebKit und ein Handyprofil.
+- **Playwright-Projekte `benchmark-uhd` und `benchmark-rtx`** für die Messszene mit den echten Engines: installiertes Chrome, je eine GPU des Messlaptops. Sie führen nur `tests/e2e/benchmark-*.spec.ts` aus, alle anderen Projekte überspringen diese Dateien. Fehlt die GPU, werden die Tests übersprungen.
 - **cargo test** für die Simulation.
 
 ## TDD-Ablauf (verbindlich)
@@ -20,19 +21,73 @@
 npm test                                   # alle Vitest-Tests
 npx vitest run tests/unit/<name>.test.ts   # eine Datei
 npx vitest run -t "<Testname>"             # ein Test
-npm run test:e2e                           # alle Browser-Tests
+npm run test:e2e                           # alle Browser-Tests, braucht Chromium, Firefox und WebKit
 npx playwright test --project=chromium     # ein Browser
+npx playwright test demo --project=chromium   # Demo: eine Partie im fertigen Bau
+npx playwright test --project=benchmark-uhd --project=benchmark-rtx   # Messszene auf beiden GPUs
+npx playwright test -g "still images" --update-snapshots             # dazu Vergleichsbilder erneuern
+npm run bench -- --dry-run                 # Plan der Engine-Messung, misst nichts
 npm run test:sim                           # alle Rust-Tests
 cargo test <testname>                      # ein Rust-Test
 ```
 
-Vor dem ersten Browser-Test einmal `npx playwright install` ausführen. Solange es weder Tests noch `crates/sim` gibt, melden die Befehle "keine Tests" oder einen leeren Workspace; das ist bis Task_03 bzw. Task_04 erwartet.
+Vor dem ersten Browser-Test einmal `npx playwright install` ausführen. Ohne diesen Download nimmt `E2E_CHANNEL=chrome` das installierte Chrome, aber nur für das Projekt `chromium`. Dann immer `--project=chromium` angeben: Seit dem Determinismus-Test scheitern `npm run test:e2e` und Aufrufe ohne `--project`, wenn Firefox oder WebKit fehlt.
+
+Vor den Browser-Tests baut Playwright das Spiel und liefert es auf Port 4179 aus (`webServer` in `playwright.config.ts`). Sind nur `benchmark-*`-Projekte gewählt, entfällt das, damit nichts neben der Messung läuft.
+
+Umgebungsvariablen für das Projekt `chromium`:
+
+| Variable | Wirkung |
+|---|---|
+| `E2E_CHANNEL=chrome` | installiertes Chrome statt des geladenen Browsers |
+| `E2E_DIST=<Ordner>` | prüft diesen fertigen Bau, statt neu zu bauen |
+| `E2E_PORT`, `E2E_PAGES_PORT` | andere Ports statt 4179 und 4180 |
+| `E2E_SOFTWARE=1` | zeichnet ohne GPU wie auf den Rechnern von GitHub, ein Test nach dem anderen |
+
+## Auslieferung
+
+- `npm run check:build` prüft den fertigen Bau in `dist/`: alle Dateien zusammen unter 25 MB, Lizenztexte vorhanden (`scripts/check-build.mjs`, Test `build-check`).
+- `tests/e2e/pages.spec.ts` spielt den Bau in einem Unterordner wie auf GitHub Pages: keine Konsolenfehler, keine fehlenden Dateien, keine fremden Anfragen, erster Download unter 25 MB.
+- `tests/e2e/graphics.spec.ts` setzt ein Gebäude mit WebGL2 und mit WebGPU und prüft die Meldung ohne beides. Ohne WebGPU, mit WebGPU nur in Software oder auf Intel wird der WebGPU-Test übersprungen, weil das Spiel dort WebGL2 nimmt.
+- `tests/e2e/loading.spec.ts` bricht das Laden ab, einmal vor der Simulation und einmal beim Malen der Landschaft, und beginnt danach eine Partie.
+- `tests/unit/build-workflow.test.ts` sichert die Schutzregeln des Workflows (Freigabe, Rechte, nur offizielle Actions).
+- Ohne GPU brauchte der Demo-Test auf dem Laptop, begrenzt auf 4 Prozessor-Threads, 2 Minuten bei einer Grenze von 4. Mit 2 Threads waren es ebenfalls 2,0 Minuten. Auf den Rechnern von GitHub ist er noch nie gelaufen; reicht die Zeit dort nicht, zuerst das melden, nicht den Test kürzen.
+
+## Demo von Hand und im Test
+
+- `tests/e2e/demo.spec.ts` spielt mit echter Simulation und echter 3D-Welt, nur in Chromium: Holzfäller, Dorf, Trupp ausbilden und bewegen, aufgeben. Der Test bedient nur, was auch Spieler sehen.
+- Adressparameter (`src/ui/page-options.ts`): `?seed=7` legt die erste Karte fest, `?tempo=12` vervielfacht das Tempo (höchstens 20).
+- Oberfläche ohne 3D: `npx vite --config tests/support/flat.config.ts`
+- Mehrere Vite-Entwicklungsserver zugleich teilen sich `node_modules/.vite`. Meldet ein laufender Server danach `504 (Outdated Optimize Dep)` und bleibt die Seite leer, den Server neu starten.
+- 3D-Welt ohne Simulation: `node tests/pages/shoot-world.mjs <Ordner> near,mid,far webgpu NVIDIA quality=high` fotografiert `tests/pages/world.html`. Die Burg steht dort wie in den Spielregeln auf 8 x 8 Feldern; `"quality=high&castle=4"` zeigt die kleine Bauform. `fallen` und `fallenNear` zeigen die Ruine der Burg, `burning` die brennende Burg, `garden` den Garten am Hang.
+- Balancebericht: `cargo test --release --test balance -- --ignored --nocapture report`
+- Länge der Partien und Siege je Stufe, rund 4 Minuten: `PACING_SEEDS=2000-2120 cargo test --release --test balance -- --ignored --nocapture pacing`. Nach jeder Änderung an Werten oder Regeln laufen lassen und mit der Tabelle in `docs/demo.md` vergleichen.
+- `tests/sim/crowd.rs` prüft Abstand und Gedränge der Männer, `tests/sim/long_feud.rs` das sichere Ende langer Partien, `tests/sim/passing.rs` Engstellen und Platztausch, `at_the_goal.rs` den Platztausch am Ziel, `between_foes.rs` Trupps zwischen zwei Feinden, `to_and_fro.rs` Nachzügler, die auf der Stelle treten. Die Suche nach hängenden Trupps (`hanging`) steht in `docs/demo.md`.
+
+## Gleicher Spielstand überall
+
+- `tests/sim/numbers.rs` prüft Prüfsumme, Zufall und Winkel gegen fremde Referenzwerte, `save.rs` Speichern, Laden und das Ablehnen beschädigter oder gefälschter Daten, `save_checks.rs` jede einzelne Prüfung beim Laden und die Summe der Karte, `orders.rs` Befehle mit Zieltakt, `orders_after_end.rs` Befehle nach dem Ende der Partie, `replay.rs` Wiederholungen über 10.000 Takte, `divergence.rs` das Finden einer Abweichung.
+- `tests/sim/common/script.rs` spielt nur nach dem Zustand: gleicher Stand, gleiche Befehle.
+- `tests/unit/sim-exports.test.ts` prüft die Exporte der gebauten `sim.wasm`. `tests/unit/build-lint.test.ts` belegt in einem Wegwerf-Crate außerhalb des Projekts, dass die Lint-Regeln anschlagen.
+- **Browserübergreifend:** `tests/e2e/determinism.spec.ts` spielt mit der `sim.wasm` aus `dist/` 10.000 Takte mit Befehlen, speichert auf halbem Weg und lädt in eine frische Instanz. Alle Teilsummen (alle 100 Takte) und der Spielstand müssen dem nativen Lauf gleichen. Braucht keine GPU und dauert rund 5 s. Läuft in `chromium`, `firefox` und `webkit`; alle anderen Browser-Tests nur in `chromium`: `npx playwright test determinism --project=firefox --project=webkit`
+- Den Vergleichswert rechnet `tests/sim/recording.rs` bei jedem Lauf frisch, gestartet von `tests/support/native-match.ts` (braucht `cargo`). Meldet der Test einen veralteten Bau, zuerst `npm run build` oder `npm run build:sim`.
+- `tests/unit/sim-native.test.ts` macht denselben Vergleich in Node und meldet eine eingebaute Abweichung, `sim-divergence.test.ts` prüft die Meldung selbst, `sim-save.test.ts` Speichern und Laden zwischen Anzeige und Worker, `sim-failure.test.ts` den ausgefallenen Worker und das Speichern ohne Partie. `build-browsers.test.ts` sichert, dass der Workflow alle drei Browser nutzt.
+- Keine festen Prüfsummen von Partien in Tests eintragen, sie ändern sich mit jeder Regel.
+- Prüfsummen-, Speicher- und Ladezeit: `cargo test --release --test save -- --ignored --nocapture times`
 
 ## Welche Tests wann ausführen
 
-- Änderung in `src/` oder `server/`: passende Tests in `tests/unit/`
+- Änderung in `src/` oder `server/`: passende Tests in `tests/unit/`, nach Bereich benannt: `npx vitest run sim-`, `ui-`, `input-`, `i18n-` oder `world-`
+- Änderung an Zeichenreihenfolge, Schatten, Instanzpuffern oder Bodennetz: `npx vitest run world-tempo`, danach die Bildzeit auf der Intel UHD gegen die Tabelle in `docs/architecture.md` prüfen
+- Änderung am Zusammenspiel (`src/ui/app.ts`, `src/ui/match.ts`, `src/sim/`, `src/world/create-view.ts`): zusätzlich der Demo-Test
 - Änderung an Oberfläche oder Grafik: zusätzlich passende Tests in `tests/e2e/`
-- Änderung in `crates/sim/`: `npm run test:sim` und ab Task_05 der browserübergreifende Prüfsummen-Test
+- Änderung an Bau, Workflow, Lizenztexten oder Dateipfaden: `npx vitest run build-`, dann `npm run build`, `npm run check:build` und `npx playwright test pages graphics --project=chromium`
+- Änderung in `benchmarks/shared/`: `npx vitest run benchmark-`; Referenzwerte stehen in `docs/research/Task_03-engine-measurement.md`, Abschnitt 8
+- Änderung in `benchmarks/run/`, `benchmarks/three/`, `benchmarks/babylon/` oder der Messseite: `npx vitest run benchmark-` und die beiden Playwright-Projekte `benchmark-*`. Messbefehle und Bedienung stehen in `benchmarks/README.md`
+- Änderung in `crates/sim/`: `npm run test:sim`, dann `npm run build` und `npx vitest run sim-`, danach `npx playwright test determinism --project=chromium` (mit `E2E_CHANNEL=chrome` ohne Download). Sind Firefox und WebKit installiert, zusätzlich `--project=firefox --project=webkit`
+- Änderung an Zustand, Spielstand, Prüfsummen oder Befehlen: zuerst `cargo test --test save --test save_checks --test orders --test orders_after_end --test replay --test divergence`
+- Änderung an `math.rs`, `rng.rs` oder `checksum.rs`: zuerst `cargo test --test numbers`
+- Änderung an `clippy.toml`, `Cargo.toml` oder `lint:sim`: `npx vitest run build-lint`
 - Änderung am Nachrichtenformat zwischen Rust, Anzeige und Server: komplette Suite
 
 ## Fertig-Kriterien

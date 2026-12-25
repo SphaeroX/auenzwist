@@ -1,0 +1,48 @@
+/* Auenzwist: neue Gestaltungswerte aus Task 02, Entwurf, noch nicht abgenommen.
+   Ergänzt tokens.css und ändert dort nichts. Farben sind aus abgenommenen Tokens gemischt.
+   Kontraste gemessen in Chrome mit panels/contrast.cjs (WCAG 2, Relative Luminanz). */
+:root, [data-theme="light"] {
+  /* Gefahrknopf: madder-600 mit ink gemischt, gleiche Farben wie bisher in bundle.css */
+  --madder-700: #782821;            /* Hover, 78 % madder-600. Schrift parchment-100 darauf 8,78:1 */
+  --madder-800: #61261f;            /* gedrückt, 55 %. Schrift parchment-100 darauf 10,33:1 */
+  --madder-900: #57251f;            /* Rand, 45 %. Gegen parchment-100 11,04:1 */
+
+  /* Fokusring: außen Krapprot, dazwischen ein Streifen Pergament */
+  --focus-color: var(--madder-600); /* auf parchment-100 7,44:1, parchment-300 6,64:1, woad-100 6,14:1 */
+  --focus-gap-color: var(--parchment-100); /* gegen madder-600 7,44:1, gegen woad-600 8,25:1 */
+  --focus-width: 3px;
+  --focus-offset: 3px;              /* frei stehende Bedienelemente */
+  --focus-offset-inset: -3px;       /* Teile, die an einen Rand oder in eine Leiste stoßen */
+
+  /* Abdunklung hinter einem festen Fenster (Menü, Rückfrage, Partieende). Nie hinter Karte, Brief oder Meldung. */
+  --dialog-dim: rgba(42, 33, 27, 0.6); /* parchment-100 daneben: schlechtester Fall (weißes Bild) 3,77:1, auf parchment-300 4,38:1 */
+
+  /* Übergänge. Bei reduzierter Bewegung 0. */
+  --duration-state: 140ms;          /* Hover, gedrückt, Schalter: wie bisher in bundle.css */
+  --duration-panel: 200ms;          /* Tafel, Brief und Karte auf und zu */
+  --ease-panel: ease-out;
+
+  /* Icongrößen. Bis 26 px zeichnen die Dateien eine kräftigere Linie, bis 22 px ohne Schraffur. */
+  --icon-sm: 20px;                  /* neben caption */
+  --icon-md: 24px;                  /* neben label, in Knöpfen mit Wort daneben */
+  --icon-tool: 26px;                /* über dem Wort in Handyknöpfen */
+  --icon-lg: 32px;                  /* allein stehend, Kopf einer Tafel */
+
+  /* font-Kurzform: setzt font-variant-numeric zurück, darum die Klassen unten nehmen oder lining-nums ergänzen */
+  /* Kompakte Schriftgrößen für das Handy quer und dichte Listen. Darunter geht es nicht: 14 px ist die Grenze. */
+  --compact-title: 700 20px/1.2 var(--font-serif);
+  --compact-name: 700 17px/1.1 var(--font-serif);
+  --compact-body: 500 16px/1.35 var(--font-sans);
+  --compact-label: 700 15px/1.15 var(--font-sans);
+  --compact-min: 500 14px/1.15 var(--font-sans); /* nur Kosten, Zählwerte und Tastenzeichen */
+}
+@media (prefers-reduced-motion: reduce) { :root { --duration-state: 0ms; --duration-panel: 0ms; } }
+
+/* Gefahrknopf nutzt die festen Werte statt color-mix */
+.az-btn--danger { --az-bg-hover: var(--madder-700); --az-bg-pressed: var(--madder-800); --az-line: var(--madder-900); }
+
+.compact-title { font: var(--compact-title); font-variant-numeric: lining-nums; }
+.compact-name { font: var(--compact-name); font-variant-numeric: lining-nums; }
+.compact-body { font: var(--compact-body); font-variant-numeric: lining-nums; }
+.compact-label { font: var(--compact-label); font-variant-numeric: lining-nums; }
+.compact-min { font: var(--compact-min); font-variant-numeric: lining-nums; }

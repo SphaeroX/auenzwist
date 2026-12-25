@@ -14,6 +14,10 @@ Spieler errichten eine Siedlung und sehen, wie Holz, Stein und Eisen abgebaut un
 - **Voraussetzung:** Task_06 und Task_07 archiviert.
 - **Relevantes Vorwissen:** 
   - Design: `docs/design.md` und `Roadmap/README.md`, Abschnitt "Design-Referenz".
+  - Tafeln in `docs/design/screens/project/`: `DeskBuild`, `PhoneBuildPick`, `PhoneBuild`, `DeskBuilding`, `PhoneBuilding`, `WorldMarks` (Auswahl, Bauplatz).
+  - Pflicht ist nur die Computeransicht. `Phone*`-Tafeln sind Vorlage; Handy und Tablet laufen mit, wenn es ohne Extraaufwand geht (`Roadmap/README.md`, "Geräte").
+  - Felder, Texte, Sperrgründe und die Rückfrage beim Abreißen: `docs/design/screens/CONTROLS.md`, Abschnitte 3.2 und 3.3. Wege werden wie Mauern gezogen (Abschnitt 1, Feinheiten).
+  - Startwerte aus dem Entwurf (nicht einzeln besprochen): Kosten in `CONTROLS.md` 3.2, Lagergrenze 400 je Ware, Abriss erstattet die Hälfte.
   - Simulation nur mit Ganzzahlen und eigenem Zufallsgenerator (README, Architekturregeln).
   - Transport ist sichtbar: Waren zählen erst, wenn sie im Lager ankommen.
 
@@ -32,11 +36,12 @@ Spieler errichten eine Siedlung und sehen, wie Holz, Stein und Eisen abgebaut un
 
 ## Umsetzungsschritte
 
-1. Gebäude als Datendateien statt fest im Code beschreiben.
-2. Bauregeln und verständliche Ablehnungsgründe umsetzen.
-3. Abbau, Trageweg und Einlagerung simulieren.
-4. Einfache Wegsuche für einzelne Träger bauen; sie wird in Task_11 ersetzt.
-5. Bauleiste und Gebäudefenster nach Entwurf umsetzen.
+1. Fehlende Ansichten für den Computer im Artefakt der Kern-Screens ergänzen und vom Nutzer abnehmen lassen, bevor sie umgesetzt werden (`Roadmap/AGENTS.md`, Abschnitt 6): das Ziehen mit zwei Griffen, gemeinsam für Weg, Palisade und Mauer (`CONTROLS.md` 3.2, Zustand Z3). Umgesetzt wird hier nur der Weg, der Rest in Task_13.
+2. Gebäude als Datendateien statt fest im Code beschreiben.
+3. Bauregeln und verständliche Ablehnungsgründe umsetzen.
+4. Abbau, Trageweg und Einlagerung simulieren.
+5. Einfache Wegsuche für einzelne Träger bauen; sie wird in Task_11 ersetzt.
+6. Bauleiste und Gebäudefenster nach Entwurf umsetzen.
 
 ## Tests
 
@@ -52,13 +57,15 @@ Alle Tests dieses Tasks werden permanent in `tests/` im Hauptverzeichnis des Pro
 Der Task gilt erst als fertig, wenn alle Punkte erfüllt und durch Tests oder einen konkreten Befehl belegt sind:
 
 - Eine Siedlung mit allen Gebäuden dieses Tasks lässt sich im Browser aufbauen.
-- Screenshots in Desktop- und Handygröße wurden mit dem abgenommenen Entwurf verglichen; Abweichungen sind behoben oder vom Nutzer bestätigt.
+- Screenshots in Desktopgröße wurden mit dem abgenommenen Entwurf verglichen; Abweichungen sind behoben oder vom Nutzer bestätigt.
 
 ## Offene Fragen / Annahmen
 
 - Startwerte für Kosten sind vorläufig und werden in Task_10 abgestimmt.
 
 ## Notizen zu diesem Task
+
+- **Aus Task_04 (2026-12-25):** Bauen, Abbau, Träger und Abriss laufen in der Demo; Wege gibt es noch nicht als Bauwerk. Vom Nutzer hier abzunehmen: Tönung für steilen Boden und die Abweichungen der Bauleiste (`docs/demo.md`, "Vorläufige Ansichten").
 
 Taskspezifische Informationen während der Arbeit hier festhalten. Taskübergreifendes gehört in `Roadmap/README.md`.
 

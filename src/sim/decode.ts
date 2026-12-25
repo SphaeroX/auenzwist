@@ -1,0 +1,276 @@
+/** Turns the integer buffers of the simulation into objects. Layouts: `protocol.ts`. */
+
+import {
+	BUILDING,
+	BUILDING_DEFINITION_STRIDE,
+	BUILDINGS,
+	type BuildingDefinition,
+	type BuildingState,
+	DEFINITION_HEADER,
+	type Definitions,
+	EVENT,
+	EVENTS,
+	FIGURE,
+	FORMATIONS,
+	type GameEvent,
+	type GameMap,
+	GOODS,
+	type Goods,
+	MAP_HEADER,
+	ORDERS,
+	PLAYER,
+	type PlayerState,
+	PROJECTILE,
+	PROTOCOL_VERSION,
+	REASONS,
+	REFILL,
+	type RefillState,
+	SNAPSHOT_HEADER,
+	type Snapshot,
+	SQUAD,
+	type SquadState,
+	STALLS,
+	TICKS_PER_SECOND,
+	TROOP_DEFINITION_STRIDE,
+	TROOPS,
+	type TroopDefinition,
+	UNITS_PER_TILE,
+} from "./protocol";
+
+type Read = (field: number) => number;
+
+function check(data: Int32Array, expectedLength: number, name: string): void {
+	if (data.length !== expectedLength) {
+		throw new Error(
+			`${name}: length ${data.length}, expected ${expectedLength}`,
+		);
+	}
+}
+
+function checkVersion(data: Int32Array, name: string): void {
+	if (data[0] !== PROTOCOL_VERSION) {
+		throw new Error(
+			`${name}: version ${data[0]}, expected ${PROTOCOL_VERSION}`,
+		);
+	}
+}
+
+function reader(data: Int32Array, start: number): Read {
+	return (field) => data[start + field] ?? 0;
+}
+
+function named<T>(list: readonly T[], id: number): T {
+	const value = list[id];
+	if (value === undefined) throw new Error(`unknown id ${id}`);
+	return value;
+}
+
+function namedOrNull<T>(list: readonly T[], id: number): T | null {
+	return id === -1 ? null : named(list, id);
+}
+
+function goodsAt(read: Read, start: number): Goods {
+	const goods: Partial<Goods> = {};
+	GOODS.forEach((good, i) => {
+		goods[good] = read(start + i);
+	});
+	return goods as Goods;
+}
+
+export function decodeMap(data: Int32Array): GameMap {
+	checkVersion(data, "map");
+	const read = reader(data, 0);
+	const width = read(1);
+	const height = read(2);
+	const tiles = width * height;
+	const corners = (width + 1) * (height + 1);
+	check(data, MAP_HEADER + tiles + corners + 4, "map");
+	const castles = MAP_HEADER + tiles + corners;
+	return {
+		width,
+		height,
+		terrain: Uint8Array.from(data.subarray(MAP_HEADER, MAP_HEADER + tiles)),
+		heights: Float32Array.from(
+			data.subarray(MAP_HEADER + tiles, castles),
+			(cm) => cm / 100,
+		),
+		castles: [
+			{ x: read(castles), y: read(castles + 1) },
+			{ x: read(castles + 2), y: read(castles + 3) },
+		],
+	};
+}
+
+function buildingDefinition(id: number, read: Read): BuildingDefinition {
+	return {
+		kind: named(BUILDINGS, id),
+		size: read(0),
+		cost: goodsAt(read, 1),
+		buildSeconds: read(6) / TICKS_PER_SECOND,
+		workers: read(7),
+		hp: read(8),
+		housing: read(9),
+		storage: read(10),
+		produces: namedOrNull(GOODS, read(11)),
+		perMinute: read(12),
+	};
+}
+
+function troopDefinition(id: number, read: Read): TroopDefinition {
+	return {
+		kind: named(TROOPS, id),
+		cost: goodsAt(read, 0),
+		trainSeconds: read(5) / TICKS_PER_SECOND,
+		figures: read(6),
+		hp: read(7),
+		rangeTiles: read(8) / UNITS_PER_TILE,
+		tilesPerSecond: (read(9) * TICKS_PER_SECOND) / UNITS_PER_TILE,
+	};
+}
+
+export function decodeDefinitions(data: Int32Array): Definitions {
+	checkVersion(data, "definitions");
+	const read = reader(data, 0);
+	const buildings = read(1);
+	const troops = read(2);
+	const troopStart = DEFINITION_HEADER + buildings * BUILDING_DEFINITION_STRIDE;
+	check(data, troopStart + troops * TROOP_DEFINITION_STRIDE, "definitions");
+	return {
+		buildings: Array.from({ length: buildings }, (_, id) =>
+			buildingDefinition(
+				id,
+				reader(data, DEFINITION_HEADER + id * BUILDING_DEFINITION_STRIDE),
+			),
+		),
+		troops: Array.from({ length: troops }, (_, id) =>
+			troopDefinition(
+				id,
+				reader(data, troopStart + id * TROOP_DEFINITION_STRIDE),
+			),
+		),
+	};
+}
+
+function player(read: Read): PlayerState {
+	return {
+		goods: goodsAt(read, PLAYER.goods),
+		residents: read(PLAYER.residents),
+		housing: read(PLAYER.housing),
+		freeWorkers: read(PLAYER.freeWorkers),
+		mood: read(PLAYER.mood),
+		moodFlags: read(PLAYER.moodFlags),
+		soldiers: read(PLAYER.soldiers),
+		storage: read(PLAYER.storage),
+		fallen: read(PLAYER.fallen),
+		coinsEarned: read(PLAYER.coinsEarned),
+		foodUse: read(PLAYER.foodUse),
+	};
+}
+
+function building(read: Read): BuildingState {
+	return {
+		id: read(BUILDING.id),
+		kind: named(BUILDINGS, read(BUILDING.kind)),
+		owner: read(BUILDING.owner),
+		x: read(BUILDING.x),
+		y: read(BUILDING.y),
+		rotation: read(BUILDING.rotation),
+		hp: read(BUILDING.hp),
+		maxHp: read(BUILDING.maxHp),
+		progress: read(BUILDING.progress) / 1000,
+		workers: read(BUILDING.workers),
+		maxWorkers: read(BUILDING.maxWorkers),
+		priority: read(BUILDING.priority) !== 0,
+		stall: named(STALLS, read(BUILDING.stall)),
+		training: namedOrNull(TROOPS, read(BUILDING.training)),
+		trainingProgress: read(BUILDING.trainingProgress) / 1000,
+		queue: read(BUILDING.queue),
+		output: read(BUILDING.output),
+	};
+}
+
+function squad(read: Read): SquadState {
+	return {
+		id: read(SQUAD.id),
+		owner: read(SQUAD.owner),
+		kind: named(TROOPS, read(SQUAD.kind)),
+		x: read(SQUAD.x) / UNITS_PER_TILE,
+		y: read(SQUAD.y) / UNITS_PER_TILE,
+		figures: read(SQUAD.figures),
+		maxFigures: read(SQUAD.maxFigures),
+		health: read(SQUAD.health) / 1000,
+		morale: read(SQUAD.morale),
+		order: named(ORDERS, read(SQUAD.order)),
+		targetX: read(SQUAD.targetX) / UNITS_PER_TILE,
+		targetY: read(SQUAD.targetY) / UNITS_PER_TILE,
+		formation: named(FORMATIONS, read(SQUAD.formation)),
+	};
+}
+
+function refill(read: Read): RefillState {
+	const reason = named(REASONS, read(REFILL.waitsFor));
+	return {
+		progress: read(REFILL.progress) / 1000,
+		waitsFor: reason === "ok" ? null : reason,
+	};
+}
+
+function event(read: Read): GameEvent {
+	return {
+		kind: named(EVENTS, read(EVENT.kind)),
+		owner: read(EVENT.owner),
+		x: read(EVENT.x) / UNITS_PER_TILE,
+		y: read(EVENT.y) / UNITS_PER_TILE,
+		a: read(EVENT.a),
+	};
+}
+
+export function decodeSnapshot(data: Int32Array): Snapshot {
+	checkVersion(data, "snapshot");
+	const head = reader(data, 0);
+	let offset: number = SNAPSHOT_HEADER.length;
+	const section = (field: number, stride: number) => {
+		const start = offset;
+		const count = head(field);
+		offset += count * stride;
+		return { start, count, stride };
+	};
+	const players = section(SNAPSHOT_HEADER.players, PLAYER.stride);
+	const buildings = section(SNAPSHOT_HEADER.buildings, BUILDING.stride);
+	const squads = section(SNAPSHOT_HEADER.squads, SQUAD.stride);
+	const figures = section(SNAPSHOT_HEADER.figures, FIGURE.stride);
+	const projectiles = section(SNAPSHOT_HEADER.projectiles, PROJECTILE.stride);
+	const events = section(SNAPSHOT_HEADER.events, EVENT.stride);
+	const refills = {
+		start: offset,
+		count: Math.max(0, Math.ceil((data.length - offset) / REFILL.stride)),
+		stride: REFILL.stride,
+	};
+	check(data, offset + refills.count * REFILL.stride, "snapshot");
+
+	const all = <T>(part: typeof players, decode: (read: Read) => T): T[] =>
+		Array.from({ length: part.count }, (_, i) =>
+			decode(reader(data, part.start + i * part.stride)),
+		);
+	const orNull = (value: number) => (value === -1 ? null : value);
+	const refillOf = new Map(
+		all(refills, (read) => [read(REFILL.squad), refill(read)] as const),
+	);
+	const withRefill = (state: SquadState): SquadState => {
+		const running = refillOf.get(state.id);
+		return running ? { ...state, refill: running } : state;
+	};
+	return {
+		tick: head(SNAPSHOT_HEADER.tick),
+		winner: orNull(head(SNAPSHOT_HEADER.winner)),
+		feudTick: orNull(head(SNAPSHOT_HEADER.feudTick)),
+		players: all(players, player),
+		buildings: all(buildings, building),
+		squads: all(squads, squad).map(withRefill),
+		figures: data.subarray(figures.start, projectiles.start),
+		figureCount: figures.count,
+		projectiles: data.subarray(projectiles.start, events.start),
+		projectileCount: projectiles.count,
+		events: all(events, event),
+	};
+}

@@ -1,4 +1,4 @@
-# Task_16: KI-Kriegsführung und vier Familien (Research)
+# Task_16: KI-Kriegsführung und vier Häuser (Research)
 
 > ## ⚠️ PFLICHT – BEVOR DU IRGENDETWAS ANDERES TUST
 >
@@ -14,22 +14,26 @@ Vier erkennbare Gegner fordern Spieler auf unterschiedliche Weise und schummeln 
 - **Voraussetzung:** Task_14 und Task_15 archiviert.
 - **Relevantes Vorwissen:** 
   - Design: `docs/design.md` und `Roadmap/README.md`, Abschnitt "Design-Referenz".
+  - Tafeln in `docs/design/screens/project/`: `DeskLetter`, `PhoneLetter`, `PhoneLetterTroops` (Fehdebrief). Texte: `docs/design/screens/CONTROLS.md`, Abschnitt 4.5; Fokus: 2.1. Schwierigkeitsgrade heißen "leicht", "mittel", "schwer".
+  - Pflicht ist nur die Computeransicht. `Phone*`-Tafeln sind Vorlage; Handy und Tablet laufen mit, wenn es ohne Extraaufwand geht (`Roadmap/README.md`, "Geräte").
+  - Vom Nutzer so abgenommen: Am Handy verdeckt der offene Fehdebrief kurz mehr Welt als sonst erlaubt.
   - Persönlichkeiten und faire Schwierigkeitsgrade in einem bekannten RTS: https://gamedeveloper.com/design/atriox-s-commander-ai-in-halo-wars-2
   - Einflusskarten bewerten Gefahr und Schwachstellen je Feld.
-  - Eigene Familien: Rübsam (geizige Händler), Sturmhut (ungestüme Angreifer), Binsenkraut (Flusskenner), Quendel (Festungsbauer und Klatschmäuler).
+  - Eigene Häuser: Garbenau (reiche Händler), Sturmhut (angriffslustige Ritter), Binsenfurt (Herren des Flusses), Quendelstein (Festungsbauer mit Kundschaftern). Namen und Wappen sind abgenommen (`docs/design.md`).
 
 ## Umfang
 
 **Gehört dazu:**
 
 - Aufklärung, Angriff, Verteidigung, Rückzug
-- Vier Familien mit eigenem Stil, Wappen und kurzen Sprüchen
+- Vier Häuser mit eigenem Stil, Wappen und kurzen Sprüchen
 - Drei Schwierigkeitsgrade
+- Fehdebrief mit Frist, einklappbar zur Lasche
 
 **Gehört nicht dazu:**
 
 - Sprachaufnahmen
-- Fluten und Gerüchte; Binsenkraut und Quendel werden in Task_20 und Task_21 erweitert
+- Fluten und Gerüchte; Binsenfurt und Quendelstein werden in Task_20 und Task_21 erweitert
 
 ## Research vorab
 
@@ -54,8 +58,9 @@ Vorgehen:
 1. Einflusskarte aus sichtbaren Einheiten berechnen.
 2. Mauerschwächen bewerten und passendes Gerät wählen.
 3. Angriffe sammeln, abbrechen und auswerten.
-4. Familien nur über Gewichte und Vorlieben unterscheiden.
+4. Häuser nur über Gewichte und Vorlieben unterscheiden.
 5. Schwierigkeit über Reaktionszeit und Planungstiefe steuern, nicht über Boni.
+6. Fehdebrief mit Frist, Antworten und Lasche umsetzen.
 
 ## Tests
 
@@ -64,20 +69,26 @@ Alle Tests dieses Tasks werden permanent in `tests/` im Hauptverzeichnis des Pro
 - KI greift eine schwache Mauerstelle statt der stärksten an.
 - Aussichtslose Angriffe werden abgebrochen.
 - Schwer gewinnt gegen Leicht in mindestens 85 von 100 Läufen.
+- Vor Fristende ist kein Angriff möglich.
+- Ohne Antwort beginnt die Fehde genau zum Fristende.
 
 ## Akzeptanzkriterien
 
 Der Task gilt erst als fertig, wenn alle Punkte erfüllt und durch Tests oder einen konkreten Befehl belegt sind:
 
-- Keine Familie gewinnt im Vergleich aller Paarungen mehr als 60 %.
+- Kein Haus gewinnt im Vergleich aller Paarungen mehr als 60 %.
 - Eine Partie endet im Simulationslauf in 90 % der Fälle innerhalb von 60 Minuten.
-- Screenshots in Desktop- und Handygröße wurden mit dem abgenommenen Entwurf verglichen; Abweichungen sind behoben oder vom Nutzer bestätigt.
+- Screenshots in Desktopgröße wurden mit dem abgenommenen Entwurf verglichen; Abweichungen sind behoben oder vom Nutzer bestätigt.
 
 ## Offene Fragen / Annahmen
 
 - Annahme: Grenzwerte für Siegquoten.
+- Annahme aus dem Entwurf (nicht einzeln besprochen): Bis zum Ende der Frist herrscht Friede, ohne Antwort beginnt die Fehde. Ein Spieltag dauert 30 Sekunden.
+- Mit dem Nutzer klären: Was bewirkt "Weiden abtreten"? Der Entwurf nennt nur den Knopf.
 
 ## Notizen zu diesem Task
+
+- **Aus Task_04 (2026-12-25):** Fehde-Ankündigung und drei Schwierigkeitsgrade bestehen vereinfacht. "schwer" gewinnt gegen den geübten Aufbauer in rund der Hälfte der Partien; Messwerte in `docs/demo.md`.
 
 Taskspezifische Informationen während der Arbeit hier festhalten. Taskübergreifendes gehört in `Roadmap/README.md`.
 

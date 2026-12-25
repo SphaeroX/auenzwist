@@ -41,7 +41,8 @@ Lies nur die Dateien, die für deine aktuelle Aufgabe relevant sind:
 - [docs/code-style.md](docs/code-style.md) – Lies das vor dem Schreiben oder Formatieren von Code.
 - [docs/conventions.md](docs/conventions.md) – Lies das bei Benennung, Dateiorganisation, fremden Dateien oder Commits.
 - [docs/project-brief.md](docs/project-brief.md) – Lies das, wenn Ziel, Umfang oder Nicht-Ziele unklar sind.
-- Lies `docs/design.md`, bevor du an der Oberfläche arbeitest (entsteht mit der Design-Abnahme in den Design-Tasks).
+- [docs/design.md](docs/design.md) – Lies das, bevor du an Oberfläche, Grafik oder sichtbaren Texten arbeitest.
+- [docs/deployment.md](docs/deployment.md) – Lies das vor dem Veröffentlichen oder bei Änderungen am Workflow.
 
 ## Grenzen
 

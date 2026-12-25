@@ -14,8 +14,11 @@ Spieler bilden Trupps aus und gewinnen Gefechte durch Aufstellung und Gelände s
 - **Voraussetzung:** Task_10 und Task_11 archiviert.
 - **Relevantes Vorwissen:** 
   - Design: `docs/design.md` und `Roadmap/README.md`, Abschnitt "Design-Referenz".
+  - Tafeln in `docs/design/screens/project/`: `DeskTroops`, `PhoneTroops`, `WorldMarks` (Auswahl, Verwundung, Truppenzeichen).
+  - Pflicht ist nur die Computeransicht. `Phone*`-Tafeln sind Vorlage; Handy und Tablet laufen mit, wenn es ohne Extraaufwand geht (`Roadmap/README.md`, "Geräte").
+  - Felder, Sperrgründe und Moralstufen: `docs/design/screens/CONTROLS.md`, Abschnitt 3.4; Tasten F, H, X: 2.2. Moralstufen sind Startwerte, nicht einzeln besprochen.
   - Simulation nur mit Ganzzahlen und eigenem Zufallsgenerator (README, Architekturregeln).
-  - Eigene Truppen des Flusslands: Spießwache, Bogenleute, Schildträger, Flussreiter, Pioniere. Befehligt werden Trupps, nicht Einzelfiguren; das hilft auf dem Handy.
+  - Truppen nach dem abgenommenen Design (`WorldFigures`): Pionier, Spießknecht, Schildknecht, Bogenschütze, Ritter zu Fuß, Ritter zu Pferd. Befehligt werden Trupps, nicht Einzelfiguren; das hilft auf dem Handy.
 
 ## Umfang
 
@@ -32,12 +35,13 @@ Spieler bilden Trupps aus und gewinnen Gefechte durch Aufstellung und Gelände s
 
 ## Umsetzungsschritte
 
-1. Werte und Stärken/Schwächen als Datendateien anlegen.
-2. Truppbefehle und Formationen umsetzen.
-3. Geschosse mit Ganzzahlflugbahn berechnen.
-4. Moral und geordneten Rückzug einbauen.
-5. Trupps mit der Technik aus Task_03 darstellen.
-6. Truppfenster und eigene Kampfgeräusche ergänzen.
+1. Fehlende Ansichten für den Computer im Artefakt der Kern-Screens ergänzen und vom Nutzer abnehmen lassen, bevor sie umgesetzt werden (`Roadmap/AGENTS.md`, Abschnitt 6): die Ausbildung (Vorschlag in `CONTROLS.md`, Abschnitt 5: in der Zone "Gebäude").
+2. Werte und Stärken/Schwächen als Datendateien anlegen.
+3. Truppbefehle und Formationen umsetzen.
+4. Geschosse mit Ganzzahlflugbahn berechnen.
+5. Moral und geordneten Rückzug einbauen.
+6. Trupps mit der Technik aus Task_03 darstellen: Babylon.js, Instanzen mit vorberechneter Knochentextur (`docs/architecture.md`, "3D-Engine"; Vorlage `benchmarks/babylon/`). Reiter mit Pferd sind noch nicht gemessen.
+7. Truppfenster und eigene Kampfgeräusche ergänzen.
 
 ## Tests
 
@@ -52,14 +56,16 @@ Alle Tests dieses Tasks werden permanent in `tests/` im Hauptverzeichnis des Pro
 
 Der Task gilt erst als fertig, wenn alle Punkte erfüllt und durch Tests oder einen konkreten Befehl belegt sind:
 
-- 400 gegen 400 Einheiten halten die Zielbildrate auf dem Laptop.
-- Screenshots in Desktop- und Handygröße wurden mit dem abgenommenen Entwurf verglichen; Abweichungen sind behoben oder vom Nutzer bestätigt.
+- 400 gegen 400 Einheiten halten die Zielbildrate auf dem Laptop. Maßstab ist die Intel UHD mit der Standard-Grafikstufe für einfache Grafik (`docs/architecture.md`).
+- Screenshots in Desktopgröße wurden mit dem abgenommenen Entwurf verglichen; Abweichungen sind behoben oder vom Nutzer bestätigt.
 
 ## Offene Fragen / Annahmen
 
-- Truppenliste ist ein Vorschlag; Änderungen hier vermerken.
+- Die sechs Truppenarten sind mit Design-System und Weltzeichen abgenommen; Änderungen brauchen eine neue Abnahme.
 
 ## Notizen zu diesem Task
+
+- **Aus Task_04 (2026-12-25):** Drei Truppenarten, Formationen, Moral, Auffüllen, Zusammenlegen und Entlassen laufen in der Demo. Vom Nutzer hier abzunehmen: Ausbildung im Waffenhaus, Mannstärke und Rückfragen; danach U, J und Entf in `CONTROLS.md` und im Artefakt ergänzen. Männer im dichten Wald sind noch dunkel.
 
 Taskspezifische Informationen während der Arbeit hier festhalten. Taskübergreifendes gehört in `Roadmap/README.md`.
 

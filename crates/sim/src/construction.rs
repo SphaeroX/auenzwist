@@ -1,0 +1,436 @@
+//! Building, demolishing and training.
+
+use crate::data::{
+    CASTLE_EXTRA, CASTLE_REACH, CASTLE_SIZE, DEMOLISH_REFUND_PERCENT, EventKind, Goods, Kind,
+    MAX_SLOPE_PER_TILE, QUEUE_LIMIT, RESOURCE_REACH, Reason, STOREHOUSE_REACH, Site, Stall, Troop,
+};
+use crate::map::{SIZE, Terrain, index};
+use crate::math::{Point, UNIT};
+use crate::path::{self, FAR, FieldKey};
+use crate::sim::{Building, Sim};
+
+/// Tiles before the gate, across and along the road, where the computer builds only in need.
+const GATE_SQUARE: (i32, i32) = (6, 4);
+/// Worse than any score of a place that is not in the way.
+const FAR_OFF: i32 = 1_000_000;
+
+impl Sim {
+    pub fn can_place(&self, player: i32, kind: i32, x: i32, y: i32, rotation: i32) -> Reason {
+        let Some(player) = usize::try_from(player).ok().filter(|player| *player < 2) else {
+            return Reason::UnknownTarget;
+        };
+        self.check_place(player, kind, x, y, rotation)
+            .err()
+            .unwrap_or(Reason::Ok)
+    }
+
+    fn check_place(
+        &self,
+        player: usize,
+        kind: i32,
+        x: i32,
+        y: i32,
+        rotation: i32,
+    ) -> Result<Kind, Reason> {
+        if self.winner.is_some() {
+            return Err(Reason::MatchOver);
+        }
+        let kind = Kind::from_id(kind)
+            .filter(|kind| *kind != Kind::Castle && (0..4).contains(&rotation))
+            .ok_or(Reason::UnknownTarget)?;
+        self.check_ground(player, kind, x, y)?;
+        if !self.leaves_ways_open(kind, x, y) {
+            return Err(Reason::Unreachable);
+        }
+        if !self.can_pay(player, &kind.data().cost) {
+            return Err(Reason::NotEnoughGoods);
+        }
+        Ok(kind)
+    }
+
+    /// Everything except goods and open ways.
+    pub(crate) fn check_ground(
+        &self,
+        player: usize,
+        kind: Kind,
+        x: i32,
+        y: i32,
+    ) -> Result<(), Reason> {
+        let size = kind.data().size;
+        let inside = |at: i32| at >= 0 && at <= SIZE - size;
+        if !inside(x) || !inside(y) {
+            return Err(Reason::OutsideMap);
+        }
+        if !self.is_in_reach(player, x, y, size) {
+            return Err(Reason::TooFarFromCastle);
+        }
+        let terrain = || crate::map::footprint(x, y, size).map(|tile| self.map.terrain[tile]);
+        if terrain().any(Terrain::is_wet) {
+            return Err(Reason::NotOnWater);
+        }
+        if terrain().any(|terrain| terrain != Terrain::Grass) || self.is_occupied(x, y, size) {
+            return Err(Reason::Blocked);
+        }
+        if self.slope(x, y, size) > MAX_SLOPE_PER_TILE * size {
+            return Err(Reason::TooSteep);
+        }
+        match kind.data().site {
+            Site::Anywhere => Ok(()),
+            Site::Near(needed) => {
+                if self
+                    .around(x, y, size, RESOURCE_REACH)
+                    .any(|(x, y)| self.map.at(x, y) == Some(needed))
+                {
+                    Ok(())
+                } else {
+                    Err(match needed {
+                        Terrain::Forest => Reason::NeedsForest,
+                        Terrain::Stone => Reason::NeedsStone,
+                        _ => Reason::NeedsIron,
+                    })
+                }
+            }
+            Site::Shore => {
+                if self
+                    .around(x, y, size, 1)
+                    .any(|(x, y)| self.map.at(x, y) == Some(Terrain::Water))
+                {
+                    Ok(())
+                } else {
+                    Err(Reason::NeedsShore)
+                }
+            }
+        }
+    }
+
+    fn is_in_reach(&self, player: usize, x: i32, y: i32, size: i32) -> bool {
+        let center = Point::new(x * UNIT + size * UNIT / 2, y * UNIT + size * UNIT / 2);
+        self.buildings.iter().any(|building| {
+            let reach = match building.kind {
+                Kind::Castle => CASTLE_REACH,
+                Kind::Storehouse if building.is_finished() => STOREHOUSE_REACH,
+                _ => return false,
+            };
+            building.owner == player && building.center().within(center, reach)
+        })
+    }
+
+    /// Buildings keep one tile of distance, so there is always a lane between them.
+    fn is_occupied(&self, x: i32, y: i32, size: i32) -> bool {
+        let near_building = self.buildings.iter().any(|other| {
+            let other_size = other.kind.data().size;
+            x <= other.x + other_size
+                && other.x <= x + size
+                && y <= other.y + other_size
+                && other.y <= y + size
+        });
+        near_building
+            || self.soldiers.iter().any(|soldier| {
+                let (sx, sy) = soldier.pos.tile();
+                (x..x + size).contains(&sx) && (y..y + size).contains(&sy)
+            })
+    }
+
+    fn slope(&self, x: i32, y: i32, size: i32) -> i32 {
+        let heights = || {
+            (0..=size).flat_map(move |dy| (0..=size).map(move |dx| self.map.height(x + dx, y + dy)))
+        };
+        heights().max().unwrap_or(0) - heights().min().unwrap_or(0)
+    }
+
+    /// Tiles at most `reach` away from a footprint, without the footprint itself.
+    pub(crate) fn around(
+        &self,
+        x: i32,
+        y: i32,
+        size: i32,
+        reach: i32,
+    ) -> impl Iterator<Item = (i32, i32)> + use<> {
+        let inside = move |at: i32, from: i32| (from..from + size).contains(&at);
+        (y - reach..y + size + reach)
+            .flat_map(move |ty| (x - reach..x + size + reach).map(move |tx| (tx, ty)))
+            .filter(move |&(tx, ty)| !(inside(tx, x) && inside(ty, y)))
+            .filter(|&(tx, ty)| index(tx, ty).is_some())
+    }
+
+    /// No building and no squad may be cut off from the castles.
+    fn leaves_ways_open(&self, kind: Kind, x: i32, y: i32) -> bool {
+        let size = kind.data().size;
+        let mut walk = self.walk.clone();
+        for tile in crate::map::footprint(x, y, size) {
+            walk[tile] = 0;
+        }
+        let field = path::distances(&walk, &self.map.castle_tiles(0));
+        let is_open = |x: i32, y: i32, size: i32| {
+            self.around(x, y, size, 1)
+                .any(|(x, y)| index(x, y).is_some_and(|tile| field[tile] != FAR))
+        };
+        is_open(x, y, size)
+            && self
+                .buildings
+                .iter()
+                .all(|other| is_open(other.x, other.y, other.kind.data().size))
+            && self
+                .soldiers
+                .iter()
+                .all(|soldier| path::tile_of(soldier.pos).is_none_or(|tile| field[tile] != FAR))
+    }
+
+    pub(crate) fn can_pay(&self, player: usize, cost: &Goods) -> bool {
+        let goods = &self.players[player].goods;
+        goods.iter().zip(cost).all(|(have, need)| have >= need)
+    }
+
+    pub(crate) fn pay(&mut self, player: usize, cost: &Goods) {
+        let owner = &mut self.players[player];
+        for (good, amount) in cost.iter().enumerate() {
+            owner.goods[good] -= amount;
+            owner.spent[good] += amount;
+        }
+    }
+
+    pub(crate) fn receive(&mut self, player: usize, goods: &Goods) {
+        let owner = &mut self.players[player];
+        for (good, amount) in goods.iter().enumerate() {
+            owner.goods[good] += amount;
+            owner.received[good] += amount;
+        }
+    }
+
+    pub(crate) fn build(
+        &mut self,
+        player: usize,
+        kind: i32,
+        x: i32,
+        y: i32,
+        rotation: i32,
+    ) -> Result<(), Reason> {
+        let kind = self.check_place(player, kind, x, y, rotation)?;
+        self.pay(player, &kind.data().cost);
+        self.add_building(player, kind, x, y, rotation, false);
+        Ok(())
+    }
+
+    /// Puts a building on the map without any check. Rules are in `build`.
+    pub fn add_building(
+        &mut self,
+        owner: usize,
+        kind: Kind,
+        x: i32,
+        y: i32,
+        rotation: i32,
+        finished: bool,
+    ) -> i32 {
+        let id = self.new_id();
+        let mut building = Building {
+            id,
+            kind,
+            owner,
+            x,
+            y,
+            rotation,
+            hp: kind.data().hp / 10,
+            built: 0,
+            priority: false,
+            queue: Vec::new(),
+            training_ticks: 0,
+            stall: Stall::UnderConstruction,
+            cooldown: 0,
+        };
+        if finished {
+            building.built = building.work_needed();
+            building.hp = kind.data().hp;
+            building.stall = Stall::None;
+        }
+        self.buildings.push(building);
+        self.ways_changed();
+        id
+    }
+
+    pub(crate) fn remove_building(&mut self, id: i32) {
+        self.buildings.retain(|building| building.id != id);
+        self.dismiss_workers(id);
+        self.ways_changed();
+    }
+
+    pub(crate) fn demolish(&mut self, player: usize, id: i32) -> Result<(), Reason> {
+        let at = self.own_building(player, id)?;
+        let building = self.buildings[at].clone();
+        if building.kind == Kind::Castle {
+            return Err(Reason::CannotDemolish);
+        }
+        let percent = if building.is_finished() {
+            DEMOLISH_REFUND_PERCENT
+        } else {
+            100
+        };
+        self.receive(
+            player,
+            &building
+                .kind
+                .data()
+                .cost
+                .map(|amount| amount * percent / 100),
+        );
+        self.refund_queue(player, &building.queue);
+        self.remove_building(id);
+        Ok(())
+    }
+
+    pub(crate) fn refund_queue(&mut self, player: usize, queue: &[Troop]) {
+        for troop in queue {
+            self.receive(player, &troop.data().cost);
+        }
+    }
+
+    pub(crate) fn train(&mut self, player: usize, id: i32, troop: i32) -> Result<(), Reason> {
+        let at = self.own_building(player, id)?;
+        let troop = Troop::from_id(troop).ok_or(Reason::UnknownTarget)?;
+        let barracks = &self.buildings[at];
+        if barracks.kind != Kind::Barracks {
+            return Err(Reason::UnknownTarget);
+        }
+        if !barracks.is_finished() {
+            return Err(Reason::NotFinished);
+        }
+        if barracks.queue.len() >= QUEUE_LIMIT {
+            return Err(Reason::QueueFull);
+        }
+        if !self.can_pay(player, &troop.data().cost) {
+            return Err(Reason::NotEnoughGoods);
+        }
+        if self.recruits(player) < troop.data().figures {
+            return Err(Reason::NotEnoughResidents);
+        }
+        self.call_to_arms(player, troop.data().figures);
+        self.pay(player, &troop.data().cost);
+        self.buildings[at].queue.push(troop);
+        Ok(())
+    }
+
+    pub(crate) fn cancel_training(&mut self, player: usize, id: i32) -> Result<(), Reason> {
+        let at = self.own_building(player, id)?;
+        let troop = self.buildings[at]
+            .queue
+            .pop()
+            .ok_or(Reason::UnknownTarget)?;
+        if self.buildings[at].queue.is_empty() {
+            self.buildings[at].training_ticks = 0;
+        }
+        self.refund_queue(player, &[troop]);
+        Ok(())
+    }
+
+    pub(crate) fn step_training(&mut self) {
+        for at in 0..self.buildings.len() {
+            let Some(&troop) = self.buildings[at].queue.first() else {
+                continue;
+            };
+            self.buildings[at].training_ticks += 1;
+            if self.buildings[at].training_ticks < troop.data().train_ticks {
+                continue;
+            }
+            let building = &mut self.buildings[at];
+            building.queue.remove(0);
+            building.training_ticks = 0;
+            let (owner, door) = (building.owner, self.door(at));
+            self.spawn_squad(owner, troop, door);
+            self.emit(EventKind::SquadReady, owner, door, troop.id());
+        }
+    }
+
+    /// Middle of the front, one tile outside. Rotation 0 faces south, then east, north, west.
+    pub(crate) fn door(&self, at: usize) -> Point {
+        let building = &self.buildings[at];
+        let size = building.kind.data().size;
+        let middle = size / 2;
+        let (x, y) = match building.rotation {
+            0 => (middle, size),
+            1 => (size, middle),
+            2 => (middle, -1),
+            _ => (-1, middle),
+        };
+        Point::tile_center(building.x + x, building.y + y)
+    }
+
+    /// Best free place for a building by a simple rule of thumb, for the computer player.
+    pub fn find_place(&mut self, player: usize, kind: Kind) -> Option<(i32, i32)> {
+        let size = kind.data().size;
+        let ways = self.field(FieldKey::Storages(player));
+        let home = self.castle_center(player);
+        let enemy = self.castle_center(1 - player);
+        let outpost = home.towards(enemy, 9 * UNIT + CASTLE_EXTRA);
+        let mut places: Vec<(i32, i32, i32)> = Vec::new();
+        for y in 0..=SIZE - size {
+            for x in 0..=SIZE - size {
+                if self.check_ground(player, kind, x, y).is_err() {
+                    continue;
+                }
+                let center = Point::new(x * UNIT + size * UNIT / 2, y * UNIT + size * UNIT / 2);
+                let from_home = center.dist(home);
+                let score = match kind.data().site {
+                    Site::Anywhere if kind == Kind::Tower => center.dist(outpost),
+                    // Leaves a square in front of the castle.
+                    Site::Anywhere => (from_home - 6 * UNIT - CASTLE_EXTRA).abs(),
+                    _ => ways[(y * SIZE + x) as usize].min(9_999) as i32,
+                };
+                let is_in_the_way = self.is_before_gate(player, x, y, size);
+                places.push((score + i32::from(is_in_the_way) * FAR_OFF, x, y));
+            }
+        }
+        places.sort_unstable();
+        places
+            .into_iter()
+            .take(12)
+            .find(|&(_, x, y)| self.leaves_ways_open(kind, x, y))
+            .map(|(_, x, y)| (x, y))
+    }
+
+    /// Whether a plot takes from the square between the gate and its road.
+    fn is_before_gate(&self, player: usize, x: i32, y: i32, size: i32) -> bool {
+        let (left, top) = self.map.castles[player];
+        let (left, top) = (left + (CASTLE_SIZE - GATE_SQUARE.0) / 2, top + CASTLE_SIZE);
+        x + size > left && x < left + GATE_SQUARE.0 && y + size > top && y < top + GATE_SQUARE.1
+    }
+
+    pub(crate) fn storage_limit(&self, player: usize) -> i32 {
+        self.finished(player)
+            .map(|building| building.kind.data().storage)
+            .sum()
+    }
+
+    pub(crate) fn housing(&self, player: usize) -> i32 {
+        self.finished(player)
+            .map(|building| building.kind.data().housing)
+            .sum()
+    }
+
+    pub(crate) fn finished(&self, player: usize) -> impl Iterator<Item = &Building> {
+        self.buildings
+            .iter()
+            .filter(move |building| building.owner == player && building.is_finished())
+    }
+
+    /// Residents who are bound by running and waiting training orders.
+    pub(crate) fn in_training(&self, player: usize) -> i32 {
+        self.finished(player)
+            .flat_map(|building| &building.queue)
+            .map(|troop| troop.data().figures)
+            .sum()
+    }
+
+    pub(crate) fn free_residents(&self, player: usize) -> i32 {
+        let soldiers = self.soldiers.iter().filter(|s| s.owner == player).count();
+        let workers = self.workers.iter().filter(|w| w.owner == player).count();
+        self.players[player].residents - (soldiers + workers) as i32 - self.in_training(player)
+    }
+}
+
+/// Share in thousandths.
+pub(crate) fn per_mille(done: i32, whole: i32) -> i32 {
+    if whole == 0 {
+        1000
+    } else {
+        done * 1000 / whole
+    }
+}

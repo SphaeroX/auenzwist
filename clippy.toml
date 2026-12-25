@@ -1,4 +1,6 @@
 disallowed-types = [
+  { path = "f32", reason = "floating point has no place in the simulation; use fixed point from math.rs" },
+  { path = "f64", reason = "floating point has no place in the simulation; use fixed point from math.rs" },
   { path = "std::collections::HashMap", reason = "random iteration order breaks determinism; use BTreeMap or Vec" },
   { path = "std::collections::HashSet", reason = "random iteration order breaks determinism; use BTreeSet or Vec" },
   { path = "std::time::Instant", reason = "simulation must not depend on real time" },

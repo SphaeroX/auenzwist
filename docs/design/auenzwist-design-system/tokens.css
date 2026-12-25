@@ -1,0 +1,75 @@
+/* Auenzwist Design-System — generated from tokens.json */
+:root, [data-theme="light"] {
+  --parchment-300: #efe4cb;
+  --parchment-100: #f8f1e0;
+  --ink: #2a211b;
+  --iron-600: #4b5054;
+  --edge: #7b6a54;
+  --limestone-400: #b9ae98;
+  --oak-600: #6b4a2e;
+  --woad-600: #27496d;
+  --woad-800: #1b3551;
+  --woad-900: #12263b;
+  --woad-100: #d5dee2;
+  --madder-600: #8e2a23;
+  --madder-700: #782821;
+  --madder-800: #61261f;
+  --madder-900: #57251f;
+  --madder-100: #f0dad0;
+  --ochre-500: #c1892f;
+  --ochre-800: #6f4a0e;
+  --green-600: #4a5c32;
+  --disabled-surface: #e4d9c0;
+  --disabled-text: #5f5648;
+  --focus-color: var(--madder-600);
+  --focus-gap-color: var(--parchment-100);
+  --dialog-dim: rgba(42, 33, 27, 0.6);
+  --house-garbenau: #3f5b2e;
+  --house-sturmhut: #8e2a23;
+  --house-binsenfurt: #27496d;
+  --house-quendelstein: #e3ded2;
+  --heraldic-gold: #d0a03c;
+  --heraldic-silver: #e3ded2;
+  --shadow-panel: 0 2px 8px rgba(42,33,27,0.32);
+  --shadow-selected: inset 0 -4px 0 #27496d;
+}
+:root {
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --touch-min: 44px;
+  --button-height: 48px;
+  --radius-sm: 2px;
+  --radius-md: 3px;
+  --radius-pill: 999px;
+  --focus-width: 3px;
+  --focus-offset: 3px;
+  --focus-offset-inset: -3px;
+  --duration-state: 140ms;
+  --duration-panel: 200ms;
+  --ease-panel: ease-out;
+  --icon-sm: 20px;
+  --icon-md: 24px;
+  --icon-tool: 26px;
+  --icon-lg: 32px;
+  --font-serif: Alegreya, Georgia, serif;
+  --font-sans: "Alegreya Sans", "Segoe UI", sans-serif;
+}
+.title-xl { font-family: var(--font-serif); font-size: 60px; line-height: 1.05; font-weight: 800; }
+.title-lg { font-family: var(--font-serif); font-size: 34px; line-height: 1.1; font-weight: 800; }
+.title-md { font-family: var(--font-serif); font-size: 28px; line-height: 1.2; font-weight: 700; }
+.title-sm { font-family: var(--font-serif); font-size: 20px; line-height: 1.2; font-weight: 700; }
+.name { font-family: var(--font-serif); font-size: 18px; line-height: 1.2; font-weight: 700; }
+.place { font-family: var(--font-serif); font-size: 22px; line-height: 1.2; font-weight: 500; font-style: italic; }
+.value { font-family: var(--font-sans); font-size: 20px; line-height: 1; font-weight: 800; }
+.body { font-family: var(--font-sans); font-size: 17px; line-height: 1.45; font-weight: 500; }
+.label { font-family: var(--font-sans); font-size: 17px; line-height: 1.2; font-weight: 700; }
+.caption { font-family: var(--font-sans); font-size: 15px; line-height: 1.2; font-weight: 500; }
+.compact-title { font-family: var(--font-serif); font-size: 20px; line-height: 1.2; font-weight: 700; }
+.compact-name { font-family: var(--font-serif); font-size: 17px; line-height: 1.1; font-weight: 700; }
+.compact-body { font-family: var(--font-sans); font-size: 16px; line-height: 1.35; font-weight: 500; }
+.compact-label { font-family: var(--font-sans); font-size: 15px; line-height: 1.15; font-weight: 700; }
+.compact-min { font-family: var(--font-sans); font-size: 14px; line-height: 1.15; font-weight: 500; }

@@ -14,16 +14,19 @@ Einzelne Partien ergeben zusammen ein wachsendes Reich und einen Grund, weiterzu
 - **Voraussetzung:** Task_18, Task_20 und Task_21 archiviert.
 - **Relevantes Vorwissen:** 
   - Design: `docs/design.md` und `Roadmap/README.md`, Abschnitt "Design-Referenz".
+  - Tafeln in `docs/design/screens/project/`: `DeskConquest`, `PhoneConquest`, `DeskBoon`, `PhoneBoon`, `DeskStart`, `PhoneStart` ("Eroberung"). Gebiete, Regeln, Boni und Texte: `docs/design/screens/SCREENS.md`, Abschnitt 7; Knöpfe am Partieende: Abschnitt 4.
+  - Pflicht ist nur die Computeransicht. `Phone*`-Tafeln sind Vorlage; Handy und Tablet laufen mit, wenn es ohne Extraaufwand geht (`Roadmap/README.md`, "Geräte").
   - Fortschritt ergänzt das Kernspiel und ersetzt es nicht. Boni gelten nur im Einzelspieler, damit Online-Partien fair bleiben.
 
 ## Umfang
 
 **Gehört dazu:**
 
-- Zufällig erzeugtes Flussland mit etwa 15 Gebieten
-- Gebiete mit eigenen Regeln, etwa Moor, Brückenstadt oder Käsetal
-- Auswahl aus drei Boni nach jedem Sieg
-- Familien reagieren zwischen den Partien
+- Zufällig erzeugtes Flussland mit 15 Gebieten; gewonnen hat, wer 8 davon hält
+- Bei Niederlage fällt das umkämpfte Gebiet an den Gegner und lässt sich später erneut angreifen
+- Gebiete mit eigenen Regeln, etwa Moor, Brückenstadt oder Klosterland
+- Auswahl aus drei Boni nach jedem Sieg; dafür den Vorrat von vier auf mindestens acht Boni erweitern
+- Häuser reagieren zwischen den Partien
 - Abschluss und Neustart mit neuer Variante
 
 **Gehört nicht dazu:**
@@ -33,19 +36,23 @@ Einzelne Partien ergeben zusammen ein wachsendes Reich und einen Grund, weiterzu
 
 ## Umsetzungsschritte
 
-1. Reich aus einem Startwert erzeugen.
-2. Gebiete in Partieeinstellungen übersetzen.
-3. Boni so gestalten, dass sie Spielweisen öffnen statt nur Werte zu erhöhen.
-4. Verlorene Partien mit Folgen, aber ohne Sackgasse behandeln.
-5. Speicherstand und Kartenansicht umsetzen.
-6. Kompletten Durchlauf mit dem Nutzer probespielen.
+1. Fehlende Ansichten für den Computer im Artefakt der Kern-Screens ergänzen und vom Nutzer abnehmen lassen, bevor sie umgesetzt werden (`Roadmap/AGENTS.md`, Abschnitt 6): Abschluss der gewonnenen Eroberung und Rückfrage bei "Neu beginnen".
+2. Reich aus einem Startwert erzeugen.
+3. Gebiete in Partieeinstellungen übersetzen.
+4. Boni so gestalten, dass sie Spielweisen öffnen statt nur Werte zu erhöhen. Neue Boni vom Nutzer abnehmen lassen.
+5. Verlorene Partien mit Folgen, aber ohne Sackgasse behandeln.
+6. Speicherstand und Kartenansicht umsetzen.
+7. Kompletten Durchlauf mit dem Nutzer probespielen.
 
 ## Tests
 
 Alle Tests dieses Tasks werden permanent in `tests/` im Hauptverzeichnis des Projekts abgelegt (siehe `AGENTS.md`).
 
 - Jede erzeugte Eroberungskarte ist gewinnbar.
+- Mit dem achten Gebiet endet die Eroberung, mit sieben nicht.
+- Ein verlorenes Gebiet gehört dem Gegner und ist wieder angreifbar.
 - Boni wirken nie in Online-Partien.
+- Nach jedem Sieg vor dem Abschluss stehen drei verschiedene, noch nicht gewählte Boni zur Wahl.
 - Speicherstand übersteht Neuladen, Export und Import.
 
 ## Akzeptanzkriterien
@@ -54,11 +61,13 @@ Der Task gilt erst als fertig, wenn alle Punkte erfüllt und durch Tests oder ei
 
 - 200 simulierte Eroberungen enden ohne Sackgasse.
 - Mindestens zehn Gebietsarten unterscheiden sich durch eine eigene Regel.
-- Screenshots in Desktop- und Handygröße wurden mit dem abgenommenen Entwurf verglichen; Abweichungen sind behoben oder vom Nutzer bestätigt.
+- Screenshots in Desktopgröße wurden mit dem abgenommenen Entwurf verglichen; Abweichungen sind behoben oder vom Nutzer bestätigt.
 
 ## Offene Fragen / Annahmen
 
-- Annahme: ein Durchlauf umfasst 6 bis 8 Partien.
+- Ein Durchlauf braucht vom Heimatgebiet aus mindestens sieben Siege, jede Niederlage verlängert ihn. Ziel bleiben höchstens etwa 8 Partien (Annahme).
+- Acht Boni reichen für sieben Siege: sechs Wahlen vor dem letzten Sieg, ohne Wiederholung schon gewählter Boni (Annahme). Sind mehr Siege nötig, braucht es mehr Boni oder eine Regel für Wiederholungen.
+- Gebietsnamen, Regeln der Gebiete und Boni sind mit dem Gesamtentwurf abgenommen, aber nicht einzeln besprochen. Die gezeichnete Karte ist ein Beispiel eines erzeugten Reichs.
 
 ## Notizen zu diesem Task
 

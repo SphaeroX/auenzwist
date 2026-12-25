@@ -1,0 +1,26 @@
+// Neue Zeichen im Stil von assets/Icons (32er-Raster, gleiche Farben)
+const path=require('path'),{save}=require('./lib.cjs');
+const out=path.join(__dirname,'../project/assets/screens/icons');
+const S='<style>@media (max-width:26px){.az-line{stroke-width:1.15}}@media (max-width:22px){.az-line{stroke-width:1.5}.az-fine{display:none}}</style>';
+const w=(n,label,b)=>save(path.join(out,n+'.svg'),`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" role="img" aria-label="${label}">${S}<g class="az-line" stroke="#2A211B" stroke-width=".85" stroke-linejoin="round" stroke-linecap="round" fill="none">${b}</g></svg>\n`);
+const sh=(x,y,s,f='#27496D')=>`<path transform="translate(${x} ${y}) scale(${s})" d="M-5 -6Q0 -7.200 5 -6C5.400 0 4 5 0 8C-4 5 -5.400 0 -5 -6Z" fill="${f}" vector-effect="non-scaling-stroke"/>`;
+const man=(x,y)=>`<circle cx="${x}" cy="${y}" r="2.300" fill="#27496D"/>`;
+const front='<path d="M10.500 4.200L16 1.800L21.500 4.200" stroke="#8E2A23" stroke-width="1.700"/>';
+w('castle','Burg','<path d="M16 6.500V1.500L22.500 3.200L16 5" fill="#27496D"/><path d="M9.500 30V13.500H7.500V7.500H11V10H14V7.500H18V10H21V7.500H24.500V13.500H22.500V30Z" fill="#CFC5AE"/><path d="M16 13.500H22.500V30H16Z" fill="#B9AE98" stroke="none"/><path d="M9.500 13.500H22.500M9.500 30V13.500M22.500 13.500V30H9.500"/><path d="M12.800 30V24.500C12.800 20.300 19.200 20.300 19.200 24.500V30Z" fill="#4A3626"/><path d="M16 15.500V19" stroke-width="1.700"/><path class="az-fine" d="M11 17.500h2.500M19 21.500h2.500M18.800 16.500h2M10.500 22h1.500" stroke="#4A3626" stroke-width=".6"/>');
+w('several','Mehrere','<path d="M2.500 8V3.500H7M12 3.500H20M25 3.500H29.500V8M29.500 13V19M29.500 24V28.500H25M20 28.500H12M7 28.500H2.500V24M2.500 19V13" stroke-width="1.800"/>'+sh(11.5,15,.95)+sh(20.5,17,.95));
+w('line','Linie',front+[4.5,10.25,16,21.75,27.5].map(x=>man(x,13)+man(x,20.5)).join(''));
+w('wedge','Keil',front+man(16,9.5)+man(12.5,15.500)+man(19.5,15.500)+man(9,21.5)+man(16,21.5)+man(23,21.5)+man(5.5,27.5)+man(12.5,27.5)+man(19.5,27.5)+man(26.5,27.5));
+w('shieldwall','Schildwall',sh(25.5,16.5,1.15)+sh(18.8,16.5,1.15)+sh(12.500,16.5,1.15)+sh(6.300,16.5,1.15)+'<path class="az-fine" d="M6.300 10.500V24M12.500 10.500V24M18.800 10.500V24M25.500 10.500V24" stroke="#E3DED2" stroke-width=".8"/>');
+w('hold','Halten','<path d="M12 29V2.500" stroke="#4A3626" stroke-width="2.200"/><path d="M13 4C17 2.500 20 6 25.500 4.300V13C20 15 17 11.500 13 13Z" fill="#27496D"/><path d="M3.500 29H28.500" stroke-width="1.600"/><path d="M7 29L9.500 26.500H14.800L17.500 29Z" fill="#8B7355"/>'+sh(21.500,22,.85,'#A4ACAE'));
+w('retreat','Rückzug','<path d="M27 28.500V18C27 9 14 9 14 18V21" stroke-width="3.400"/><path d="M27 28.500V18C27 9 14 9 14 18V21" stroke="#A4ACAE" stroke-width="1.700"/><path d="M8.500 19.500H19.500L14 28Z" fill="#A4ACAE"/><path d="M2.500 13V3H4.500V5H6.500V3H8.500V5H10.500V3H12.500V9L9 13Z" fill="#CFC5AE"/>');
+w('group','Gruppe',[[5,0,'#27496D'],[13,3,'#8E2A23'],[21,0,'#D8AC55']].map(([x,y,f])=>`<path d="M${x} ${29}V${4+y}" stroke-width="1.700"/><path d="M${x} ${4.500+y}L${x+8} ${8.500+y}L${x} ${12.500+y}Z" fill="${f}"/>`).join('')+'<path d="M2.500 29H26" stroke-width="1.500"/>');
+w('rotate','Drehen','<path d="M10.500 12.500L16 9.800L21.500 12.500V19.500L16 22.300L10.500 19.500Z" fill="#CFC5AE"/><path d="M10.500 12.500L16 15.200L21.500 12.500M16 15.200V22.300"/><path d="M27.800 13A12.200 12.200 0 1 0 28 19" stroke-width="2.200"/><path d="M29.700 6.500L28.600 14.500L21.500 11Z" fill="#2A211B"/>');
+w('move','Verschieben','<path d="M16 5V27M5 16H27" stroke-width="2.400"/><path d="M16 1.500L20.300 7H11.700ZM16 30.500L11.700 25H20.300ZM1.500 16L7 11.700V20.300ZM30.500 16L25 20.300V11.700Z" fill="#2A211B"/>');
+w('resume','Fortsetzen','<path d="M9 5L26 16L9 27Z" fill="#2A211B" stroke-width="1.600"/>');
+w('menu','Menü','<path d="M5 8.500H27M5 16H27M5 23.500H27" stroke-width="3"/>');
+w('bow','Bogenschützen','<path d="M9 2.500C24 6 24 26 9 29.500" stroke-width="3.200"/><path d="M9 2.500C24 6 24 26 9 29.500" stroke="#A9794A" stroke-width="1.700"/><path d="M9 2.500V29.500"/><path d="M4 16H27" stroke-width="1.300"/><path d="M30.500 16L25.500 13.300V18.700Z" fill="#A4ACAE"/><path d="M4 16L1.500 13.500M7 16L4.500 13.500M4 16L1.500 18.500M7 16L4.500 18.500" stroke="#8E2A23" stroke-width="1.200"/>');
+const P1='M6.500 30C6.500 22.500 10 19.500 16 19.500S25.500 22.500 25.500 30Z',P2='M16 4C11.300 4 9.300 8 9.300 12C9.300 16.500 8.300 19 6.800 21.800C12 24.500 20 24.500 25.200 21.800C23.700 19 22.700 16.500 22.700 12C22.700 8 20.700 4 16 4Z';
+w('worker','Arbeiter',`<path d="${P1}" fill="#8B7355"/><path d="${P2}" fill="#7A5736"/><path d="M16 7C12.900 7 11.900 9.600 11.900 12.200C11.900 15.400 13.700 18 16 18S20.100 15.400 20.100 12.200C20.100 9.600 19.100 7 16 7Z" fill="#D6B585"/>`);
+w('worker-missing','Arbeiter fehlt',`<path d="${P2}" stroke-dasharray="2.600 2.400" stroke="#6F4A0E" stroke-width="1.700"/><path d="M7.800 24.500C6.900 26 6.500 28 6.500 30H25.500C25.500 28 25.100 26 24.200 24.500" stroke-dasharray="2.600 2.400" stroke="#6F4A0E" stroke-width="1.700"/>`);
+// Bereiche mit eigenen Zeichen: const {w}=require('./icons.cjs'); w('karte-moor','Moor','<path …/>');
+module.exports={w,sh,man};

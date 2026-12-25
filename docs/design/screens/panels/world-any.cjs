@@ -1,0 +1,2 @@
+// Bereich world: beliebige Datei aufnehmen. node world-any.cjs <html> <png> <Breite> <Höhe> [Faktor]
+const {chromium}=require('playwright'),{pathToFileURL}=require('url');const [f,o,w,h,s=1]=process.argv.slice(2);(async()=>{const b=await chromium.launch({channel:'chrome'});try{const p=await b.newPage({viewport:{width:+w,height:+h},deviceScaleFactor:+s});await p.goto(pathToFileURL(f).href);await p.waitForTimeout(300);await p.screenshot({path:o})}finally{await b.close()}})();

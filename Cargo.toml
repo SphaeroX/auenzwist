@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = []
+members = ["crates/sim"]
 
 [workspace.package]
 edition = "2024"
@@ -10,6 +10,10 @@ publish = false
 [workspace.lints.clippy]
 float_arithmetic = "deny"
 disallowed_types = "deny"
+
+# The tests play whole matches, which takes minutes without optimisation.
+[profile.dev]
+opt-level = 2
 
 # Same integer overflow behaviour in debug and release builds.
 [profile.release]

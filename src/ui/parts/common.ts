@@ -1,0 +1,157 @@
+import { t } from "../../i18n";
+import type { Good, Goods } from "../../sim/protocol";
+import { goodsList } from "../rules";
+import { type Attributes, h, type VNode } from "../vdom";
+
+const IMAGES = `${import.meta.env.BASE_URL}images`;
+
+export const GOOD_ICONS: Record<Good, string> = {
+	wood: "wood",
+	stone: "stone",
+	iron: "iron",
+	food: "bread",
+	coins: "coin",
+};
+
+export function icon(name: string, size = 24, className?: string): VNode {
+	return h("img", {
+		class: className,
+		src: `${IMAGES}/icons/${name}.svg`,
+		alt: "",
+		width: size,
+		height: size,
+	});
+}
+
+export function picture(path: string): VNode {
+	return h("img", { src: `${IMAGES}/${path}`, alt: "", draggable: "false" });
+}
+
+export function crest(owner: number, className = ""): VNode {
+	const name = owner === 0 ? "binsenfurt" : "sturmhut";
+	return h("img", {
+		class: `az-crest ${className}`,
+		src: `${IMAGES}/icons/crest-${name}.svg`,
+		alt: "",
+		width: 240,
+		height: 280,
+	});
+}
+
+const PATHS = {
+	close: "M5.500 5.500l13 13M18.500 5.500l-13 13",
+	down: "M5 9l7 7 7-7",
+	letter:
+		"M3 5.500H21V18.500H3ZM3 5.500l9 7.500 9-7.500M3 18.500l5.500-6M21 18.500l-5.500-6",
+	check: "M4.500 12.500l5 5 10-11",
+	warning: "M12 3.500L21.500 20H2.500ZM12 9.500V14.500M12 17v.4",
+	hammer:
+		"M8 2.500L16 9.500 13.800 13 11 10.600 5 20.500 2.500 18.500 9 9 5.500 6Z",
+} as const;
+
+export function line(name: keyof typeof PATHS, small = false): VNode {
+	return h(
+		"svg",
+		{
+			class: small ? "az-icon az-icon--sm" : "az-icon",
+			viewBox: "0 0 24 24",
+			"aria-hidden": "true",
+		},
+		h("path", { d: PATHS[name] }),
+	);
+}
+
+export function keySign(label: string): VNode {
+	return h("kbd", { class: "azs-kbd", "aria-hidden": "true" }, label);
+}
+
+export interface ButtonOptions {
+	label: string;
+	onClick(): void;
+	icon?: VNode;
+	/** Sign on the key. */
+	key?: string;
+	/** Main buttons are blue, dangerous ones red, all others parchment. */
+	kind?: "main" | "danger" | "plain";
+	pressed?: boolean;
+	expanded?: boolean;
+	/** The button stays reachable and tells the reason. */
+	blocked?: boolean;
+	className?: string;
+	extra?: Attributes;
+}
+
+export function button(options: ButtonOptions): VNode {
+	const { kind = "plain" } = options;
+	const classes = ["az-btn", "azs-dbtn", "label"];
+	if (kind === "plain") classes.push("az-btn--secondary");
+	if (kind === "danger") classes.push("az-btn--danger");
+	if (options.className) classes.push(options.className);
+	return h(
+		"button",
+		{
+			type: "button",
+			class: classes.join(" "),
+			"aria-pressed": state(options.pressed),
+			"aria-expanded": state(options.expanded),
+			"aria-disabled": options.blocked ? "true" : null,
+			onClick: options.onClick,
+			...options.extra,
+		},
+		options.icon,
+		h("span", {}, options.label),
+		options.key && keySign(options.key),
+	);
+}
+
+/** Icon above the word, as on the squad panel. */
+export function tool(options: ButtonOptions): VNode {
+	return button({
+		...options,
+		className: `azs-game-tool ${options.className ?? ""}`,
+	});
+}
+
+function state(on: boolean | undefined): string | null {
+	return on === undefined ? null : String(on);
+}
+
+export function closeButton(label: string, onClick: () => void): VNode {
+	return h(
+		"button",
+		{ type: "button", class: "az-close", "aria-label": label, onClick },
+		line("close"),
+	);
+}
+
+/** Explanation above a control, for mouse and keyboard focus. */
+export function withTip(control: VNode, title: string, ...lines: string[]) {
+	return h(
+		"span",
+		{ class: "az-tooltip-host" },
+		control,
+		h(
+			"span",
+			{ class: "az-tooltip caption", role: "tooltip" },
+			h("span", { class: "az-tooltip__title label" }, title),
+			lines.map((text) => h("span", { class: "ui-tip-line" }, text)),
+		),
+	);
+}
+
+/** Amounts with pictures; the words are for screen readers. Marks what `have` lacks. */
+export function price(cost: Goods, size = 18, have?: Goods): VNode {
+	return h(
+		"span",
+		{ class: "ui-price" },
+		goodsList(cost).map(({ good, amount }) =>
+			h(
+				"span",
+				{ "data-missing": have && have[good] < amount ? "true" : null },
+				String(amount),
+				icon(GOOD_ICONS[good], size),
+				h("span", { class: "az-sr-only" }, ` ${t(`good.${good}`)} `),
+			),
+		),
+	);
+}

@@ -1,0 +1,222 @@
+/* Bereich world: Eroberungskarte, Bonuswahl, Zeichen in der Welt, Gestaltungswerte */
+.azs-world-play { user-select: none; -webkit-user-select: none; }
+.azs-world-soft { color: var(--iron-600); }
+.azs-world-nb { white-space: nowrap; }
+.azs-world-table { position: absolute; inset: 0; display: block; width: 100%; height: 100%; object-fit: cover; }
+.azs-world-head { align-items: stretch; }
+.azs-world-head > * { margin: 0; }
+.azs-world-head__title { display: flex; align-items: center; gap: 10px; padding: 0 18px 0 var(--azs-edge); font-size: 24px; }
+.azs-world-head__title .az-crest { width: 32px; height: auto; }
+.azs-world-head__cell { display: flex; align-items: center; gap: 12px; padding: 0 18px; border-left: 1px solid var(--limestone-400); white-space: nowrap; }
+.azs-world-head__boons { flex: 1 1 auto; }
+.azs-world-goal { display: flex; gap: 3px; color: var(--woad-600); }
+.azs-world-boon { display: inline-flex; align-items: center; gap: 6px; }
+.azs-world-boon img { display: block; }
+
+.azs-world-desk { position: absolute; inset: var(--azs-head) var(--azs-edge) 0 10px; display: flex; gap: 14px; }
+.azs-world-sheet { position: relative; flex: 1 1 0; min-width: 0; margin: 4px 0 2px; }
+.azs-world-sheet__skin { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
+.azs-world-map { position: absolute; }
+.azs-world-sheet .azs-world-map { inset: 42px 42px 88px; }
+.azs-world-ink { position: absolute; inset: 0; display: block; width: 100%; height: 100%; mix-blend-mode: multiply; }
+.azs-world-lands { position: absolute; inset: 0; }
+.azs-world-land { appearance: none; position: absolute; margin: 0; padding: 0; color: var(--ink); background: transparent; border: 0; border-radius: var(--radius-md); font-variant-numeric: inherit; cursor: pointer; touch-action: manipulation; }
+.azs-world-land:focus-visible { outline: var(--focus-width) solid var(--focus-color); outline-offset: var(--focus-offset-inset); }
+@media (hover: hover) { .azs-world-land:hover .azs-world-tag__name { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 3px; } }
+.azs-world-tag { position: absolute; display: grid; grid-template-columns: auto auto; align-items: center; justify-content: center; column-gap: 5px; transform: translate(-50%, -50%); white-space: nowrap; text-shadow: 0 0 3px var(--parchment-100), 0 0 3px var(--parchment-100), 0 0 6px var(--parchment-100), 0 0 10px var(--parchment-100); }
+.azs-world-tag__signs { display: flex; align-items: center; gap: 4px; }
+.azs-world-tag__signs img { display: block; }
+.azs-world-tag .az-crest { width: 26px; height: auto; }
+.azs-world-tag__name { font: 700 19px/1.15 var(--font-serif); }
+.azs-world-tag__sub { grid-column: 2; margin-top: -2px; font: 500 15px/1.1 var(--font-sans); text-align: left; }
+.azs-world-land[data-state="gesperrt"] .azs-world-tag__name { font-weight: 500; }
+/* Eigenes Land: Name auf blauem Spruchband */
+.azs-world-land[data-state="eigen"] .azs-world-tag { text-shadow: none; }
+.azs-world-land[data-state="eigen"] .azs-world-tag__name { padding: 3px 15px 4px 9px; color: var(--parchment-100); background: var(--woad-600); clip-path: polygon(0 0, 100% 0, calc(100% - 9px) 50%, 100% 100%, 0 100%); }
+.azs-world-land[aria-pressed="true"] .azs-world-tag { padding: 5px 12px 6px 9px; background: var(--parchment-100); border: 1px solid var(--woad-600); border-radius: var(--radius-md); box-shadow: inset 0 0 0 2px var(--parchment-100), inset 0 0 0 3px var(--woad-600), var(--shadow-panel); text-shadow: none; }
+.azs-world-pick { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; fill: none; stroke-linejoin: round; }
+.azs-world-pick path { vector-effect: non-scaling-stroke; }
+.azs-world-pick__fill { fill: var(--woad-100); fill-opacity: .55; }
+.azs-world-pick { mix-blend-mode: normal; }
+.azs-world-pick__fill { mix-blend-mode: multiply; }
+.azs-world-pick__a { stroke: var(--woad-600); stroke-width: 9px; }
+.azs-world-pick__b { stroke: var(--parchment-100); stroke-width: 3px; }
+.azs-world-pick--s .azs-world-pick__a { stroke-width: 6px; }
+.azs-world-pick--s .azs-world-pick__b { stroke-width: 2px; }
+.azs-world-river { position: absolute; left: 6.500%; top: 66.200%; color: var(--woad-800); font-size: 21px; transform: rotate(-4deg); text-shadow: 0 0 4px var(--parchment-100), 0 0 4px var(--parchment-100); }
+.azs-world-legend { position: absolute; inset: auto 44px 40px; display: flex; justify-content: space-between; align-items: center; height: 40px; margin: 0; padding: 0 6px; list-style: none; border-top: 1px solid var(--edge); color: var(--ink); white-space: nowrap; }
+.azs-world-legend li { display: flex; align-items: center; gap: 6px; }
+.azs-world-legend .az-crest { width: 22px; height: auto; }
+.azs-world-legend img { display: block; }
+.azs-world-key { display: grid; place-items: center; box-sizing: border-box; width: 28px; height: 22px; border: 1px solid var(--ink); }
+.azs-world-key--own { background: repeating-linear-gradient(90deg, var(--woad-600) 0 1px, transparent 1px 4px); border-color: var(--woad-600); box-shadow: inset 0 0 0 5px transparent; }
+.azs-world-key--war { border: 2px dashed var(--madder-600); }
+
+.azs-world-side { flex: none; display: flex; flex-direction: column; gap: 14px; width: 348px; padding: 0 0 20px; }
+.azs-world-news.az-message { flex: none; width: auto; border-top: 0; border-radius: 0 0 var(--radius-md) var(--radius-md); }
+.azs-world-news .az-crest { width: 34px; height: auto; }
+.azs-world-panel { display: flex; flex: 1 1 auto; flex-direction: column; min-height: 0; background: var(--parchment-100); border: 1px solid var(--ink); border-radius: var(--radius-md); box-shadow: inset 0 0 0 4px var(--parchment-100), inset 0 0 0 5px var(--limestone-400), var(--shadow-panel); padding: 5px; }
+.azs-world-panel__view { flex: 1 1 200px; min-height: 90px; max-height: 280px; overflow: hidden; background: var(--parchment-300) center/cover url("../screens/map/bogen-handy.jpg"); border-bottom: 1px solid var(--ink); }
+.azs-world-panel__view img { mix-blend-mode: multiply; display: block; width: 100%; height: 100%; object-fit: cover; }
+.azs-world-panel__text { padding: 12px 18px 0; }
+.azs-world-panel :is(h2, p) { margin: 0; }
+.azs-world-panel__text .body { margin-top: 8px; line-height: 1.4; }
+.azs-world-facts { display: grid; gap: 10px; margin: 14px 18px 0; padding-top: 14px; border-top: 1px solid var(--limestone-400); line-height: 1.35; }
+.azs-world-facts > div { display: grid; grid-template-columns: 32px 1fr; gap: 12px; align-items: start; }
+.azs-world-facts img { display: block; justify-self: center; }
+.azs-world-facts .az-crest { width: 32px; height: auto; }
+.az-btn.azs-world-fight { flex: none; margin: auto 18px 16px; }
+
+.azs-world-land--tall .azs-world-tag { grid-template-columns: auto; justify-items: center; }
+@media (max-height: 800px) {
+  .azs-world-desk .azs-world-tag__name, .azs-world-desk .azs-world-land[data-state="gesperrt"] .azs-world-tag__name { font-size: 17px; }
+  .azs-world-desk .azs-world-tag .az-crest { width: 21px; }
+  .azs-world-side { gap: 10px; padding-bottom: 12px; }
+  .azs-world-desk .azs-world-panel__view { max-height: 188px; }
+  .azs-world-desk .azs-world-panel__text { padding-top: 6px; }
+  .azs-world-desk .azs-world-facts { gap: 6px; margin-top: 8px; padding-top: 8px; font-size: 16px; line-height: 1.25; }
+  .azs-world-desk .azs-world-fight { margin-bottom: 10px; }
+  .azs-world-charter { padding: 38px 56px 34px; }
+  .azs-world-charter header .az-crest { width: 48px; }
+  .azs-world-boons { margin: 10px 0; }
+  .azs-world-card__text { min-height: 50px; }
+  .azs-world-card__name { margin-top: 8px; }
+  .azs-world-card { padding-bottom: 10px; }
+  .azs-world-charter footer { gap: 5px; }
+}
+@media (max-width: 1360px) {
+  .azs-world-head__cell { padding: 0 12px; gap: 8px; }
+  .azs-world-head__title { padding-right: 12px; }
+  .azs-world-legend { font-size: 14px; }
+  .azs-world-legend li { gap: 4px; }
+  .azs-world-legend .az-crest { width: 18px; }
+  .azs-world-head .azs-dhead__btn { padding-inline: 10px; }
+  .azs-world-side { width: 340px; }
+}
+
+/* Handy */
+.azs-world-phead { position: absolute; z-index: 5; inset: 0 0 auto; display: flex; align-items: stretch; height: 47px; padding: 0 var(--azs-edge); background: var(--parchment-100); border-bottom: 1px solid var(--ink); box-shadow: var(--shadow-panel); }
+.azs-world-phead > :is(h1, p) { margin: 0; align-self: center; }
+.azs-world-phead h1 { padding-right: 14px; }
+.azs-world-phead__two { display: flex; flex-direction: column; padding: 0 14px; border-left: 1px solid var(--limestone-400); line-height: 1.15; white-space: nowrap; }
+.azs-world-phead__boons { flex: 1 1 auto; }
+.azs-world-phead .azs-top__btn { flex: none; border-left: 1px solid var(--limestone-400); }
+.azs-world-phead .azs-top__btn .az-icon { width: 28px; height: 28px; stroke-width: 1.5; color: var(--woad-600); }
+.azs-world-phead .azs-top__btn.azs-world-phead__word { width: auto; padding: 0 14px; color: var(--ink); }
+.azs-world-psheet { position: absolute; left: 0; top: 47px; bottom: 0; width: 530px; background: var(--parchment-300) center/cover no-repeat url("../screens/map/bogen-handy.jpg"); }
+.azs-world-psheet .azs-world-map { inset: 2px 2px 2px 8px; }
+.azs-world-phone .azs-world-tag { display: flex; flex-direction: column; gap: 0; }
+.azs-world-phone .azs-world-tag .az-crest { width: 19px; }
+.azs-world-phone .azs-world-tag__signs { gap: 3px; }
+.azs-world-phone .azs-world-tag__name { font-size: 15px; line-height: 1.1; }
+.azs-world-phone .azs-world-land[data-state="gesperrt"] .azs-world-tag__name { font-size: 15px; font-weight: 500; }
+.azs-world-phone .azs-world-land[data-state="eigen"] .azs-world-tag__name { margin-top: 1px; padding: 1px 9px 2px; clip-path: polygon(0 0, 100% 0, calc(100% - 5px) 50%, 100% 100%, 0 100%, 5px 50%); }
+.azs-world-phone .azs-world-land[aria-pressed="true"] .azs-world-tag { flex-direction: row; gap: 4px; padding: 3px 7px 4px 5px; }
+.azs-world-ppanel { position: absolute; top: 47px; right: 0; bottom: 0; display: flex; flex-direction: column; width: 270px; padding: 10px var(--azs-edge) 10px 14px; background: var(--parchment-100); border-left: 1px solid var(--ink); box-shadow: inset 3px 0 0 var(--parchment-100), inset 4px 0 0 var(--limestone-400), -2px 0 8px color-mix(in srgb, var(--ink) 32%, transparent); }
+.azs-world-ppanel > :is(h2, p) { margin: 0; }
+.azs-world-ppanel__scroll { flex: 1 1 0; min-height: 0; margin: 5px 0 8px; padding: 6px 0 0; border: solid var(--limestone-400); border-width: 1px 0; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--edge) transparent; }
+.azs-world-ppanel__scroll p:last-child { padding-bottom: 18px; }
+.azs-world-ppanel__scroll p { margin: 0 0 7px; line-height: 1.25; }
+.azs-world-more { flex: none; display: grid; place-items: end center; height: 30px; margin: -39px 0 9px; background: linear-gradient(transparent, var(--parchment-100) 60%); pointer-events: none; }
+.azs-world-more .az-icon { width: 18px; height: 18px; }
+.azs-world-foe { display: flex; gap: 8px; }
+.azs-world-foe .az-crest { flex: none; width: 28px; height: 33px; margin-top: 2px; }
+.azs-world-ppanel .azs-world-fight { margin: 0; padding-inline: 6px; }
+@media (max-height: 340px) {
+  .azs-world-phone .azs-world-tag .az-crest { width: 15px; }
+  .azs-world-phone .azs-world-tag__signs img[width="18"] { width: 16px; height: 16px; }
+  .azs-world-ppanel { padding-block: 6px; }
+}
+
+/* Bonuswahl, Handy */
+.azs-world-pboon { position: absolute; inset: 0; display: flex; flex-direction: column; gap: 8px; padding: 6px var(--azs-edge) 8px; background: var(--parchment-300) center/cover url("../screens/map/bogen-handy.jpg"); }
+.azs-world-pboon :is(h1, p) { margin: 0; }
+.azs-world-pboon header { display: flex; align-items: center; gap: 10px; }
+.azs-world-pboon header .az-crest { width: 32px; height: auto; }
+.azs-world-pboon header p { margin-left: auto; }
+.azs-world-pcards { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+.azs-world-pcards .azs-world-card { padding: 0 0 6px; overflow: hidden; }
+.azs-world-pcards .azs-world-card__view { flex: 1 1 0; aspect-ratio: auto; }
+.azs-world-pcards .azs-world-card__view img { object-position: 50% 62%; }
+.azs-world-pcards .azs-world-card > :is(.compact-title, .compact-body) { flex: none; margin: 5px 10px 0; }
+.azs-world-pcards .azs-world-card > .compact-body { min-height: 57px; margin-top: 1px; line-height: 19px; }
+.azs-world-pcards .azs-world-check { right: 6px; top: 6px; padding: 2px; }
+.azs-world-pcards .azs-world-check img { width: 24px; height: 24px; }
+.azs-world-pboon footer { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.azs-world-pboon footer .az-btn { flex: none; min-width: 236px; }
+
+/* Bonuswahl auf einem Pergamentbogen */
+.azs-world-behind { position: absolute; inset: 0; }
+.azs-world-charter { position: absolute; z-index: 9; left: 50%; top: 50%; display: flex; flex-direction: column; width: min(1180px, 100% - 40px); max-height: calc(100% - 12px); padding: 52px 62px 48px; transform: translate(-50%, -50%); }
+.azs-world-charter > :not(img) { position: relative; }
+.azs-world-charter header { display: flex; justify-content: center; align-items: center; gap: 20px; }
+.azs-world-charter header .az-crest { width: 64px; height: auto; }
+.azs-world-charter :is(h1, p) { margin: 0; }
+.azs-world-boons { display: grid; grid-template-columns: repeat(3, 1fr); flex: 0 1 auto; gap: 20px; min-height: 0; margin: 22px 0 18px; }
+.azs-world-card { appearance: none; position: relative; display: flex; flex-direction: column; min-height: 0; margin: 0; padding: 0 0 14px; color: var(--ink); background: var(--parchment-100); border: 1px solid var(--edge); border-radius: var(--radius-md); text-align: left; cursor: pointer; transition: background-color var(--duration-state); }
+.azs-world-card__view { display: block; flex: 0 1 auto; aspect-ratio: 3/2; min-height: 0; overflow: hidden; background: var(--parchment-300) center/cover url("../screens/map/bogen-handy.jpg"); border-radius: 2px 2px 0 0; border-bottom: 1px solid var(--edge); }
+.azs-world-card__view img { mix-blend-mode: multiply; display: block; width: 100%; height: 100%; object-fit: cover; }
+.azs-world-card__name { margin: 14px 18px 0; font-size: 24px; }
+.azs-world-card__text { min-height: 52px; margin: 6px 18px 0; }
+.azs-world-card[aria-pressed="true"] { background: var(--woad-100); border-color: var(--woad-600); box-shadow: 0 0 0 2px var(--woad-600), var(--shadow-selected); }
+@media (hover: hover) { .azs-world-card[aria-pressed="false"]:hover { background: var(--parchment-300); } }
+.azs-world-card:focus-visible { outline: var(--focus-width) solid var(--focus-color); outline-offset: var(--focus-offset); }
+.azs-world-check { position: absolute; right: 12px; top: 12px; padding: 3px; background: var(--parchment-100); border-radius: var(--radius-pill); }
+.azs-world-check img { display: block; }
+.azs-world-charter footer { display: grid; justify-items: center; gap: 10px; }
+.azs-world-had { order: -1; display: flex; align-items: center; gap: 10px; }
+.azs-world-go .az-btn { min-width: 300px; }
+
+/* Übersichtstafeln */
+.azs-world-page { box-sizing: border-box; padding: 40px 48px 56px; color: var(--ink); background: var(--parchment-100); font-variant-numeric: lining-nums; }
+.azs-world-page *, .azs-world-page *::before { box-sizing: border-box; }
+.azs-world-page h1 { margin: 0; }
+.azs-world-page section > h2, .azs-world-page section > div > h2 { margin: 34px 0 14px; padding-top: 12px; border-top: 1px solid var(--ink); font-size: 24px; }
+.azs-world-page figure { margin: 0; }
+.azs-world-page figcaption { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 28px; min-height: 48px; padding-top: 8px; }
+.azs-world-page figcaption .label { display: flex; align-items: center; gap: 24px; }
+.azs-world-page figcaption .caption { font-size: 17px; }
+.azs-world-grid { display: grid; gap: 24px; }
+.azs-world-grid--2, .azs-world-pair { grid-template-columns: 1fr 1fr; }
+.azs-world-grid--4 { grid-template-columns: repeat(4, 1fr); }
+.azs-world-pair { display: grid; gap: 24px; }
+.azs-world-shot { position: relative; overflow: hidden; border: 1px solid var(--ink); border-radius: var(--radius-md); }
+.azs-world-shot > img { position: absolute; display: block; max-width: none; height: auto; }
+.azs-world-shot > svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.azs-world-pin { position: absolute; }
+.azs-world-word { display: block; padding: 5px 11px 6px; background: var(--parchment-100); border: 1px solid var(--ink); border-radius: var(--radius-sm); box-shadow: var(--shadow-panel); white-space: nowrap; }
+.azs-world-word--row { display: grid; gap: 6px; }
+.azs-world-sign { display: block; padding: 5px; background: var(--parchment-100); border: 1px solid var(--ink); border-radius: var(--radius-md); box-shadow: var(--shadow-panel); }
+.azs-world-page :is(.azs-world-sign, .azs-world-flag, .azs-world-sizes, .azs-world-inline) img { display: block; }
+.azs-world-flag { position: absolute; left: 0; top: 0; display: block; padding: 6px 7px 12px; background: var(--parchment-100); border: 1.500px solid var(--ink); clip-path: polygon(0 0, 100% 0, 100% 100%, 50% calc(100% - 9px), 0 100%); transform: translateX(-50%); }
+.azs-world-inline { display: inline-flex; align-items: center; gap: 8px; }
+.azs-world-men, .azs-world-hp { display: flex; gap: 3px; }
+.azs-world-men > span { width: 8px; height: 14px; border: 1px solid var(--woad-600); border-radius: var(--radius-pill) var(--radius-pill) 0 0; }
+.azs-world-men > span[data-on="true"] { background: var(--woad-600); }
+.azs-world-hp > span { width: 22px; height: 12px; border: 1px solid var(--ink); }
+.azs-world-hp > span[data-on="true"] { background: var(--iron-600); }
+.azs-world-troops { display: grid; grid-template-columns: repeat(6, 1fr); gap: 12px; margin: 18px 0 0; padding: 0; list-style: none; text-align: center; }
+.azs-world-sizes { display: flex; justify-content: center; align-items: center; gap: 16px; margin-bottom: 8px; }
+.azs-world-gray { filter: grayscale(1); }
+
+.azs-world-toks { display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px 24px; margin: 0; padding: 0; list-style: none; }
+.azs-world-five .azs-world-toks { grid-template-columns: repeat(5, 1fr); }
+.azs-world-three .azs-world-toks { grid-template-columns: repeat(3, 1fr); }
+.azs-world-half .azs-world-toks { grid-template-columns: 1fr; }
+.azs-world-half li { display: grid; grid-template-columns: 1fr 320px; gap: 24px; align-items: center; }
+.azs-world-demo { display: flex; align-items: center; height: 72px; }
+.azs-world-tok { display: grid; gap: 2px; margin: 0; }
+.azs-world-tok code { font-variant-numeric: lining-nums !important; font: 700 16px/1.3 var(--font-sans); }
+.azs-world-tok .body { line-height: 1.3; }
+.azs-world-sw { display: block; width: 120px; height: 48px; border: 1px solid var(--edge); border-radius: var(--radius-md); }
+.azs-world-line { display: block; width: 140px; }
+.azs-world-focus.az-btn { outline: var(--focus-width) solid var(--focus-color); outline-offset: var(--focus-offset); margin-left: 6px; }
+.azs-world-inset { width: 120px; height: 48px; color: var(--ink); background: var(--parchment-100); border: 1px solid var(--edge); outline: var(--focus-width) solid var(--focus-color); outline-offset: var(--focus-offset-inset); }
+.azs-world-dim { position: relative; height: 230px; overflow: hidden; border: 1px solid var(--ink); border-radius: var(--radius-md); }
+.azs-world-dim img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.azs-world-dim__veil { position: absolute; inset: 0 0 0 50%; background: var(--dialog-dim); }
+.azs-world-dim__win { position: absolute; left: 75%; top: 50%; width: 220px; padding: 26px 0; background: var(--parchment-100); border: 1px solid var(--ink); border-radius: var(--radius-md); text-align: center; transform: translate(-50%, -50%); }
+.azs-world-time { display: block; width: 260px; height: 14px; background: var(--parchment-300); border: 1px solid var(--edge); }
+.azs-world-time > span { display: block; height: 100%; background: var(--woad-600); }
+.azs-world-ease { width: 120px; height: 64px; fill: none; stroke: var(--woad-600); stroke-width: 3; }
+.azs-world-ease__ax { stroke: var(--edge); stroke-width: 1; }

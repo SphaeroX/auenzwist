@@ -1,0 +1,315 @@
+/** Puts the 3D view together. */
+
+import { Camera } from "@babylonjs/core/Cameras/camera";
+import { Matrix, Vector3 } from "@babylonjs/core/Maths/math.vector";
+import { Scene } from "@babylonjs/core/scene";
+import type { BuildingKind, Snapshot } from "../sim/protocol";
+import { bystanders, hasResidents, undisturbed } from "./bystanders";
+import { CameraRig, FIELD_OF_VIEW } from "./camera-rig";
+import { createCrowd } from "./crowd";
+import { isLate } from "./draw-order";
+import { FigureTracker } from "./figure-tracker";
+import { createGraphics } from "./graphics";
+import { createGround } from "./ground";
+import { groundSteps } from "./ground-paint";
+import { createLand, PICTURE } from "./land";
+import { createLighting } from "./lighting";
+import { createMarks } from "./marks";
+import { pickAt, pickSquadsIn } from "./picking";
+import {
+	FrameClock,
+	QUALITY_SETTINGS,
+	QualityGovernor,
+	renderSize,
+	startQuality,
+} from "./quality";
+import { createScenery } from "./scenery-view";
+import { createSprites } from "./sprites";
+import { breathe, finishSlowly } from "./steps";
+import { createStructures } from "./structures";
+import {
+	createSurfaceMaterial,
+	createSurfaceTexture,
+} from "./surface-material";
+import { layerSteps } from "./surface-textures";
+import type { CreateWorldView, WorldView } from "./view";
+
+/** Camera with a view matrix from outside instead of position and target. */
+class PoseCamera extends Camera {
+	private readonly view = Matrix.Identity();
+	private moved = true;
+
+	setView(matrix: Float32Array): void {
+		Matrix.FromArrayToRef(matrix, 0, this.view);
+		this.moved = true;
+	}
+
+	override _isSynchronizedViewMatrix(): boolean {
+		return !this.moved;
+	}
+
+	override _getViewMatrix(): Matrix {
+		this.moved = false;
+		return this.view;
+	}
+}
+
+/** Pixels per side of every surface. */
+const LAYER_SIZE = 512;
+
+const EMPTY: Snapshot = {
+	tick: 0,
+	winner: null,
+	feudTick: null,
+	players: [],
+	buildings: [],
+	squads: [],
+	figures: new Int32Array(0),
+	figureCount: 0,
+	projectiles: new Int32Array(0),
+	projectileCount: 0,
+	events: [],
+};
+
+export const createWorldView: CreateWorldView = async ({
+	canvas,
+	map,
+	definitions,
+	quality: wanted,
+	path: forced,
+	onError,
+}) => {
+	const { engine, path, gpu } = await createGraphics(
+		canvas,
+		wanted,
+		forced,
+		onError,
+	);
+	engine.onEffectErrorObservable.add(({ errors }) =>
+		onError(`Shader: ${errors}`),
+	);
+	const governor = new QualityGovernor(
+		wanted === "auto" ? startQuality(gpu) : wanted,
+	);
+	const settings = () => QUALITY_SETTINGS[governor.quality];
+
+	const scene = new Scene(engine);
+	scene.useRightHandedSystem = true;
+	scene.skipPointerMovePicking = true;
+	scene.autoClearDepthAndStencil = true;
+	scene.setRenderingOrder(
+		0,
+		(a, b) => Number(isLate(a.getMesh())) - Number(isLate(b.getMesh())),
+	);
+	const camera = new PoseCamera("camera", Vector3.Zero(), scene);
+	camera.fov = FIELD_OF_VIEW;
+
+	const sizes = new Map(
+		definitions.buildings.map(({ kind, size }) => [kind, size]),
+	);
+	const sizeOf = (kind: BuildingKind): number => sizes.get(kind) ?? 2;
+	const ground = createGround(map, sizeOf("castle"));
+	const rig = new CameraRig(ground, map);
+	await breathe();
+	const figures = new FigureTracker();
+	const lighting = createLighting(scene, settings());
+	const surfaces = createSurfaceTexture(
+		scene,
+		LAYER_SIZE,
+		await finishSlowly(layerSteps(LAYER_SIZE)),
+	);
+	const matt = createSurfaceMaterial("matt", scene, surfaces, "tone").material;
+	await breathe();
+	const castleSize = sizeOf("castle");
+	const groundPixels = await finishSlowly(
+		groundSteps(ground, PICTURE, castleSize),
+	);
+	await breathe();
+	const land = createLand(
+		scene,
+		ground,
+		surfaces,
+		matt,
+		lighting.shadows,
+		({ kind }) => sizeOf(kind),
+		castleSize,
+		groundPixels,
+		settings(),
+	);
+	await breathe();
+	const structures = createStructures(
+		scene,
+		ground,
+		surfaces,
+		lighting.shadows,
+		sizeOf,
+	);
+	await breathe();
+	const scenery = createScenery(
+		scene,
+		ground,
+		matt,
+		lighting.shadows,
+		({ kind }) => sizeOf(kind),
+		castleSize,
+		settings(),
+	);
+	const lessMotion = matchMedia("(prefers-reduced-motion: reduce)");
+	await breathe();
+	const crowd = createCrowd(
+		scene,
+		ground,
+		figures,
+		matt,
+		lighting.shadows,
+		settings(),
+	);
+	await breathe();
+	const sprites = await createSprites(scene);
+	const shapeOf = (kind: BuildingKind) => ({
+		size: sizeOf(kind),
+		height: structures.heightOf(kind),
+	});
+	const marks = createMarks(scene, ground, matt, shapeOf, structures.baseOf);
+
+	let people: ReturnType<typeof bystanders> = [];
+	let needsPeople = true;
+	let snapshot: Snapshot | null = null;
+	let previous: Snapshot | null = null;
+	let receivedAt = 0;
+	let interval = 100;
+	const clock = new FrameClock();
+
+	const resize = (): void => {
+		const width = canvas.clientWidth || 1;
+		const height = canvas.clientHeight || 1;
+		const pixels = renderSize(
+			governor.quality,
+			width,
+			height,
+			devicePixelRatio,
+		);
+		engine.setSize(pixels.width, pixels.height);
+		rig.setViewport(width, height);
+	};
+	resize();
+	const castle = map.castles[0];
+	if (castle) {
+		const middle = sizeOf("castle") / 2;
+		rig.lookAt(castle.x + middle, castle.y + middle + 1, true);
+	}
+
+	const draw = (now: number): void => {
+		const seconds = now / 1000;
+		const { eye } = rig;
+		figures.advance(now);
+		for (const layer of Object.values(sprites)) layer.begin(seconds);
+		land.update(eye, seconds, settings());
+		scenery.update(eye, seconds, settings(), lessMotion.matches);
+		structures.update(eye, now, seconds, sprites);
+		marks.update({
+			eye,
+			now,
+			viewHeight: canvas.clientHeight || 1,
+			share: Math.min(1, Math.max(0, (now - receivedAt) / interval)),
+			snapshot,
+			previous,
+			figures,
+			sprites,
+		});
+		crowd.update(eye, engine.getRenderHeight(), settings(), sprites.ground);
+		for (const layer of Object.values(sprites)) layer.upload();
+		camera.minZ = eye.near;
+		camera.maxZ = eye.far;
+		camera.setView(eye.viewMatrix);
+		lighting.follow(eye, settings());
+		engine.beginFrame();
+		scene.render(true, true);
+		engine.endFrame();
+	};
+
+	const view: WorldView = {
+		setSnapshot(next, at) {
+			figures.update(next, at);
+			if (snapshot) {
+				interval +=
+					(Math.min(400, Math.max(25, at - receivedAt)) - interval) * 0.25;
+			}
+			if (!snapshot) needsPeople = !hasResidents(next);
+			previous = snapshot;
+			snapshot = next;
+			receivedAt = at;
+			if (structures.setBuildings(next.buildings, at)) {
+				land.settle([...next.buildings, ...structures.fallen()]);
+				rig.obstacles = structures.obstacles();
+				scenery.settle(next.buildings);
+				if (needsPeople) {
+					people = bystanders(ground, next.buildings, ({ kind }) =>
+						sizeOf(kind),
+					);
+				}
+			}
+			crowd.bystanders = undisturbed(people, next);
+			scenery.watch(next);
+			land.watch(next);
+		},
+		render(now) {
+			const passed = clock.tick(now);
+			if (wanted === "auto" && passed !== null && governor.add(passed))
+				resize();
+			rig.update(now);
+			draw(now);
+		},
+		resize,
+		setSelection(selection) {
+			marks.selection = selection;
+		},
+		setPreview(preview) {
+			marks.preview = preview;
+			structures.setPreview(preview);
+		},
+		showOrder(x, y, kind) {
+			marks.showOrder(x, y, kind, performance.now());
+		},
+		setCrosshair(position) {
+			marks.crosshair = position;
+		},
+		pick: (x, y, passOwn) =>
+			pickAt(
+				{ rig, figures, snapshot: snapshot ?? EMPTY, ground, shapeOf },
+				x,
+				y,
+				passOwn,
+			),
+		pickSquads: (x0, y0, x1, y1) =>
+			pickSquadsIn(
+				{ rig, snapshot: snapshot ?? EMPTY, ground },
+				x0,
+				y0,
+				x1,
+				y1,
+			),
+		groundAt: (x, y) => rig.groundAt(x, y),
+		toScreen: (x, y) => rig.toScreen(x, y, ground.heightAt(x, y)),
+		pan: (deltaX, deltaY) => rig.pan(deltaX, deltaY),
+		rotate: (radians) => rig.rotate(radians),
+		zoom: (amount, x, y) => rig.zoom(amount, x, y),
+		lookAt: (x, y, instant, ride) =>
+			rig.lookAt(
+				x,
+				y,
+				instant || (ride !== undefined && lessMotion.matches),
+				ride,
+			),
+		camera: () => rig.pose(),
+		info: () => ({ path, gpu, quality: governor.quality, frameMs: clock.mean }),
+		dispose() {
+			scene.dispose();
+			engine.dispose();
+		},
+	};
+	await breathe();
+	draw(performance.now());
+	await scene.whenReadyAsync(true);
+	return view;
+};

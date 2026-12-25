@@ -1,0 +1,4 @@
+// Bereich world: einzelne SVG ansehen. node world-shot.cjs <datei.svg> <Breite> <Höhe> [Faktor]
+const {chromium}=require('playwright'),path=require('path'),{pathToFileURL}=require('url');const [f,w,h,s=1]=process.argv.slice(2);
+(async()=>{const b=await chromium.launch({channel:'chrome'});try{const p=await b.newPage({viewport:{width:+w,height:+h},deviceScaleFactor:+s});const u=pathToFileURL(path.join(__dirname,'../project/assets/screens/map')).href;
+require('fs').writeFileSync(path.join(__dirname,'../shots/_world.html'),`<body style="margin:0;background:#efe4cb"><img src="${u}/${f}" style="display:block;width:${w}px;height:${h}px">`);await p.goto(pathToFileURL(path.join(__dirname,'../shots/_world.html')).href);await p.waitForTimeout(200);await p.screenshot({path:path.join(__dirname,'../shots/_world.png')})}finally{await b.close()}})();

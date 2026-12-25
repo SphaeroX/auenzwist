@@ -4,25 +4,27 @@ Projektübergreifendes Gedächtnis. Agenten lesen diese Datei vor jedem Task und
 
 ## Projektziel
 
-Auenzwist ist ein eigenständiges, kostenloses 3D-Aufbau- und Strategiespiel im Browser. In einem mittelalterlichen Flussland streiten Handelsfamilien um Märkte, Mühlen und Burgen. Es soll zugänglich bleiben und trotzdem über viele Partien hinweg Neues bieten.
+Auenzwist ist ein eigenständiges, kostenloses 3D-Aufbau- und Strategiespiel im Browser. In einem mittelalterlichen Flussland streiten Adelshäuser um Märkte, Mühlen und Burgen. Es soll zugänglich bleiben und trotzdem über viele Partien hinweg Neues bieten.
 
 **Was die Software tut:** Spieler errichten eine Burg, versorgen ihr Volk, bauen Rohstoffe ab, handeln, forschen und führen Belagerungen. Sie spielen gegen Computergegner oder online mit bis zu vier Personen. Zufallskarten, Jahreszeiten, Gerüchte, Fluten und eine Eroberungskarte sorgen für Abwechslung.
 
-**Zielgruppe:** Alle, die Aufbau- und Strategiespiele mögen, auf Desktop, Tablet und Handy, ohne Konto und Installation.
+**Zielgruppe:** Alle, die Aufbau- und Strategiespiele mögen, am Computer, ohne Konto und Installation. Tablet und Handy laufen mit, wenn es ohne Extraaufwand geht.
 
 **Nicht-Ziele:** Käufe, Werbung, Kontozwang, Ranglisten, Karteneditor, freier Chat, Nachbildung eines bestehenden Spiels.
 
 ## Aktueller Status
 
-Stand: 2026-12-23 – Roadmap angelegt, noch kein Task begonnen.
+Stand: 2026-12-25 – Task_01 bis Task_04 erledigt. Task_05 ist gebaut und lokal geprüft; offen sind die Nachweise in Firefox, WebKit und GitHub Actions. Design-System und Kern-Screens sind abgenommen, die Engine ist Babylon.js. Eine vollständige kleine Partie gegen den Computer läuft lokal (`npm run dev`, Regeln in `docs/demo.md`). Task_04 wurde auf Wunsch des Nutzers ("und 4 abschließen") ohne Veröffentlichung abgeschlossen: Sie ist vorbereitet (`docs/deployment.md`) und liegt jetzt in Task_17, die Abnahme der vorläufigen Ansichten in Task_08, 09, 12 und 17.
+
+**Auftrag des Nutzers vom 2026-12-24, im Wortlaut:** "Fahre selbständig immer weiter fort bis ich stop sage oder die erste brauche Demo zum spielen gibt" (mit "brauche" ist vermutlich "brauchbare" gemeint). Die Grenzen aus der Root-`AGENTS.md` gelten weiter, auch für Veröffentlichung und neue Laufzeit-Abhängigkeiten.
 
 | Task | Titel | Status |
 |---|---|---|
-| 01 | Design-System festlegen (Abnahme) | offen |
-| 02 | Kern-Screens entwerfen (Abnahme) | offen |
-| 03 | Engine-Messung (Research) | offen |
-| 04 | Durchstich: Spielbare Karte auf GitHub Pages | offen |
-| 05 | Deterministischer Simulationskern (Research) | offen |
+| 01 | Design-System festlegen (Abnahme) | erledigt |
+| 02 | Kern-Screens entwerfen (Abnahme) | erledigt |
+| 03 | Engine-Messung (Research) | erledigt |
+| 04 | Durchstich: Spielbare Karte auf GitHub Pages | erledigt, Veröffentlichung in Task_17 |
+| 05 | Deterministischer Simulationskern (Research) | läuft |
 | 06 | Kamera und Steuerung für Maus, Tastatur und Touch | offen |
 | 07 | Flussland-Generator | offen |
 | 08 | Bauen und Rohstoffe | offen |
@@ -33,11 +35,11 @@ Stand: 2026-12-23 – Roadmap angelegt, noch kein Task begonnen.
 | 13 | Mauern, Tore und Türme | offen |
 | 14 | Belagerung (Research) | offen |
 | 15 | KI-Wirtschaft (Research) | offen |
-| 16 | KI-Kriegsführung und vier Familien (Research) | offen |
+| 16 | KI-Kriegsführung und vier Häuser (Research) | offen |
 | 17 | Vollständige Partie gegen die KI | offen |
 | 18 | Forschungswege | offen |
 | 19 | Jahreszeiten und Ereignisse | offen |
-| 20 | Gerüchte und Handelsfamilien | offen |
+| 20 | Gerüchte und Adelshäuser | offen |
 | 21 | Wehre und Fluten | offen |
 | 22 | Online-Lobbys | offen |
 | 23 | Online 1 gegen 1 (Research) | offen |
@@ -50,22 +52,36 @@ Status ist `offen`, `läuft` (Datei trägt das Präfix `RUN_`) oder `erledigt` (
 
 Verbindlich für alle Oberflächen-Tasks (Regeln: [AGENTS.md](AGENTS.md), Abschnitt "Design-Abnahme"). Die abgenommenen Werte stehen in `docs/design.md`.
 
-- **Design-System:** noch nicht abgenommen – entsteht in Task_01.
-- **Kern-Screens:** noch nicht abgenommen – entstehen in Task_02.
+- **Design-System:** abgenommen am 2026-12-23 (Task_01). Artefakt: https://claude.ai/artifact/Dvb1QBEi7eWwdAqTBYbVMJ, lokaler Stand: `docs/design/auenzwist-design-system/`.
+- **Kern-Screens:** abgenommen am 2026-12-23 (Task_02). Artefakt: https://claude.ai/artifact/1kF9pTKcNfsiSbEyTEqSGh, lokaler Stand: `docs/design/screens/` (Inhalte `SCREENS.md`, Bedienung `CONTROLS.md`).
+- **Noch zu zeichnen und abzunehmen:** Liste in `docs/design/screens/SCREENS.md`, Abschnitt 12.3. Pflicht ist nur die Computeransicht. Der jeweils zuständige Task ergänzt sie im Artefakt und holt die Abnahme des Nutzers ein, bevor er sie umsetzt.
+- **Offene Entscheidungen des Nutzers:** Wodurch gewinnt und verliert ein Haus ein Marktrecht, und ist der Siegstand auch außerhalb der Karte sichtbar (Task_17)? Was bewirkt "Weiden abtreten" (Task_16)? Was geschieht beim Wechsel auf die kleine Karte, wenn mehr als zwei Plätze belegt sind (Task_22)?
 
 ## Taskübergreifende Entwicklungsinfos
 
 Globale Informationen, Architekturentscheidungen und Wissen, das für das gesamte Projekt gilt. Wird laufend ergänzt; jeden Eintrag mit dem Task kennzeichnen, aus dem er stammt.
 
+- **Ton (Nutzer, Task_01, 2026-12-23):** Glaubwürdiges Rittermittelalter, nicht comichaft. Keine Fabelwesen, Karikaturen oder albernen Texte. Gilt für Grafik, Figuren, Wappen, Ereignisse, Gerüchte und Mechaniken.
+- **Häuser (Task_01):** Garbenau, Sturmhut, Binsenfurt, Quendelstein. Namen und Wappen sind abgenommen, aber nicht rechtlich geprüft; vor der ersten Veröffentlichung klären.
 - **Eigenständigkeit (Interview):** Auenzwist hat eigenen Namen, eigene Welt, Figuren, Grafik, Karten, Regeltexte und Musik. Keine Inhalte, Namen oder Oberflächen bestehender Spiele übernehmen, auch nicht abgewandelt. In öffentlichen Texten keinen Bezug zu anderen Spielen herstellen.
 - **Trennung (Interview):** Simulation in Rust als WebAssembly im Web Worker, Anzeige und Oberfläche in TypeScript im Hauptthread. Die Simulation kennt keine Grafik. Spieler, KI und Netzwerk ändern den Spielstand nur über Befehle.
 - **Determinismus (Recherche):** In der Simulation nur Ganzzahlen und eigener Zufallsgenerator; keine Gleitkommazahlen, keine Systemzeit, keine `HashMap`-Reihenfolge. `Math.sin` und `Math.cos` weichen zwischen Browsern ab. Grund: Online werden nur Befehle übertragen.
-- **Grafik (Recherche):** WebGPU zuerst, WebGL2 als Pflicht-Rückfallebene. Viele gleiche Objekte immer instanziert zeichnen. Engine wird in Task_03 gemessen und gewählt.
+- **Grafik (Recherche, Task_03):** Engine ist Babylon.js 9.40.0. WebGL2 bleibt Pflicht-Rückfallebene. Auf einfacher Grafik WebGL2 bevorzugen, dort war es schneller als WebGPU. Viele gleiche Objekte immer instanziert zeichnen. Zahlen und Grafikstufe: `docs/architecture.md`, "3D-Engine".
+- **Grafikbudget (Task_03):** Auf der Intel UHD begrenzt die GPU, nicht die CPU. Mit der Standardstufe für einfache Grafik bleiben bei 800 Figuren rund 2 ms je Bild für Texturen, Wasser und Effekte. Wer davon etwas hinzufügt, misst nach.
+- **Immer kostenlos (Nutzer, 2026-12-23):** Das Spiel ist und bleibt kostenlos. Die Oberfläche zeigt nie ein Tageslimit oder Kontingent; Grenzen des Dienstes werden technisch vermieden (Task_22).
+- **Spielregeln aus den Kern-Screens (Nutzer, Task_02, 2026-12-23):** Eroberung gewinnt, wer 8 von 15 Gebieten hält; ein verlorenes Gebiet fällt an den Gegner und ist später wieder angreifbar. Forschung hat drei Zweige mit je fünf Stufen, auf Stufe 3 und 5 gilt eine von zwei Möglichkeiten, die Partie läuft dabei weiter. Online gibt es jedes Haus nur einmal und kein Speichern. Kosten und Dauern in `SCREENS.md` sind Startwerte.
 - **Hosting (Interview):** Spiel auf GitHub Pages, Lobbys und Befehlsweiterleitung über Cloudflare im Gratis-Tarif. Einzelspieler muss ohne diesen Dienst funktionieren.
-- **Zielwerte (Interview):** 60 Bilder pro Sekunde auf einem normalen Laptop, 30 auf einem Mittelklasse-Handy; etwa 800 Einheiten insgesamt; erster Download unter 25 MB; Partie 30 bis 45 Minuten.
+- **Geräte (Nutzer, Task_03, 2026-12-23):** Entwickelt, gemessen und abgenommen wird für den Computer. Wortlaut: "Wir machen es einfacher lassen das Handy weg und steigen um auf Computer und für tablet und and machen wir es einfach mal mit, wenn es geht dann geht es wenn nicht dann nicht" (mit "and" ist vermutlich das Handy gemeint).
+  - Handy und Tablet laufen mit, wenn es ohne Extraaufwand geht. Prüfungen am echten Gerät, Zielwerte und eigene Ansichten dafür sind keine Akzeptanzkriterien.
+  - Neue Ansichten sind nur für den Computer Pflicht. Die abgenommenen Handytafeln bleiben als Vorlage gültig.
+  - WebGL2 bleibt Pflicht-Rückfall.
+- **Zielwerte (Interview, Geräte geändert am 2026-12-23):** 60 Bilder pro Sekunde auf einem normalen Laptop, für Handy und Tablet kein Zielwert; etwa 800 Einheiten insgesamt (in Task_03 mit reduzierter Grafik bestätigt, gemessen als GPU-Zeit je Bild; gezeigt wurden rund 51 Bilder pro Sekunde); erster Download unter 25 MB; Partie 30 bis 45 Minuten.
 - **Komplexitätsgrenze (Interview):** Höchstens zwölf Waren, drei Stufen je Warenkette, drei Forschungswege. Neue Mechaniken ersetzen eher etwas, als dass sie nur dazukommen.
 - **Daten statt Code:** Gebäude, Truppen, Waren, Forschung und Ereignisse stehen in Datendateien, damit Balance und Ausbau einfach bleiben.
 - **Sprachen:** Das Spiel ist von Anfang an mehrsprachig vorbereitet; vorerst gibt es nur deutsche Sprachdateien. Kein sichtbarer Text steht fest im Code. Dokumentation auf Deutsch, Code und Dateinamen auf Englisch.
+- **Was die Demo schon mitbringt (Task_04):** einfache Fassungen von Kamera und Steuerung, Karte, Bauen, Volk, Trupps, Kampf, Computergegner und Auswertung. Die Tasks 06 bis 17 vertiefen oder ersetzen sie; je Task steht der Stand unter "Notizen". Bestehende Tests gelten weiter.
+- **Spielstand und Prüfsumme (Task_05):** Jedes Zustandsfeld steht einmal in einer Feldliste (`crates/sim/src/store.rs`); daraus entstehen Speichern, Laden und Prüfsumme. Aufbau und Format: `docs/research/Task_05-deterministic-core.md`.
+- **Veröffentlichen (Task_04):** nur mit Freigabe des Nutzers. Der Workflow veröffentlicht erst mit der Repository-Variable `PAGES_FREIGEGEBEN` = `ja` (`docs/deployment.md`).
 - **Freie Modelle:** CC0-Pakete, z. B. https://www.kenney.nl/assets/castle-kit, höchstens als Platzhalter. Jede fremde Datei mit Quelle und Lizenz in `docs/assets.md` eintragen; Lizenz auf der Seite des Urhebers prüfen.
 
 ## Auffälligkeiten & Details
@@ -74,6 +90,9 @@ Dinge, die global noch zu beachten sind: Besonderheiten, bekannte Einschränkung
 
 - Recherchestand ist der 23.12.2026 und beruht auf Suchergebnissen, nicht auf vollständig gelesenen Quellen. Versionsabhängige Angaben vor der Nutzung prüfen.
 - Alle Balancewerte sind Startwerte ohne Praxistest.
+- Echtzeitprobe der Burgszene (Task_01, 1600 x 900): 2,7 ms je Bild auf RTX 4080 Laptop, 148 ms auf Intel UHD. Andere Geräte sind nicht gemessen.
+- Die Engine-Messung (Task_03) lief für die Intel UHD über den externen Monitor an der RTX 4080. Viele WebGPU-Läufe wurden verworfen, die Wahl ist knapp und weicht vom Messplan ab: `docs/research/Task_03-engine-measurement.md`, Abschnitt 11. Am eingebauten Display ist nichts gemessen.
 - GitHub Pages erlaubt 100 GB Datenverkehr pro Monat; bei 25 MB sind das rund 4.000 Erstbesuche.
 - Browser auf dem iPhone nutzen alle WebKit; WebGPU gibt es dort ab iOS 26.
 - Der Name Auenzwist ist ein Arbeitstitel ohne Markenprüfung.
+- Früheres Referenz-Handy, seit 2026-12-23 nicht mehr geprüft (Nutzer, Task_01): Samsung Galaxy S20 FE, SM-G780G, Adreno 650, 6 GB RAM, Android 13, Chrome 159, 1080 x 2400 bei Dichte 480, im Querformat also höchstens 800 x 360 CSS-Pixel.

@@ -7,14 +7,17 @@
 
 ## Ziel
 
-Das Spiel lässt sich auf Desktop, Tablet und Handy sicher bedienen.
+Das Spiel lässt sich am Computer sicher bedienen. Tablet und Handy laufen mit, wenn es ohne Extraaufwand geht.
 
 ## Kontext & Abhängigkeiten
 
 - **Voraussetzung:** Task_02 und Task_05 archiviert.
 - **Relevantes Vorwissen:** 
   - Design: `docs/design.md` und `Roadmap/README.md`, Abschnitt "Design-Referenz".
-  - Bedientabelle aus Task_02 ist verbindlich.
+  - Verbindlich ist `docs/design/screens/CONTROLS.md`: Bedientabelle (1), Zustände und Tasten (2.1, 2.2), Gesten (2.3), Abbrechen (2.4), Browser und Tastatur (2.5), Tastaturweg der Karte (2.6), feste Teile (3.0, 3.1, 3.5), Menü (4.6).
+  - Tafeln in `docs/design/screens/project/`: `Controls`, `Main`, `DeskMain`, `DeskMap`, `PhoneMap`, `DeskMenu`, `PhoneMenu`, `PhonePortrait`.
+  - Pflicht ist nur die Computeransicht. `Phone*`-Tafeln sind Vorlage; Handy und Tablet laufen mit, wenn es ohne Extraaufwand geht (`Roadmap/README.md`, "Geräte").
+  - Vom Nutzer so abgenommen: Am Handy verdeckt die offene Karte kurz mehr Welt als sonst erlaubt, etwa ein Drittel bleibt frei.
 
 ## Umfang
 
@@ -23,19 +26,21 @@ Das Spiel lässt sich auf Desktop, Tablet und Handy sicher bedienen.
 - Verschieben, Drehen, Zoomen
 - Einzel- und Rahmenauswahl, Gruppen
 - Bewegen, Bauen, Abbrechen
-- Tastenbelegung ändern
+- Tastenbelegung ändern, Schalter "Tastenkürzel aus"
+- Karte als Auflage mit Knöpfen für Zoomen, Drehen und "Burg"; Menü mit Tempo und "Einstellungen"; Hinweis im Hochformat während der Partie nur, wenn er ohne Extraaufwand mitläuft. Die Auflage zeigt zunächst ein einfaches Bild der festen Karte, das erzeugte Kartenbild folgt in Task_07
 
 **Gehört nicht dazu:**
 
-- Kampfbefehle (Task_12)
+- Kampfbefehle (Task_12), Marktrechte in der Karte, "Speichern" und "Partie verlassen" (Task_17), Forschung (Task_18)
 
 ## Umsetzungsschritte
 
-1. Eingaben über Pointer Events in gemeinsame Spielaktionen übersetzen.
-2. Kamera mit Grenzen und Trägheit bauen.
-3. Touch-Gesten klar trennen: ein Finger, zwei Finger, langes Drücken.
-4. Tastaturbedienung und sichtbaren Fokus der Oberfläche sicherstellen.
-5. Einstellungen lokal speichern.
+1. Fehlende Ansichten für den Computer im Artefakt der Kern-Screens ergänzen und vom Nutzer abnehmen lassen, bevor sie umgesetzt werden (`Roadmap/AGENTS.md`, Abschnitt 6): das Fenster "Einstellungen" mit der Tastenbelegung und die Gruppenwahl "Merken als 1, 2, 3" (`CONTROLS.md` 3.4).
+2. Eingaben über Pointer Events in gemeinsame Spielaktionen übersetzen.
+3. Kamera mit Grenzen und Trägheit bauen.
+4. Touch-Gesten klar trennen: ein Finger, zwei Finger, langes Drücken. Schwellen aus `CONTROLS.md` 2.3 sind Startwerte; eine Prüfung am Gerät ist nicht nötig.
+5. Tastaturbedienung und sichtbaren Fokus der Oberfläche sicherstellen. Android-Zurück als Abbrechen nur, wenn es ohne Extraaufwand geht.
+6. Einstellungen lokal speichern.
 
 ## Tests
 
@@ -45,19 +50,22 @@ Alle Tests dieses Tasks werden permanent in `tests/` im Hauptverzeichnis des Pro
 - Zwei-Finger-Zoom löst keine Auswahl aus.
 - Kamera verlässt die Karte nicht.
 - Geänderte Tasten bleiben nach Neuladen erhalten.
+- Eine im selben Zustand schon belegte Taste wird abgelehnt und die belegende Aktion genannt.
 
 ## Akzeptanzkriterien
 
 Der Task gilt erst als fertig, wenn alle Punkte erfüllt und durch Tests oder einen konkreten Befehl belegt sind:
 
-- Browser-Tests laufen in Desktop- und Handyprofil.
-- Screenshots in Desktop- und Handygröße wurden mit dem abgenommenen Entwurf verglichen; Abweichungen sind behoben oder vom Nutzer bestätigt.
+- Browser-Tests laufen im Desktopprofil.
+- Screenshots in Desktopgröße wurden mit dem abgenommenen Entwurf verglichen; Abweichungen sind behoben oder vom Nutzer bestätigt.
 
 ## Offene Fragen / Annahmen
 
 - Keine.
 
 ## Notizen zu diesem Task
+
+- **Aus Task_04 (2026-12-25):** Kamera, Einzel- und Rahmenauswahl, Bewegen, Bauen, Abbrechen, Kartenauflage und Menü mit Tempo laufen in der Demo (`src/input/`, `src/ui/`). Prüfen und vertiefen statt neu bauen. Es fehlen Tastenbelegung, Gruppen und Einstellungen.
 
 Taskspezifische Informationen während der Arbeit hier festhalten. Taskübergreifendes gehört in `Roadmap/README.md`.
 

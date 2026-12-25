@@ -1,0 +1,624 @@
+/**
+ * Contract between the Rust simulation (`crates/sim`), the worker and the display.
+ * Types and layout constants only. Rules of the match: `docs/demo.md`.
+ *
+ * All buffers are `Int32Array`. Positions are fixed point: 1024 units = one tile = 4 m.
+ * `x` runs east, `y` runs south (world z). Player 0 is the human, player 1 the computer.
+ *
+ * WebAssembly exports, plain C ABI without wasm-bindgen:
+ *   sim_new(seed: u32, difficulty: u32)
+ *   sim_map() -> ptr, sim_map_len() -> u32               layout: MAP
+ *   sim_definitions() -> ptr, sim_definitions_len()      layout: DEFINITIONS
+ *   sim_command(player, kind, a, b, c, d: i32) -> i32    result: Reason
+ *   sim_can_place(player, building, x, y, rotation) -> i32   result: Reason
+ *   sim_tick()                                           one step, 1/10 s
+ *   sim_snapshot() -> ptr, sim_snapshot_len() -> u32     layout: SNAPSHOT, clears the events
+ *   sim_checksum() -> u32                                one sum over all parts except the map
+ *   sim_checksums() -> ptr, sim_checksums_len() -> u32   the step, then one sum for each of PARTS
+ *   sim_save() -> ptr, sim_save_len() -> u32             the whole match without its events
+ *   sim_load_buffer(len: u32) -> ptr                     room for a save. 0 if it is too large:
+ *                                                        then nothing may be written
+ *   sim_load() -> i32                                    result: SAVE_PROBLEMS. Unless it is `ok`,
+ *                                                        the running match stays as it was
+ *   sim_schedule(tick, player, number, kind, a, b, c, d: i32) -> i32   result: RECEIPTS
+ */
+
+export const PROTOCOL_VERSION = 1;
+export const TICKS_PER_SECOND = 10;
+export const UNITS_PER_TILE = 1024;
+export const METERS_PER_TILE = 4;
+export const HUMAN = 0;
+export const COMPUTER = 1;
+
+export const DIFFICULTIES = ["easy", "medium", "hard"] as const;
+export type Difficulty = (typeof DIFFICULTIES)[number];
+
+/** Index = id. */
+export const TERRAINS = [
+	"grass",
+	"water",
+	"ford",
+	"bridge",
+	"forest",
+	"stone",
+	"iron",
+] as const;
+export type Terrain = (typeof TERRAINS)[number];
+
+/** Index = id. */
+export const BUILDINGS = [
+	"castle",
+	"house",
+	"woodcutter",
+	"quarry",
+	"ironMine",
+	"fisher",
+	"garden",
+	"storehouse",
+	"tavern",
+	"barracks",
+	"tower",
+] as const;
+export type BuildingKind = (typeof BUILDINGS)[number];
+
+/** Index = id. */
+export const TROOPS = ["spearman", "archer", "footKnight"] as const;
+export type TroopKind = (typeof TROOPS)[number];
+
+/** Order of the goods in every layout. */
+export const GOODS = ["wood", "stone", "iron", "food", "coins"] as const;
+export type Good = (typeof GOODS)[number];
+
+/** Index = id. `ok` means accepted. */
+export const REASONS = [
+	"ok",
+	"outsideMap",
+	"blocked",
+	"tooSteep",
+	"notOnWater",
+	"needsForest",
+	"needsStone",
+	"needsIron",
+	"needsShore",
+	"tooFarFromCastle",
+	"notEnoughGoods",
+	"notEnoughResidents",
+	"unknownTarget",
+	"notYours",
+	"queueFull",
+	"notFinished",
+	"unreachable",
+	"matchOver",
+	"cannotDemolish",
+	/** Nobody is missing in the squad. */
+	"squadFull",
+	/** The squad fights, has just fought, retreats or is on the march. */
+	"squadBusy",
+	/** Filling up needs the own castle or a finished barracks nearby. */
+	"notNearHome",
+	/** Dismissing needs the own castle nearby. */
+	"notNearCastle",
+	"squadsTooFarApart",
+	"differentTroops",
+] as const;
+export type Reason = (typeof REASONS)[number];
+
+/** Command id and the meaning of a, b, c, d. */
+export const COMMANDS = {
+	/** a building id, b tile x, c tile y (north-west corner), d rotation 0..3 */
+	build: 1,
+	/** a building */
+	demolish: 2,
+	/** a building, b 0 or 1 */
+	setPriority: 3,
+	/** a barracks, b troop id. Takes goods and residents at once, one squad per order. */
+	train: 4,
+	/** a barracks. Removes the last waiting order and refunds it. */
+	cancelTraining: 5,
+	/** a squad, b x, c y (fixed point) */
+	move: 6,
+	/** a squad, b squad to attack */
+	attackSquad: 7,
+	/** a squad, b building to attack */
+	attackBuilding: 8,
+	/** a squad, b 0 or 1. Holding squads fight only what comes into reach. */
+	hold: 9,
+	/** a squad. Goes to the own castle without fighting. */
+	retreat: 10,
+	/** a squad, b formation id */
+	setFormation: 11,
+	/** no operands */
+	surrender: 12,
+	/**
+	 * a squad, b 0 start (default) or 1 stop. Missing men come one by one from the residents
+	 * for their share of the price. Ends when the squad is full or leaves.
+	 */
+	refill: 13,
+	/** a squad that is filled, b squad that gives its men. Surplus men stay in b. */
+	merge: 14,
+	/** a squad. Its men become residents again. */
+	dismiss: 15,
+} as const;
+export type CommandKind = keyof typeof COMMANDS;
+
+/** Parts of the state with a checksum of their own, in the order of `sim_checksums`. */
+export const PARTS = [
+	"map",
+	"core",
+	"players",
+	"buildings",
+	"workers",
+	"squads",
+	"projectiles",
+	"opponent",
+] as const;
+export type Part = (typeof PARTS)[number];
+
+/** Index = result of `sim_load`. `ok` means loaded. */
+export const SAVE_PROBLEMS = [
+	"ok",
+	"notASave",
+	"otherFormat",
+	/** Made by another version of the simulation. */
+	"otherRules",
+	/** The seed gives another map than the one it was played on. */
+	"otherMap",
+	"damaged",
+] as const;
+export type SaveProblem = Exclude<(typeof SAVE_PROBLEMS)[number], "ok">;
+
+/** Index = result of `sim_schedule`. */
+export const RECEIPTS = [
+	"accepted",
+	/** The same command is waiting already. */
+	"waiting",
+	/** Its step is over. Whoever drops it alone drifts apart from the others. */
+	"tooLate",
+	/** Another command waits under the same step, player and number. */
+	"conflict",
+	"tooFarAhead",
+	/** Unknown player or negative number. */
+	"unknown",
+	/** The match is decided, no further step will come. */
+	"matchOver",
+] as const;
+
+export const FORMATIONS = ["line", "wedge", "shieldWall"] as const;
+export type Formation = (typeof FORMATIONS)[number];
+
+export const ORDERS = ["idle", "move", "attack", "hold", "retreat"] as const;
+export type Order = (typeof ORDERS)[number];
+
+/** A squad this near to the wall of the castle or a barracks can be filled up. */
+export const HOME_REACH_TILES = 7;
+/** Squads whose centers are this close can merge. */
+export const MERGE_REACH_TILES = 6;
+/** From this tick on buildings take more and more damage. */
+export const WALLS_WEAR_FROM_TICK = 22 * 60 * TICKS_PER_SECOND;
+/** From this tick on both castles lose hit points, every `DECAY_STEP_TICKS`. */
+export const DECAY_FROM_TICK = 40 * 60 * TICKS_PER_SECOND;
+export const DECAY_STEP_TICKS = 10 * TICKS_PER_SECOND;
+/** Rise a building bears, per tile of its edge. */
+export const MAX_SLOPE_PER_TILE_METERS = 0.55;
+
+/** What a figure does, for its animation. */
+export const ACTIVITIES = ["stand", "walk", "work", "fight", "shoot"] as const;
+export type Activity = (typeof ACTIVITIES)[number];
+
+/** Why a building does not work. */
+export const STALLS = [
+	"none",
+	"noWorkers",
+	"storageFull",
+	"noPath",
+	"underConstruction",
+] as const;
+export type Stall = (typeof STALLS)[number];
+
+export const EVENTS = [
+	/** a building kind */
+	"buildingFinished",
+	/** a building kind */
+	"buildingLost",
+	/** a troop kind */
+	"squadReady",
+	/** a troop kind */
+	"squadLost",
+	/** own building or squad is hit; at most once in 15 s, a hit at home counts for itself */
+	"underAttack",
+	/** the computer announces its attack. a = seconds until it marches */
+	"feud",
+	"hungry",
+	"residentLeft",
+	"residentArrived",
+	/** both castles fall into decay in a long feud. a = seconds until it begins, 0 when it does */
+	"decay",
+] as const;
+export type EventKind = (typeof EVENTS)[number];
+
+/** Reasons for the mood, as bits of `moodFlags`. */
+export const MOOD_FLAGS = {
+	hungry: 1,
+	oneSidedFood: 2,
+	variedFood: 4,
+	tavern: 8,
+	crowded: 16,
+	recentLosses: 32,
+	plentyOfFood: 64,
+} as const;
+
+/**
+ * MAP: [version, width, height,
+ *       terrain id per tile (width * height, row by row),
+ *       ground height in cm per tile corner ((width + 1) * (height + 1)),
+ *       castle x of player 0, y, castle x of player 1, y  (tile of the north-west corner)]
+ * Water has its surface at height 0; its ground is negative.
+ */
+export const MAP_HEADER = 3;
+
+/**
+ * DEFINITIONS: [version, building count, troop count,
+ *   per building: size in tiles, cost of the 5 goods, build ticks, workers, hit points,
+ *                 housing, storage, produced good or -1, amount per minute with all workers,
+ *   per troop: cost of the 5 goods, training ticks, figures per squad, hit points per figure,
+ *              range in fixed point, speed in fixed point per tick]
+ */
+export const DEFINITION_HEADER = 3;
+export const BUILDING_DEFINITION_STRIDE = 13;
+export const TROOP_DEFINITION_STRIDE = 10;
+
+/**
+ * SNAPSHOT: header, then the sections player, building, squad, figure, projectile, event in
+ * this order, each `count * stride` long. Behind them one `REFILL` entry for each squad that is
+ * being filled up; their number follows from the length of the buffer.
+ */
+export const SNAPSHOT_HEADER = {
+	version: 0,
+	tick: 1,
+	/** -1 while the match runs, else the winning player */
+	winner: 2,
+	players: 3,
+	buildings: 4,
+	squads: 5,
+	figures: 6,
+	projectiles: 7,
+	events: 8,
+	/** Tick at which an announced attack marches, or -1. */
+	feudTick: 9,
+	length: 10,
+} as const;
+
+export const PLAYER = {
+	/** Five goods from here on. */
+	goods: 0,
+	residents: 5,
+	housing: 6,
+	/** Residents without work who are not soldiers, and workers before a full store. */
+	freeWorkers: 7,
+	/** 0..100 */
+	mood: 8,
+	moodFlags: 9,
+	soldiers: 10,
+	/** Limit per good, coins excluded. */
+	storage: 11,
+	/** Own fallen soldiers. */
+	fallen: 12,
+	coinsEarned: 13,
+	/** Per minute. */
+	foodUse: 14,
+	stride: 15,
+} as const;
+
+export const BUILDING = {
+	id: 0,
+	kind: 1,
+	owner: 2,
+	/** Tile of the north-west corner. */
+	x: 3,
+	y: 4,
+	rotation: 5,
+	hp: 6,
+	maxHp: 7,
+	/** 0..1000, 1000 is finished */
+	progress: 8,
+	workers: 9,
+	maxWorkers: 10,
+	priority: 11,
+	stall: 12,
+	/** Troop in training or -1. */
+	training: 13,
+	/** 0..1000 */
+	trainingProgress: 14,
+	/** Orders including the running one. */
+	queue: 15,
+	/** Current output per minute. */
+	output: 16,
+	stride: 17,
+} as const;
+
+export const SQUAD = {
+	id: 0,
+	owner: 1,
+	kind: 2,
+	/** Center of the living figures, fixed point. */
+	x: 3,
+	y: 4,
+	figures: 5,
+	maxFigures: 6,
+	/** 0..1000 of the full strength */
+	health: 7,
+	/** 0..100 */
+	morale: 8,
+	order: 9,
+	targetX: 10,
+	targetY: 11,
+	formation: 12,
+	stride: 13,
+} as const;
+
+/** Soldiers, workers and carriers. Residents without work are not listed. */
+export const FIGURE = {
+	/** Never reused within a match. */
+	id: 0,
+	owner: 1,
+	/** Troop id, or -1 for a civilian. */
+	troop: 2,
+	x: 3,
+	y: 4,
+	/** 0..1023 for a full turn, 0 looks south (+y), 256 looks east (+x) */
+	heading: 5,
+	activity: 6,
+	/** Carried good or -1. */
+	carries: 7,
+	/** Squad or -1. */
+	squad: 8,
+	stride: 9,
+} as const;
+
+export const PROJECTILE = {
+	id: 0,
+	fromX: 1,
+	fromY: 2,
+	toX: 3,
+	toY: 4,
+	/** 0..1000 of the way */
+	progress: 5,
+	stride: 6,
+} as const;
+
+export const EVENT = {
+	kind: 0,
+	owner: 1,
+	x: 2,
+	y: 3,
+	a: 4,
+	stride: 5,
+} as const;
+
+export const REFILL = {
+	squad: 0,
+	/** 0..1000 of the time until the next man comes */
+	progress: 1,
+	/** Reason why nobody comes at the moment, 0 if nothing is missing. */
+	waitsFor: 2,
+	stride: 3,
+} as const;
+
+export interface GameMap {
+	width: number;
+	height: number;
+	terrain: Uint8Array;
+	/** Meters per tile corner. */
+	heights: Float32Array;
+	castles: readonly { x: number; y: number }[];
+}
+
+export type Goods = Record<Good, number>;
+
+export interface BuildingDefinition {
+	kind: BuildingKind;
+	size: number;
+	cost: Goods;
+	buildSeconds: number;
+	workers: number;
+	hp: number;
+	housing: number;
+	storage: number;
+	produces: Good | null;
+	perMinute: number;
+}
+
+export interface TroopDefinition {
+	kind: TroopKind;
+	cost: Goods;
+	trainSeconds: number;
+	figures: number;
+	hp: number;
+	rangeTiles: number;
+	tilesPerSecond: number;
+}
+
+export interface Definitions {
+	buildings: readonly BuildingDefinition[];
+	troops: readonly TroopDefinition[];
+}
+
+export interface PlayerState {
+	goods: Goods;
+	residents: number;
+	housing: number;
+	freeWorkers: number;
+	mood: number;
+	moodFlags: number;
+	soldiers: number;
+	storage: number;
+	fallen: number;
+	coinsEarned: number;
+	foodUse: number;
+}
+
+export interface BuildingState {
+	id: number;
+	kind: BuildingKind;
+	owner: number;
+	x: number;
+	y: number;
+	rotation: number;
+	hp: number;
+	maxHp: number;
+	/** 0..1 */
+	progress: number;
+	workers: number;
+	maxWorkers: number;
+	priority: boolean;
+	stall: Stall;
+	training: TroopKind | null;
+	/** 0..1 */
+	trainingProgress: number;
+	queue: number;
+	output: number;
+}
+
+export interface RefillState {
+	/** 0..1 until the next man comes. */
+	progress: number;
+	/** `notEnoughGoods`, `notEnoughResidents`, `squadBusy`, or `null` if men are coming. */
+	waitsFor: Reason | null;
+}
+
+export interface SquadState {
+	id: number;
+	owner: number;
+	kind: TroopKind;
+	/** Tiles. */
+	x: number;
+	y: number;
+	figures: number;
+	maxFigures: number;
+	/** 0..1 */
+	health: number;
+	morale: number;
+	order: Order;
+	targetX: number;
+	targetY: number;
+	formation: Formation;
+	/** Only while the squad is being filled up to `maxFigures`. */
+	refill?: RefillState;
+}
+
+export interface GameEvent {
+	kind: EventKind;
+	owner: number;
+	/** Tiles. */
+	x: number;
+	y: number;
+	a: number;
+}
+
+/** One decoded snapshot. Figures and projectiles stay raw, the display reads them directly. */
+export interface Snapshot {
+	tick: number;
+	/** `null` while the match runs. */
+	winner: number | null;
+	feudTick: number | null;
+	players: readonly PlayerState[];
+	buildings: readonly BuildingState[];
+	squads: readonly SquadState[];
+	/** `FIGURE` layout, `figureCount * FIGURE.stride` long. */
+	figures: Int32Array;
+	figureCount: number;
+	/** `PROJECTILE` layout. */
+	projectiles: Int32Array;
+	projectileCount: number;
+	events: readonly GameEvent[];
+}
+
+export type Speed = "paused" | "slow" | "normal" | "fast";
+/** Steps per real second as a multiple of the normal speed. */
+export const SPEED_FACTORS: Record<Speed, number> = {
+	paused: 0,
+	slow: 0.5,
+	normal: 1,
+	fast: 2,
+};
+
+export interface Command {
+	kind: CommandKind;
+	a?: number;
+	b?: number;
+	c?: number;
+	d?: number;
+}
+
+/** Works once `tick` steps are done. `number` counts the commands of a player. */
+export interface ScheduledCommand extends Command {
+	tick: number;
+	player: number;
+	number: number;
+}
+
+/** Display to worker. */
+export type ToWorker =
+	| { type: "start"; seed: number; difficulty: Difficulty; tempo?: number }
+	| { type: "speed"; speed: Speed }
+	| { type: "command"; request: number; command: Command }
+	| {
+			type: "canPlace";
+			request: number;
+			building: BuildingKind;
+			x: number;
+			y: number;
+			rotation: number;
+	  }
+	/** Answer: a snapshot and `saved`, or `notSaved`. */
+	| { type: "save"; request: number }
+	/** Answer: `started` and a snapshot as for `start`, or `refused`. */
+	| { type: "load"; data: Int32Array; tempo?: number };
+
+/** Worker to display. Buffers are transferred, not shared. */
+export type FromWorker =
+	| { type: "started"; map: Int32Array; definitions: Int32Array }
+	| { type: "snapshot"; data: Int32Array }
+	| { type: "answer"; request: number; reason: Reason }
+	| { type: "saved"; request: number; data: Int32Array }
+	/** No match has begun yet. */
+	| { type: "notSaved"; request: number }
+	/** The match that was running goes on. */
+	| { type: "refused"; problem: SaveProblem }
+	/** The simulation cannot go on. Only a new worker helps. */
+	| { type: "failed"; message: string };
+
+/**
+ * What the display uses instead of the worker. `src/sim/client.ts` implements it.
+ * If the worker fails, `start` rejects, before and after the failure, and `onFailure` is told.
+ * Open answers to `command` and `canPlace` never come then: their match is gone.
+ */
+export interface SimClient {
+	start(options: {
+		seed: number;
+		difficulty: Difficulty;
+		/** Multiplies every speed, for tests. Default 1. */
+		tempo?: number;
+	}): Promise<{ map: GameMap; definitions: Definitions }>;
+	setSpeed(speed: Speed): void;
+	command(command: Command): Promise<Reason>;
+	canPlace(
+		building: BuildingKind,
+		x: number,
+		y: number,
+		rotation: number,
+	): Promise<Reason>;
+	onSnapshot(listener: (snapshot: Snapshot) => void): () => void;
+	onFailure(listener: (message: string) => void): () => void;
+	dispose(): void;
+}
+
+export interface SavingSimClient extends SimClient {
+	/** Rejects if no match has begun or the worker has failed. */
+	save(): Promise<Int32Array>;
+	/** Rejects with `SaveRefused` if the data cannot be loaded, else like `start`. */
+	load(
+		data: Int32Array,
+		options?: { tempo?: number },
+	): ReturnType<SimClient["start"]>;
+}

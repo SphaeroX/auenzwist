@@ -13,6 +13,10 @@ Zwei Spieler erleben dieselbe Partie synchron und merken von der Technik nichts.
 
 - **Voraussetzung:** Task_22 archiviert.
 - **Relevantes Vorwissen:** 
+  - Design: `docs/design.md` und `Roadmap/README.md`, Abschnitt "Design-Referenz".
+  - Tafeln in `docs/design/screens/project/`: `DeskMenuOnline`, `PhoneMenuOnline`, `PhonePortraitOnline`, `States` (Verbindung verloren). Texte: `docs/design/screens/CONTROLS.md`, Abschnitte 4.5 und 4.6.
+  - Pflicht ist nur die Computeransicht. `Phone*`-Tafeln sind Vorlage; Handy und Tablet laufen mit, wenn es ohne Extraaufwand geht (`Roadmap/README.md`, "Geräte").
+  - Online gibt es weder Pause-Knopf noch Tempo noch "Speichern"; Menü und Hochformat halten die Partie nicht an (Speichern: Nutzer, 2026-12-23).
   - Gleichtaktverfahren: nur Befehle übertragen. Klassisches Vorbild nutzt 200 ms lange Runden und führt Befehle zwei Runden später aus: https://www.gamedeveloper.com/programming/1500-archers-on-a-28-8-network-programming-in-age-of-empires-and-beyond
   - Suche nach Abweichungen ist der größte Aufwand des Verfahrens: https://beyond-all-reason.github.io/spring/articles/netcode-overview
   - Browser bremsen Tabs im Hintergrund; die Simulation läuft deshalb im Worker.
@@ -25,7 +29,7 @@ Zwei Spieler erleben dieselbe Partie synchron und merken von der Technik nichts.
 - Rundenvergabe über das Lobby-Objekt
 - Anpassbare Verzögerung
 - Prüfsummenvergleich und Fehlerbericht
-- Pause bei Aussetzern
+- Automatisches Warten bei Aussetzern mit der Karte "Verbindung verloren"; der Satz zur Übernahme nach 90 Sekunden kommt erst mit Task_24
 
 **Gehört nicht dazu:**
 
@@ -38,7 +42,7 @@ Vom Nutzer für diesen Task gewählt. Vor dem ersten Code (aber nach der `RUN_`-
 
 <!-- RESEARCH-OFFEN: Nach Abschluss der Aufarbeitung Link eintragen und diese Zeile löschen. -->
 
-- **Zu klärende Fragen:** Welche Rundenlänge und Verzögerung passen zu WebSocket über TCP? Wie lassen sich Nachrichten sparen, ohne dass Runden stocken? Welche Prüfsummenhäufigkeit ist auf dem Handy bezahlbar?
+- **Zu klärende Fragen:** Welche Rundenlänge und Verzögerung passen zu WebSocket über TCP? Wie lassen sich Nachrichten sparen, ohne dass Runden stocken? Welche Prüfsummenhäufigkeit ist auf dem Laptop bezahlbar?
 - **Vorgegebene Quellen / Normen / Referenzwerte:** keine vom Nutzer vorgegeben; Ausgangspunkt sind die Links unter "Relevantes Vorwissen"
 - **Freigabe durch den Nutzer vor der Umsetzung:** nein – nur informieren, wenn das Ergebnis vom Plan dieses Tasks abweicht
 
@@ -67,6 +71,7 @@ Alle Tests dieses Tasks werden permanent in `tests/` im Hauptverzeichnis des Pro
 - Chromium gegen WebKit und Firefox bleibt synchron.
 - Künstliche Abweichung wird innerhalb von 2 Sekunden erkannt.
 - Doppelte oder verspätete Befehle ändern nichts.
+- Pause-, Tempo- und Speicherbefehle werden online abgelehnt.
 
 ## Akzeptanzkriterien
 
@@ -74,12 +79,15 @@ Der Task gilt erst als fertig, wenn alle Punkte erfüllt und durch Tests oder ei
 
 - Gemessene Anfragen pro Partie passen zur Rechnung aus Task_22.
 - Befehle geben unter 100 ms sichtbare Rückmeldung.
+- Screenshots in Desktopgröße wurden mit dem abgenommenen Entwurf verglichen; Abweichungen sind behoben oder vom Nutzer bestätigt.
 
 ## Offene Fragen / Annahmen
 
 - Annahme: Manipulation wird bei einem kostenlosen Spiel ohne Rangliste zunächst hingenommen.
 
 ## Notizen zu diesem Task
+
+- **Aus Task_05 (2026-12-25):** `schedule` nimmt Befehle mit Zieltakt an und `firstDivergence` nennt Takt und Teilsystem. Es fehlen die Worker-Nachrichten für beides. Die Zahl wartender Befehle je Spieler begrenzen, bisher ist nur der Vorlauf auf 3.000 Takte begrenzt. Prüfsummen kosten rund 0,02 ms bei 800 Soldaten (Agentenmessung).
 
 Taskspezifische Informationen während der Arbeit hier festhalten. Taskübergreifendes gehört in `Roadmap/README.md`.
 

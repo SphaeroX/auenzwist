@@ -1,0 +1,420 @@
+//! Saves, checksums and the search for differences.
+//! Format: `docs/research/Task_05-deterministic-core.md`, section 7.4.
+
+use crate::data::Difficulty;
+use crate::map::{Map, SIZE, TILES};
+use crate::orders::{Pending, TimedCommand, Waiting};
+use crate::path::{self, Fields};
+use crate::rng::Rng;
+use crate::rules::FINGERPRINT;
+use crate::sim::{Building, Sim};
+use crate::store::{Damaged, Reader, Stored, stored, sum_of};
+use std::fmt::Debug;
+
+/// The bytes "AUEN".
+const MAGIC: i32 = 1_313_166_657;
+const FORMAT: i32 = 1;
+
+/// Why a save cannot be loaded. 0 stands for loaded.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[repr(i32)]
+pub enum SaveProblem {
+    NotASave = 1,
+    OtherFormat,
+    /// Made by another version of the simulation.
+    OtherRules,
+    /// The seed gives another map than the one it was played on.
+    OtherMap,
+    Damaged,
+}
+
+impl SaveProblem {
+    pub fn id(self) -> i32 {
+        self as i32
+    }
+}
+
+impl From<Damaged> for SaveProblem {
+    fn from(_: Damaged) -> Self {
+        Self::Damaged
+    }
+}
+
+/// Parts of the state with a checksum of their own.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Part {
+    Map,
+    /// Step, winner, chance and next id.
+    Core,
+    Players,
+    Buildings,
+    Workers,
+    /// With their soldiers.
+    Squads,
+    Projectiles,
+    Opponent,
+}
+
+impl Part {
+    pub const ALL: [Self; 8] = [
+        Self::Map,
+        Self::Core,
+        Self::Players,
+        Self::Buildings,
+        Self::Workers,
+        Self::Squads,
+        Self::Projectiles,
+        Self::Opponent,
+    ];
+
+    /// Same names as in `src/sim/divergence.ts`.
+    pub fn name(self) -> &'static str {
+        match self {
+            Self::Map => "map",
+            Self::Core => "core",
+            Self::Players => "players",
+            Self::Buildings => "buildings",
+            Self::Workers => "workers",
+            Self::Squads => "squads",
+            Self::Projectiles => "projectiles",
+            Self::Opponent => "opponent",
+        }
+    }
+}
+
+/// Checksums of all parts after a step.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Checksums {
+    pub tick: i32,
+    /// Index = `Part`.
+    sums: [u32; 8],
+}
+
+impl Checksums {
+    pub fn of(&self, part: Part) -> u32 {
+        self.sums[part as usize]
+    }
+
+    pub fn differing(&self, other: &Self) -> Vec<Part> {
+        Part::ALL
+            .into_iter()
+            .filter(|&part| self.of(part) != other.of(part))
+            .collect()
+    }
+
+    /// Step, then the sums in the order of `Part`.
+    pub fn words(&self) -> [i32; 9] {
+        let mut words = [self.tick; 9];
+        for (word, sum) in words[1..].iter_mut().zip(self.sums) {
+            *word = sum.cast_signed();
+        }
+        words
+    }
+}
+
+/// The first entry of a part that is not the same in two matches.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Difference {
+    pub part: Part,
+    /// Place in the list of the part. Soldiers come after the squads.
+    pub entry: usize,
+    /// The entry in both matches, `None` if the list is shorter there.
+    pub first: Option<String>,
+    pub second: Option<String>,
+}
+
+struct Setup {
+    rules: u32,
+    seed: u32,
+    /// At the beginning of the match, `None` without a computer player.
+    difficulty: Option<Difficulty>,
+    map_sum: u32,
+}
+
+stored!(Setup {
+    rules,
+    seed,
+    difficulty,
+    map_sum,
+});
+
+#[derive(Debug)]
+struct Core {
+    tick: i32,
+    winner: Option<usize>,
+    rng: Rng,
+    next_id: i32,
+}
+
+stored!(Core {
+    tick,
+    winner,
+    rng,
+    next_id,
+});
+
+/// Checksum of a map. Maps are not saved, their seed gives them again.
+pub(crate) fn map_sum(map: &Map) -> u32 {
+    let mut words: Vec<i32> = map.terrain.iter().map(|&terrain| terrain as i32).collect();
+    words.extend(&map.heights);
+    map.castles.write(&mut words);
+    sum_of(&words)
+}
+
+impl Sim {
+    fn core(&self) -> Core {
+        Core {
+            tick: self.tick,
+            winner: self.winner,
+            rng: self.rng.clone(),
+            next_id: self.next_id,
+        }
+    }
+
+    /// Words of all parts except the map, in the order of `Part`.
+    fn parts(&self) -> [Vec<i32>; 7] {
+        let mut squads = self.squads.words();
+        self.soldiers.write(&mut squads);
+        [
+            self.core().words(),
+            self.players.words(),
+            self.buildings.words(),
+            self.workers.words(),
+            squads,
+            self.projectiles.words(),
+            self.opponent.words(),
+        ]
+    }
+
+    pub fn checksums(&self) -> Checksums {
+        let mut sums = [self.map_sum; 8];
+        for (sum, words) in sums[1..].iter_mut().zip(self.parts()) {
+            *sum = sum_of(&words);
+        }
+        Checksums {
+            tick: self.tick,
+            sums,
+        }
+    }
+
+    /// One sum over all parts except the map.
+    pub fn checksum(&self) -> u32 {
+        sum_of(&self.checksums().words()[2..])
+    }
+
+    /// The whole match with waiting and executed commands. Events are left out.
+    pub fn save(&self) -> Vec<i32> {
+        let setup = Setup {
+            rules: FINGERPRINT,
+            seed: self.seed,
+            difficulty: self.difficulty,
+            map_sum: self.map_sum,
+        };
+        let waiting: Vec<Waiting> = self.pending.values().copied().collect();
+        let mut orders = waiting.words();
+        self.log.write(&mut orders);
+
+        let mut out = vec![MAGIC, FORMAT];
+        let contents = [setup.words()].into_iter().chain(self.parts());
+        for content in contents.chain([orders]) {
+            content.len().write(&mut out);
+            sum_of(&content).write(&mut out);
+            out.extend(content);
+        }
+        out
+    }
+
+    /// Accepts only what `save` can have written. Any words are refused without a crash and
+    /// without taking much memory. Only a forged file with correct sums may still end a match
+    /// later on.
+    pub fn load(words: &[i32]) -> Result<Self, SaveProblem> {
+        let [MAGIC, words @ ..] = words else {
+            return Err(SaveProblem::NotASave);
+        };
+        let (&format, words) = words.split_first().ok_or(Damaged)?;
+        if format != FORMAT {
+            return Err(SaveProblem::OtherFormat);
+        }
+        let mut input = Reader::new(words);
+        let mut sections: [&[i32]; 9] = [&[]; 9];
+        for section in &mut sections {
+            *section = read_section(&mut input)?;
+        }
+        if !input.is_empty() {
+            return Err(SaveProblem::Damaged);
+        }
+        let [
+            setup,
+            core,
+            players,
+            buildings,
+            workers,
+            squads,
+            projectiles,
+            opponent,
+            orders,
+        ] = sections;
+
+        // Other rules may have another idea of everything that follows.
+        if setup.first() != Some(&FINGERPRINT.cast_signed()) {
+            return Err(SaveProblem::OtherRules);
+        }
+        let setup = Setup::from_words(setup)?;
+        let map = Map::try_generate(setup.seed)
+            .filter(|map| map_sum(map) == setup.map_sum)
+            .ok_or(SaveProblem::OtherMap)?;
+
+        let core = Core::from_words(core)?;
+        let (squads, soldiers) = Stored::from_words(squads)?;
+        let (waiting, log): (Vec<Waiting>, Vec<TimedCommand>) = Stored::from_words(orders)?;
+        if !waiting.is_sorted_by(|a, b| a.key() < b.key()) {
+            return Err(SaveProblem::Damaged);
+        }
+        let pending: Pending = waiting.into_iter().map(|w| (w.key(), w)).collect();
+        let mut sim = Self {
+            seed: setup.seed,
+            difficulty: setup.difficulty,
+            map_sum: setup.map_sum,
+            tick: core.tick,
+            winner: core.winner,
+            players: Stored::from_words(players)?,
+            buildings: Stored::from_words(buildings)?,
+            workers: Stored::from_words(workers)?,
+            squads,
+            soldiers,
+            projectiles: Stored::from_words(projectiles)?,
+            events: Vec::new(),
+            opponent: Stored::from_words(opponent)?,
+            rng: core.rng,
+            next_id: core.next_id,
+            pending,
+            log,
+            walk: map.walk(),
+            fields: Fields::default(),
+            output: Vec::new(),
+            map,
+        };
+        if !sim.is_consistent() {
+            return Err(SaveProblem::Damaged);
+        }
+        sim.ways_changed();
+        Ok(sim)
+    }
+
+    /// Do numbers and references make sense? Foes, goals, targets of arrows and the workplaces
+    /// of leaving workers may be gone already.
+    fn is_consistent(&self) -> bool {
+        let is_owner = |owner: usize| owner < 2;
+        let is_player = |player: i32| (0..2).contains(&player);
+        let is_id = |id: i32| (1..self.next_id).contains(&id);
+        let is_on_map = |point| path::tile_of(point).is_some();
+        let ascend = |ids: Vec<i32>| {
+            ids.iter().all(|&id| is_id(id)) && ids.is_sorted_by(|before, after| before < after)
+        };
+
+        let is_core_sound = self.tick >= 0 && self.next_id >= 1 && self.winner.is_none_or(is_owner);
+        let are_buildings_sound = ascend(self.buildings.iter().map(|b| b.id).collect())
+            && self
+                .buildings
+                .iter()
+                .all(|building| is_owner(building.owner) && has_ground(building));
+        let are_workers_sound = ascend(self.workers.iter().map(|w| w.id).collect())
+            && self.workers.iter().all(|worker| {
+                is_owner(worker.owner)
+                    && worker.good < 5
+                    && is_on_map(worker.pos)
+                    && worker.step <= worker.route.len()
+                    && worker.route.iter().all(|&tile| (tile as usize) < TILES)
+            });
+        let are_squads_sound = ascend(self.squads.iter().map(|s| s.id).collect())
+            && self.squads.iter().all(|squad| {
+                is_owner(squad.owner)
+                    && squad.chase_tile < TILES
+                    && [squad.anchor, squad.target, squad.post]
+                        .into_iter()
+                        .all(is_on_map)
+            });
+        let are_soldiers_sound = self.soldiers.is_sorted_by_key(|soldier| soldier.squad)
+            && self.soldiers.iter().all(|soldier| {
+                is_id(soldier.id)
+                    && is_owner(soldier.owner)
+                    && is_on_map(soldier.pos)
+                    && self.squad_index(soldier.squad).is_some()
+            });
+        let are_arrows_sound = ascend(self.projectiles.iter().map(|p| p.id).collect())
+            && self
+                .projectiles
+                .iter()
+                .all(|arrow| is_owner(arrow.owner) && is_on_map(arrow.from) && is_on_map(arrow.to));
+        let is_opponent_sound = self
+            .opponent
+            .as_ref()
+            .is_none_or(|opponent| is_owner(opponent.player()));
+        let are_orders_sound = self.pending.values().all(|waiting| {
+            is_player(waiting.player) && waiting.number >= 0 && waiting.tick >= self.tick
+        }) && self.log.is_sorted_by_key(|command| command.tick)
+            && self.log.iter().all(|command| {
+                is_player(command.player) && (0..=self.tick).contains(&command.tick)
+            });
+
+        is_core_sound
+            && are_buildings_sound
+            && are_workers_sound
+            && are_squads_sound
+            && are_soldiers_sound
+            && are_arrows_sound
+            && is_opponent_sound
+            && are_orders_sound
+    }
+}
+
+/// Length, sum and content.
+fn read_section<'a>(input: &mut Reader<'a>) -> Result<&'a [i32], Damaged> {
+    let length = usize::read(input)?;
+    let sum = u32::read(input)?;
+    let content = input.take(length)?;
+    (sum_of(content) == sum).then_some(content).ok_or(Damaged)
+}
+
+fn has_ground(building: &Building) -> bool {
+    let inside = 0..=SIZE - building.kind.data().size;
+    inside.contains(&building.x)
+        && inside.contains(&building.y)
+        && (0..4).contains(&building.rotation)
+}
+
+/// Compares two matches entry by entry: the first difference of every part that has one.
+pub fn differences(a: &Sim, b: &Sim) -> Vec<Difference> {
+    let squads = first_difference(Part::Squads, &a.squads, &b.squads).or_else(|| {
+        let mut found = first_difference(Part::Squads, &a.soldiers, &b.soldiers)?;
+        found.entry += a.squads.len();
+        Some(found)
+    });
+    let map = |sim: &Sim| [(sim.seed, sim.map_sum)];
+    [
+        first_difference(Part::Map, &map(a), &map(b)),
+        first_difference(Part::Core, &[a.core()], &[b.core()]),
+        first_difference(Part::Players, &a.players, &b.players),
+        first_difference(Part::Buildings, &a.buildings, &b.buildings),
+        first_difference(Part::Workers, &a.workers, &b.workers),
+        squads,
+        first_difference(Part::Projectiles, &a.projectiles, &b.projectiles),
+        first_difference(Part::Opponent, a.opponent.as_slice(), b.opponent.as_slice()),
+    ]
+    .into_iter()
+    .flatten()
+    .collect()
+}
+
+fn first_difference<T: Stored + Debug>(part: Part, a: &[T], b: &[T]) -> Option<Difference> {
+    let words = |entry: Option<&T>| entry.map(Stored::words);
+    let text = |entry: Option<&T>| entry.map(|entry| format!("{entry:?}"));
+    (0..a.len().max(b.len()))
+        .find(|&entry| words(a.get(entry)) != words(b.get(entry)))
+        .map(|entry| Difference {
+            part,
+            entry,
+            first: text(a.get(entry)),
+            second: text(b.get(entry)),
+        })
+}

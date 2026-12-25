@@ -1,0 +1,580 @@
+//! Formations and steps of soldiers. Two soldiers never stand closer than `BODY`.
+
+use crate::data::{Activity, BODY, ELBOW_ROOM, Formation, Order, Troop};
+use crate::map::SIZE;
+use crate::math::{Point, TURN, UNIT, heading, turn_between};
+use crate::path::{self, FAR, FieldKey, STEP};
+use crate::sim::{Sim, Soldier};
+use std::ops::Range;
+
+/// Side length of a cell, at least `BODY`.
+const CELL: i32 = UNIT / 2;
+const CELLS: i32 = SIZE * UNIT / CELL;
+const NOBODY: u16 = u16::MAX;
+
+/// Finds soldiers around a point quickly. Rebuilt every step.
+pub struct Crowd {
+    first: Vec<u16>,
+    next: Vec<u16>,
+}
+
+fn cell(point: Point) -> usize {
+    let at = |value: i32| (value / CELL).clamp(0, CELLS - 1);
+    (at(point.y) * CELLS + at(point.x)) as usize
+}
+
+impl Crowd {
+    pub fn new(soldiers: &[Soldier]) -> Self {
+        let mut crowd = Self {
+            first: vec![NOBODY; (CELLS * CELLS) as usize],
+            next: vec![NOBODY; soldiers.len()],
+        };
+        for (at, soldier) in soldiers.iter().enumerate() {
+            crowd.insert(at, soldier.pos);
+        }
+        crowd
+    }
+
+    fn insert(&mut self, at: usize, pos: Point) {
+        let cell = cell(pos);
+        self.next[at] = self.first[cell];
+        self.first[cell] = at as u16;
+    }
+
+    fn remove(&mut self, at: usize, pos: Point) {
+        let cell = cell(pos);
+        if usize::from(self.first[cell]) == at {
+            self.first[cell] = self.next[at];
+            return;
+        }
+        let mut before = usize::from(self.first[cell]);
+        while usize::from(self.next[before]) != at {
+            before = usize::from(self.next[before]);
+        }
+        self.next[before] = self.next[at];
+    }
+
+    /// Is there room for a soldier, not counting `except`?
+    pub(crate) fn has_room(&self, soldiers: &[Soldier], pos: Point, except: Option<usize>) -> bool {
+        self.find(pos, BODY, |other| {
+            Some(other) != except
+                && soldiers[other].hp > 0
+                && soldiers[other].pos.dist2(pos) < i64::from(BODY * BODY)
+        })
+        .is_none()
+    }
+
+    /// First soldier around a point who matches. Sees at least as far as `reach`.
+    fn find(
+        &self,
+        pos: Point,
+        reach: i32,
+        mut matches: impl FnMut(usize) -> bool,
+    ) -> Option<usize> {
+        let cells = |value: i32| {
+            let at = |value: i32| (value / CELL).clamp(0, CELLS - 1);
+            at(value - reach)..=at(value + reach)
+        };
+        for y in cells(pos.y) {
+            for x in cells(pos.x) {
+                let mut at = self.first[(y * CELLS + x) as usize];
+                while at != NOBODY {
+                    let other = usize::from(at);
+                    if matches(other) {
+                        return Some(other);
+                    }
+                    at = self.next[other];
+                }
+            }
+        }
+        None
+    }
+}
+
+/// Place of a soldier relative to the middle of the squad: to the right and to the rear.
+fn slot_offset(formation: Formation, count: usize, slot: usize) -> (i32, i32) {
+    let (slot, count) = (slot as i32, count as i32);
+    match formation {
+        Formation::Line | Formation::ShieldWall => {
+            let (side, depth) = if formation == Formation::Line {
+                (340, 380)
+            } else {
+                (220, 260)
+            };
+            let width = (count + 1) / 2;
+            let (row, column) = (slot / width, slot % width);
+            let in_row = if row == 0 { width } else { count - width };
+            (
+                (2 * column - (in_row - 1)) * side / 2,
+                row * depth - depth / 2,
+            )
+        }
+        Formation::Wedge => {
+            let mut row = 0;
+            let mut before = 0;
+            while before + row < slot {
+                before += row + 1;
+                row += 1;
+            }
+            let column = slot - before;
+            ((2 * column - row) * 340 / 2, row * 320 - 480)
+        }
+    }
+}
+
+impl Sim {
+    /// Living soldiers of a squad. They always lie side by side in the list.
+    pub(crate) fn members(&self, squad: i32) -> Range<usize> {
+        let start = self.soldiers.partition_point(|s| s.squad < squad);
+        let end = self.soldiers.partition_point(|s| s.squad <= squad);
+        start..end
+    }
+
+    pub(crate) fn slot_point(&self, squad: usize, count: usize, slot: usize) -> Point {
+        let squad = &self.squads[squad];
+        let (right, back) = slot_offset(squad.formation, count, slot);
+        squad
+            .anchor
+            .offset(squad.facing + TURN / 4, right)
+            .offset(squad.facing + TURN / 2, back)
+    }
+
+    /// Gives every soldier the nearest free place, so that few of them have to cross.
+    pub(crate) fn assign_slots(&mut self, squad: usize) {
+        let members = self.members(self.squads[squad].id);
+        let count = members.len();
+        let mut open: Vec<usize> = members.collect();
+        for slot in 0..count {
+            let place = self.slot_point(squad, count, slot);
+            let nearest = (0..open.len())
+                .min_by_key(|&at| self.soldiers[open[at]].pos.dist2(place))
+                .unwrap_or(0);
+            let soldier = open.swap_remove(nearest);
+            self.soldiers[soldier].slot = slot;
+        }
+    }
+
+    /// Turns the squad, at once if it has to turn around.
+    pub(crate) fn face(&mut self, squad: usize, goal: i32) {
+        const TURN_STEP: i32 = 24;
+        let turn = turn_between(self.squads[squad].facing, goal);
+        if turn.abs() > TURN / 4 {
+            self.squads[squad].facing = goal;
+            self.assign_slots(squad);
+        } else {
+            let facing = self.squads[squad].facing + turn.clamp(-TURN_STEP, TURN_STEP);
+            self.squads[squad].facing = facing.rem_euclid(TURN);
+        }
+    }
+
+    /// Point a few tiles ahead on the way to the source of the field.
+    pub(crate) fn way_ahead(&self, field: &[u32], from: Point) -> Point {
+        const LOOK_AHEAD: usize = 5;
+        let Some(mut tile) = path::tile_of(from) else {
+            return from;
+        };
+        let mut ahead = from;
+        for step in 0..LOOK_AHEAD {
+            let Some(next) = path::next_tile(&self.walk, field, tile) else {
+                break;
+            };
+            let center = path::center(next);
+            if step > 0 && !path::walkable_line(&self.walk, from, center) {
+                break;
+            }
+            ahead = center;
+            tile = next;
+        }
+        ahead
+    }
+
+    /// Moves the middle of the squad towards the source of the field. True if it arrived.
+    pub(crate) fn march(&mut self, squad: usize, key: FieldKey, end: Option<Point>) -> bool {
+        const LAG: i32 = 3 * UNIT / 2;
+        const PATIENCE: i32 = 30;
+        let anchor = self.squads[squad].anchor;
+        if end == Some(anchor) {
+            return true;
+        }
+        let members = self.members(self.squads[squad].id);
+        let count = members.len().max(1) as i32;
+        let lag = members
+            .map(|at| self.soldiers[at].pos.dist(anchor))
+            .sum::<i32>()
+            / count;
+        let state = &mut self.squads[squad];
+        if lag > LAG && state.waited < PATIENCE {
+            state.waited += 1;
+            return false;
+        }
+        if lag <= LAG {
+            state.waited = 0;
+        }
+
+        let field = self.field(key);
+        let goal = match end {
+            Some(end) if path::walkable_line(&self.walk, anchor, end) => end,
+            _ => self.way_ahead(&field, anchor),
+        };
+        if goal == anchor {
+            // No way or already in front of the building.
+            return true;
+        }
+        let speed = self.pace_together(squad, anchor, &field);
+        let next = anchor.towards(goal, speed);
+        self.squads[squad].anchor = next;
+        self.face(squad, heading(goal.x - anchor.x, goal.y - anchor.y));
+        end == Some(next)
+    }
+
+    /// Speed of a squad on the ground at a point.
+    fn pace(&self, squad: usize, at: Point) -> i32 {
+        let squad = &self.squads[squad];
+        self.on_ground(
+            squad.kind.data().speed * squad.formation.data().speed / 100,
+            at,
+        )
+    }
+
+    /// Squads sent to the same place at the same time go as fast as the slowest of them,
+    /// and whoever is far ahead lets the others catch up.
+    fn pace_together(&self, squad: usize, at: Point, field: &[u32]) -> i32 {
+        const SAME_ORDER_TICKS: i32 = 3;
+        const SAME_PLACE: i32 = 16 * UNIT;
+        const AHEAD: u32 = 2 * STEP;
+        const TOO_FAR_BEHIND: u32 = 15 * STEP;
+        const WAITING_PERCENT: i32 = 50;
+        let own = self.pace(squad, at);
+        let me = &self.squads[squad];
+        if !matches!(me.order, Order::Move | Order::Attack) {
+            return own;
+        }
+        let way = |point: Point| path::tile_of(point).map_or(FAR, |tile| field[tile]);
+        let left = way(at);
+        let mut speed = own;
+        let mut is_ahead = false;
+        for (other, partner) in self.squads.iter().enumerate() {
+            let marches_along = other != squad
+                && partner.owner == me.owner
+                && partner.order == me.order
+                && partner.goal == me.goal
+                && partner.foe == me.foe
+                && (partner.ordered - me.ordered).abs() <= SAME_ORDER_TICKS
+                && partner.target.within(me.target, SAME_PLACE);
+            let behind = way(partner.anchor);
+            if marches_along && (left..left.saturating_add(TOO_FAR_BEHIND)).contains(&behind) {
+                speed = speed.min(self.pace(other, at));
+                is_ahead |= behind > left + AHEAD;
+            }
+        }
+        if is_ahead {
+            speed * WAITING_PERCENT / 100
+        } else {
+            speed
+        }
+    }
+
+    fn on_ground(&self, speed: i32, at: Point) -> i32 {
+        let cost = path::tile_of(at).map_or(0, |tile| i32::from(self.walk[tile]));
+        speed * STEP as i32 / cost.max(STEP as i32)
+    }
+
+    /// Brings every soldier of a squad to his place in the formation.
+    pub(crate) fn keep_formation(&mut self, squad: usize, key: FieldKey, crowd: &mut Crowd) {
+        for at in self.members(self.squads[squad].id) {
+            self.step_to_slot(squad, at, key, crowd);
+        }
+    }
+
+    pub(crate) fn step_to_slot(
+        &mut self,
+        squad: usize,
+        at: usize,
+        key: FieldKey,
+        crowd: &mut Crowd,
+    ) {
+        /// Near enough to the own place to stand still.
+        const LOOSE: i32 = 60;
+        /// A soldier who cannot get through accepts this distance.
+        const CROWDED: i32 = UNIT;
+        /// Beyond this distance he has lost his squad.
+        const STRAY: i32 = 2 * UNIT;
+        let count = self.members(self.squads[squad].id).len();
+        let state = &self.squads[squad];
+        let (anchor, facing) = (state.anchor, state.facing);
+        let soldier = &self.soldiers[at];
+        let pos = soldier.pos;
+        let slot = self.slot_point(squad, count, soldier.slot);
+        let gap = pos.dist(slot);
+        if gap <= LOOSE || (soldier.blocked > 20 && gap <= CROWDED) {
+            let soldier = &mut self.soldiers[at];
+            soldier.heading = facing;
+            soldier.activity = Activity::Stand;
+            return;
+        }
+        let goal = if path::walkable_line(&self.walk, pos, slot) {
+            slot
+        } else if path::walkable_line(&self.walk, pos, anchor) {
+            anchor
+        } else {
+            let field = self.field(key);
+            self.way_ahead(&field, pos)
+        };
+        // Those who lag behind hurry.
+        let hurry = if gap > UNIT / 4 { 125 } else { 100 };
+        let speed = self.pace(squad, pos) * hurry / 100;
+        let before = self.soldiers[at].blocked;
+        let has_moved = self.step_soldier(at, goal, speed, crowd);
+        let soldier = &mut self.soldiers[at];
+        if has_moved && soldier.blocked > before && gap > STRAY {
+            // At the edge of a tile the next step ahead may lead straight back. So for a straggler
+            // a side step weighs more than a step ahead, or he would never count as stuck.
+            soldier.blocked += 1;
+        }
+    }
+
+    /// A step in a fight: with elbow room to the comrades if possible, otherwise close by them.
+    pub(crate) fn step_fighter(&mut self, at: usize, goal: Point, speed: i32, crowd: &mut Crowd) {
+        const DETOURS: [i32; 7] = [0, 80, -80, 160, -160, 250, -250];
+        let soldier = &self.soldiers[at];
+        let (pos, side) = (soldier.pos, 1 - 2 * (soldier.id % 2));
+        let length = speed.min(pos.dist(goal));
+        let direct = heading(goal.x - pos.x, goal.y - pos.y);
+        let next = DETOURS
+            .into_iter()
+            .map(|detour| match detour {
+                0 => pos.towards(goal, length),
+                _ => pos.offset(direct + detour * side, length),
+            })
+            .find(|&next| {
+                next != pos
+                    && path::can_stand(&self.walk, next)
+                    && crowd.has_room(&self.soldiers, next, Some(at))
+                    && self.crowding_comrade(at, next, crowd).is_none()
+            });
+        match next {
+            Some(next) => {
+                self.put(at, next, crowd);
+                let soldier = &mut self.soldiers[at];
+                soldier.heading = direct;
+                soldier.activity = Activity::Walk;
+                soldier.blocked = 0;
+            }
+            None => {
+                self.step_soldier(at, goal, speed, crowd);
+            }
+        }
+    }
+
+    /// A living comrade closer to a point than the elbow room of a soldier.
+    fn crowding_comrade(&self, at: usize, pos: Point, crowd: &Crowd) -> Option<usize> {
+        let owner = self.soldiers[at].owner;
+        crowd.find(pos, ELBOW_ROOM, |other| {
+            let soldier = &self.soldiers[other];
+            other != at
+                && soldier.owner == owner
+                && soldier.hp > 0
+                && soldier.pos.dist2(pos) < i64::from(ELBOW_ROOM * ELBOW_ROOM)
+        })
+    }
+
+    /// Between two strokes a soldier steps away from the throng, but stays in reach of the foe.
+    pub(crate) fn make_elbow_room(&mut self, at: usize, foe: Point, crowd: &mut Crowd) {
+        const SHUFFLE: i32 = 40;
+        let pos = self.soldiers[at].pos;
+        let mut push = (0, 0);
+        crowd.find(pos, ELBOW_ROOM, |other| {
+            let from = self.soldiers[other].pos;
+            let distance = from.dist(pos);
+            if other != at && self.soldiers[other].hp > 0 && distance < ELBOW_ROOM {
+                let weight = ELBOW_ROOM - distance;
+                push.0 += (pos.x - from.x) * weight / BODY;
+                push.1 += (pos.y - from.y) * weight / BODY;
+            }
+            false
+        });
+        if push.0.abs() + push.1.abs() < SHUFFLE {
+            return;
+        }
+        let away = heading(push.0, push.1);
+        let reach = self.soldiers[at].kind.data().range;
+        let next = [0, 128, -128, 256, -256]
+            .into_iter()
+            .map(|turn| pos.offset(away + turn, SHUFFLE))
+            .find(|&next| {
+                next.within(foe, reach)
+                    && path::can_stand(&self.walk, next)
+                    && crowd.has_room(&self.soldiers, next, Some(at))
+            });
+        if let Some(next) = next {
+            self.put(at, next, crowd);
+        }
+    }
+
+    /// A small step to a point, if there is room.
+    pub(crate) fn back_off(&mut self, at: usize, goal: Point, crowd: &mut Crowd) {
+        const SHUFFLE: i32 = 60;
+        let next = self.soldiers[at].pos.towards(goal, SHUFFLE);
+        if path::can_stand(&self.walk, next) && crowd.has_room(&self.soldiers, next, Some(at)) {
+            self.put(at, next, crowd);
+        }
+    }
+
+    fn put(&mut self, at: usize, pos: Point, crowd: &mut Crowd) {
+        crowd.remove(at, self.soldiers[at].pos);
+        crowd.insert(at, pos);
+        self.soldiers[at].pos = pos;
+    }
+
+    /// One step around others. False if there is no room on any side.
+    pub(crate) fn step_soldier(
+        &mut self,
+        at: usize,
+        goal: Point,
+        speed: i32,
+        crowd: &mut Crowd,
+    ) -> bool {
+        const DETOURS: [i32; 9] = [0, 80, -80, 160, -160, 250, -250, 340, -340];
+        /// Steps a soldier waits before others have to let him through.
+        const POLITE: i32 = 10;
+        let soldier = &self.soldiers[at];
+        let pos = soldier.pos;
+        let length = speed.min(pos.dist(goal));
+        if length == 0 {
+            return true;
+        }
+        let direct = heading(goal.x - pos.x, goal.y - pos.y);
+        // Whoever is stuck for a while tries the other side.
+        let side = if (soldier.id + soldier.blocked / 8) % 2 == 0 {
+            1
+        } else {
+            -1
+        };
+        let step = |detour: i32| {
+            if detour == 0 {
+                pos.towards(goal, length)
+            } else {
+                pos.offset(direct + detour * side, length)
+            }
+        };
+        if soldier.blocked >= POLITE {
+            // Around the corner of a wall the way ahead is not the straight one.
+            let ahead = DETOURS
+                .into_iter()
+                .map(step)
+                .find(|&next| path::can_stand(&self.walk, next));
+            if ahead.is_some_and(|next| self.change_places(at, next, goal, crowd)) {
+                return true;
+            }
+        }
+        for detour in DETOURS {
+            let next = step(detour);
+            if next != pos
+                && path::can_stand(&self.walk, next)
+                && crowd.has_room(&self.soldiers, next, Some(at))
+            {
+                self.put(at, next, crowd);
+                let soldier = &mut self.soldiers[at];
+                soldier.heading = direct;
+                soldier.activity = Activity::Walk;
+                // Side steps count as half stuck, also when he comes back in between.
+                soldier.blocked = if detour.abs() <= 80 {
+                    (soldier.blocked - 1).max(0)
+                } else {
+                    soldier.blocked + 1
+                };
+                return true;
+            }
+        }
+        let soldier = &mut self.soldiers[at];
+        soldier.blocked += 1;
+        soldier.activity = Activity::Stand;
+        false
+    }
+
+    /// A soldier of another own squad who stands in the way lets him through.
+    /// His place must be nearer to the goal and in line with it. Otherwise, at a corner, the two
+    /// would change to and fro for ever.
+    /// Whoever fights does so only for a comrade who is locked in.
+    fn change_places(&mut self, at: usize, next: Point, goal: Point, crowd: &mut Crowd) -> bool {
+        const LOCKED_IN: i32 = 40;
+        let soldiers = &self.soldiers;
+        let me = &soldiers[at];
+        let blocker = crowd.find(next, BODY, |other| {
+            let other = &soldiers[other];
+            other.owner == me.owner
+                && other.squad != me.squad
+                && other.hp > 0
+                && (me.blocked >= LOCKED_IN
+                    || !matches!(other.activity, Activity::Fight | Activity::Shoot))
+                && other.pos.dist2(next) < i64::from(BODY * BODY)
+                && other.pos.dist2(goal) < me.pos.dist2(goal)
+                && path::walkable_line(&self.walk, other.pos, goal)
+        });
+        let Some(other) = blocker else {
+            return false;
+        };
+        let (mine, theirs) = (self.soldiers[at].pos, self.soldiers[other].pos);
+        crowd.remove(at, mine);
+        crowd.remove(other, theirs);
+        crowd.insert(at, theirs);
+        crowd.insert(other, mine);
+        self.soldiers[other].pos = mine;
+        // He does not take his place back at once.
+        self.soldiers[other].blocked = 0;
+        let soldier = &mut self.soldiers[at];
+        soldier.pos = theirs;
+        soldier.heading = heading(theirs.x - mine.x, theirs.y - mine.y);
+        soldier.activity = Activity::Walk;
+        true
+    }
+
+    /// Creates a squad on free ground around a point.
+    pub fn spawn_squad(&mut self, owner: usize, kind: Troop, near: Point) -> i32 {
+        let id = self.new_id();
+        let enemy = self.castle_center(1 - owner);
+        let facing = heading(enemy.x - near.x, enemy.y - near.y);
+        let start = path::tile_of(near).unwrap_or(0);
+        // Every tile by walking distance; the first ones with room are taken.
+        let field = path::distances(&self.walk, &[start]);
+        let mut tiles: Vec<usize> = (0..field.len())
+            .filter(|&tile| field[tile] != FAR && self.walk[tile] > 0)
+            .collect();
+        tiles.sort_by_key(|&tile| (field[tile], tile));
+        let anchor = path::center(tiles.first().copied().unwrap_or(start));
+
+        let mut crowd = Crowd::new(&self.soldiers);
+        let mut left = kind.data().figures as usize;
+        'places: for tile in tiles {
+            let center = path::center(tile);
+            for (dx, dy) in [(-256, -256), (256, -256), (-256, 256), (256, 256)] {
+                if left == 0 {
+                    break 'places;
+                }
+                let pos = Point::new(center.x + dx, center.y + dy);
+                if !crowd.has_room(&self.soldiers, pos, None) {
+                    continue;
+                }
+                left -= 1;
+                let soldier = Soldier {
+                    id: self.new_id(),
+                    squad: id,
+                    owner,
+                    kind,
+                    pos,
+                    heading: facing,
+                    hp: kind.data().hp,
+                    activity: Activity::Stand,
+                    slot: left,
+                    cooldown: 0,
+                    blocked: 0,
+                };
+                self.soldiers.push(soldier);
+                crowd.next.push(NOBODY);
+                crowd.insert(self.soldiers.len() - 1, pos);
+            }
+        }
+        self.add_squad(id, owner, kind, anchor, facing);
+        id
+    }
+}

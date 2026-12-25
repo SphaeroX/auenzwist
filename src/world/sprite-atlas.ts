@@ -1,0 +1,409 @@
+/** All flat signs in one picture, drawn once at the start. */
+
+import type { TroopKind } from "../sim/protocol";
+import { fractalNoise } from "./noise";
+
+const SIZE = 1024;
+
+/** Place in the atlas as u, v of the lower left corner, then of the upper right one. */
+export type Rect = readonly [number, number, number, number];
+
+/** Pixels from the top left. The pictures keep an empty border against bleeding. */
+const PLACES = {
+	ring: [0, 0, 256, 256],
+	line: [256, 0, 256, 64],
+	plate: [256, 64, 64, 64],
+	soft: [320, 64, 64, 64],
+	allowed: [512, 0, 128, 128],
+	blocked: [640, 0, 128, 128],
+	move: [768, 0, 256, 256],
+	attack: [0, 256, 256, 256],
+	crosshair: [256, 128, 256, 256],
+	smoke: [512, 128, 128, 128],
+	flame: [640, 128, 128, 128],
+	flame2: [512, 256, 128, 128],
+	cloth0: [640, 256, 192, 128],
+	cloth1: [832, 256, 192, 128],
+	halo: [256, 384, 128, 192],
+	crest0: [384, 384, 144, 168],
+	crest1: [528, 384, 144, 168],
+	spearman0: [0, 576, 128, 192],
+	archer0: [128, 576, 128, 192],
+	footKnight0: [256, 576, 128, 192],
+	spearman1: [384, 576, 128, 192],
+	archer1: [512, 576, 128, 192],
+	footKnight1: [640, 576, 128, 192],
+} as const satisfies Record<string, readonly [number, number, number, number]>;
+export type SpriteName = keyof typeof PLACES;
+
+export const SPRITES = Object.fromEntries(
+	Object.entries(PLACES).map(([name, [x, y, w, h]]): [string, Rect] => [
+		name,
+		[(x + 1) / SIZE, (y + h - 1) / SIZE, (x + w - 1) / SIZE, (y + 1) / SIZE],
+	]),
+) as Record<SpriteName, Rect>;
+
+const CHALK = "#f6efdd";
+const INK = "#2a211b";
+const ALLOWED = "#5f7a38";
+const BLOCKED = "#9c3228";
+const TINCTURES = ["#27496d", "#8e2a23"] as const;
+
+type Pen = CanvasRenderingContext2D;
+
+/** Chalk stroke with a fine dark edge, readable on meadow and on stone. */
+function chalk(pen: Pen, width: number, color: string, path: () => void): void {
+	pen.lineCap = "round";
+	pen.lineJoin = "round";
+	pen.beginPath();
+	path();
+	pen.strokeStyle = "rgba(42,33,27,0.55)";
+	pen.lineWidth = width + 7;
+	pen.stroke();
+	pen.strokeStyle = color;
+	pen.lineWidth = width;
+	pen.stroke();
+}
+
+function shieldPath(pen: Pen): void {
+	// Outline of the crests, 240 x 280.
+	pen.beginPath();
+	pen.moveTo(18, 16);
+	pen.bezierCurveTo(52, 18, 188, 18, 222, 16);
+	pen.bezierCurveTo(225, 112, 200, 210, 120, 266);
+	pen.bezierCurveTo(40, 210, 15, 112, 18, 16);
+	pen.closePath();
+}
+
+const TROOP_SIGNS: Record<TroopKind, (pen: Pen) => void> = {
+	spearman(pen) {
+		pen.moveTo(-34, 0);
+		pen.lineTo(18, 0);
+		pen.moveTo(16, -8);
+		pen.lineTo(36, 0);
+		pen.lineTo(16, 8);
+		pen.closePath();
+	},
+	archer(pen) {
+		pen.moveTo(-6, -16);
+		pen.quadraticCurveTo(26, 0, -6, 16);
+		pen.closePath();
+		pen.moveTo(-28, 0);
+		pen.lineTo(30, 0);
+		pen.moveTo(22, -6);
+		pen.lineTo(31, 0);
+		pen.lineTo(22, 6);
+	},
+	footKnight(pen) {
+		pen.moveTo(-34, 0);
+		pen.lineTo(-20, 0);
+		pen.moveTo(-18, -12);
+		pen.lineTo(-18, 12);
+		pen.moveTo(-18, -3);
+		pen.lineTo(26, -3);
+		pen.lineTo(35, 0);
+		pen.lineTo(26, 3);
+		pen.lineTo(-18, 3);
+	},
+};
+
+function drawSign(
+	pen: Pen,
+	troop: TroopKind,
+	house: 0 | 1,
+	crest: CanvasImageSource | null,
+): void {
+	pen.save();
+	pen.translate(8, 4);
+	pen.scale(112 / 240, 112 / 240);
+	shieldPath(pen);
+	pen.fillStyle = TINCTURES[house];
+	pen.fill();
+	if (crest) pen.drawImage(crest, 0, 0, 240, 280);
+	shieldPath(pen);
+	pen.strokeStyle = INK;
+	pen.lineWidth = 17;
+	pen.stroke();
+	pen.strokeStyle = CHALK;
+	pen.lineWidth = 8;
+	pen.stroke();
+	pen.restore();
+	// Plate with the sign of the troop.
+	pen.beginPath();
+	pen.roundRect(16, 134, 96, 50, 7);
+	pen.fillStyle = CHALK;
+	pen.fill();
+	pen.lineWidth = 5;
+	pen.strokeStyle = INK;
+	pen.stroke();
+	pen.save();
+	pen.translate(64, 159);
+	pen.beginPath();
+	TROOP_SIGNS[troop](pen);
+	pen.lineWidth = 5;
+	pen.lineCap = "round";
+	pen.lineJoin = "round";
+	pen.stroke();
+	pen.restore();
+}
+
+/** Round cloud with a soft, uneven edge. */
+function drawCloud(
+	pen: Pen,
+	size: number,
+	seed: number,
+	color: (heat: number, up: number) => readonly [number, number, number],
+	flame: boolean,
+): void {
+	const image = pen.createImageData(size, size);
+	for (let y = 0; y < size; y++) {
+		for (let x = 0; x < size; x++) {
+			const u = (x / size) * 2 - 1;
+			const v = (y / size) * 2 - 1;
+			const noise = fractalNoise(
+				x / 22 + seed,
+				y / (flame ? 40 : 22) + seed,
+				4,
+			);
+			const up = 1 - (v + 1) / 2;
+			// Tongues sway, split at the tip and fade out; none ends in a clean point.
+			const sway = flame
+				? (fractalNoise(y / 30 + seed * 3, seed, 2) - 0.5) * 1.1 * up
+				: 0;
+			const wide = flame ? 0.7 * (1 - up) ** 0.5 + 0.08 : 1;
+			const from = Math.hypot((u - sway) / wide, flame ? v * 0.95 : v);
+			const torn = flame ? 1.1 + 1.3 * up : 1.5;
+			const heat = Math.max(0, 1 - from) * 1.7 + (noise - 0.5) * torn;
+			const fade = flame ? Math.min(1, (1 - up) * 2.2) * 0.92 : 1;
+			const alpha =
+				Math.max(0, Math.min(1, heat * (flame ? 1.7 : 1.6))) *
+				(from < 1 ? fade : 0);
+			const edge = Math.min(1, Math.max(0, (1 - from) * (flame ? 2.6 : 5)));
+			const [r, g, b] = color(heat, up);
+			image.data.set([r, g, b, alpha * edge * 255], (y * size + x) * 4);
+		}
+	}
+	// `putImageData` ignores the transform, therefore a detour.
+	const canvas = document.createElement("canvas");
+	canvas.width = canvas.height = size;
+	canvas.getContext("2d")?.putImageData(image, 0, 0);
+	pen.drawImage(canvas, 0, 0);
+}
+
+function drawAll(
+	pen: Pen,
+	crests: readonly (CanvasImageSource | null)[],
+): Record<SpriteName, () => void> {
+	const ringOf = (radius: number) => () => pen.arc(128, 128, radius, 0, 7);
+	const sign = (troop: TroopKind, house: 0 | 1) => () =>
+		drawSign(pen, troop, house, crests[house] ?? null);
+	const shield = (house: 0 | 1) => () => {
+		pen.scale(0.6, 0.6);
+		shieldPath(pen);
+		pen.fillStyle = TINCTURES[house];
+		pen.fill();
+		const crest = crests[house];
+		if (crest) pen.drawImage(crest, 0, 0, 240, 280);
+		shieldPath(pen);
+		pen.strokeStyle = CHALK;
+		pen.lineWidth = 7;
+		pen.stroke();
+	};
+	const cloth = (house: 0 | 1) => () => {
+		pen.fillStyle = TINCTURES[house];
+		pen.fillRect(0, 0, 192, 128);
+		const crest = crests[house];
+		// Field of the crest without its edge.
+		if (crest) {
+			pen.translate(96, 62);
+			pen.scale(0.62, 0.56);
+			pen.translate(-120, -128);
+			pen.save();
+			pen.translate(120, 130);
+			pen.scale(0.91, 0.91);
+			pen.translate(-120, -130);
+			shieldPath(pen);
+			pen.restore();
+			pen.clip();
+			pen.drawImage(crest, 0, 0, 240, 280);
+		}
+	};
+	return {
+		ring: () => chalk(pen, 17, CHALK, ringOf(108)),
+		line() {
+			chalk(pen, 17, CHALK, () => {
+				pen.moveTo(-20, 32);
+				pen.lineTo(276, 32);
+			});
+		},
+		plate() {
+			pen.fillStyle = "#fff";
+			pen.fillRect(0, 0, 64, 64);
+		},
+		soft() {
+			const fade = pen.createRadialGradient(32, 32, 2, 32, 32, 30);
+			fade.addColorStop(0, "rgba(255,255,255,1)");
+			fade.addColorStop(1, "rgba(255,255,255,0)");
+			pen.fillStyle = fade;
+			pen.fillRect(0, 0, 64, 64);
+		},
+		allowed() {
+			pen.fillStyle = "rgba(95,122,56,0.5)";
+			pen.fillRect(4, 4, 120, 120);
+			pen.strokeStyle = CHALK;
+			pen.lineWidth = 4;
+			pen.strokeRect(6, 6, 116, 116);
+			chalk(pen, 9, CHALK, () => {
+				pen.moveTo(42, 66);
+				pen.lineTo(58, 82);
+				pen.lineTo(88, 46);
+			});
+		},
+		blocked() {
+			pen.fillStyle = "rgba(142,42,35,0.62)";
+			pen.fillRect(4, 4, 120, 120);
+			pen.strokeStyle = "rgba(42,33,27,0.45)";
+			pen.lineWidth = 7;
+			pen.beginPath();
+			pen.rect(4, 4, 120, 120);
+			pen.clip();
+			pen.beginPath();
+			for (let x = -100; x < 128; x += 30) {
+				pen.moveTo(x, 128);
+				pen.lineTo(x + 128, 0);
+			}
+			pen.stroke();
+			chalk(pen, 11, CHALK, () => {
+				pen.moveTo(42, 42);
+				pen.lineTo(86, 86);
+				pen.moveTo(86, 42);
+				pen.lineTo(42, 86);
+			});
+		},
+		move() {
+			chalk(pen, 14, CHALK, ringOf(100));
+			pen.beginPath();
+			pen.arc(128, 128, 20, 0, 7);
+			pen.fillStyle = CHALK;
+			pen.fill();
+			pen.lineWidth = 5;
+			pen.strokeStyle = ALLOWED;
+			pen.stroke();
+		},
+		attack() {
+			chalk(pen, 14, BLOCKED, ringOf(100));
+			// Two crossed swords.
+			for (const side of [-1, 1]) {
+				chalk(pen, 11, CHALK, () => {
+					pen.moveTo(128 - side * 52, 180);
+					pen.lineTo(128 + side * 52, 76);
+					pen.moveTo(128 - side * 54, 148);
+					pen.lineTo(128 - side * 22, 176);
+				});
+			}
+		},
+		crosshair() {
+			chalk(pen, 12, CHALK, () => {
+				pen.arc(128, 128, 62, 0, 7);
+				for (const [x, y] of [
+					[0, 1],
+					[1, 0],
+					[0, -1],
+					[-1, 0],
+				] as const) {
+					pen.moveTo(128 + x * 40, 128 + y * 40);
+					pen.lineTo(128 + x * 112, 128 + y * 112);
+				}
+			});
+		},
+		smoke: () => drawCloud(pen, 128, 3, () => [255, 255, 255], false),
+		flame: () =>
+			drawCloud(
+				pen,
+				128,
+				40,
+				(heat, up) => [
+					255,
+					70 + 135 * Math.min(1, heat) * (1 - up * 0.75),
+					18 + 70 * Math.max(0, heat - 0.6),
+				],
+				true,
+			),
+		flame2: () =>
+			drawCloud(
+				pen,
+				128,
+				71,
+				(heat, up) => [
+					255,
+					60 + 135 * Math.min(1, heat) * (1 - up * 0.75),
+					14 + 70 * Math.max(0, heat - 0.6),
+				],
+				true,
+			),
+		cloth0: cloth(0),
+		cloth1: cloth(1),
+		crest0: shield(0),
+		crest1: shield(1),
+		halo() {
+			pen.beginPath();
+			pen.roundRect(5, 5, 118, 182, 18);
+			pen.fillStyle = CHALK;
+			pen.fill();
+		},
+		spearman0: sign("spearman", 0),
+		archer0: sign("archer", 0),
+		footKnight0: sign("footKnight", 0),
+		spearman1: sign("spearman", 1),
+		archer1: sign("archer", 1),
+		footKnight1: sign("footKnight", 1),
+	};
+}
+
+const CREST_FILES = [
+	"images/icons/crest-binsenfurt.svg",
+	"images/icons/crest-sturmhut.svg",
+] as const;
+
+/** `null` if the file is missing: the shield then shows its color only. */
+async function loadCrest(file: string): Promise<HTMLImageElement | null> {
+	const image = new Image();
+	image.src = new URL(file, document.baseURI).href;
+	try {
+		await image.decode();
+		return image;
+	} catch {
+		console.warn(`Crest is missing: ${file}`);
+		return null;
+	}
+}
+
+/** Pixels from the top, colors multiplied by their alpha. */
+export async function drawAtlas(): Promise<{
+	size: number;
+	pixels: Uint8Array<ArrayBuffer>;
+}> {
+	const crests = await Promise.all(CREST_FILES.map(loadCrest));
+	const canvas = document.createElement("canvas");
+	canvas.width = canvas.height = SIZE;
+	const pen = canvas.getContext("2d", { willReadFrequently: true });
+	if (!pen) throw new Error("No 2D canvas");
+	const drawings = drawAll(pen, crests);
+	for (const [name, [x, y, w, h]] of Object.entries(PLACES)) {
+		pen.save();
+		pen.translate(x, y);
+		pen.beginPath();
+		pen.rect(0, 0, w, h);
+		pen.clip();
+		drawings[name as SpriteName]();
+		pen.restore();
+	}
+	const pixels = new Uint8Array(pen.getImageData(0, 0, SIZE, SIZE).data.buffer);
+	for (let i = 0; i < pixels.length; i += 4) {
+		const alpha = (pixels[i + 3] as number) / 255;
+		for (let c = 0; c < 3; c++) {
+			pixels[i + c] = Math.round((pixels[i + c] as number) * alpha);
+		}
+	}
+	return { size: SIZE, pixels };
+}

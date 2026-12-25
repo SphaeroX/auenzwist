@@ -14,6 +14,8 @@ Die Bewohner reagieren nachvollziehbar darauf, wie gut für sie gesorgt wird.
 - **Voraussetzung:** Task_08 archiviert.
 - **Relevantes Vorwissen:** 
   - Design: `docs/design.md` und `Roadmap/README.md`, Abschnitt "Design-Referenz".
+  - Tafeln in `docs/design/screens/project/`: `DeskBuilding`, `PhoneBuilding` (Arbeiter, "Vorrang"). `docs/design/screens/CONTROLS.md`: Vorrang hat nur an und aus (3.3), Beispiel für Stimmungsgründe mit Grundwert (4.1).
+  - Pflicht ist nur die Computeransicht. `Phone*`-Tafeln sind Vorlage; Handy und Tablet laufen mit, wenn es ohne Extraaufwand geht (`Roadmap/README.md`, "Geräte").
   - Simulation nur mit Ganzzahlen und eigenem Zufallsgenerator (README, Architekturregeln).
   - Eigenes Modell: Jeder Haushalt hat drei Bedürfnisse, nämlich Essen, Geborgenheit und Geselligkeit. Die Stimmung ergibt sich daraus und nennt immer ihre Gründe.
 
@@ -33,11 +35,12 @@ Die Bewohner reagieren nachvollziehbar darauf, wie gut für sie gesorgt wird.
 
 ## Umsetzungsschritte
 
-1. Bedürfnisse und Stimmungsberechnung als reine Funktionen umsetzen.
-2. Vielfalt beim Essen belohnen statt nur Menge.
-3. Zu- und Wegzug mit Verzögerung einbauen, damit die Stimmung nicht sprunghaft wirkt.
-4. Arbeitskräfte verteilen und fehlende Kräfte anzeigen.
-5. Stimmungsfenster mit den drei wichtigsten Gründen bauen.
+1. Fehlende Ansichten für den Computer im Artefakt der Kern-Screens ergänzen und vom Nutzer abnehmen lassen, bevor sie umgesetzt werden (`Roadmap/AGENTS.md`, Abschnitt 6): das Stimmungsfenster.
+2. Bedürfnisse und Stimmungsberechnung als reine Funktionen umsetzen.
+3. Vielfalt beim Essen belohnen statt nur Menge.
+4. Zu- und Wegzug mit Verzögerung einbauen, damit die Stimmung nicht sprunghaft wirkt.
+5. Arbeitskräfte verteilen und fehlende Kräfte anzeigen.
+6. Stimmungsfenster mit den drei wichtigsten Gründen bauen.
 
 ## Tests
 
@@ -53,13 +56,15 @@ Alle Tests dieses Tasks werden permanent in `tests/` im Hauptverzeichnis des Pro
 Der Task gilt erst als fertig, wenn alle Punkte erfüllt und durch Tests oder einen konkreten Befehl belegt sind:
 
 - Eine versorgte Siedlung wächst, eine vernachlässigte schrumpft; beides ist als Simulationstest belegt.
-- Screenshots in Desktop- und Handygröße wurden mit dem abgenommenen Entwurf verglichen; Abweichungen sind behoben oder vom Nutzer bestätigt.
+- Screenshots in Desktopgröße wurden mit dem abgenommenen Entwurf verglichen; Abweichungen sind behoben oder vom Nutzer bestätigt.
 
 ## Offene Fragen / Annahmen
 
 - Zahlenwerte sind Startwerte bis Task_10.
 
 ## Notizen zu diesem Task
+
+- **Aus Task_04 (2026-12-25):** Zuzug, Essen, Stimmung und Vorrang laufen vereinfacht (`crates/sim/src/economy.rs`). Vom Nutzer hier abzunehmen: das vorläufige Stimmungsfenster.
 
 Taskspezifische Informationen während der Arbeit hier festhalten. Taskübergreifendes gehört in `Roadmap/README.md`.
 

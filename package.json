@@ -7,6 +7,11 @@
 		"node": "^22.12.0 || ^24.0.0 || >=26.0.0"
 	},
 	"scripts": {
+		"dev": "npm run build:sim && vite --open",
+		"build": "npm run build:sim && vite build",
+		"preview": "vite preview",
+		"check:build": "node scripts/check-build.mjs",
+		"build:sim": "node scripts/build-sim.mjs",
 		"test": "vitest run",
 		"test:e2e": "playwright test",
 		"test:sim": "cargo test --workspace",
@@ -14,14 +19,25 @@
 		"lint": "biome check .",
 		"format": "biome check --write .",
 		"lint:sim": "cargo clippy --workspace --all-targets -- -D warnings",
-		"format:sim": "cargo fmt --all"
+		"format:sim": "cargo fmt --all",
+		"bench": "node benchmarks/run/start.mjs laptop",
+		"bench:page": "vite --config benchmarks/vite.config.ts",
+		"bench:report": "node benchmarks/run/start.mjs make-report",
+		"bench:size": "node benchmarks/run/start.mjs package-size"
 	},
 	"devDependencies": {
 		"@biomejs/biome": "^2.6.12",
+		"@fontsource/alegreya": "5.3.1",
+		"@fontsource/alegreya-sans": "5.3.1",
 		"@playwright/test": "^1.66.1",
 		"@types/node": "^26.6.12",
+		"@types/three": "0.188.0",
+		"three": "0.188.0",
 		"typescript": "^7.1.2",
 		"vite": "^8.4.5",
 		"vitest": "^5.1.2"
+	},
+	"dependencies": {
+		"@babylonjs/core": "9.40.0"
 	}
 }

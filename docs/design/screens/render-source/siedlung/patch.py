@@ -1,0 +1,46 @@
+s=open('main.orig.js',encoding='utf8').read()
+def r(a,b,n=1):
+    global s
+    assert s.count(a)>=1,(a,s.count(a)); s=s.replace(a,b)
+r("L.SIEGE.on=SG;","L.SIEGE.on=SG;const PH=['calm','build','selected'].includes(MODE)?MODE:null;")
+r("const PS=MODE==='world'?1.22:1;","const PS=MODE==='world'?1.22:PH?1.12:1;")
+# Gras aussparen
+r("const c=V(x,1,z);if(!fr.intersectsSphere(new THREE.Sphere(c,2)))continue;","const c=V(x,1,z);if(!fr.intersectsSphere(new THREE.Sphere(c,2)))continue;if(PH&&PHX.bare(x,z))continue;")
+r("const rk=[];for(let i=0;i<5000;i++){const x=-75+r()*105,z=-50+r()*88;","const rk=[];for(let i=0;i<5000;i++){const x=-75+r()*105,z=-50+r()*88;if(PH&&x>4&&z>19)continue;")
+r("if(L.canal(x,z)<2)continue;rk.push([x,z,.12+r()*r()*.55])","if(L.canal(x,z)<2||PH&&PHX.bare(x,z,1.5))continue;rk.push([x,z,.12+r()*r()*.55])")
+# Muehle und Kahn
+r("b.push(at(mx,1.1,mz,ang));mill();b.pop();","if(!PH){b.push(at(mx,1.1,mz,ang));mill();b.pop()}")
+r("const k=L.rAt(L.nearT(GAME?-34:-2,49));","const k=L.rAt(PH?L.nearT(...PHX.barge):L.nearT(GAME?-34:-2,49));")
+r("  village();\n","  village();if(PH)PHX.extra();\n")
+r(".forEach(q=>P(...q));\n // Hackklotz",".filter(q=>!PH||!PHX.drop(q[1],q[2])).forEach(q=>P(...q));if(PH)PHX.P=P,PHX.wagon=wagon;\n // Hackklotz")
+r("wagon(35.2,10.6,-.48,true,[1.6,1.5,1.35],3);","PH?wagon(41.2,16.6,-1.32,true,[1.6,1.5,1.35],3):wagon(35.2,10.6,-.48,true,[1.6,1.5,1.35],3);")
+r(" for(let i=0;i<5;i++)A.sack(b,27.0+i*.42"," if(!PH)for(let i=0;i<5;i++)A.sack(b,27.0+i*.42")
+r("const beamV=beam;","const beamV=beam;\n"+open('phone_part.js',encoding='utf8').read())
+
+r("function mill(){const top","function mill(b=BAG,sk=true){const top")
+r(" for(let i=0;i<5;i++)A.sack(b,-2.6+i*.5,.02,4.2);}"," if(sk)for(let i=0;i<5;i++)A.sack(b,-2.6+i*.5,.02,4.2);}")
+r("else if(SG)siege();else world();","else if(SG)siege();else world();if(PH){const o=water.onBeforeRender;water.onBeforeRender=function(...a){for(const m of MARKS)m.visible=false;o.apply(this,a);for(const m of MARKS)m.visible=true}}")
+r("const s=GAME?1.12:1.25;","const s=PH?1.12:GAME?1.12:1.25;")
+r(" b.push(at(41.4,hf(41.4,17.5),17.4,.5,s));"," const lx=PH?47.6:41.4,lz=PH?16.2:17.4;b.push(at(lx,hf(lx,lz),lz,.5,s));")
+r("const r=rng(4242);","let r=rng(4242);")
+r(" const rk=[];"," if(PH)r=rng(977);const hs1=q=>Math.abs(Math.round(q[0]*131+q[1]*717));const rk=[];")
+r("rk.filter((_,i)=>i%4===v)","rk.filter((q,i)=>(PH?hs1(q):i)%4===v)")
+r("a.forEach((q,i)=>{dm.position.set(q[0],s(q[0],q[1]).h+q[2]*.12,q[1]);","a.forEach((q,i)=>{if(PH)r=rng(hs1(q)+1);dm.position.set(q[0],s(q[0],q[1]).h+q[2]*.12,q[1]);")
+r("metalness:.75,color:'#c3c6c8'},.2,1.1)","metalness:.35,color:'#d6dadc'},.2,.75)")
+r("L.ring(x,z)>9)re.push(","L.ring(x,z)>9&&!(PH&&PHX.wet(x,z)))re.push(")
+r("// ---------- Akkumulation ----------","if(Q.get('pts')){const o=[];cam.updateMatrixWorld();for(let py=40;py<H;py+=40)for(let px=40;px<W;px+=40){const d=V(px/W*2-1,1-py/H*2,.5).unproject(cam).sub(cam.position).normalize();let t=20,p=cam.position;const F=t=>{const x=p.x+d.x*t,z=p.z+d.z*t;return p.y+d.y*t-Math.max(hf(x,z),0)};while(F(t)>0&&t<400)t+=.25;let a=t-.25,c=t;for(let k=0;k<20;k++){const m=(a+c)/2;F(m)>0?a=m:c=m}o.push([px,py,p.x+d.x*t,p.y+d.y*c,p.z+d.z*t].map((v,i)=>+(i===2?p.x+d.x*c:i===4?p.z+d.z*c:v).toFixed(3)))}window.__pts=o}\n// ---------- Akkumulation ----------")
+
+# Fruehmorgens (Startbild)
+r("sunDir=V(-.62,.62,.52).normalize();center=V(30,0,-15);ext=150}","sunDir=V(-.62,.62,.52).normalize();center=V(30,0,-15);ext=150;if(DAWN){const k=(Q.get('sun')||'-.9_.3_.5').split('_').map(Number);sunDir=V(k[0],k[1],k[2]).normalize();center=V(-20,0,10);ext=170}}")
+r("const T0=performance.now();","const DAWN=Q.get('dawn')==='1';const SD=(k=>{const l=Math.hypot(...k);return k.map(v=>(v/l).toFixed(3)).join()})((Q.get('sun')||'-.9_.3_.5').split('_').map(Number));const T0=performance.now();")
+r("const FOGC=new THREE.Color(.60,.69,.76);","const FOGC=DAWN?new THREE.Color(.70,.55,.45):new THREE.Color(.60,.69,.76);")
+r("new THREE.FogExp2(FOGC,SG?.0017:.00125)","new THREE.FogExp2(FOGC,DAWN?+(Q.get('fd')||.0021):SG?.0017:.00125)")
+r("vec3 c=mix(vec3(.80,.84,.86),vec3(.26,.43,.68),pow(h,.55));","vec3 c=${DAWN?'mix(vec3(.90,.60,.38),mix(vec3(.60,.50,.50),vec3(.17,.26,.44),smoothstep(.12,.55,h)),pow(min(h*3.6,1.),.7))+vec3(1.1,.52,.17)*pow(max(dot(d,vec3('+SD+')),0.),7.)':'mix(vec3(.80,.84,.86),vec3(.26,.43,.68),pow(h,.55))'};")
+r("return mix(c,vec3(1.05,1.03,1.),smoothstep(.45,.75,n)*.75);","return mix(c,${DAWN?'vec3(1.05,.80,.62)':'vec3(1.05,1.03,1.)'},smoothstep(.45,.75,n)*${DAWN?'.45*smoothstep(.02,.14,d.y)':'.75'});")
+r("const sun=new THREE.DirectionalLight(new THREE.Color(1,.90,.75),5.9)","const sun=new THREE.DirectionalLight(DAWN?new THREE.Color(1,.66,.38):new THREE.Color(1,.90,.75),DAWN?7.2:5.9)")
+r("dome.intensity=2.3;","dome.intensity=DAWN?1.25:2.3;if(MIST)MIST.forEach((m,k)=>{m.position.y=.15+6*((k+hal(i+1,17))/MIST.length)**1.5;m.material.uniforms.y.value=m.position.y});")
+r("const G=new THREE.Group();S.add(G);","let MIST=null;const G=new THREE.Group();S.add(G);")
+r("// ---------- Akkumulation ----------","""if(DAWN){MIST=[];const g=grid(150,90,(u,v)=>[-330+560*u,0,-70+270*v,u,v]);const p=g.attributes.position,d=new Float32Array(p.count);for(let i=0;i<p.count;i++){const x=p.getX(i),z=p.getZ(i),r=L.river(x,z)[0];d[i]=(Math.exp(-((r/17)**2))+.38*Math.exp(-((r/60)**2)))*ss(1,9,L.ring(x,z))}g.setAttribute('d',new THREE.BufferAttribute(d,1));
+ for(let k=0;k<8;k++){const m=new THREE.Mesh(g,new THREE.ShaderMaterial({transparent:true,depthWrite:false,side:THREE.DoubleSide,uniforms:{y:{value:0},c:{value:new THREE.Color(.80,.66,.57)}},vertexShader:'attribute float d;varying float e;varying vec3 w;void main(){e=d;vec4 q=modelMatrix*vec4(position,1.);w=q.xyz;gl_Position=projectionMatrix*viewMatrix*q;}',fragmentShader:'varying float e;varying vec3 w;uniform float y;uniform vec3 c;'+NOI+'void main(){float n=f3(vec3(w.x*.045,y*.12,w.z*.075));float a=e*smoothstep(.28,.72,n)*exp(-y/2.6)*'+(Q.get('mist')||'.15')+';a*=smoothstep(8.,45.,distance(cameraPosition,w));gl_FragColor=vec4(c,a);}'}));m.renderOrder=20+k;m.frustumCulled=false;MARKS.push(m);S.add(m);MIST.push(m)}}
+// ---------- Akkumulation ----------""")
+open('main.js','w',encoding='utf8').write(s)

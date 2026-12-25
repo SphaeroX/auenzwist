@@ -1,0 +1,331 @@
+/** Ground, river, bridges and plants in the scene. */
+
+import { VertexBuffer } from "@babylonjs/core/Buffers/buffer";
+import { Constants } from "@babylonjs/core/Engines/constants";
+import type { ShadowGenerator } from "@babylonjs/core/Lights/Shadows/shadowGenerator";
+import { Material } from "@babylonjs/core/Materials/material";
+import type { StandardMaterial } from "@babylonjs/core/Materials/standardMaterial";
+import { RawTexture } from "@babylonjs/core/Materials/Textures/rawTexture";
+import type { RawTexture2DArray } from "@babylonjs/core/Materials/Textures/rawTexture2DArray";
+import type { Mesh } from "@babylonjs/core/Meshes/mesh";
+import type { Scene } from "@babylonjs/core/scene";
+import type { BuildingState, Snapshot } from "../sim/protocol";
+import { Batch, createMesh } from "./batch";
+import { bridgeModel } from "./bridge-model";
+import { type Eye, sphereInView } from "./camera-rig";
+import { drawLate } from "./draw-order";
+import { Flock } from "./flock";
+import type { Ground } from "./ground";
+import { terrainChunks, waterMesh } from "./land-mesh";
+import type { ModelMesh } from "./model-builder";
+import { clearPlots, plantNature } from "./nature";
+import {
+	broadleafModel,
+	bushModel,
+	coniferModel,
+	cropModel,
+	reedModel,
+	rockModel,
+} from "./nature-models";
+import { clamp, smoothstep } from "./noise";
+import type { QualitySettings } from "./quality";
+import { createRiver } from "./river";
+import { cullScatter, type Scatter, type Yielding } from "./scatter";
+import {
+	fenceModel,
+	flowerModel,
+	haystackModel,
+	sheepModel,
+} from "./scenery-models";
+import { createSurfaceMaterial } from "./surface-material";
+import { layOutWays, paintWays } from "./ways";
+import { paintWear, type SizeOf, WEAR_SIZE, wearArea } from "./wear";
+import { MakeWay, type Man, soldiersOf, viewOf } from "./yield";
+
+export const PICTURE = 2048;
+/** Animals, fences and hay are left out from here on where graphics are weak, in metres. */
+const WEAK_TO = 170;
+/** Metres outside the picture from which a tree still throws its shadow into it. */
+const SHADOW_REACH = 9;
+
+/** Seconds between two looks at the soldiers, and between two steps of what makes way. */
+const LOOK = 0.1;
+const STEP = 0.05;
+/** Sheep keep to land that lies higher above the river, in metres. */
+const DRY = 0.5;
+
+type PlantBatch = Batch<"tint">;
+
+interface Plant {
+	scatter: Scatter;
+	near: PlantBatch;
+	far: PlantBatch;
+	small: boolean;
+	/** Only where the GPU has power to spare. */
+	detail?: boolean;
+	/** Farthest eye that sees it on weak graphics, in metres. */
+	weakTo?: number;
+	/** Must be written anew though the camera rests. */
+	stale?: boolean;
+}
+
+export interface Land {
+	/** Clears plots and treads paths. Call when buildings were added or removed. */
+	settle(buildings: readonly BuildingState[]): void;
+	/** Looks where soldiers are, for whom things make way. */
+	watch(snapshot: Snapshot): void;
+	update(eye: Eye, seconds: number, settings: QualitySettings): void;
+}
+
+export function createLand(
+	scene: Scene,
+	ground: Ground,
+	surfaces: RawTexture2DArray,
+	matt: StandardMaterial,
+	shadows: ShadowGenerator,
+	sizeOf: SizeOf,
+	castleSize: number,
+	/** From `groundSteps`, `PICTURE` pixels per side. */
+	groundPixels: Uint8Array,
+	/** Weak graphics do without the shadows of small things and without fine ground. */
+	{ fineDetail }: QualitySettings,
+): Land {
+	const { map } = ground;
+	const soil = createSurfaceMaterial("ground", scene, surfaces, "ground");
+	const picture = RawTexture.CreateRGBATexture(
+		groundPixels,
+		PICTURE,
+		PICTURE,
+		scene,
+		true,
+		false,
+		Constants.TEXTURE_TRILINEAR_SAMPLINGMODE,
+	);
+	picture.wrapU = picture.wrapV = Constants.TEXTURE_CLAMP_ADDRESSMODE;
+	picture.anisotropicFilteringLevel = 4;
+	soil.material.diffuseTexture = picture;
+	const wearPixels = new Uint8Array(WEAR_SIZE * WEAR_SIZE * 4);
+	const wear = RawTexture.CreateRGBATexture(
+		wearPixels,
+		WEAR_SIZE,
+		WEAR_SIZE,
+		scene,
+		false,
+		false,
+		Constants.TEXTURE_BILINEAR_SAMPLINGMODE,
+	);
+	wear.wrapU = wear.wrapV = Constants.TEXTURE_CLAMP_ADDRESSMODE;
+	soil.plugin.wear = { texture: wear, area: wearArea(map) };
+
+	const ways = layOutWays(ground, castleSize);
+
+	const chunks = terrainChunks(ground, fineDetail ? 0 : 1).map(
+		(chunk, index) => {
+			const mesh = createMesh(
+				`ground ${index}`,
+				chunk.mesh,
+				soil.material,
+				scene,
+			);
+			mesh.setVerticesData(VertexBuffer.UVKind, chunk.uvs);
+			drawLate(mesh);
+			mesh.receiveShadows = true;
+			return { mesh, chunk };
+		},
+	);
+
+	const river = createSurfaceMaterial("river", scene, surfaces, "water");
+	river.material.transparencyMode = Material.MATERIAL_ALPHABLEND;
+	const water = createMesh(
+		"river",
+		waterMesh(ground, createRiver(ground)),
+		river.material,
+		scene,
+	);
+	water.receiveShadows = true;
+	water.alphaIndex = 1;
+
+	for (const [index, bridge] of ground.bridges.entries()) {
+		const mesh = createMesh(
+			`bridge ${index}`,
+			bridgeModel(ground, bridge),
+			matt,
+			scene,
+		);
+		mesh.receiveShadows = true;
+		shadows.addShadowCaster(mesh, false);
+	}
+
+	const foliage = createSurfaceMaterial(
+		"foliage",
+		scene,
+		surfaces,
+		"foliage",
+	).material;
+	foliage.backFaceCulling = false;
+	const batch = (mesh: Mesh, casts: boolean): PlantBatch => {
+		mesh.receiveShadows = true;
+		const plants = new Batch(mesh, { tint: 4 }, 256);
+		return casts ? plants.castShadows(shadows) : plants;
+	};
+	const nature = plantNature(ground, castleSize);
+	const make = (name: string, model: Parameters<typeof createMesh>[1]) =>
+		createMesh(name, model, foliage, scene);
+	const tree = (
+		name: string,
+		scatter: Scatter,
+		model: (detailed: boolean) => Parameters<typeof createMesh>[1],
+	): Plant => ({
+		scatter,
+		near: batch(make(`${name} near`, model(true)), true),
+		far: batch(make(`${name} far`, model(false)), true),
+		small: false,
+	});
+	const small = (
+		name: string,
+		scatter: Scatter,
+		model: Parameters<typeof createMesh>[1],
+		casts: boolean,
+	): Plant => {
+		const only = batch(make(name, model), casts);
+		return { scatter, near: only, far: only, small: true };
+	};
+	/** Animals, hay and wood: closed bodies without holes. */
+	const solid = (name: string, scatter: Scatter, model: ModelMesh): Plant => {
+		const only = batch(createMesh(name, model, matt, scene), fineDetail);
+		return { scatter, near: only, far: only, small: true, weakTo: WEAK_TO };
+	};
+	const sheep = solid("sheep", nature.sheep, sheepModel());
+	const plants: Plant[] = [
+		tree("conifer", nature.conifers, coniferModel),
+		tree("broadleaf", nature.broadleaves, broadleafModel),
+		small("bush", nature.bushes, bushModel(), true),
+		small("rock", nature.rocks, rockModel(), true),
+		small("reed", nature.reeds, reedModel(), false),
+		{ ...small("crop", nature.crops, cropModel(), false), detail: true },
+		{ ...small("flower", nature.flowers, flowerModel(), false), detail: true },
+		solid("haystack", nature.haystacks, haystackModel()),
+		sheep,
+		solid("fence", nature.fences, fenceModel()),
+	];
+
+	let houses: readonly BuildingState[] = [];
+	const flock = new Flock(
+		nature.sheep,
+		(x, y) => {
+			const kind = ground.terrainAt(x, y);
+			return (
+				(kind === "grass" || kind === "forest") &&
+				ground.bedAt(x, y) > DRY &&
+				!houses.some((house) => {
+					const size = sizeOf(house);
+					return (
+						x > house.x - 0.2 &&
+						x < house.x + size + 0.2 &&
+						y > house.y - 0.2 &&
+						y < house.y + size + 0.2
+					);
+				})
+			);
+		},
+		(x, y) => ground.bedAt(x, y),
+	);
+	const manners: readonly (readonly [Scatter, Yielding])[] = [
+		[nature.conifers, "thin"],
+		[nature.broadleaves, "thin"],
+		[nature.bushes, "thin"],
+		[nature.rocks, "sink"],
+		[nature.haystacks, "sink"],
+		[nature.fences, "sink"],
+	];
+	const yielding = plants.flatMap((plant) => {
+		const manner = manners.find(([scatter]) => scatter === plant.scatter);
+		return manner ? [{ plant, way: new MakeWay(...manner) }] : [];
+	});
+	let men: readonly Man[] = [];
+	let last: number | null = null;
+	let sinceLook = LOOK;
+	let sinceStep = 0;
+	/** Moves what makes way, in steps: every step writes the changed plants anew. */
+	const makeWay = (eye: Eye, passed: number): void => {
+		sinceLook += passed;
+		sinceStep += passed;
+		if (sinceLook >= LOOK) {
+			sinceLook = 0;
+			const view = viewOf(eye);
+			for (const { way } of yielding) way.watch(men, view);
+			flock.watch(men);
+		}
+		for (const { plant, way } of sinceStep >= STEP ? yielding : []) {
+			if (way.advance(sinceStep)) plant.stale = true;
+		}
+		if (sinceStep >= STEP) sinceStep = 0;
+		if (flock.advance(passed)) sheep.stale = true;
+	};
+
+	let stale = true;
+	const lastView = new Float32Array(16);
+	const moved = (eye: Eye): boolean => {
+		let changed = false;
+		for (let i = 0; i < 16; i++) {
+			if (lastView[i] !== eye.viewMatrix[i]) changed = true;
+			lastView[i] = eye.viewMatrix[i] as number;
+		}
+		return changed;
+	};
+
+	return {
+		settle(buildings) {
+			houses = buildings;
+			clearPlots(nature, buildings, sizeOf);
+			paintWear(wearPixels, map, buildings, sizeOf);
+			paintWays(wearPixels, ground, ways);
+			wear.update(wearPixels);
+			stale = true;
+		},
+		watch(snapshot) {
+			men = soldiersOf(snapshot);
+		},
+		update(eye, seconds, settings) {
+			river.plugin.time = seconds;
+			// After a pause of the page nothing jumps.
+			makeWay(eye, last === null ? 0 : clamp(seconds - last, 0, 0.1));
+			last = seconds;
+			const isNew = moved(eye) || stale;
+			stale = false;
+			if (isNew) {
+				for (const { mesh, chunk } of chunks) {
+					mesh.setEnabled(
+						sphereInView(eye, chunk.x, chunk.y, chunk.z, chunk.radius),
+					);
+				}
+			}
+			// Seen from close up, a tree in between would hide the target.
+			const clear = eye.distance * 0.72 * smoothstep(110, 60, eye.distance);
+			for (const plant of plants) {
+				if (!isNew && !plant.stale) continue;
+				plant.stale = false;
+				const { scatter, near, far, small: tiny, detail } = plant;
+				const weakTo = plant.weakTo ?? scatter.visibleTo;
+				near.list.begin();
+				far.list.begin();
+				if (
+					eye.distance < (settings.fineDetail ? scatter.visibleTo : weakTo) &&
+					(settings.fineDetail || !detail)
+				) {
+					cullScatter(
+						scatter,
+						eye,
+						settings.treeDistance,
+						near.list,
+						far.list,
+						tiny ? 0 : SHADOW_REACH,
+						tiny ? 0 : clear,
+					);
+				}
+				near.upload();
+				if (far !== near) far.upload();
+			}
+		},
+	};
+}

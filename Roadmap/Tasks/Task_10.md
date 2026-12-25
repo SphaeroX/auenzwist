@@ -14,6 +14,8 @@ Die Wirtschaft bietet echte Entscheidungen, bleibt aber überschaubar.
 - **Voraussetzung:** Task_09 archiviert.
 - **Relevantes Vorwissen:** 
   - Design: `docs/design.md` und `Roadmap/README.md`, Abschnitt "Design-Referenz".
+  - Tafeln in `docs/design/screens/project/`: `DeskBuilding`, `PhoneBuilding` (Leistung, Stillstand mit Grund). Startwerte der Mühle: `docs/design/screens/CONTROLS.md`, Abschnitt 4.3; nicht einzeln besprochen.
+  - Pflicht ist nur die Computeransicht. `Phone*`-Tafeln sind Vorlage; Handy und Tablet laufen mit, wenn es ohne Extraaufwand geht (`Roadmap/README.md`, "Geräte").
   - Wirtschaft bestimmt als "Tempogrenze" den Rhythmus einer Partie: https://waywardstrategy.com/2021/10/04/the-importance-and-challenge-of-speed-bumps-in-rts-economies/
   - Dauerhaft wachsende Produktion verstärkt den Vorsprung des Führenden: https://www.gamedeveloper.com/design/the-balance-of-power-progression-and-equilibrium-in-real-time-strategy-games
   - Grenze gegen Überkomplexität: höchstens drei Stufen je Kette und höchstens zwölf Waren.
@@ -52,12 +54,13 @@ Vorgehen:
 
 ## Umsetzungsschritte
 
-1. Wirtschaftsmodell als Tabelle aufstellen und Startwerte ableiten.
-2. Produktion mit Ein- und Ausgangslager umsetzen.
-3. Floßverkehr mit Anlegestellen bauen.
-4. Marktpreise aus Angebot und Nachfrage mit Ober- und Untergrenze berechnen.
-5. Automatischen Balancelauf ohne Grafik schreiben, der mehrere Bauweisen vergleicht.
-6. Warenübersicht mit Engpass-Hinweis umsetzen.
+1. Fehlende Ansichten für den Computer im Artefakt der Kern-Screens ergänzen und vom Nutzer abnehmen lassen, bevor sie umgesetzt werden (`Roadmap/AGENTS.md`, Abschnitt 6): Marktfenster und Warenübersicht.
+2. Wirtschaftsmodell als Tabelle aufstellen und Startwerte ableiten.
+3. Produktion mit Ein- und Ausgangslager umsetzen.
+4. Floßverkehr mit Anlegestellen bauen.
+5. Marktpreise aus Angebot und Nachfrage mit Ober- und Untergrenze berechnen.
+6. Automatischen Balancelauf ohne Grafik schreiben, der mehrere Bauweisen vergleicht.
+7. Warenübersicht mit Engpass-Hinweis umsetzen.
 
 ## Tests
 
@@ -73,7 +76,7 @@ Alle Tests dieses Tasks werden permanent in `tests/` im Hauptverzeichnis des Pro
 Der Task gilt erst als fertig, wenn alle Punkte erfüllt und durch Tests oder einen konkreten Befehl belegt sind:
 
 - Im Balancelauf ist keine von mindestens drei Bauweisen nach 15 Minuten mehr als 20 % stärker als die übrigen.
-- Screenshots in Desktop- und Handygröße wurden mit dem abgenommenen Entwurf verglichen; Abweichungen sind behoben oder vom Nutzer bestätigt.
+- Screenshots in Desktopgröße wurden mit dem abgenommenen Entwurf verglichen; Abweichungen sind behoben oder vom Nutzer bestätigt.
 
 ## Offene Fragen / Annahmen
 

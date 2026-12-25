@@ -1,0 +1,12 @@
+import "@fontsource/alegreya/700.css";
+import "@fontsource/alegreya/800.css";
+import "@fontsource/alegreya-sans/500.css";
+import "@fontsource/alegreya-sans/700.css";
+import "@fontsource/alegreya-sans/800.css";
+import "./ui/styles/tokens.css";
+import "./ui/styles/design.css";
+import "./ui/styles/app.css";
+import { startApp } from "./ui/app";
+
+const root = document.querySelector<HTMLElement>("#app");
+if (root) startApp(root);

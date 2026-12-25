@@ -1,4 +1,4 @@
-# Task_20: Gerüchte und Handelsfamilien
+# Task_20: Gerüchte und Adelshäuser
 
 > ## ⚠️ PFLICHT – BEVOR DU IRGENDETWAS ANDERES TUST
 >
@@ -7,15 +7,17 @@
 
 ## Ziel
 
-Stimmung wird zu einem eigenen, witzigen Spielfeld neben Wirtschaft und Krieg.
+Stimmung wird zu einem eigenen Spielfeld neben Wirtschaft und Krieg.
 
 ## Kontext & Abhängigkeiten
 
 - **Voraussetzung:** Task_19 archiviert.
 - **Relevantes Vorwissen:** 
   - Design: `docs/design.md` und `Roadmap/README.md`, Abschnitt "Design-Referenz".
+  - Tafeln in `docs/design/screens/project/`: Bitten der Häuser nutzen das Muster aus `DeskLetter` und `PhoneLetter`.
+  - Pflicht ist nur die Computeransicht. `Phone*`-Tafeln sind Vorlage; Handy und Tablet laufen mit, wenn es ohne Extraaufwand geht (`Roadmap/README.md`, "Geräte").
   - Simulation nur mit Ganzzahlen und eigenem Zufallsgenerator (README, Architekturregeln).
-  - Gerüchte sind harmlos und albern, etwa "Der Burgherr schläft mit Socken". Keine Beleidigungen, keine freie Texteingabe; damit ist keine Moderation nötig.
+  - Gerüchte klingen glaubwürdig mittelalterlich, etwa "Der Vogt hält Korn zurück" (Tonregel in der README). Keine Beleidigungen, keine freie Texteingabe; damit ist keine Moderation nötig.
 
 ## Umfang
 
@@ -23,7 +25,7 @@ Stimmung wird zu einem eigenen, witzigen Spielfeld neben Wirtschaft und Krieg.
 
 - Gerüchte entstehen an Schenken und reisen mit Händlern
 - Streuen, widerlegen oder umdrehen
-- Eigene Handelsfamilien stellen Bitten und feiern Feste
+- Eigene Adelshäuser stellen Bitten und feiern Feste
 
 **Gehört nicht dazu:**
 
@@ -31,11 +33,12 @@ Stimmung wird zu einem eigenen, witzigen Spielfeld neben Wirtschaft und Krieg.
 
 ## Umsetzungsschritte
 
-1. Ausbreitung über Handelswege als einfaches Modell umsetzen.
-2. Wirkung begrenzen und in den Stimmungsgründen anzeigen.
-3. Bitten der Familien mit Belohnung und Folgen beschreiben.
-4. Mindestens 40 Gerüchte auf Deutsch in der Sprachdatei schreiben.
-5. KI-Familie Quendel darauf spezialisieren.
+1. Fehlende Ansichten für den Computer im Artefakt der Kern-Screens ergänzen und vom Nutzer abnehmen lassen, bevor sie umgesetzt werden (`Roadmap/AGENTS.md`, Abschnitt 6): Gerüchte streuen, widerlegen und umdrehen.
+2. Ausbreitung über Handelswege als einfaches Modell umsetzen.
+3. Wirkung begrenzen und in den Stimmungsgründen anzeigen.
+4. Bitten der Häuser mit Belohnung und Folgen beschreiben.
+5. Mindestens 40 Gerüchte auf Deutsch in der Sprachdatei schreiben.
+6. KI-Haus Quendelstein darauf spezialisieren.
 
 ## Tests
 
@@ -50,7 +53,7 @@ Alle Tests dieses Tasks werden permanent in `tests/` im Hauptverzeichnis des Pro
 Der Task gilt erst als fertig, wenn alle Punkte erfüllt und durch Tests oder einen konkreten Befehl belegt sind:
 
 - Gerüchte allein können eine gut versorgte Siedlung nicht entvölkern; ein Simulationstest belegt das.
-- Screenshots in Desktop- und Handygröße wurden mit dem abgenommenen Entwurf verglichen; Abweichungen sind behoben oder vom Nutzer bestätigt.
+- Screenshots in Desktopgröße wurden mit dem abgenommenen Entwurf verglichen; Abweichungen sind behoben oder vom Nutzer bestätigt.
 
 ## Offene Fragen / Annahmen
 

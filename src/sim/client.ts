@@ -1,0 +1,149 @@
+import { decodeDefinitions, decodeMap, decodeSnapshot } from "./decode";
+import type {
+	FromWorker,
+	Reason,
+	SaveProblem,
+	SavingSimClient,
+	SimClient,
+	Snapshot,
+	ToWorker,
+} from "./protocol";
+
+export interface WorkerLike {
+	postMessage(message: ToWorker): void;
+	terminate(): void;
+	onmessage: ((event: MessageEvent<FromWorker>) => void) | null;
+	onerror: ((event: ErrorEvent) => void) | null;
+}
+
+/** The match that was running goes on. */
+export class SaveRefused extends Error {
+	constructor(readonly problem: SaveProblem) {
+		super(`save refused: ${problem}`);
+	}
+}
+
+interface Waiting<T> {
+	resolve(result: T): void;
+	reject(error: Error): void;
+}
+
+function startWorker(): WorkerLike {
+	return new Worker(new URL("./worker.ts", import.meta.url), {
+		type: "module",
+	});
+}
+
+function subscribe<T>(listeners: Set<T>, listener: T): () => void {
+	listeners.add(listener);
+	return () => listeners.delete(listener);
+}
+
+export function createSimClient(worker = startWorker()): SavingSimClient {
+	const snapshots = new Set<(snapshot: Snapshot) => void>();
+	const failures = new Set<(message: string) => void>();
+	const requests = new Map<number, (reason: Reason) => void>();
+	/** The first one arrives while the 3D view is still being made. */
+	let latest: Snapshot | null = null;
+	let nextRequest = 1;
+	const saves = new Map<number, Waiting<Int32Array>>();
+	/** Starts and loads. The worker answers them in their order. */
+	const begins: Waiting<Awaited<ReturnType<SimClient["start"]>>>[] = [];
+	/** Set once the worker has failed. It answers nothing any more. */
+	let failed: Error | null = null;
+
+	const fail = (message: string) => {
+		failed = new Error(message);
+		for (const { reject } of [...begins.splice(0), ...saves.values()]) {
+			reject(failed);
+		}
+		saves.clear();
+		for (const listener of failures) listener(message);
+	};
+
+	const ask = (send: (request: number) => void) =>
+		new Promise<Reason>((resolve) => {
+			const request = nextRequest++;
+			requests.set(request, resolve);
+			send(request);
+		});
+
+	worker.onerror = (event) => fail(event.message);
+	worker.onmessage = ({ data }) => {
+		switch (data.type) {
+			case "started":
+				// It belongs to the match before.
+				latest = null;
+				begins.shift()?.resolve({
+					map: decodeMap(data.map),
+					definitions: decodeDefinitions(data.definitions),
+				});
+				break;
+			case "snapshot": {
+				latest = decodeSnapshot(data.data);
+				for (const listener of snapshots) listener(latest);
+				break;
+			}
+			case "answer":
+				requests.get(data.request)?.(data.reason);
+				requests.delete(data.request);
+				break;
+			case "saved":
+				saves.get(data.request)?.resolve(data.data);
+				saves.delete(data.request);
+				break;
+			case "notSaved":
+				saves
+					.get(data.request)
+					?.reject(new Error("no match has begun that could be saved"));
+				saves.delete(data.request);
+				break;
+			case "refused":
+				begins.shift()?.reject(new SaveRefused(data.problem));
+				break;
+			case "failed":
+				fail(data.message);
+		}
+	};
+
+	const begin = (message: ToWorker) =>
+		new Promise<Awaited<ReturnType<SimClient["start"]>>>((resolve, reject) => {
+			if (failed) return reject(failed);
+			begins.push({ resolve, reject });
+			worker.postMessage(message);
+		});
+
+	return {
+		start: (options) => begin({ type: "start", ...options }),
+		load: (data, options) => begin({ type: "load", data, ...options }),
+		save: () =>
+			new Promise((resolve, reject) => {
+				if (failed) return reject(failed);
+				const request = nextRequest++;
+				saves.set(request, { resolve, reject });
+				worker.postMessage({ type: "save", request });
+			}),
+		setSpeed: (speed) => worker.postMessage({ type: "speed", speed }),
+		command: (command) =>
+			ask((request) =>
+				worker.postMessage({ type: "command", request, command }),
+			),
+		canPlace: (building, x, y, rotation) =>
+			ask((request) =>
+				worker.postMessage({
+					type: "canPlace",
+					request,
+					building,
+					x,
+					y,
+					rotation,
+				}),
+			),
+		onSnapshot(listener) {
+			if (latest) listener(latest);
+			return subscribe(snapshots, listener);
+		},
+		onFailure: (listener) => subscribe(failures, listener),
+		dispose: () => worker.terminate(),
+	};
+}

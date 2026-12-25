@@ -1,0 +1,425 @@
+# Bedienkonzept Auenzwist (Task 02)
+
+**Stand: mit dem Gesamtentwurf vom Nutzer abgenommen am 2026-12-23.** Entschieden und offen: `SCREENS.md` Abschnitt 12, dazu Abschnitt 5 hier.
+
+Grundlage für `Controls.dc.html` und alle Handytafeln. Werte in Abschnitt 4 gelten für jede Tafel. Was **[Annahme]** bedeutet, steht am Anfang von `SCREENS.md`.
+
+## 0. Sieben Grundregeln
+
+1. **Eine Aktion, ein Befehl.** Maus, Tastatur und Touch lösen denselben Spielbefehl aus.
+2. **Touch:** Antippen wählt oder befiehlt, ein Finger schiebt, zwei Finger zoomen und drehen, langes Drücken erklärt.
+3. **Maus:** links wählt, rechts befiehlt, mittlere Taste bewegt die Kamera.
+4. **Tastatur:** Ein Zielkreuz ersetzt den Zeiger. Pfeiltasten bewegen es, Eingabe wirkt dort. Damit ist alles ohne Maus spielbar.
+5. **Anfassen zieht, daneben schiebt.** Nur Bauvorschau und Mauerenden lassen sich ziehen. Jeder andere Punkt der Karte schiebt die Karte.
+6. **Abbrechen** schließt immer genau das Oberste und nimmt nie etwas Bezahltes zurück.
+7. **Kein Doppeltippen, kein Doppelklick, kein Randscrollen**, keine Tastenkombination mit Strg, Alt oder Windows/Cmd.
+
+## 1. Bedientabelle
+
+Tasten sind so genannt, wie sie auf der deutschen Tastatur beschriftet sind. „Knopf“ heißt: sichtbarer Knopf, mit Maus und Touch gleich.
+
+| Aktion | Maus | Tastatur | Touch |
+|---|---|---|---|
+| Karte verschieben | Mittlere Taste ziehen, oder in die Übersichtskarte klicken | W A S D halten | Ein Finger zieht |
+| Zoomen | Mausrad, oder Karte > „Näher“ / „Weiter weg“ | T näher, G weiter weg | Zwei Finger spreizen oder zusammenziehen, oder Karte > „Näher“ / „Weiter weg“ |
+| Drehen | Umschalt + mittlere Taste ziehen, oder Karte > „Links drehen“ / „Rechts drehen“ | Q links, E rechts | Zwei Finger drehen, oder Karte > „Links drehen“ / „Rechts drehen“ |
+| Einzelauswahl | Linksklick | Die Pfeiltasten bewegen ein Zielkreuz über die Karte. Eingabe wählt, was darunter liegt | Antippen |
+| Rahmenauswahl | Links ziehen | Umschalt + Pfeiltasten, Loslassen wählt | Knopf „Mehrere“, dann ein Finger zieht |
+| Zur Auswahl hinzufügen oder entfernen | Umschalt + Linksklick auf den Trupp | Umschalt + Eingabe auf dem Trupp, oder V („Mehrere“) und Eingabe | Knopf „Mehrere“, dann Trupps antippen |
+| Gruppe merken | Knopf „Gruppe“, Platz 1 bis 3 | Umschalt + 1, 2 oder 3 | Knopf „Gruppe“, Platz 1 bis 3 |
+| Gruppe abrufen (wählt und zeigt sie) | Knopf 1, 2 oder 3, bei offener Zone in der Karte | 1, 2 oder 3 | Knopf 1, 2 oder 3, bei offener Zone in der Karte |
+| Bewegen | Rechtsklick auf den Boden | Pfeiltasten zum Ziel, Eingabe | Boden antippen |
+| Angreifen | Rechtsklick auf den Gegner | Pfeiltasten zum Gegner, Eingabe | Gegner antippen |
+| Formation wechseln | Knopf „Linie“, „Keil“ oder „Schildwall“ | F schaltet weiter | Knopf „Linie“, „Keil“ oder „Schildwall“ |
+| Halten (an/aus) | Knopf „Halten“ | H | Knopf „Halten“ |
+| Zurückziehen (zur eigenen Burg) | Knopf „Rückzug“ | X | Knopf „Rückzug“ |
+| Bauen öffnen | Knopf „Bauen“ | B | Knopf „Bauen“ |
+| Gebäude platzieren | Kachel klicken, Vorschau folgt dem Zeiger | Kachel mit Tab und Eingabe, dann Pfeiltasten | Kachel antippen, Vorschau ziehen oder Bauplatz antippen |
+| Vorschau drehen (90 Grad) | Knopf „Drehen“ | R | Knopf „Drehen“ |
+| Bestätigen | Linksklick auf den Bauplatz | Eingabe | Knopf „Bauen“ mit dem Namen des Gebäudes, etwa „Mühle bauen“ |
+| Mauer ziehen | Kachel klicken, Mauerende ziehen, Knopf „Mauer bauen“ | Pfeiltasten bewegen das Ende, R wechselt das Ende, Eingabe baut | Kachel antippen, Mauerende ziehen oder Endpunkt antippen, Knopf „Mauer bauen“ |
+| Abbrechen, Auswahl aufheben | Knopf mit Kreuz, bei Vorschau „Abbrechen“, bei Mauern „Fertig“ | Esc oder Rücktaste | wie Maus |
+| Abriss | Knopf „Abreißen“, dann Rückfrage | Entf, dann Rückfrage | Knopf „Abreißen“, dann Rückfrage |
+| Vorrang ändern (an/aus) | Knopf „Vorrang“ | O | Knopf „Vorrang“ |
+| Erklärung zeigen | Zeiger darauf halten | I erklärt, was unter dem Zielkreuz liegt. Knöpfe erklären sich, sobald sie mit Tab erreicht sind | Lange drücken oder unten auf den Namen tippen |
+| Zur Burg springen | Knopf „Burg“, bei offener Zone Karte > „Burg“ | C | Knopf „Burg“, bei offener Zone Karte > „Burg“ |
+| Übersichtskarte (auf/zu) | Knopf „Karte“ | K | Knopf „Karte“ |
+| Pause (nur Einzelspieler) | Knopf „Pause“ | P | Knopf „Pause“ |
+| Tempo (nur Einzelspieler) | Menü > „Langsam“, „Normal“, „Schnell“ | Komma langsamer, Punkt schneller | Menü > „Langsam“, „Normal“, „Schnell“ |
+| Brief öffnen | Lasche anklicken | L | Lasche antippen |
+| Menü | Knopf „Menü“ | M, schließen mit Esc | Knopf „Menü“ |
+| Karte bedienen | In das Bild klicken springt dorthin, Knöpfe daneben | Tab bis zum Kartenbild, dann Pfeiltasten und Eingabe. T, G, Q, E, C und 1 bis 3 gelten wie sonst | In das Bild tippen springt dorthin, Knöpfe daneben |
+| Forschung öffnen und schließen | Knopf „Forschung“, oder Schreibstube wählen > „Forschung“ | N | Menü > „Forschung“, oder Schreibstube wählen > „Forschung“ |
+| Forschung ansehen | Stufe anklicken | Pfeiltasten: links und rechts zur Stufe, auf und ab zum Weg oder zur Alternative | Stufe antippen |
+| Forschung beginnen | Knopf mit dem Namen, etwa „Zollrecht erforschen“ | Eingabe auf der Stufe springt zu diesem Knopf, Eingabe dort beginnt | Knopf mit dem Namen, etwa „Zollrecht erforschen“ |
+| Partieende | Knopf „Noch eine Partie“ oder „Zur Startseite“ | Tab zum Knopf, dann Eingabe. Esc verlässt die Auswertung nicht | Knopf „Noch eine Partie“ oder „Zur Startseite“ |
+
+### Feinheiten, die sonst falsch gebaut werden
+
+- **Mauer:** Nach der Kachel liegt sofort ein 20 m langes Stück mit zwei Griffen auf der Karte. Nach dem Bauen setzt das nächste Stück am letzten Ende an. „Fertig“ beendet. Palisade und Weg funktionieren genauso. Es gibt keinen eigenen Zeichenmodus.
+- **Vorschau am Handy:** Sie behält den Abstand zum Finger und springt beim Anfassen nicht. Die Greiffläche ist mindestens 44 x 44 px. Liegt sie außerhalb des Bildes, holt Antippen eines Bauplatzes sie zurück. Antippen baut nie; bezahlt wird nur mit dem Knopf.
+- **„Mehrere“ endet** nach einem Rahmen mit mindestens einem Trupp, durch erneutes Drücken oder mit dem Kreuz. Ein leerer Rahmen beendet nichts.
+- **Eigene Mauer bei gewähltem Trupp (Touch):** Antippen schickt den Trupp hinauf. Wer die Mauer selbst wählen will, hebt zuerst die Truppauswahl auf. Andere eigene Gebäude werden gewählt.
+- **Befehle in der Pause** sind erlaubt und wirken beim Fortsetzen. Das hilft auf dem Handy.
+- **Menü** hält die Partie im Einzelspieler an und stellt danach den vorherigen Zustand her. Online läuft sie weiter; das Menü sagt das. „Pause“, Tempo und „Speichern“ fehlen online ganz. Aufbau und Texte: 4.6.
+- **Hochformat:** Einzelspieler hält an, online läuft die Partie weiter. Drei Fassungen des Satzes: 4.5.
+- **Karte, Forschung, Partieende:** Tab-Reihenfolge und Fokus stehen in 2.6.
+
+## 2. Beleg: keine Doppelbelegung
+
+### 2.1 Zustände
+
+Es gilt immer genau **ein** Zustand.
+
+| Kürzel | Zustand | Untere Zone |
+|---|---|---|
+| Z0 | Ruhe, nichts gewählt | zu |
+| Z1 | Bauauswahl, Kacheln offen | Bauen |
+| Z2 | Bauvorschau eines Gebäudes | Bauen |
+| Z3 | Mauer, Palisade oder Weg ziehen | Bauen |
+| Z4 | Gebäude gewählt | Gebäude |
+| Z5 | Trupp gewählt | Trupp |
+| Z6 | „Mehrere“ eingeschaltet | bleibt, wie sie war (zu oder Trupp) |
+| Z7 | Festes Fenster: Menü oder Rückfrage | verdeckt, nicht bedienbar |
+| Z8 | Forschung offen, die Partie läuft weiter **[Annahme]** | verdeckt, nicht bedienbar |
+| Z9 | Partieende, Auswertung offen, die Partie steht | verdeckt, nicht bedienbar |
+
+**Auflagen** (Karte, Brief, aufgeklappte Meldung, Gruppenwahl, Erklärung) sind keine Zustände. Höchstens eine ist offen, eine neue ersetzt die alte. Berührungen auf einer Auflage gehören nur ihr, daneben gilt der Zustand unverändert. Ausnahme ist Abbrechen, siehe 2.4.
+
+**Fokus** ist die zweite Achse: *Welt* oder *Oberfläche*. Nur Eingabe, Leertaste und Pfeiltasten hängen davon ab. Kachel wählen setzt den Fokus in die Welt. Tab wechselt zwischen Welt und Knöpfen, die Welt ist ein einzelner Halt.
+
+**Fokus im Brief:** L oder die Lasche öffnet den Brief und setzt den Fokus auf seine Überschrift; danach folgen Kreuz, „Fehde annehmen“, „Weiden abtreten“. Der Brief steht in der Reihenfolge vor den unteren Knöpfen. Schließen gibt den Fokus an die Lasche zurück, wenn er von dort kam, sonst an die Welt.
+
+### 2.2 Tasten (Fokus Welt)
+
+Belegung über die **physische Taste** (`KeyboardEvent.code`), nicht über das Zeichen. „–“ heißt: ohne Wirkung.
+
+<!-- KEYS -->
+| Taste | code | Z0 | Z1 | Z2 | Z3 | Z4 | Z5 | Z6 | Z7 | Z8 | Z9 |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| W A S D | KeyW KeyA KeyS KeyD | Karte schieben | Karte schieben | Karte schieben | Karte schieben | Karte schieben | Karte schieben | Karte schieben | – | – | – |
+| Q | KeyQ | links drehen | links drehen | links drehen | links drehen | links drehen | links drehen | links drehen | – | – | – |
+| E | KeyE | rechts drehen | rechts drehen | rechts drehen | rechts drehen | rechts drehen | rechts drehen | rechts drehen | – | – | – |
+| T | KeyT | näher | näher | näher | näher | näher | näher | näher | – | – | – |
+| G | KeyG | weiter weg | weiter weg | weiter weg | weiter weg | weiter weg | weiter weg | weiter weg | – | – | – |
+| Pfeile | ArrowUp ArrowDown ArrowLeft ArrowRight | Zielkreuz bewegen | Zielkreuz bewegen | Vorschau bewegen | Mauerende bewegen | Zielkreuz bewegen | Zielkreuz bewegen | Zielkreuz bewegen | – | – | – |
+| Umschalt + Pfeile | Shift+Arrow | Rahmen wählen | Rahmen wählen | – | – | Rahmen wählen | Rahmen wählen | Rahmen hinzufügen | – | – | – |
+| Eingabe | Enter | am Zielkreuz wählen | am Zielkreuz wählen | Gebäude bauen | Mauer bauen | am Zielkreuz wählen | wie Antippen am Zielkreuz | Trupp dazu oder weg | – | – | – |
+| Umschalt + Eingabe | Shift+Enter | – | – | – | – | – | Trupp dazu oder weg | – | – | – | – |
+| 1 2 3 | Digit1 Digit2 Digit3 | Gruppe abrufen | Gruppe abrufen | – | – | Gruppe abrufen | Gruppe abrufen | Gruppe abrufen | – | – | – |
+| Umschalt + 1 2 3 | Shift+Digit1 Shift+Digit2 Shift+Digit3 | – | – | – | – | – | Gruppe merken | Gruppe merken | – | – | – |
+| B | KeyB | Bauen öffnen | Bauen schließen | – | – | Bauen öffnen | Bauen öffnen | Bauen öffnen | – | – | – |
+| R | KeyR | – | – | Vorschau drehen | Mauerende wechseln | – | – | – | – | – | – |
+| F | KeyF | – | – | – | – | – | nächste Formation | nächste Formation | – | – | – |
+| H | KeyH | – | – | – | – | – | Halten an/aus | Halten an/aus | – | – | – |
+| X | KeyX | – | – | – | – | – | Rückzug | Rückzug | – | – | – |
+| O | KeyO | – | – | – | – | Vorrang an/aus | – | – | – | – | – |
+| Entf | Delete | – | – | – | – | Abriss anfragen | – | – | – | – | – |
+| V | KeyV | Mehrere an | – | – | – | – | Mehrere an | Mehrere aus | – | – | – |
+| I | KeyI | Erklärung | Erklärung | Erklärung | Erklärung | Erklärung | Erklärung | Erklärung | – | – | – |
+| C | KeyC | zur Burg | zur Burg | zur Burg | zur Burg | zur Burg | zur Burg | zur Burg | – | – | – |
+| K | KeyK | Karte auf/zu | Karte auf/zu | Karte auf/zu | Karte auf/zu | Karte auf/zu | Karte auf/zu | Karte auf/zu | – | – | – |
+| L | KeyL | Brief auf/zu | Brief auf/zu | Brief auf/zu | Brief auf/zu | Brief auf/zu | Brief auf/zu | Brief auf/zu | – | – | – |
+| N | KeyN | Forschung öffnen | Forschung öffnen | – | – | Forschung öffnen | Forschung öffnen | Forschung öffnen | – | Forschung schließen | – |
+| M | KeyM | Menü öffnen | Menü öffnen | Menü öffnen | Menü öffnen | Menü öffnen | Menü öffnen | Menü öffnen | – | Menü öffnen | – |
+| P | KeyP | Pause an/aus | Pause an/aus | Pause an/aus | Pause an/aus | Pause an/aus | Pause an/aus | Pause an/aus | – | Pause an/aus | – |
+| Komma | Comma | langsamer | langsamer | langsamer | langsamer | langsamer | langsamer | langsamer | – | langsamer | – |
+| Punkt | Period | schneller | schneller | schneller | schneller | schneller | schneller | schneller | – | schneller | – |
+| Esc, Rücktaste | Escape Backspace | – | Bauen schließen | zur Bauauswahl | zur Bauauswahl | Auswahl aufheben | Auswahl aufheben | Mehrere aus | Fenster schließen | Forschung schließen | – |
+<!-- /KEYS -->
+
+Beleg: Jeder `code` steht in genau einer Zeile, je Zelle steht eine Wirkung. `KeyN` war vorher frei. Umschalttasten bilden nur bei Pfeilen, Eingabe und Ziffern eine eigene Belegung; sonst wird Umschalt ignoriert. „An/aus“ ist ein Schalter, dessen Stand sichtbar ist.
+
+„Wie Antippen am Zielkreuz“ (Z5) folgt der Zielregel in 2.3.
+
+**Z8 und Z9:** Beide haben keinen Fokus Welt. Die Pfeiltasten, Eingabe, Leertaste und Tab gehören dort dem Fenster und sind in 2.6 beschrieben, darum steht in der Tabelle „–“. N öffnet die Forschung und hebt eine Auswahl von Trupp oder Gebäude nicht auf; nach dem Schließen gilt wieder der Zustand davor. „Mehrere“ und Bauauswahl enden dabei. In Z2 und Z3 bleibt N ohne Wirkung und der Knopf nennt den Grund: „Beende zuerst den Bau.“ Ohne Schreibstube öffnet N die Übersicht trotzdem, das Erforschen ist dann gesperrt.
+
+**M in der Forschung (Z8):** Das Menü legt sich über die Forschung. Schließen führt in die Forschung zurück.
+
+**Z6:** F, H und X wirken wie die sichtbaren Knöpfe in Z5 und nur, wenn ein Trupp gewählt ist; ohne Trupp geschieht nichts. „Mehrere“ bleibt dabei an. B öffnet Bauen und beendet „Mehrere“.
+
+**Fokus Oberfläche:** Tab, Umschalt + Tab, Eingabe, Leertaste und Pfeile gehören dem fokussierten Bedienelement. Buchstaben, Ziffern, Entf und Abbrechen wirken wie in der Tabelle. In Textfeldern sind alle Spielkürzel aus. In Z7, Z8 und Z9 bleibt der Fokus im Fenster. Die Leertaste hat in der Welt keine Funktion, damit sie nicht zugleich „Pause“ und „Knopf drücken“ bedeutet.
+
+### 2.3 Gesten und Maus in der Spielwelt
+
+Eine Geste ist bestimmt durch Zustand, Bewegung und **das, worauf sie beginnt**.
+
+| Eingabe | beginnt auf | Z0, Z1, Z4 | Z2 | Z3 | Z5 | Z6 |
+|---|---|---|---|---|---|---|
+| Touch: antippen | Boden | Z0, Z1: nichts; Z4: Auswahl aufheben | Vorschau dorthin setzen | aktives Ende dorthin setzen | dorthin bewegen | nichts |
+| Touch: antippen | eigener Trupp | wählen | wie Boden | wie Boden | diesen statt des bisherigen wählen | dazu oder weg |
+| Touch: antippen | eigenes Gebäude | wählen | wie Boden | wie Boden | wählen | nichts |
+| Touch: antippen | eigene Mauer, Turm | wählen | wie Boden | wie Boden | hinaufgehen | nichts |
+| Touch: antippen | Gegner | Erklärung | wie Boden | wie Boden | angreifen | nichts |
+| Touch: ein Finger zieht | Vorschau, Mauergriff | gibt es nicht | Vorschau ziehen | Ende ziehen | gibt es nicht | gibt es nicht |
+| Touch: ein Finger zieht | alles andere | Karte schieben | Karte schieben | Karte schieben | Karte schieben | Rahmen ziehen |
+| Touch: zwei Finger | überall | Kamera | Kamera | Kamera | Kamera | Kamera |
+| Touch: lange drücken | überall | Erklärung | Erklärung | Erklärung | Erklärung | Erklärung |
+| Maus: Linksklick | Trupp, Gebäude, Mauer | wählen | bauen | Ende setzen | wählen | dazu oder weg (nur Trupps) |
+| Maus: Linksklick | Boden | Z0, Z1: nichts; Z4: Auswahl aufheben | bauen | Ende setzen | Auswahl aufheben | nichts |
+| Maus: Linksklick | Gegner | Erklärung | bauen | Ende setzen | Erklärung | nichts |
+| Maus: Umschalt + Linksklick | eigener Trupp | wählen | bauen | Ende setzen | dazu oder weg | dazu oder weg |
+| Maus: links ziehen | Mauergriff | gibt es nicht | gibt es nicht | Ende ziehen | gibt es nicht | gibt es nicht |
+| Maus: links ziehen | alles andere | Rahmen wählen | nichts | nichts | Rahmen wählen | Rahmen hinzufügen |
+| Maus: Rechtsklick | Boden, eigene Mauer | nichts | nichts | nichts | bewegen | nichts |
+| Maus: Rechtsklick | Gegner | nichts | nichts | nichts | angreifen | nichts |
+| Maus: mittlere Taste ziehen | überall | Karte schieben | Karte schieben | Karte schieben | Karte schieben | Karte schieben |
+| Maus: Umschalt + mittlere Taste ziehen | überall | drehen | drehen | drehen | drehen | drehen |
+| Maus: Zeiger ruht | überall | Erklärung | nichts | nichts | Erklärung | Erklärung |
+| Maus: Rad | überall | zoomen | zoomen | zoomen | zoomen | zoomen |
+
+Z7, Z8 und Z9: Die Welt nimmt keine Eingaben an.
+
+**Ehrliche Einschränkung:** In Z2 und Z3 hat „ein Finger zieht“ zwei Wirkungen, je nachdem, ob der Finger auf der Vorschau beginnt. Das verlangt der Auftrag so (Vorschau mit dem Finger schieben). Eindeutig wird es durch den sichtbaren Griff, und Antippen ist der Weg ohne Ziehen.
+
+**Bewegungen sauber trennen** (Startwerte, am Gerät zu prüfen):
+
+- Antippen: unter 500 ms und unter 12 px Weg (Maus 6 px). Ziehen: ab 12 px. Lange drücken: ab 500 ms ohne Ziehen; Loslassen löst danach nichts aus.
+- Kommt ein zweiter Finger dazu, endet die Ein-Finger-Geste ohne Befehl. Ein angefangener Rahmen verfällt, eine Vorschau bleibt, wo sie ist. Erst wenn alle Finger weg sind, zählt die nächste Berührung.
+- Zwei Finger: Zoom sofort, Drehen erst ab 15 Grad, damit Zoomen nicht verdreht. Die Mitte beider Finger nimmt die Karte mit.
+- Beginnt eine Berührung auf Leiste, Zone oder Auflage, erreicht sie die Welt nie. Seitliches Wischen in den Kacheln schiebt also nur Kacheln.
+- Stift zählt als Touch. Entscheidend ist `pointerType` je Eingabe, nicht das Gerät.
+
+### 2.4 Abbrechen, immer das Oberste
+
+Esc und Rücktaste folgen dieser Reihenfolge, je Druck ein Schritt: 1. Erklärung, 2. offene Auflage (Brief wird zur Lasche, das heißt „Später antworten“), 3. Wirkung des Zustands aus 2.2. In Ruhe passiert nichts. Beim Partieende (Z9) auch nicht, damit ein Druck aus dem Gefecht die Auswertung nicht wegwirft. Das Kreuz sitzt an dem Teil, den es schließt.
+
+### 2.5 Browser und deutsche Tastatur
+
+- **Strg, Alt, Cmd:** Ist eine davon gedrückt, reagiert das Spiel nicht und lässt dem Browser alles. Strg + W, T, N und oft Strg + 1 bis 8 kann eine Seite nicht zuverlässig abfangen; deshalb merkt Umschalt + Ziffer die Gruppe. Alt + D, Alt + Pfeil bleiben ebenfalls frei.
+- **Funktionstasten** bleiben unbenutzt (F1, F3, F5, F6, F10, F11, F12). **Schrägstrich und Apostroph** auch, sie öffnen in Firefox die Schnellsuche.
+- **Unterschied QWERTZ/QWERTY:** Y und Z sind vertauscht, Umlaute, ß, Plus und Minus liegen anders. Keine dieser Tasten ist belegt. Alle verwendeten Buchstaben, Ziffern, Komma und Punkt liegen auf beiden gleich, die Beschriftung stimmt also ohne Umrechnung.
+- **Warum `code`:** Umschalt + 2 liefert deutsch ein Anführungszeichen, `code` bleibt `Digit2`. Auf anderen Belegungen (etwa AZERTY) stimmen dann die Orte, aber nicht die Beschriftung; dort Tasten in den Einstellungen anzeigen und änderbar machen (Task 06).
+- **Vollbild:** Esc verlässt zuerst das Vollbild, das lässt sich nicht überall verhindern. Darum ist die Rücktaste gleichwertig.
+- **Laptop ohne mittlere Taste:** W A S D, Q und E oder die Übersichtskarte. Spreizen auf dem Touchpad kommt als Strg + Rad an und soll in der Welt zoomen, das ist die einzige Ausnahme von der Strg-Regel.
+- **In der Welt unterdrücken:** Kontextmenü, Auto-Scrollen der mittleren Taste, Scrollen durch Pfeile und Leertaste, Browser-Zoom per Finger (`touch-action: none`).
+- **Android-Zurück** soll wie Abbrechen wirken und die Partie nie ohne Rückfrage verlassen. Machbarkeit prüft Task 06. Die 24 px am Rand halten Abstand zur Systemgeste.
+- **Umbelegen (Task 06):** Die Einstellung lehnt eine Taste ab, die im selben Zustand schon belegt ist, und nennt die Aktion. Ein Schalter „Tastenkürzel aus“ hilft bei Vorlese- und Spracheingabe.
+- **Wiederholung beim Halten** gilt nur für W A S D, Q, E, T, G und Pfeile.
+
+### 2.6 Tastaturwege für Karte, Forschung und Partieende
+
+**Karte (Auflage, Zustand bleibt):**
+
+- K oder der Knopf öffnet sie und setzt den Fokus auf die Überschrift. Reihenfolge: Kartenbild, „Näher“, „Weiter weg“, „Links drehen“, „Rechts drehen“, „Burg“, „1“, „2“, „3“, Kreuz.
+- Das Kartenbild ist ein einzelner Halt. Pfeiltasten bewegen darin eine Marke, Eingabe springt dorthin, die Karte bleibt offen. Umschalt + Pfeil und Umschalt + Eingabe haben im Kartenbild keine Wirkung.
+- W A S D, T, G, Q, E, C, 1 bis 3 wirken weiter wie in 2.2, weil sie dieselben Befehle auslösen wie die Knöpfe. In Z2 und Z3 sind die Gruppen gesperrt.
+- K, Esc oder das Kreuz schließen. Der Fokus geht an den Knopf „Karte“ zurück, wenn er von dort kam, sonst an die Welt.
+
+**Forschung (Z8):**
+
+- N, der Knopf „Forschung“ oder der gleichnamige Knopf der Schreibstube öffnet sie. Der Fokus steht auf der Stufe, die als Nächstes ansteht.
+- Die drei Wege sind zusammen ein einzelner Tab-Halt. Links und rechts gehen eine Stufe weiter, auf und ab zum nächsten Eintrag in derselben Stufe, also erst zur Alternative, dann zum nächsten Weg. Der Fokus zeigt sofort die Vorschau.
+- Eingabe auf einer Stufe beginnt nichts, sie springt nur zum Knopf der Vorschau. Erst Eingabe auf diesem Knopf gibt Münzen aus. So kostet kein einzelner Tastendruck etwas.
+- Tab-Reihenfolge am Desktop: Wege, Knopf der Vorschau, Kreuz, danach die Kopfzeile mit Vorräten, „Pause“ und „Menü“, dann wieder die Wege. Auf dem Handy: Reiter der Wege (ein Halt), Stufen (ein Halt), Erklärung (scrollt), Knopf, „Pause“, Kreuz. Gesperrte Stufen bleiben erreichbar und nennen den Grund.
+- P, M, Komma und Punkt wirken weiter, damit du beim Lesen anhalten kannst. Auf dem Handy steht dafür „Pause“ im Kopf des Fensters. N, Esc, Rücktaste oder das Kreuz schließen.
+
+**Partieende (Z9):**
+
+- Öffnet sich von selbst. Der Fokus steht auf der Überschrift, nicht auf einem Knopf. Eingabe und Leertaste aus dem Gefecht lösen also nichts aus, gehaltene Tasten werden verworfen.
+- Tab-Reihenfolge: „Noch eine Partie“, „Zur Startseite“. Eingabe oder Leertaste drückt den Knopf.
+- Es gibt kein Kreuz und keine Buchstabentaste. Verlassen geht nur über einen beschrifteten Knopf.
+
+**Menü (Z7):**
+
+- Der Fokus steht auf der Überschrift. Tab-Reihenfolge wie auf der Tafel, „Fortsetzen“ zuerst. Esc wirkt wie „Fortsetzen“.
+
+## 3. Bildschirm und die vier unteren Zonen
+
+Maße für 800 x 360. Nutzbare Breite 752 px (je 24 px Rand). Knöpfe mindestens 48 px hoch, Abstand 8 px.
+
+### 3.0 Feste Teile
+
+- **Oben links:** ResourceBar. Ihr Rahmen `.az-res-wrap` muss **mindestens 600 px breit** sein, sonst springt sie in zwei Reihen (102 px). Deshalb passt die Zeit nicht in dieselbe Reihe.
+- **Oben rechts:** „Pause“ und „Menü“ (Icon-Knöpfe, je 48 x 46 px in der 47 px hohen Leiste, `aria-label`). Angehalten heißt der Knopf „Fortsetzen“.
+- **Darunter rechts:** „Sommer, 16:20“ als ruhiger Text, kein Knopf.
+- **Darunter links:** Lasche „Fehdebrief: noch 3 Tage“. Daneben höchstens eine Meldung, bei offener Zone nur als Knopf mit Briefzeichen, 48 x 48 px. Aufgeklappt ist die Meldung höchstens 384 px breit und endet vor der Zeit.
+- **Karte (Auflage rechts, über der Zone):** Übersichtsbild, „Näher“, „Weiter weg“, „Links drehen“, „Rechts drehen“, „Burg“, die gemerkten Gruppen „1“, „2“, „3“, Kreuz. Darunter der Stand der Marktrechte. Bild antippen springt dorthin. In Z2 und Z3 sind die Gruppen gesperrt: „Beende zuerst den Bau.“
+- **„Karte“ ist in jedem Zustand erreichbar:** in Ruhe unten rechts, bei offener Zone als Knopf mit Kartenzeichen (48 x 48 px) links neben der Zeit.
+- **Offene Auflage:** Solange eine Auflage offen ist, entfällt die Hinweiszeile über der Zone. Verdeckt die Auflage den gewählten Trupp oder das gewählte Gebäude, schiebt die Kamera das Ziel in die freie Fläche daneben und beim Schließen zurück, sofern du die Karte inzwischen nicht selbst bewegt hast. Tafel: `PhoneLetterTroops`.
+- **Ausnahme bei der freien Welt (vom Nutzer ausdrücklich abgenommen):** Die Vorgabe 65 % in Ruhe und 55 % bei offener Zone gilt nicht, solange du Karte oder Fehdebrief kurz öffnest. Gemessen bei 360 und 300 px Höhe: Brief 52,6 und 51,1 %, Brief bei gewähltem Trupp 39,1 und 39,1 %, Karte 36,1 und 32,0 %. Jede Auflage schließt mit einem Tipp.
+- **Auswahlmarkierung:** für Trupps und Gebäude dieselbe Linie am Boden, heller Kalkton, etwa 3 bis 4 px breit, mit feinem dunklem Rand.
+- **Niedriger Bildschirm (bis 340 px Höhe):** Zonen 60 px hoch, die Hinweiszeile entfällt, die Bauauswahl zeigt Name und Preis ohne Bild.
+
+Gesperrte Knöpfe bleiben sichtbar, tragen `aria-disabled="true"` und nennen beim Antippen den Grund.
+
+### 3.1 Zone „zu“ (Z0)
+
+Keine durchgehende Tafel, nur Knöpfe über der Welt.
+
+| Nr. | Ort | Element | Art | Gesperrt, Grund |
+|---|---|---|---|---|
+| 1 | links | „Bauen“ | Hauptknopf mit Icon | nie |
+| 2 | links | „1“, „2“, „3“ mit Truppenzeichen | je Gruppe ein Knopf, nur wenn gemerkt; `aria-label` „Gruppe 1, Ritter zu Fuß“ | nie; aufgeriebene Gruppen verschwinden |
+| 3 | rechts | „Mehrere“ | Schalter (`aria-pressed`) | „Du hast noch keinen Trupp.“ |
+| 4 | rechts | „Karte“ | Icon und Wort | nie |
+| 5 | rechts | „Burg“ | Icon und Wort | „Deine Marktburg ist gefallen.“ (nur Zuschauen nach Niederlage) |
+
+Bei „Mehrere“ steht über den Knöpfen: „Rahmen ziehen oder Trupps antippen.“
+
+### 3.2 Zone „Bauen“
+
+**Schritt 1, Auswahl (Z1), 87 px hoch:** BuildBar randlos am unteren Rand, mit Kreuz statt Aufklappknopf. Tafel: `PhoneBuildPick`.
+
+| Nr. | Element | Gesperrt, Grund |
+|---|---|---|
+| 1 | Auswahlfeld „Alle“, „Versorgung“, „Handwerk“, „Handel“, „Verteidigung“ | nie |
+| 2 | „Holzfäller“, 20 Holz | siehe unten |
+| 3 | „Fischer“, 30 Holz | |
+| 4 | „Wassermühle“, 80 Holz, 40 Stein | |
+| 5 | „Schenke“, 70 Holz | |
+| 6 | „Schmiede“ | **gesperrt:** „Noch nicht erforscht“ |
+| 7 | „Mauer“, 140 Stein | **gesperrt:** „Es fehlen 22 Stein“ |
+| 8 | Kreuz, `aria-label` „Bauen schließen“ | nie |
+
+Weitere Gebäude folgen in ihrer Kategorie, etwa die Schreibstube. Ein Pfeil rechts neben den Kacheln (`aria-label` „Weitere Gebäude zeigen“) zeigt, dass es weitergeht, und blättert; die Kategorie führt ohne Wischen hin. Mögliche Gründe: „Es fehlen [Menge] [Ware]“, „Noch nicht erforscht“, „Davon gibt es nur eine“ (Marktburg).
+
+**Schritt 2, Vorschau (Z2):** ersetzt die Kacheln in derselben Zone. Beim Öffnen hält die Kamera die ganze Vorschau samt Grundfläche zwischen Kopfband und Zone, auch bei 300 px Höhe.
+
+| Nr. | Element | Gesperrt, Grund |
+|---|---|---|
+| 1 | Namensfeld „Wassermühle“, Kosten „80 Holz, 40 Stein“; öffnet die Erklärung | nie |
+| 2 | Lagehinweis: „Guter Platz, die Strömung reicht.“ Mit Erfolgs- oder Fehlerzeichen, nie nur Farbe | Anzeige |
+| 3 | „Drehen“ | nie |
+| 4 | „Abbrechen“ (Nebenknopf, zurück zur Auswahl) | nie |
+| 5 | „Mühle bauen“ (Hauptknopf, ganz rechts am Daumen) | siehe Gründe |
+
+Gründe für „bauen“: „Die Mühle braucht fließendes Wasser.“ / „Hier steht schon etwas.“ / „Der Boden ist zu steil.“ / „Kein Weg führt dorthin.“ / „Zu nah am Gegner.“ / „Es fehlen 12 Holz.“ Der Lagehinweis nennt denselben Grund.
+
+**Mauer (Z3):** 1. Namensfeld „Mauer“, 2. „20 m, 140 Stein“ (läuft beim Ziehen mit), 3. „Ende wechseln“, 4. „Fertig“ (statt „Abbrechen“, weil schon Gebautes stehen bleibt), 5. „Mauer bauen“. Zusätzliche Gründe: „Es fehlen 22 Stein.“ / „Die Mauer kreuzt ein Gebäude.“ / „Hier braucht es ein Wassertor.“
+
+### 3.3 Zone „Gebäude“ (Z4)
+
+| Nr. | Element | Gesperrt, Grund |
+|---|---|---|
+| 1 | Namensfeld „Wassermühle“, darunter „Mahlt Korn zu Mehl“; öffnet die Erklärung | nie |
+| 2 | Leistung „6 Mehl je Minute“, darunter „bei voller Besetzung 9“ | Anzeige |
+| 3 | Arbeiter „2 von 3“, darunter „1 Arbeiter fehlt“ mit Warnzeichen | Anzeige |
+| 4 | „Vorrang“, Schalter. An heißt: Dieses Gebäude bekommt Arbeiter zuerst | „Hier arbeitet niemand.“ (Mauer, Brunnen) |
+| 5 | „Abreißen“ (Gefahr, 16 px Abstand zum Kreuz) | „Die Marktburg bleibt stehen.“ / „Das Gebäude brennt.“ |
+| 6 | Kreuz, `aria-label` „Auswahl aufheben“ | nie |
+
+Vorrang hat bewusst nur zwei Stufen. Rückfrage nach „Abreißen“ (Z7): „Wassermühle abreißen? Ohne Mühle wird kein Korn gemahlen. Du erhältst 40 Holz und 20 Stein zurück.“ Knöpfe „Mühle abreißen“ und „Mühle behalten“, Fokus auf „Mühle behalten“. **Achtung:** In Abschnitt 4 gibt es nur eine Mühle, der Satz stimmt also.
+
+**Schreibstube (Tafel `PhoneScribe`):** An Stelle von Feld 2 steht der Hauptknopf „Forschung“. Unter dem Namen steht „Keine Forschung läuft“. Arbeiter „2 von 2“, „voll besetzt“ **[Annahme]**; der eine fehlende Arbeiter bleibt der in der Mühle.
+
+Zustände von Feld 2: „Im Bau, noch 0:40“ / „Steht still: kein Korn“ / „Steht still: Lager voll“ / „Beschädigt“.
+
+### 3.4 Zone „Trupp“ (Z5)
+
+Die Zone passt auf der Tafel ohne Überlauf in 752 px. Kreuz 48 x 48 px, Abstände 8 px. Knöpfe zeigen Icon über Wort.
+
+| Nr. | Element | Gesperrt, Grund |
+|---|---|---|
+| 1 | Namensfeld mit Wappen: „Ritter zu Fuß“, „12 von 12 Mann“, „Moral 82 %, standhaft“; öffnet die Erklärung | nie |
+| 2 | Formation, drei verbundene Knöpfe: „Linie“, „Keil“, „Schildwall“ (genau einer gewählt) | Schildwall: „Ohne Schilde kein Schildwall.“ (Bogenschützen, Spießknechte, Pioniere). Alle drei: „Auf der Mauer ist kein Platz dafür.“ |
+| 3 | „Halten“, Schalter. Der Trupp bleibt stehen und kämpft nur in Reichweite | siehe unten |
+| 4 | „Rückzug“ | „Der Trupp steht schon an der Burg.“ / „Der Weg zur Burg ist versperrt.“ |
+| 5 | „Mehrere“, Schalter | nie |
+| 6 | „Gruppe“, öffnet „Merken als 1, 2, 3“ mit bisherigem Inhalt; überschreibt ohne Rückfrage | nie |
+| 7 | Kreuz, `aria-label` „Auswahl aufheben“ | nie |
+
+Flieht der Trupp, sind 2 bis 4 gesperrt: „Der Trupp flieht und hört keine Befehle.“ Bei mehreren Trupps heißt Feld 1 „3 Trupps, 32 Mann“ und zeigt die niedrigste Moral; Formation gilt für alle, die sie können.
+
+Bewegen und Angreifen haben keinen Knopf, weil Antippen der Grundbefehl ist. Bis zum ersten Befehl steht über der Zone, solange Friede herrscht: „Boden antippen: bewegen. Angreifen erst nach Ende der Frist.“ Danach: „Boden antippen: bewegen. Gegner antippen: angreifen.“ Unerreichbares Ziel: „Dorthin führt kein Weg.“, der Trupp bleibt stehen.
+
+Moralstufen **[Annahme]**: ab 70 % „standhaft“, 40 bis 69 % „unruhig“, 20 bis 39 % „wankt“, darunter „flieht“.
+
+### 3.5 Desktop
+
+Gleiche Zustände, gleiche Texte, andere Verteilung. Maße für 1440 x 900.
+
+- **Kopfzeile, 57 px:** Vorräte, „Sommer, 16:20“, „Pause“ P, „Menü“ M, alles in einem Band.
+- **Darunter links:** Lasche oder Brief (L), daneben höchstens eine Meldung, offen statt gefaltet. Ist der Brief offen, entfällt die Meldung.
+- **In Ruhe unten links:** „Bauen“ B, „Forschung“ N, Gruppen mit Namen und Ziffer. **Unten rechts:** „Mehrere“ V, „Karte“ K, „Burg“ C.
+- **Tastenzeichen** stehen klein im Knopf und verschwinden auf Geräten, die nur Touch haben.
+- Auf dem Handy steht „Forschung“ im Menü und an der Schreibstube, nicht in der Knopfreihe.
+
+## 4. Gemeinsamer Spielstand für alle Tafeln
+
+**Ein einziger Augenblick:** Einzelspieler, Tempo Normal, nicht angehalten, Partiezeit 16:20. Alle Tafeln zeigen ihn, nur die Auswahl wechselt. Keine Zahl darf abweichen.
+
+### 4.1 Vorräte (Lagergrenze 400 je Ware **[Annahme]**, Münzen ohne Grenze)
+
+| Vorrat | Wert | je Minute | Zustand |
+|---|---|---|---|
+| Holz | 240 | +6 | normal |
+| Stein | 118 | 0, kein Pfeil | normal |
+| Eisen | 36 | −2 | normal, fallend |
+| Brot | 74 | +3 | normal |
+| Münzen | 512 | +12 | normal |
+| Stimmung | 68 % | 0, kein Pfeil | normal |
+
+Nicht in der Leiste: Korn 64, Mehl 28, Fisch 22.
+
+Stimmung, Gründe ergeben genau 68: Grundwert 50, Brot und Fisch +14, Schenke +8, enge Häuser −4.
+
+### 4.2 Zeit, Häuser, Sieg
+
+| Feld | Wert |
+|---|---|
+| Jahreszeit und Zeit | „Sommer, 16:20“. Nachgerechnet: 3 Minuten je Jahreszeit ab Frühling, 15:00 bis 18:00 ist der zweite Sommer |
+| Spieltag | 30 Sekunden **[Annahme]**, 6 Tage je Jahreszeit |
+| Fehdefrist | „noch 3 Tage“, also 1:30 Minuten, endet 17:50. Ohne Antwort beginnt die Fehde **[Annahme]** |
+| Spieler | Haus **Binsenfurt**: silberne Rohrkolben über Wellenbalken auf Blau, `crest-binsenfurt.svg` |
+| Gegner | Haus **Sturmhut** (Computer): silberner Widderkopf mit goldenem Horn auf Rot, `crest-sturmhut.svg` |
+| Bewohner | 48, davon 31 Arbeiter, 17 Kinder und Alte, niemand frei |
+| Arbeitsplätze | 31 von 32 besetzt, der fehlende ist in der Mühle |
+| Marktrechte | Binsenfurt 1, Sturmhut 1, frei 1; Sieg mit drei, zehn Minuten gehalten |
+
+### 4.3 Wassermühle
+
+| Feld | Wert |
+|---|---|
+| Kosten | 80 Holz, 40 Stein; danach blieben 160 Holz, 78 Stein |
+| Leistung | 6 Korn werden 6 Mehl je Minute; voll besetzt 9 |
+| Arbeiter | 2 von 3, 1 fehlt |
+| Vorrang | aus |
+| Abriss | 40 Holz, 20 Stein zurück (die Hälfte) |
+
+**Bauen und gewählt im selben Augenblick:** `PhoneBuild` ist der Blick „vor dem Bau“, `PhoneBuilding` zeigt die fertige Mühle. Beide nutzen dieselben Vorräte, damit die Zahlen gleich bleiben; sie sind Beispielansichten, keine Abfolge. `Main`, `PhoneBuildPick`, `PhoneBuild` und `PhoneBuilding` zeigen dieselbe Szene; nur die Mühle, die Leute an der Mühle und der Blickwinkel unterscheiden sich. Wer es streng nimmt, müsste nach dem Bau 160 Holz und 78 Stein zeigen.
+
+### 4.4 Trupps
+
+| Gruppe | Trupp | Mann | Moral | Formation | Halten |
+|---|---|---|---|---|---|
+| 1 (Tafel `PhoneTroops`) | Ritter zu Fuß | 12 von 12 | 82 %, standhaft | Schildwall | aus |
+| 2 | Bogenschützen | 8 von 8 | 75 %, standhaft | Linie | an |
+| keine | Spießknechte an der Marktburg | 12 von 12 | 78 %, standhaft | Linie | an |
+
+Gegner im Bild: Vorhut von Sturmhut am Westufer. **Es ist noch kein Schlag gefallen**, der Friede gilt bis 17:50. Darum volle Mannstärke, keine Verwundeten. Antippen des Gegners meldet jetzt: „Bis zum Ende der Frist herrscht Friede.“ **[Annahme]**
+
+### 4.5 Texte zum Übernehmen
+
+- Lasche: „Fehdebrief: noch 3 Tage“
+- Brief: „Fehdebrief vom Haus Sturmhut“ / „Ein Bote überbringt einen gesiegelten Brief. Sturmhut fordert die Weiden am Westufer und sagt dir Fehde an. In drei Tagen endet der Friede.“ / „Fehde annehmen“, „Weiden abtreten“, Kreuz „Später antworten“
+- Meldung: „Hinweis“ / „Reiter mit dem Wappen von Sturmhut am Westufer gesichtet.“
+- Hochformat: „Dreh dein Handy quer.“ / „Auenzwist braucht die Breite.“, danach im Einzelspieler „Deine Partie ist angehalten.“, online „Die Partie läuft weiter.“, außerhalb einer Partie nichts
+
+### 4.6 Menü
+
+Festes Fenster (Z7) mit Abdunklung. Tafeln `PhoneMenu`, `DeskMenu`, `PhoneMenuOnline`, `DeskMenuOnline`.
+
+| Element | Einzelspieler | Online |
+|---|---|---|
+| Titel und Zeile | „Menü“, „Die Partie ist angehalten.“ | „Menü“, „Die Partie läuft weiter.“ |
+| Hauptknopf | „Fortsetzen“ | „Fortsetzen“ |
+| „Forschung“ | nur Handy | nur Handy |
+| Tempo | „Langsam“, „Normal“ (gewählt), „Schnell“ | fehlt |
+| „Speichern“ | ja | fehlt **[Annahme]** |
+| „Einstellungen“ | ja | ja |
+| „Partie verlassen“, mit Rückfrage | ja | ja |
+
+„Forschung“ schließt das Menü und öffnet die Forschung. Die Rückfrage beim Verlassen ist nicht gezeichnet, siehe `SCREENS.md` 12.3.
+
+## 5. Weggelassen und offen
+
+**Bewusst weggelassen:** Doppeltippen, Randscrollen, Wegpunkte, Angriffsbewegung, Patrouille, mehr als drei Gruppen, Vorrangstufen, Rechtsklick in der Übersichtskarte, eigener Zeichenmodus für Mauern.
+
+**Offen, vom Nutzer oder in Folge-Tasks zu klären:**
+
+1. Gilt bis zum Fristende wirklich Friede, und was passiert ohne Antwort? Keine Roadmap-Datei regelt das (Task 16 oder 20).
+2. Wo wird ausgebildet (Task 12) und ausgebessert (Task 13)? Vorschlag: in der Zone „Gebäude“ an Stelle der Felder 2 und 3. Noch nicht gezeichnet.
+3. Mauerpreis: Die Bauleiste nennt 140 Stein ohne Länge. Hier gedeutet als 20 m, also 7 Stein je Meter, mindestens 20 m **[Annahme]**.
+4. Eisen fällt um 2 je Minute, obwohl die Schmiede gesperrt ist. Gedeutet als Ausbesserung der Rüstungen in der Marktburg **[Annahme]**.
+5. Siegstand „jederzeit sichtbar“ (Task 17): hier nur in der Karte. Vorschlag: Lasche, sobald jemand drei Marktrechte hält.

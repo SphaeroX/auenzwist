@@ -1,0 +1,708 @@
+//! State of a match, its step and its commands.
+
+use crate::data::{
+    self, Activity, Difficulty, EventKind, Formation, Goods, Kind, Order, Reason, Stall, Troop,
+    command,
+};
+use crate::map::{Map, SIZE, castle_center, index};
+use crate::math::{Point, UNIT};
+use crate::opponent::Opponent;
+use crate::orders::{Pending, TimedCommand};
+use crate::path::{self, FAR, FieldKey, Fields, Walk};
+use crate::reinforce::Refill;
+use crate::rng::Rng;
+use crate::save;
+use crate::store::{Damaged, Reader, Stored, stored, stored_choice};
+use std::rc::Rc;
+
+#[derive(Clone, Debug)]
+pub struct Player {
+    pub goods: Goods,
+    /// Everybody including soldiers and those in training.
+    pub residents: i32,
+    pub mood: i32,
+    pub mood_flags: i32,
+    pub fallen: i32,
+    pub coins_earned: i32,
+    /// Damage done to hostile buildings.
+    pub harm_done: i32,
+    /// All goods that ever reached or left the storage.
+    pub received: Goods,
+    pub spent: Goods,
+    pub(crate) meal_fund: i32,
+    pub(crate) coin_fund: i32,
+    pub(crate) next_arrival: i32,
+    pub(crate) next_leaving: i32,
+    pub(crate) last_fish: Option<i32>,
+    pub(crate) last_vegetables: Option<i32>,
+    pub(crate) last_loss: Option<i32>,
+    pub(crate) last_alert: Option<i32>,
+    pub(crate) last_home_alert: Option<i32>,
+    pub(crate) is_hungry: bool,
+}
+
+stored!(Player {
+    goods,
+    residents,
+    mood,
+    mood_flags,
+    fallen,
+    coins_earned,
+    harm_done,
+    received,
+    spent,
+    meal_fund,
+    coin_fund,
+    next_arrival,
+    next_leaving,
+    last_fish,
+    last_vegetables,
+    last_loss,
+    last_alert,
+    last_home_alert,
+    is_hungry
+});
+
+#[derive(Clone, Debug)]
+pub struct Building {
+    pub id: i32,
+    pub kind: Kind,
+    pub owner: usize,
+    /// Tile of the north-west corner.
+    pub x: i32,
+    pub y: i32,
+    pub rotation: i32,
+    pub hp: i32,
+    /// Work already done, finished at `work_needed`.
+    pub built: i32,
+    pub priority: bool,
+    pub queue: Vec<Troop>,
+    pub training_ticks: i32,
+    pub stall: Stall,
+    pub(crate) cooldown: i32,
+}
+
+stored!(Building {
+    id,
+    kind,
+    owner,
+    x,
+    y,
+    rotation,
+    hp,
+    built,
+    priority,
+    queue,
+    training_ticks,
+    stall,
+    cooldown
+});
+
+impl Building {
+    pub fn work_needed(&self) -> i32 {
+        self.kind.data().build_ticks * data::BUILDERS
+    }
+
+    pub fn is_finished(&self) -> bool {
+        self.built >= self.work_needed()
+    }
+
+    pub fn max_workers(&self) -> i32 {
+        if self.is_finished() {
+            self.kind.data().workers
+        } else {
+            data::BUILDERS
+        }
+    }
+
+    pub fn center(&self) -> Point {
+        let half = self.kind.data().size * crate::math::UNIT / 2;
+        Point::new(
+            self.x * crate::math::UNIT + half,
+            self.y * crate::math::UNIT + half,
+        )
+    }
+
+    /// Nearest point of the outer wall.
+    pub fn nearest_point(&self, from: Point) -> Point {
+        let unit = crate::math::UNIT;
+        let size = self.kind.data().size;
+        Point::new(
+            from.x.clamp(self.x * unit, (self.x + size) * unit),
+            from.y.clamp(self.y * unit, (self.y + size) * unit),
+        )
+    }
+
+    pub fn tiles(&self) -> impl Iterator<Item = usize> + use<> {
+        crate::map::footprint(self.x, self.y, self.kind.data().size)
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Task {
+    /// On the way to the place of work.
+    Going,
+    Working(i32),
+    Carrying,
+}
+
+impl Stored for Task {
+    fn write(&self, out: &mut Vec<i32>) {
+        match *self {
+            Self::Going => out.push(0),
+            Self::Working(left) => out.extend([1, left]),
+            Self::Carrying => out.push(2),
+        }
+    }
+
+    fn read(input: &mut Reader) -> Result<Self, Damaged> {
+        match input.word()? {
+            0 => Ok(Self::Going),
+            1 => Ok(Self::Working(input.word()?)),
+            2 => Ok(Self::Carrying),
+            _ => Err(Damaged),
+        }
+    }
+}
+
+/// A working resident. Carries his load to the storage himself.
+#[derive(Clone, Debug)]
+pub struct Worker {
+    pub id: i32,
+    pub owner: usize,
+    pub building: i32,
+    pub pos: Point,
+    pub heading: i32,
+    pub task: Task,
+    pub load: i32,
+    pub good: usize,
+    /// Brings the last load home and then becomes free.
+    pub leaving: bool,
+    pub(crate) waits: bool,
+    pub(crate) trips: i32,
+    pub(crate) route: Vec<u32>,
+    pub(crate) step: usize,
+}
+
+stored!(Worker {
+    id,
+    owner,
+    building,
+    pos,
+    heading,
+    task,
+    load,
+    good,
+    leaving,
+    waits,
+    trips,
+    route,
+    step
+});
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Foe {
+    Squad(i32),
+    Building(i32),
+}
+
+stored_choice!(Foe { Squad, Building });
+
+#[derive(Clone, Debug)]
+pub struct Squad {
+    pub id: i32,
+    pub owner: usize,
+    pub kind: Troop,
+    pub order: Order,
+    pub formation: Formation,
+    pub morale: i32,
+    /// Place the formation belongs to at the moment.
+    pub anchor: Point,
+    pub facing: i32,
+    pub target: Point,
+    /// Ordered goal of an attack.
+    pub goal: Option<Foe>,
+    /// What the squad fights right now.
+    pub foe: Option<Foe>,
+    /// Set while missing men are being replaced.
+    pub refill: Option<Refill>,
+    /// Where an ordered attack began, and how far from there the enemy may get.
+    pub(crate) post: Point,
+    pub(crate) pursuit: i32,
+    pub(crate) no_fight_before: i32,
+    /// Orders given at almost the same time belong together.
+    pub(crate) ordered: i32,
+    pub(crate) last_fight: i32,
+    pub(crate) shot_by: Option<i32>,
+    pub(crate) chase_tile: usize,
+    pub(crate) waited: i32,
+    /// Fought another squad in the last step.
+    pub(crate) is_engaged: bool,
+}
+
+stored!(Squad {
+    id,
+    owner,
+    kind,
+    order,
+    formation,
+    morale,
+    anchor,
+    facing,
+    target,
+    goal,
+    foe,
+    refill,
+    post,
+    pursuit,
+    no_fight_before,
+    ordered,
+    last_fight,
+    shot_by,
+    chase_tile,
+    waited,
+    is_engaged
+});
+
+#[derive(Clone, Debug)]
+pub struct Soldier {
+    pub id: i32,
+    pub squad: i32,
+    pub owner: usize,
+    pub kind: Troop,
+    pub pos: Point,
+    pub heading: i32,
+    pub hp: i32,
+    pub activity: Activity,
+    pub(crate) slot: usize,
+    pub(crate) cooldown: i32,
+    pub(crate) blocked: i32,
+}
+
+stored!(Soldier {
+    id,
+    squad,
+    owner,
+    kind,
+    pos,
+    heading,
+    hp,
+    activity,
+    slot,
+    cooldown,
+    blocked
+});
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Mark {
+    Soldier(i32),
+    Building(i32),
+}
+
+stored_choice!(Mark { Soldier, Building });
+
+#[derive(Clone, Debug)]
+pub struct Projectile {
+    pub id: i32,
+    pub owner: usize,
+    pub from: Point,
+    pub to: Point,
+    pub flown: i32,
+    pub duration: i32,
+    pub damage: i32,
+    pub(crate) mark: Mark,
+    /// Squad that shot, 0 for buildings.
+    pub(crate) squad: i32,
+}
+
+stored!(Projectile {
+    id,
+    owner,
+    from,
+    to,
+    flown,
+    duration,
+    damage,
+    mark,
+    squad
+});
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Event {
+    pub kind: EventKind,
+    pub owner: usize,
+    pub at: Point,
+    pub value: i32,
+}
+
+/// Events nobody fetched are dropped above this number.
+const EVENT_LIMIT: usize = 256;
+
+pub struct Sim {
+    pub(crate) seed: u32,
+    /// At the beginning of the match. `opponent` may change later.
+    pub(crate) difficulty: Option<Difficulty>,
+    pub map: Map,
+    pub(crate) map_sum: u32,
+    pub tick: i32,
+    pub winner: Option<usize>,
+    pub players: [Player; 2],
+    pub buildings: Vec<Building>,
+    pub workers: Vec<Worker>,
+    pub squads: Vec<Squad>,
+    /// Sorted by squad.
+    pub soldiers: Vec<Soldier>,
+    pub projectiles: Vec<Projectile>,
+    pub events: Vec<Event>,
+    /// Without an opponent player 1 is controlled by commands like player 0.
+    pub opponent: Option<Opponent>,
+    pub(crate) rng: Rng,
+    pub(crate) next_id: i32,
+    pub(crate) pending: Pending,
+    pub(crate) log: Vec<TimedCommand>,
+    // Everything from here on can be worked out again and is not saved.
+    pub(crate) walk: Walk,
+    pub(crate) fields: Fields,
+    pub(crate) output: Vec<i32>,
+}
+
+/// The way of the carriers into the castle, in the middle of its south wall.
+pub(crate) struct Gate {
+    /// Just outside.
+    pub threshold: Point,
+    /// Behind the gatehouse, where they unload out of sight.
+    pub yard: Point,
+}
+
+/// Two tiles beside the axis of the gate in the row `y`, for a castle that begins at `x`.
+fn gate_row(x: i32, y: i32) -> [usize; 2] {
+    let first = (y * SIZE + x + data::CASTLE_SIZE / 2 - 1) as usize;
+    [first, first + 1]
+}
+
+/// Ways to the nearest store. The castle is entered through the gate only, unless buildings
+/// close the gate off: then goods go over the nearest wall, so that no village starves.
+fn storage_field(walk: &Walk, buildings: &[Building], player: usize) -> Vec<u32> {
+    let mut sources = Vec::new();
+    let mut castle = None;
+    for building in buildings {
+        let stores = building.kind.data().storage > 0 && building.is_finished();
+        if building.owner != player || !stores {
+            continue;
+        }
+        if building.kind == Kind::Castle {
+            castle = Some(building);
+            sources.extend(gate_row(building.x, building.y + data::CASTLE_SIZE - 1));
+        } else {
+            sources.extend(building.tiles());
+        }
+    }
+    let field = path::distances(walk, &sources);
+    let Some(castle) = castle else {
+        return field;
+    };
+    let edge = data::CASTLE_SIZE;
+    let is_cut_off = (-1..=edge)
+        .flat_map(|dy| (-1..=edge).map(move |dx| (castle.x + dx, castle.y + dy)))
+        .filter_map(|(x, y)| index(x, y))
+        .any(|tile| walk[tile] > 0 && field[tile] == FAR);
+    if !is_cut_off {
+        return field;
+    }
+    sources.extend(castle.tiles());
+    path::distances(walk, &sources)
+}
+
+impl Sim {
+    pub fn new(seed: u32, difficulty: Difficulty) -> Self {
+        Self::start(seed, Some(difficulty))
+    }
+
+    /// Both sides are controlled by commands.
+    pub fn without_opponent(seed: u32) -> Self {
+        Self::start(seed, None)
+    }
+
+    pub(crate) fn start(seed: u32, difficulty: Option<Difficulty>) -> Self {
+        let map = Map::generate(seed);
+        let walk = map.walk();
+        let castles = map.castles;
+        let mut sim = Self {
+            seed,
+            difficulty,
+            map_sum: save::map_sum(&map),
+            map,
+            tick: 0,
+            winner: None,
+            players: [new_player(), new_player()],
+            buildings: Vec::new(),
+            workers: Vec::new(),
+            squads: Vec::new(),
+            soldiers: Vec::new(),
+            projectiles: Vec::new(),
+            events: Vec::new(),
+            opponent: difficulty.map(|difficulty| Opponent::new(1, difficulty)),
+            rng: Rng::new(u64::from(seed) ^ 0xa0e2),
+            next_id: 1,
+            pending: Pending::new(),
+            log: Vec::new(),
+            walk,
+            fields: Fields::default(),
+            output: Vec::new(),
+        };
+        for (player, (x, y)) in castles.into_iter().enumerate() {
+            sim.add_building(player, Kind::Castle, x, y, 0, true);
+        }
+        sim
+    }
+
+    /// One tenth of a second.
+    pub fn tick(&mut self) {
+        if self.winner.is_some() {
+            return;
+        }
+        self.run_due_commands();
+        // A surrender ends the match before the step, as if it was given directly.
+        if self.winner.is_some() {
+            return;
+        }
+        self.tick += 1;
+        if let Some(mut opponent) = self.opponent.take() {
+            opponent.think(self);
+            self.opponent = Some(opponent);
+        }
+        self.step_economy();
+        self.step_training();
+        self.step_refill();
+        self.step_combat();
+        self.step_decay();
+        self.remove_lost();
+    }
+
+    /// Carries out a command without recording it.
+    pub(crate) fn execute(
+        &mut self,
+        player: i32,
+        kind: i32,
+        a: i32,
+        b: i32,
+        c: i32,
+        d: i32,
+    ) -> Reason {
+        if self.winner.is_some() {
+            return Reason::MatchOver;
+        }
+        let Some(player) = usize::try_from(player).ok().filter(|player| *player < 2) else {
+            return Reason::UnknownTarget;
+        };
+        let result = match kind {
+            command::BUILD => self.build(player, a, b, c, d),
+            command::DEMOLISH => self.demolish(player, a),
+            command::SET_PRIORITY => self.own_building(player, a).map(|at| {
+                self.buildings[at].priority = b != 0;
+            }),
+            command::TRAIN => self.train(player, a, b),
+            command::CANCEL_TRAINING => self.cancel_training(player, a),
+            command::MOVE => self.order_move(player, a, Point::new(b, c)),
+            command::ATTACK_SQUAD => self.order_attack(player, a, Foe::Squad(b)),
+            command::ATTACK_BUILDING => self.order_attack(player, a, Foe::Building(b)),
+            command::HOLD => self.order_hold(player, a, b != 0),
+            command::RETREAT => self.order_retreat(player, a),
+            command::SET_FORMATION => self.order_formation(player, a, b),
+            command::REFILL => self.order_refill(player, a, b != 0),
+            command::MERGE => self.order_merge(player, a, b),
+            command::DISMISS => self.order_dismiss(player, a),
+            command::SURRENDER => {
+                self.winner = Some(1 - player);
+                Ok(())
+            }
+            _ => Err(Reason::UnknownTarget),
+        };
+        result.err().unwrap_or(Reason::Ok)
+    }
+
+    pub(crate) fn new_id(&mut self) -> i32 {
+        self.next_id += 1;
+        self.next_id - 1
+    }
+
+    pub(crate) fn emit(&mut self, kind: EventKind, owner: usize, at: Point, value: i32) {
+        if self.events.len() >= EVENT_LIMIT {
+            self.events.remove(0);
+        }
+        self.events.push(Event {
+            kind,
+            owner,
+            at,
+            value,
+        });
+    }
+
+    pub fn building(&self, id: i32) -> Option<&Building> {
+        self.building_index(id).map(|at| &self.buildings[at])
+    }
+
+    pub fn squad(&self, id: i32) -> Option<&Squad> {
+        self.squad_index(id).map(|at| &self.squads[at])
+    }
+
+    pub fn castle(&self, player: usize) -> Option<&Building> {
+        self.buildings
+            .iter()
+            .find(|building| building.owner == player && building.kind == Kind::Castle)
+    }
+
+    pub(crate) fn castle_center(&self, player: usize) -> Point {
+        castle_center(self.map.castles[player])
+    }
+
+    pub(crate) fn gate(&self, player: usize) -> Gate {
+        let (x, y) = self.map.castles[player];
+        let middle = x * UNIT + data::CASTLE_SIZE * UNIT / 2;
+        let wall = (y + data::CASTLE_SIZE) * UNIT;
+        Gate {
+            threshold: Point::new(middle, wall + UNIT / 4),
+            yard: Point::new(middle, wall - UNIT),
+        }
+    }
+
+    /// The two tiles before the gate, in the middle of the south wall.
+    pub(crate) fn gate_tiles(&self, player: usize) -> [usize; 2] {
+        let (x, y) = self.map.castles[player];
+        gate_row(x, y + data::CASTLE_SIZE)
+    }
+
+    pub(crate) fn building_index(&self, id: i32) -> Option<usize> {
+        self.buildings
+            .binary_search_by_key(&id, |building| building.id)
+            .ok()
+    }
+
+    pub(crate) fn squad_index(&self, id: i32) -> Option<usize> {
+        self.squads.binary_search_by_key(&id, |squad| squad.id).ok()
+    }
+
+    pub(crate) fn own_building(&self, player: usize, id: i32) -> Result<usize, Reason> {
+        let at = self.building_index(id).ok_or(Reason::UnknownTarget)?;
+        if self.buildings[at].owner == player {
+            Ok(at)
+        } else {
+            Err(Reason::NotYours)
+        }
+    }
+
+    pub(crate) fn own_squad(&self, player: usize, id: i32) -> Result<usize, Reason> {
+        let at = self.squad_index(id).ok_or(Reason::UnknownTarget)?;
+        if self.squads[at].owner == player {
+            Ok(at)
+        } else {
+            Err(Reason::NotYours)
+        }
+    }
+
+    pub(crate) fn field(&mut self, key: FieldKey) -> Rc<Vec<u32>> {
+        let (walk, buildings) = (&self.walk, &self.buildings);
+        self.fields.get(key, || {
+            let sources: Vec<usize> = match key {
+                FieldKey::Tile(tile) => vec![tile],
+                FieldKey::Building(id) => buildings
+                    .iter()
+                    .filter(|building| building.id == id)
+                    .flat_map(Building::tiles)
+                    .collect(),
+                FieldKey::Storages(player) => return storage_field(walk, buildings, player),
+            };
+            path::distances(walk, &sources)
+        })
+    }
+
+    /// Ways have changed: buildings were added, finished or removed.
+    pub(crate) fn ways_changed(&mut self) {
+        self.walk = self.map.walk();
+        for building in &self.buildings {
+            for tile in building.tiles() {
+                self.walk[tile] = 0;
+            }
+        }
+        self.fields.clear();
+    }
+
+    /// A feud that takes too long ruins both castles, so it always comes to an end.
+    fn step_decay(&mut self) {
+        let left = data::DECAY_FROM - self.tick;
+        if left == data::DECAY_NOTICE || left == 0 {
+            let castle = self.castle_center(0);
+            self.emit(EventKind::Decay, 0, castle, left / data::SECOND);
+        }
+        if left < 0 && left % data::DECAY_TICKS == 0 {
+            let is_castle = |building: &&mut Building| building.kind == Kind::Castle;
+            for castle in self.buildings.iter_mut().filter(is_castle) {
+                castle.hp -= data::DECAY_HP;
+            }
+        }
+        let is_lost = |player| self.castle(player).is_some_and(|castle| castle.hp <= 0);
+        if is_lost(0) && is_lost(1) {
+            self.winner = Some(self.better_side());
+        }
+    }
+
+    /// Who wins if both castles fall in the same moment: the one with the stronger castle, then
+    /// the one who did more harm to hostile buildings, then the one with fewer fallen.
+    fn better_side(&self) -> usize {
+        let merit = |player: usize| {
+            let owner = &self.players[player];
+            let castle = self.castle(player).map_or(0, |castle| castle.hp);
+            (castle, owner.harm_done, -owner.fallen)
+        };
+        usize::from(merit(1) > merit(0))
+    }
+
+    fn remove_lost(&mut self) {
+        let lost: Vec<i32> = self
+            .buildings
+            .iter()
+            .filter(|building| building.hp <= 0)
+            .map(|building| building.id)
+            .collect();
+        for id in lost {
+            let Some(building) = self.building(id).cloned() else {
+                continue;
+            };
+            self.emit(
+                EventKind::BuildingLost,
+                building.owner,
+                building.center(),
+                building.kind.id(),
+            );
+            if building.kind == Kind::Castle {
+                self.winner.get_or_insert(1 - building.owner);
+            }
+            self.refund_queue(building.owner, &building.queue);
+            self.remove_building(id);
+        }
+    }
+}
+
+fn new_player() -> Player {
+    Player {
+        goods: data::START_GOODS,
+        residents: data::START_RESIDENTS,
+        mood: data::START_MOOD,
+        mood_flags: 0,
+        fallen: 0,
+        coins_earned: 0,
+        harm_done: 0,
+        received: [0; 5],
+        spent: [0; 5],
+        meal_fund: 0,
+        coin_fund: 0,
+        next_arrival: 20 * data::SECOND,
+        next_leaving: 0,
+        last_fish: None,
+        last_vegetables: None,
+        last_loss: None,
+        last_alert: None,
+        last_home_alert: None,
+        is_hungry: false,
+    }
+}

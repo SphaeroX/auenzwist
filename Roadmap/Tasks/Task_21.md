@@ -14,6 +14,8 @@ Der Fluss wird zum taktischen Werkzeug für Wirtschaft und Belagerung.
 - **Voraussetzung:** Task_14 und Task_19 archiviert.
 - **Relevantes Vorwissen:** 
   - Design: `docs/design.md` und `Roadmap/README.md`, Abschnitt "Design-Referenz".
+  - Tafeln in `docs/design/screens/project/`: `DeskBuild`, `PhoneBuild` (Lagehinweis zur Strömung). Vorwarnungen nutzen die Meldung aus `DeskMain`.
+  - Pflicht ist nur die Computeransicht. `Phone*`-Tafeln sind Vorlage; Handy und Tablet laufen mit, wenn es ohne Extraaufwand geht (`Roadmap/README.md`, "Geräte").
   - Simulation nur mit Ganzzahlen und eigenem Zufallsgenerator (README, Architekturregeln).
   - Kein echtes Strömungsmodell nötig: Fluss in Abschnitte mit ganzzahligem Wasserstand teilen und Mengen zwischen Abschnitten weitergeben.
 
@@ -31,12 +33,13 @@ Der Fluss wird zum taktischen Werkzeug für Wirtschaft und Belagerung.
 
 ## Umsetzungsschritte
 
-1. Abschnittsmodell mit Zufluss und Abfluss umsetzen.
-2. Überflutete Felder an Wegfindung und Gebäude melden.
-3. Mühlenleistung und Floßverkehr koppeln.
-4. Vorwarnung und Gegenmaßnahmen einbauen.
-5. Wasser für WebGPU und WebGL2 darstellen.
-6. KI-Familie Binsenkraut darauf spezialisieren.
+1. Fehlende Ansichten für den Computer im Artefakt der Kern-Screens ergänzen und vom Nutzer abnehmen lassen, bevor sie umgesetzt werden (`Roadmap/AGENTS.md`, Abschnitt 6): Bedienung des Wehrs, Wasserstand und überflutetes Gelände.
+2. Abschnittsmodell mit Zufluss und Abfluss umsetzen.
+3. Überflutete Felder an Wegfindung und Gebäude melden.
+4. Mühlenleistung und Floßverkehr koppeln.
+5. Vorwarnung und Gegenmaßnahmen einbauen.
+6. Wasser für WebGPU und WebGL2 darstellen.
+7. KI-Haus Binsenfurt darauf spezialisieren.
 
 ## Tests
 
@@ -52,7 +55,7 @@ Der Task gilt erst als fertig, wenn alle Punkte erfüllt und durch Tests oder ei
 
 - Fluten zerstört nie ohne mindestens 20 Sekunden Vorwarnung.
 - Prüfsummen stimmen in allen Browsern überein.
-- Screenshots in Desktop- und Handygröße wurden mit dem abgenommenen Entwurf verglichen; Abweichungen sind behoben oder vom Nutzer bestätigt.
+- Screenshots in Desktopgröße wurden mit dem abgenommenen Entwurf verglichen; Abweichungen sind behoben oder vom Nutzer bestätigt.
 
 ## Offene Fragen / Annahmen
 

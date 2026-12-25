@@ -1,0 +1,36 @@
+<!-- @dsCard group="Bedienung" height=615 -->
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Auenzwist: Slider</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya:ital,wght@0,500;0,700;0,800;1,500&amp;family=Alegreya+Sans:wght@500;700;800&amp;display=swap">
+<style>
+*{box-sizing:border-box}body{margin:0;padding:var(--space-6);background:var(--parchment-300);color:var(--ink);-webkit-text-size-adjust:100%;font-variant-numeric:lining-nums}h1,h2,h3,p{margin:0}
+h1{margin-bottom:var(--space-6)}h2{margin-bottom:var(--space-4)}section.s~section.s{margin-top:var(--space-8)}
+.grid{display:grid;gap:var(--space-6) var(--space-4);grid-template-columns:repeat(var(--n),minmax(0,1fr))}.cap{margin-top:var(--space-2);color:var(--iron-600)}.row{display:flex;flex-wrap:wrap;gap:var(--space-4);align-items:flex-start}
+.grid{--n:3;gap:var(--space-8) var(--space-8)}.wide{max-width:760px}.st{margin-bottom:var(--space-2);color:var(--iron-600)}
+@media(max-width:1000px){.grid{--n:2}}@media(max-width:560px){.grid{--n:1}}
+</style>
+</head>
+<body>
+<h1 class="title-lg">Schieberegler</h1>
+<section class="s"><h2 class="title-sm">Zustände</h2><div class="grid">
+<div class="cell"><p class="st caption">Normal</p><div class="az-slider"><label class="az-slider__label label" for="s0"><img src="../../assets/Ritterkarte/bread.svg" alt="">Brotration</label><output class="az-slider__value value" for="s0" id="s0o">70&nbsp;%</output><span class="az-slider__rail" style="--az-pos:70"><span class="az-river" aria-hidden="true"><span class="az-river__current"></span></span><input class="az-slider__input" type="range" id="s0" min="0" max="100" step="5" value="70" data-unit=" %" aria-valuetext="70 %"></span><span class="az-slider__ends caption" aria-hidden="true"><span>Keine</span><span>Volle Ration</span></span></div></div>
+<div class="cell"><p class="st caption">Hover</p><div class="az-slider"><label class="az-slider__label label" for="s1"><img src="../../assets/Ritterkarte/bread.svg" alt="">Brotration</label><output class="az-slider__value value" for="s1" id="s1o">70&nbsp;%</output><span class="az-slider__rail" style="--az-pos:70"><span class="az-river" aria-hidden="true"><span class="az-river__current"></span></span><input class="az-slider__input az-is-hover" type="range" id="s1" min="0" max="100" step="5" value="70" data-unit=" %" aria-valuetext="70 %"></span><span class="az-slider__ends caption" aria-hidden="true"><span>Keine</span><span>Volle Ration</span></span></div></div>
+<div class="cell"><p class="st caption">Fokus</p><div class="az-slider"><label class="az-slider__label label" for="s2"><img src="../../assets/Ritterkarte/bread.svg" alt="">Brotration</label><output class="az-slider__value value" for="s2" id="s2o">70&nbsp;%</output><span class="az-slider__rail" style="--az-pos:70"><span class="az-river" aria-hidden="true"><span class="az-river__current"></span></span><input class="az-slider__input az-is-focus" type="range" id="s2" min="0" max="100" step="5" value="70" data-unit=" %" aria-valuetext="70 %"></span><span class="az-slider__ends caption" aria-hidden="true"><span>Keine</span><span>Volle Ration</span></span></div></div>
+<div class="cell"><p class="st caption">Gedrückt</p><div class="az-slider"><label class="az-slider__label label" for="s3"><img src="../../assets/Ritterkarte/bread.svg" alt="">Brotration</label><output class="az-slider__value value" for="s3" id="s3o">70&nbsp;%</output><span class="az-slider__rail" style="--az-pos:70"><span class="az-river" aria-hidden="true"><span class="az-river__current"></span></span><input class="az-slider__input az-is-pressed" type="range" id="s3" min="0" max="100" step="5" value="70" data-unit=" %" aria-valuetext="70 %"></span><span class="az-slider__ends caption" aria-hidden="true"><span>Keine</span><span>Volle Ration</span></span></div></div>
+<div class="cell"><p class="st caption">Deaktiviert</p><div class="az-slider az-slider--disabled"><label class="az-slider__label label" for="s4"><img src="../../assets/Ritterkarte/coin.svg" alt="">Brückenzoll</label><output class="az-slider__value value" for="s4" id="s4o">4&nbsp;Münzen</output><span class="az-slider__rail" style="--az-pos:20"><span class="az-river" aria-hidden="true"><span class="az-river__current"></span></span><input class="az-slider__input" type="range" id="s4" min="0" max="20" step="1" value="4" data-unit=" Münzen" aria-valuetext="4 Münzen" disabled aria-describedby="s4n"></span><span class="az-slider__ends caption" aria-hidden="true"><span>Frei</span><span>20 Münzen</span></span><p class="az-slider__note az-note  caption" id="s4n"><span>Erst möglich, wenn die Brücke steht.</span></p></div></div>
+<div class="cell"><p class="st caption">Fehler</p><div class="az-slider az-slider--error"><label class="az-slider__label label" for="s5"><img src="../../assets/Ritterkarte/bread.svg" alt="">Brotration</label><output class="az-slider__value value" for="s5" id="s5o">90&nbsp;%</output><span class="az-slider__rail" style="--az-pos:90"><span class="az-river" aria-hidden="true"><span class="az-river__current"></span></span><input class="az-slider__input" type="range" id="s5" min="0" max="100" step="5" value="90" data-unit=" %" aria-valuetext="90 %" aria-invalid="true" aria-describedby="s5n"></span><span class="az-slider__ends caption" aria-hidden="true"><span>Keine</span><span>Volle Ration</span></span><p class="az-slider__note az-note az-note--error caption" id="s5n"><svg class="az-icon az-icon--sm" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M8.500 8.500l7 7M15.500 8.500l-7 7"/></svg><span>Fehler: Das Brot reicht nur für 60&nbsp;%.</span></p></div></div>
+</div></section>
+<section class="s"><h2 class="title-sm">In voller Breite</h2><div class="wide"><div class="az-slider"><label class="az-slider__label label" for="w"><img src="../../assets/Ritterkarte/coin.svg" alt="">Brückenzoll</label><output class="az-slider__value value" for="w" id="wo">8&nbsp;Münzen</output><span class="az-slider__rail" style="--az-pos:40"><span class="az-river" aria-hidden="true"><span class="az-river__current"></span></span><input class="az-slider__input" type="range" id="w" min="0" max="20" step="1" value="8" data-unit=" Münzen" aria-valuetext="8 Münzen"></span><span class="az-slider__ends caption" aria-hidden="true"><span>Frei</span><span>20 Münzen</span></span></div></div></section>
+<script>
+document.querySelectorAll('.az-slider__input').forEach(function(i){i.addEventListener('input',function(){
+ var t=i.value+i.dataset.unit;i.parentNode.style.setProperty('--az-pos',(i.value-i.min)/(i.max-i.min)*100);
+ i.setAttribute('aria-valuetext',t);document.getElementById(i.id+'o').textContent=t.replace(' ','\u00a0')})});
+</script>
+</body>
+</html>

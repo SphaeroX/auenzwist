@@ -6,7 +6,7 @@ Projektziel, Funktionen, Zielgruppe, Nicht-Ziele und Zielwerte stehen verbindlic
 
 ## Rahmenbedingungen
 
-- Browserspiel für Desktop, Tablet und Handy, kostenlos, ohne Konto
+- Browserspiel für den Computer, kostenlos, ohne Konto. Tablet und Handy laufen mit, wenn es ohne Extraaufwand geht ([Roadmap/README.md](../Roadmap/README.md), "Geräte")
 - Laufende Kosten: keine; nur Gratis-Angebote von GitHub und Cloudflare
 - Datenschutz: keine personenbezogenen Daten speichern
 - Mehrsprachig vorbereitet, vorerst nur Deutsch

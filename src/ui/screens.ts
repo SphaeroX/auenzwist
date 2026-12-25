@@ -1,0 +1,260 @@
+/** Full pages around the match: start, loading and errors. */
+import { t } from "../i18n";
+import { DIFFICULTIES, type Difficulty } from "../sim/protocol";
+import { button, crest, icon, picture } from "./parts/common";
+import { keysWindow } from "./parts/dialogs";
+import { h, type VNode } from "./vdom";
+
+export const MAX_SEED = 999_999;
+
+export interface StartState {
+	difficulty: Difficulty;
+	seed: number;
+	guide: boolean;
+	showsKeys: boolean;
+}
+
+export interface StartActions {
+	change(part: Partial<StartState>): void;
+	play(): void;
+}
+
+export function randomSeed(): number {
+	return 1 + Math.floor(Math.random() * MAX_SEED);
+}
+
+/** Keeps a typed number inside the allowed range. */
+export function cleanSeed(text: string): number {
+	const digits = Number(text.replace(/\D/g, ""));
+	return Math.min(MAX_SEED, Math.max(1, digits));
+}
+
+function backdrop(): VNode {
+	return h("div", { class: "azs-stage" }, picture("scenes/start.jpg"));
+}
+
+function wordmark(): VNode {
+	return h("img", {
+		class: "azs-menu-mark",
+		src: `${import.meta.env.BASE_URL}images/icons/wordmark.svg`,
+		alt: t("app.name"),
+		width: 922,
+		height: 226,
+	});
+}
+
+function page(...content: (VNode | null)[]): VNode[] {
+	return [
+		h("div", { class: "azs-desk azs-menu ui-page", key: "page" }, ...content),
+	];
+}
+
+export function startScreen(state: StartState, actions: StartActions): VNode[] {
+	const { change } = actions;
+	return page(
+		backdrop(),
+		h(
+			"main",
+			{
+				class: "azs-menu-start azs-menu-paper",
+				inert: state.showsKeys,
+			},
+			h("h1", {}, wordmark()),
+			h("p", { class: "azs-menu-claim body" }, t("start.claim")),
+			h(
+				"div",
+				{ class: "azs-menu-gos" },
+				h(
+					"button",
+					{
+						type: "button",
+						class: "az-btn azs-menu-go",
+						"data-autofocus": true,
+						onClick: actions.play,
+					},
+					crest(1),
+					h(
+						"span",
+						{ class: "azs-menu-go__text" },
+						h("span", { class: "azs-menu-go__word" }, t("start.play")),
+						h(
+							"span",
+							{ class: "caption" },
+							t("start.against", {
+								difficulty: t(`start.difficulty.${state.difficulty}`),
+							}),
+						),
+					),
+				),
+			),
+			h(
+				"div",
+				{ class: "ui-field" },
+				h("span", { class: "label", id: "difficulty" }, t("start.difficulty")),
+				h(
+					"div",
+					{ class: "azs-join", role: "group", "aria-labelledby": "difficulty" },
+					DIFFICULTIES.map((difficulty) =>
+						h(
+							"button",
+							{
+								type: "button",
+								class: "az-btn az-btn--secondary label",
+								"aria-pressed": String(state.difficulty === difficulty),
+								onClick: () => change({ difficulty }),
+							},
+							t(`start.difficulty.${difficulty}`),
+						),
+					),
+				),
+				h(
+					"span",
+					{ class: "caption azs-dim" },
+					t(`start.difficulty.${state.difficulty}.hint`),
+				),
+			),
+			h(
+				"div",
+				{ class: "ui-field" },
+				h("label", { class: "label", for: "seed" }, t("start.seed")),
+				h(
+					"div",
+					{ class: "azs-row" },
+					h("input", {
+						id: "seed",
+						class: "ui-input label",
+						inputmode: "numeric",
+						maxlength: 6,
+						autocomplete: "off",
+						value: String(state.seed),
+						onChange: (event) =>
+							change({
+								seed: cleanSeed((event.target as HTMLInputElement).value),
+							}),
+					}),
+					button({
+						label: t("start.otherMap"),
+						onClick: () => change({ seed: randomSeed() }),
+					}),
+				),
+				h("span", { class: "caption azs-dim" }, t("start.seedHint")),
+			),
+			h(
+				"div",
+				{ class: "azs-menu-smalls" },
+				h(
+					"button",
+					{
+						type: "button",
+						class: "azs-menu-small label",
+						"aria-pressed": String(state.guide),
+						onClick: () => change({ guide: !state.guide }),
+					},
+					h(
+						"span",
+						{ class: "azs-switch__track" },
+						h("span", { class: "azs-switch__knob" }),
+					),
+					t("start.guide"),
+				),
+				h(
+					"button",
+					{
+						type: "button",
+						class: "azs-menu-small label",
+						onClick: () => change({ showsKeys: true }),
+					},
+					icon("menu-learn", 20),
+					t("start.keys"),
+				),
+			),
+			h(
+				"footer",
+				{ class: "azs-menu-foot caption" },
+				h("span", {}, t("start.free")),
+			),
+		),
+		state.showsKeys ? keysWindow(() => change({ showsKeys: false })) : null,
+	);
+}
+
+export function loadingScreen(onCancel: () => void): VNode[] {
+	return page(
+		backdrop(),
+		card(
+			t("loading.title"),
+			[],
+			[
+				h("div", { class: "ui-loading az-river", "aria-hidden": "true" }),
+				h(
+					"div",
+					{ class: "ui-loading-foot" },
+					h("p", { class: "body" }, t("loading.text")),
+					button({ label: t("loading.cancel"), onClick: onCancel }),
+				),
+			],
+		),
+	);
+}
+
+export function unsupportedScreen(onRetry: () => void): VNode[] {
+	return page(
+		backdrop(),
+		card(
+			t("unsupported.title"),
+			[t("unsupported.text")],
+			[
+				button({
+					label: t("unsupported.retry"),
+					kind: "main",
+					onClick: onRetry,
+				}),
+			],
+			icon("error", 40),
+		),
+	);
+}
+
+export function failedScreen(
+	text: string,
+	details: string,
+	onBack: () => void,
+): VNode[] {
+	return page(
+		backdrop(),
+		card(
+			t("failed.title"),
+			[text],
+			[
+				h(
+					"details",
+					{ class: "caption" },
+					h("summary", {}, t("failed.details")),
+					details,
+				),
+				button({ label: t("failed.back"), kind: "main", onClick: onBack }),
+			],
+		),
+	);
+}
+
+function card(
+	title: string,
+	lines: string[],
+	content: VNode[],
+	sign: VNode | null = null,
+): VNode {
+	return h(
+		"main",
+		{ class: "azs-menu-start azs-menu-paper", role: "status" },
+		wordmark(),
+		h(
+			"div",
+			{ class: "ui-card-head" },
+			sign,
+			h("h1", { class: "title-md ui-card-title" }, title),
+		),
+		lines.map((text) => h("p", { class: "body ui-card-text" }, text)),
+		content,
+	);
+}

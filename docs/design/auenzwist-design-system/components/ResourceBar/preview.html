@@ -1,0 +1,125 @@
+<!-- @dsCard group="Spielleisten" height=1049 -->
+<!DOCTYPE html>
+<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ResourceBar</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya:ital,wght@0,500;0,700;0,800;1,500&amp;family=Alegreya+Sans:wght@500;700;800&amp;display=swap">
+<style>
+/* Baustein */
+.az-res-wrap{container-type:inline-size;position:relative;z-index:2}
+.az-res{position:relative;display:flex;margin:0;padding:0;list-style:none;background:var(--parchment-100);border-bottom:1px solid var(--ink);color:var(--ink);font-variant-numeric:lining-nums}
+.az-res-item{position:relative;flex:1 1 0;min-width:0;display:flex}
+.az-res-item+.az-res-item{border-left:1px solid var(--limestone-400)}
+.az-res-btn{appearance:none;position:relative;display:flex;align-items:center;justify-content:center;gap:var(--space-2);width:100%;min-height:56px;padding:var(--space-1) var(--space-2);border:0;border-radius:0;background:transparent;color:inherit;text-align:left;font-variant-numeric:inherit;cursor:pointer;transition:background-color var(--duration-state)}
+.az-res-icon{display:block;width:34px;height:34px;flex:none}
+.az-res-text{display:block;min-width:0}
+.az-res-line{display:flex;align-items:baseline;gap:var(--space-2);white-space:nowrap}
+.az-res-name{display:flex;flex-wrap:wrap;gap:0 var(--space-1);color:var(--iron-600);margin-top:2px}
+.az-res .az-res-trend,.az-res .az-res-state{font-weight:700}
+.az-res-trend{display:inline-flex;align-items:center;gap:3px}
+.az-res-trend svg{width:11px;height:13px}
+.az-res-trend[data-dir=up]{color:var(--green-600)}
+.az-res-trend[data-dir=down]{color:var(--madder-600)}.az-res-trend[data-dir=down] svg{transform:rotate(180deg)}
+.az-res-state{display:inline-flex;align-items:center;gap:3px;white-space:nowrap}
+.az-res-state svg{width:14px;height:14px;flex:none}
+/* Zustand: Wort, Zeichen und Leiste am unteren Rand */
+.az-res-item[data-state] .az-res-btn::after{content:"";position:absolute;inset:auto 0 0;height:3px;background:currentColor}
+.az-res-item[data-state=low] :is(.az-res-state,.az-res-btn::after){color:var(--ochre-800)}
+.az-res-item[data-state=low] .az-res-btn::after{background:var(--ochre-800)}
+.az-res-item[data-state=empty] .az-res-btn{background:var(--madder-100)}
+.az-res-item[data-state=empty] :is(.value,.az-res-state){color:var(--madder-600)}
+.az-res-item[data-state=empty] .az-res-btn::after{background:var(--madder-600)}
+.az-res-item[data-state=empty] .az-res-icon{filter:grayscale(1);opacity:.55}
+.az-res-item[data-state=full] .az-res-state{color:var(--oak-600)}
+.az-res-item[data-state=full] .az-res-btn::after{background:var(--oak-600)}
+/* Bedienung */
+@media (hover:hover){.az-res .az-res-btn:hover{background:var(--woad-100)}}
+.az-res .az-res-btn.is-hover{background:var(--woad-100)}
+.az-res .az-res-btn:focus-visible,.az-res-btn.is-focus{outline:var(--focus-width) solid var(--focus-color);outline-offset:var(--focus-offset-inset)}
+.az-res .az-res-btn:active,.az-res .az-res-btn.is-active{background:var(--disabled-surface);box-shadow:inset 0 3px 0 var(--edge)}
+.az-res .az-res-btn:is(:active,.is-active) .az-res-text *{color:var(--ink)}
+.az-res-tip{display:none;position:absolute;z-index:3;top:100%;left:0;width:max-content;max-width:270px;padding:var(--space-3);background:var(--parchment-100);border:1px solid var(--ink);border-radius:var(--radius-sm);box-shadow:var(--shadow-panel);color:var(--ink)}
+.az-res-item:nth-child(n+4) .az-res-tip{left:auto;right:0}
+.az-res-item[data-open=true] .az-res-tip{display:block}
+/* Handy quer und kleine Tablets: eine Reihe, 47 px */
+@container (max-width:960px){
+.az-res-item{flex:1 1 auto}
+.az-res-btn{min-height:46px;padding:2px var(--space-1);gap:var(--space-1)}
+.az-res-icon{width:26px;height:26px}.az-res-line{gap:var(--space-1)}.az-res-name{margin-top:0;flex-wrap:nowrap}
+.az-res-lang{display:none}}
+/* sehr schmales Querformat: Name und Wert gehen vor, Bild entfällt */
+@container (min-width:600px) and (max-width:720px){.az-res:not(.az-res--einzeln) .az-res-icon{display:none}}
+/* Handy hoch: zwei Reihen */
+@container (max-width:599px){
+.az-res:not(.az-res--einzeln){display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+.az-res:not(.az-res--einzeln) .az-res-btn{justify-content:flex-start;padding:var(--space-1) var(--space-2) 6px;min-height:50px;align-items:flex-start}
+.az-res:not(.az-res--einzeln) .az-res-item{position:static}
+.az-res-item:nth-child(n+4){border-top:1px solid var(--limestone-400)}.az-res .az-res-item:nth-child(4){border-left:0}
+.az-res-name{flex-wrap:wrap}
+.az-res:not(.az-res--einzeln) .az-res-tip{left:var(--space-2);right:var(--space-2);width:auto;max-width:none}}
+@media (prefers-reduced-motion:reduce){.az-res-btn{transition:none}}
+/* Vorschau */
+*{box-sizing:border-box}
+body{margin:0;padding:var(--space-6);background:var(--parchment-300);color:var(--ink);font-variant-numeric:lining-nums;-webkit-text-size-adjust:100%}
+h1,h2,h3,p,ul{margin:0;padding:0}h1{margin-bottom:var(--space-6)}ul{list-style:none}
+section+section{margin-top:var(--space-8)}h2{margin-bottom:var(--space-4)}
+.hint{color:var(--iron-600);margin-top:var(--space-2);max-width:70ch}
+.stage{position:relative;background:var(--green-600) url("../../assets/Ritterkarte/game.jpg") 40% 55%/cover;border:1px solid var(--ink)}
+.stage--klein{max-width:800px}
+.spec{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:var(--space-4)}
+.spec>li{min-width:0;display:flex;flex-direction:column}
+.cap{color:var(--iron-600);margin-top:var(--space-2);text-align:center}
+@media (max-width:860px){.stage--klein{max-width:none;margin-inline:calc(-1*var(--space-6));border-inline:0}.spec{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (max-width:500px){.spec{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.stage--res{height:230px}.stage--klein.stage--res{height:200px}
+.spec .az-res{border:1px solid var(--edge)}.spec .az-res-lang{display:inline}.spec .az-res-btn{min-height:56px;justify-content:center;gap:var(--space-2)}.spec .az-res-icon{width:34px;height:34px}.spec .az-res-name{flex-wrap:wrap}
+.spec--b{grid-template-columns:repeat(3,minmax(0,1fr)) minmax(0,2fr)}
+.spec .mit-tip{padding-bottom:0}.spec .mit-tip .az-res{border:0;background:none;display:block;text-align:left}.spec .mit-tip .az-res-item{display:block}.spec .mit-tip .az-res-btn{width:180px;max-width:100%;background:var(--parchment-100)}.spec .mit-tip .az-res-tip{position:static;max-width:none;width:auto}
+@media (max-width:860px){.spec--b{grid-template-columns:repeat(3,minmax(0,1fr))}.spec .mit-tip{grid-column:1/-1}}
+@media (max-width:500px){.spec--b{grid-template-columns:repeat(2,minmax(0,1fr))}.stage--res,.stage--klein.stage--res{height:270px}}
+</style></head><body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="r-pfeil" viewBox="0 0 12 14"><path d="M6 1 11 7H7.500V13H4.500V7H1Z" fill="currentColor"/></symbol>
+<symbol id="r-low" viewBox="0 0 16 16"><path d="M8 1.500 15 14H1Z" fill="none" stroke="currentColor" stroke-width="1.700" stroke-linejoin="round"/><path d="M8 6v4M8 11.300v1.400" stroke="currentColor" stroke-width="1.700"/></symbol>
+<symbol id="r-empty" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6.200" fill="none" stroke="currentColor" stroke-width="1.700"/><path d="M3.700 12.300 12.300 3.700" stroke="currentColor" stroke-width="1.700"/></symbol>
+<symbol id="r-full" viewBox="0 0 16 16"><path d="M4 1.500H12Q14.500 8 12 14.500H4Q1.500 8 4 1.500Z" fill="none" stroke="currentColor" stroke-width="1.500"/><path d="M3 5H13M3 11H13" stroke="currentColor" stroke-width="1.500"/></symbol>
+</defs></svg>
+<main>
+<h1 class="title-lg">Vorratsleiste</h1>
+<section><h2 class="title-sm">In der Partie</h2><div class="stage stage--res"><div class="az-res-wrap"><ul class="az-res" aria-label="Vorräte"><li class="az-res-item"><button type="button" class="az-res-btn " aria-label="Holz: 240, steigt um 6 je Minute" aria-describedby="res-t1"><img class="az-res-icon" src="../../assets/Ritterkarte/wood.svg" alt="" width="34" height="34"><span class="az-res-text"><span class="az-res-line"><span class="value">240</span><span class="az-res-trend caption" data-dir="up"><svg viewBox="0 0 12 14" aria-hidden="true"><use href="#r-pfeil"/></svg>+6</span></span><span class="az-res-name caption"><span>Holz</span></span></span></button><span class="az-res-tip caption" role="tooltip" id="res-t1">Baustoff für fast jedes Gebäude. Holzfäller liefern Nachschub. Steigt um 6 je Minute.</span></li>
+<li class="az-res-item"><button type="button" class="az-res-btn " aria-label="Stein: 118" aria-describedby="res-t2"><img class="az-res-icon" src="../../assets/Ritterkarte/stone.svg" alt="" width="34" height="34"><span class="az-res-text"><span class="az-res-line"><span class="value">118</span></span><span class="az-res-name caption"><span>Stein</span></span></span></button><span class="az-res-tip caption" role="tooltip" id="res-t2">Für Mauern, Türme und Fundamente. Ein volles Lager nimmt nichts mehr an.</span></li>
+<li class="az-res-item"><button type="button" class="az-res-btn " aria-label="Eisen: 36, fällt um 2 je Minute" aria-describedby="res-t3"><img class="az-res-icon" src="../../assets/Ritterkarte/iron.svg" alt="" width="34" height="34"><span class="az-res-text"><span class="az-res-line"><span class="value">36</span><span class="az-res-trend caption" data-dir="down"><svg viewBox="0 0 12 14" aria-hidden="true"><use href="#r-pfeil"/></svg>−2</span></span><span class="az-res-name caption"><span>Eisen</span></span></span></button><span class="az-res-tip caption" role="tooltip" id="res-t3">Für Waffen, Rüstung und Werkzeug. Ohne Eisen ruht die Schmiede. Fällt um 2 je Minute.</span></li>
+<li class="az-res-item"><button type="button" class="az-res-btn " aria-label="Brot: 74, steigt um 3 je Minute" aria-describedby="res-t4"><img class="az-res-icon" src="../../assets/Ritterkarte/bread.svg" alt="" width="34" height="34"><span class="az-res-text"><span class="az-res-line"><span class="value">74</span><span class="az-res-trend caption" data-dir="up"><svg viewBox="0 0 12 14" aria-hidden="true"><use href="#r-pfeil"/></svg>+3</span></span><span class="az-res-name caption"><span>Brot</span></span></span></button><span class="az-res-tip caption" role="tooltip" id="res-t4">Nahrung für Dorf und Burg. Fehlt Brot, sinkt die Stimmung. Steigt um 3 je Minute.</span></li>
+<li class="az-res-item"><button type="button" class="az-res-btn " aria-label="Münzen: 512, steigt um 12 je Minute" aria-describedby="res-t5"><img class="az-res-icon" src="../../assets/Ritterkarte/coin.svg" alt="" width="34" height="34"><span class="az-res-text"><span class="az-res-line"><span class="value">512</span><span class="az-res-trend caption" data-dir="up"><svg viewBox="0 0 12 14" aria-hidden="true"><use href="#r-pfeil"/></svg>+12</span></span><span class="az-res-name caption"><span>Münzen</span></span></span></button><span class="az-res-tip caption" role="tooltip" id="res-t5">Sold, Handel und Abgaben werden in Münzen bezahlt. Steigt um 12 je Minute.</span></li>
+<li class="az-res-item"><button type="button" class="az-res-btn " aria-label="Stimmung: 68 Prozent" aria-describedby="res-t6"><img class="az-res-icon" src="../../assets/Ritterkarte/mood.svg" alt="" width="34" height="34"><span class="az-res-text"><span class="az-res-line"><span class="value">68&nbsp;%</span></span><span class="az-res-name caption"><span>Stimmung</span></span></span></button><span class="az-res-tip caption" role="tooltip" id="res-t6">Zufriedenheit der Bewohner. Unter 30 % ziehen Familien fort.</span></li></ul></div></div>
+<p class="hint caption">Zeigen, Fokus oder Antippen öffnet die Erklärung. Escape schließt sie.</p></section>
+<section><h2 class="title-sm">Kompakt, mit Engpässen</h2><div class="stage stage--klein stage--res"><div class="az-res-wrap"><ul class="az-res" aria-label="Vorräte"><li class="az-res-item"><button type="button" class="az-res-btn " aria-label="Holz: 240, steigt um 6 je Minute" aria-describedby="res-t7"><img class="az-res-icon" src="../../assets/Ritterkarte/wood.svg" alt="" width="34" height="34"><span class="az-res-text"><span class="az-res-line"><span class="value">240</span><span class="az-res-trend caption" data-dir="up"><svg viewBox="0 0 12 14" aria-hidden="true"><use href="#r-pfeil"/></svg>+6</span></span><span class="az-res-name caption"><span>Holz</span></span></span></button><span class="az-res-tip caption" role="tooltip" id="res-t7">Baustoff für fast jedes Gebäude. Holzfäller liefern Nachschub. Steigt um 6 je Minute.</span></li>
+<li class="az-res-item" data-state="full"><button type="button" class="az-res-btn " aria-label="Stein: 400, Lager voll" aria-describedby="res-t8"><img class="az-res-icon" src="../../assets/Ritterkarte/stone.svg" alt="" width="34" height="34"><span class="az-res-text"><span class="az-res-line"><span class="value">400</span></span><span class="az-res-name caption"><span>Stein</span><span class="az-res-state"><svg viewBox="0 0 16 16" aria-hidden="true"><use href="#r-full"/></svg><span><span class="az-res-lang">Lager </span>voll</span></span></span></span></button><span class="az-res-tip caption" role="tooltip" id="res-t8">Für Mauern, Türme und Fundamente. Ein volles Lager nimmt nichts mehr an.</span></li>
+<li class="az-res-item" data-state="low"><button type="button" class="az-res-btn " aria-label="Eisen: 9, knapp, fällt um 2 je Minute" aria-describedby="res-t9"><img class="az-res-icon" src="../../assets/Ritterkarte/iron.svg" alt="" width="34" height="34"><span class="az-res-text"><span class="az-res-line"><span class="value">9</span><span class="az-res-trend caption" data-dir="down"><svg viewBox="0 0 12 14" aria-hidden="true"><use href="#r-pfeil"/></svg>−2</span></span><span class="az-res-name caption"><span>Eisen</span><span class="az-res-state"><svg viewBox="0 0 16 16" aria-hidden="true"><use href="#r-low"/></svg>knapp</span></span></span></button><span class="az-res-tip caption" role="tooltip" id="res-t9">Für Waffen, Rüstung und Werkzeug. Ohne Eisen ruht die Schmiede. Fällt um 2 je Minute.</span></li>
+<li class="az-res-item" data-state="empty"><button type="button" class="az-res-btn " aria-label="Brot: 0, leer" aria-describedby="res-t10"><img class="az-res-icon" src="../../assets/Ritterkarte/bread.svg" alt="" width="34" height="34"><span class="az-res-text"><span class="az-res-line"><span class="value">0</span></span><span class="az-res-name caption"><span>Brot</span><span class="az-res-state"><svg viewBox="0 0 16 16" aria-hidden="true"><use href="#r-empty"/></svg>leer</span></span></span></button><span class="az-res-tip caption" role="tooltip" id="res-t10">Nahrung für Dorf und Burg. Fehlt Brot, sinkt die Stimmung.</span></li>
+<li class="az-res-item"><button type="button" class="az-res-btn " aria-label="Münzen: 512, steigt um 12 je Minute" aria-describedby="res-t11"><img class="az-res-icon" src="../../assets/Ritterkarte/coin.svg" alt="" width="34" height="34"><span class="az-res-text"><span class="az-res-line"><span class="value">512</span><span class="az-res-trend caption" data-dir="up"><svg viewBox="0 0 12 14" aria-hidden="true"><use href="#r-pfeil"/></svg>+12</span></span><span class="az-res-name caption"><span>Münzen</span></span></span></button><span class="az-res-tip caption" role="tooltip" id="res-t11">Sold, Handel und Abgaben werden in Münzen bezahlt. Steigt um 12 je Minute.</span></li>
+<li class="az-res-item" data-state="low"><button type="button" class="az-res-btn " aria-label="Stimmung: 28 Prozent, gedrückt, fällt um 4 je Minute" aria-describedby="res-t12"><img class="az-res-icon" src="../../assets/Ritterkarte/mood.svg" alt="" width="34" height="34"><span class="az-res-text"><span class="az-res-line"><span class="value">28&nbsp;%</span><span class="az-res-trend caption" data-dir="down"><svg viewBox="0 0 12 14" aria-hidden="true"><use href="#r-pfeil"/></svg>−4</span></span><span class="az-res-name caption"><span>Stimmung</span><span class="az-res-state"><svg viewBox="0 0 16 16" aria-hidden="true"><use href="#r-low"/></svg>gedrückt</span></span></span></button><span class="az-res-tip caption" role="tooltip" id="res-t12">Zufriedenheit der Bewohner. Unter 30 % ziehen Familien fort. Fällt um 4 je Minute.</span></li></ul></div></div></section>
+<section><h2 class="title-sm">Zustände des Vorrats</h2><ul class="spec">
+<li><div class="az-res-wrap"><div class="az-res az-res--einzeln"><div class="az-res-item" data-still><button type="button" class="az-res-btn " aria-label="Holz: 240" aria-describedby="res-t13"><img class="az-res-icon" src="../../assets/Ritterkarte/wood.svg" alt="" width="34" height="34"><span class="az-res-text"><span class="az-res-line"><span class="value">240</span></span><span class="az-res-name caption"><span>Holz</span></span></span></button><span class="az-res-tip caption" role="tooltip" id="res-t13">Baustoff für fast jedes Gebäude. Holzfäller liefern Nachschub.</span></div></div></div><p class="cap caption">Normal</p></li>
+<li><div class="az-res-wrap"><div class="az-res az-res--einzeln"><div class="az-res-item" data-still><button type="button" class="az-res-btn " aria-label="Brot: 74, steigt um 3 je Minute" aria-describedby="res-t14"><img class="az-res-icon" src="../../assets/Ritterkarte/bread.svg" alt="" width="34" height="34"><span class="az-res-text"><span class="az-res-line"><span class="value">74</span><span class="az-res-trend caption" data-dir="up"><svg viewBox="0 0 12 14" aria-hidden="true"><use href="#r-pfeil"/></svg>+3</span></span><span class="az-res-name caption"><span>Brot</span></span></span></button><span class="az-res-tip caption" role="tooltip" id="res-t14">Nahrung für Dorf und Burg. Fehlt Brot, sinkt die Stimmung. Steigt um 3 je Minute.</span></div></div></div><p class="cap caption">Steigend</p></li>
+<li><div class="az-res-wrap"><div class="az-res az-res--einzeln"><div class="az-res-item" data-still><button type="button" class="az-res-btn " aria-label="Eisen: 36, fällt um 2 je Minute" aria-describedby="res-t15"><img class="az-res-icon" src="../../assets/Ritterkarte/iron.svg" alt="" width="34" height="34"><span class="az-res-text"><span class="az-res-line"><span class="value">36</span><span class="az-res-trend caption" data-dir="down"><svg viewBox="0 0 12 14" aria-hidden="true"><use href="#r-pfeil"/></svg>−2</span></span><span class="az-res-name caption"><span>Eisen</span></span></span></button><span class="az-res-tip caption" role="tooltip" id="res-t15">Für Waffen, Rüstung und Werkzeug. Ohne Eisen ruht die Schmiede. Fällt um 2 je Minute.</span></div></div></div><p class="cap caption">Fallend</p></li>
+<li><div class="az-res-wrap"><div class="az-res az-res--einzeln"><div class="az-res-item" data-state="low" data-still><button type="button" class="az-res-btn " aria-label="Eisen: 9, knapp, fällt um 2 je Minute" aria-describedby="res-t16"><img class="az-res-icon" src="../../assets/Ritterkarte/iron.svg" alt="" width="34" height="34"><span class="az-res-text"><span class="az-res-line"><span class="value">9</span><span class="az-res-trend caption" data-dir="down"><svg viewBox="0 0 12 14" aria-hidden="true"><use href="#r-pfeil"/></svg>−2</span></span><span class="az-res-name caption"><span>Eisen</span><span class="az-res-state"><svg viewBox="0 0 16 16" aria-hidden="true"><use href="#r-low"/></svg>knapp</span></span></span></button><span class="az-res-tip caption" role="tooltip" id="res-t16">Für Waffen, Rüstung und Werkzeug. Ohne Eisen ruht die Schmiede. Fällt um 2 je Minute.</span></div></div></div><p class="cap caption">Knapp</p></li>
+<li><div class="az-res-wrap"><div class="az-res az-res--einzeln"><div class="az-res-item" data-state="empty" data-still><button type="button" class="az-res-btn " aria-label="Brot: 0, leer" aria-describedby="res-t17"><img class="az-res-icon" src="../../assets/Ritterkarte/bread.svg" alt="" width="34" height="34"><span class="az-res-text"><span class="az-res-line"><span class="value">0</span></span><span class="az-res-name caption"><span>Brot</span><span class="az-res-state"><svg viewBox="0 0 16 16" aria-hidden="true"><use href="#r-empty"/></svg>leer</span></span></span></button><span class="az-res-tip caption" role="tooltip" id="res-t17">Nahrung für Dorf und Burg. Fehlt Brot, sinkt die Stimmung.</span></div></div></div><p class="cap caption">Leer</p></li>
+<li><div class="az-res-wrap"><div class="az-res az-res--einzeln"><div class="az-res-item" data-state="full" data-still><button type="button" class="az-res-btn " aria-label="Stein: 400, Lager voll" aria-describedby="res-t18"><img class="az-res-icon" src="../../assets/Ritterkarte/stone.svg" alt="" width="34" height="34"><span class="az-res-text"><span class="az-res-line"><span class="value">400</span></span><span class="az-res-name caption"><span>Stein</span><span class="az-res-state"><svg viewBox="0 0 16 16" aria-hidden="true"><use href="#r-full"/></svg><span><span class="az-res-lang">Lager </span>voll</span></span></span></span></button><span class="az-res-tip caption" role="tooltip" id="res-t18">Für Mauern, Türme und Fundamente. Ein volles Lager nimmt nichts mehr an.</span></div></div></div><p class="cap caption">Lager voll</p></li>
+</ul></section>
+<section><h2 class="title-sm">Bedienung</h2><ul class="spec spec--b">
+<li><div class="az-res-wrap"><div class="az-res az-res--einzeln"><div class="az-res-item" data-still><button type="button" class="az-res-btn is-hover" aria-label="Holz: 240" aria-describedby="res-t19"><img class="az-res-icon" src="../../assets/Ritterkarte/wood.svg" alt="" width="34" height="34"><span class="az-res-text"><span class="az-res-line"><span class="value">240</span></span><span class="az-res-name caption"><span>Holz</span></span></span></button><span class="az-res-tip caption" role="tooltip" id="res-t19">Baustoff für fast jedes Gebäude. Holzfäller liefern Nachschub.</span></div></div></div><p class="cap caption">Hover</p></li>
+<li><div class="az-res-wrap"><div class="az-res az-res--einzeln"><div class="az-res-item" data-still><button type="button" class="az-res-btn is-focus" aria-label="Holz: 240" aria-describedby="res-t20"><img class="az-res-icon" src="../../assets/Ritterkarte/wood.svg" alt="" width="34" height="34"><span class="az-res-text"><span class="az-res-line"><span class="value">240</span></span><span class="az-res-name caption"><span>Holz</span></span></span></button><span class="az-res-tip caption" role="tooltip" id="res-t20">Baustoff für fast jedes Gebäude. Holzfäller liefern Nachschub.</span></div></div></div><p class="cap caption">Fokus</p></li>
+<li><div class="az-res-wrap"><div class="az-res az-res--einzeln"><div class="az-res-item" data-still><button type="button" class="az-res-btn is-active" aria-label="Holz: 240" aria-describedby="res-t21"><img class="az-res-icon" src="../../assets/Ritterkarte/wood.svg" alt="" width="34" height="34"><span class="az-res-text"><span class="az-res-line"><span class="value">240</span></span><span class="az-res-name caption"><span>Holz</span></span></span></button><span class="az-res-tip caption" role="tooltip" id="res-t21">Baustoff für fast jedes Gebäude. Holzfäller liefern Nachschub.</span></div></div></div><p class="cap caption">Gedrückt</p></li>
+<li class="mit-tip"><div class="az-res-wrap"><div class="az-res az-res--einzeln"><div class="az-res-item" data-open="true" data-still><button type="button" class="az-res-btn is-focus" aria-label="Eisen: 36, fällt um 2 je Minute" aria-describedby="res-t22"><img class="az-res-icon" src="../../assets/Ritterkarte/iron.svg" alt="" width="34" height="34"><span class="az-res-text"><span class="az-res-line"><span class="value">36</span><span class="az-res-trend caption" data-dir="down"><svg viewBox="0 0 12 14" aria-hidden="true"><use href="#r-pfeil"/></svg>−2</span></span><span class="az-res-name caption"><span>Eisen</span></span></span></button><span class="az-res-tip caption" role="tooltip" id="res-t22">Für Waffen, Rüstung und Werkzeug. Ohne Eisen ruht die Schmiede. Fällt um 2 je Minute.</span></div></div></div><p class="cap caption">Erklärung geöffnet</p></li>
+</ul></section>
+</main>
+<script>
+(()=>{const items=[...document.querySelectorAll(".az-res-item:not([data-still])")];
+const zu=()=>items.forEach(i=>delete i.dataset.open),auf=i=>{zu();i.dataset.open="true"};
+items.forEach(i=>{const b=i.firstElementChild;
+i.addEventListener("pointerenter",e=>{if(e.pointerType==="mouse")auf(i)});
+i.addEventListener("pointerleave",e=>{if(e.pointerType==="mouse"&&document.activeElement!==b)zu()});
+b.addEventListener("focus",()=>auf(i));b.addEventListener("blur",zu);b.addEventListener("click",()=>auf(i))});
+document.addEventListener("keydown",e=>{if(e.key==="Escape")zu()});
+document.addEventListener("pointerdown",e=>{if(!e.target.closest(".az-res-item"))zu()})})();
+</script>
+</body></html>

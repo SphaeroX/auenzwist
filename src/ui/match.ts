@@ -1,0 +1,1122 @@
+/** A running match as the player sees it: selection, orders, dialogs and time. */
+import { t } from "../i18n";
+import type { MatchAction, MatchState } from "../input/keys";
+import type { Frame } from "../input/pointer";
+import {
+	BUILDINGS,
+	type BuildingKind,
+	type BuildingState,
+	COMPUTER,
+	type Command,
+	DECAY_FROM_TICK,
+	DECAY_STEP_TICKS,
+	type Definitions,
+	FORMATIONS,
+	type Formation,
+	type GameMap,
+	HUMAN,
+	type PlayerState,
+	type Reason,
+	type SimClient,
+	type Snapshot,
+	type Speed,
+	type SquadState,
+	TICKS_PER_SECOND,
+	TROOPS,
+	type TroopKind,
+	UNITS_PER_TILE,
+	WALLS_WEAR_FROM_TICK,
+} from "../sim/protocol";
+import type { Pick, WorldView } from "../world/view";
+import { BESIDE_END, castleZoom, END_RIDE_MS } from "./camera";
+import { Chronicle } from "./chronicle";
+import { Guide } from "./guide";
+import { Income } from "./income";
+import { type Front, News } from "./news";
+import { dismissBlock, isThin, mergeSteps, refillBlock } from "./reinforce";
+import { buildBlock, formationBlock, trainBlock } from "./rules";
+import { type SiteTrouble, siteTrouble, steepGround, steepTiles } from "./site";
+import { wallDistance } from "./wall";
+
+type Zone =
+	| { type: "rest" }
+	| { type: "build" }
+	| { type: "building"; id: number }
+	| { type: "squads"; ids: number[] }
+	| Placing;
+
+interface Placing {
+	type: "preview";
+	building: BuildingKind;
+	x: number;
+	y: number;
+	rotation: number;
+	/** `null` while the simulation is still thinking. */
+	reason: Reason | null;
+	/** What stands in the way, as far as the page can tell. */
+	trouble?: SiteTrouble | null;
+}
+
+export type Dialog =
+	| { type: "menu" }
+	| { type: "keys" }
+	| { type: "surrender" }
+	| { type: "demolish"; id: number }
+	| { type: "dismiss"; ids: readonly number[] };
+export type Overlay = "map" | "letter" | "groups";
+export type Category = "all" | "supply" | "craft" | "trade" | "defence";
+export type Outcome = "won" | "lost" | "surrendered";
+
+export interface MatchOptions {
+	sim: SimClient;
+	world: WorldView;
+	map: GameMap;
+	definitions: Definitions;
+	guide: boolean;
+	/** Milliseconds of the page clock. */
+	now(): number;
+}
+
+const RUNNING_SPEEDS = ["slow", "normal", "fast"] as const;
+/** Tiles between squads that are sent to the same point. */
+const SQUAD_SPACING = 3.5;
+/** Distances in tiles from the wall that tell where a fight takes place. */
+const BEFORE_THE_WALL = 3;
+const IN_TOWN = 12;
+const AT_A_BUILDING = 6;
+/** Tiles by which the castle moves up while the orders of a squad cover the gate. */
+const UNDER_ORDERS = 3;
+
+export class Match {
+	readonly news = new News((x, y) => this.frontAt(x, y));
+	readonly chronicle = new Chronicle((x, y) => this.frontAt(x, y));
+	readonly income: Income;
+	readonly map: GameMap;
+	readonly definitions: Definitions;
+	guide: Guide | null;
+	snapshot: Snapshot | null = null;
+	overlay: Overlay | null = null;
+	dialog: Dialog | null = null;
+	several = false;
+	category: Category = "all";
+	paused = false;
+	speed: (typeof RUNNING_SPEEDS)[number] = "normal";
+	/** Selection frame on the screen while it is drawn. */
+	marquee: Frame | null = null;
+	groups: number[][] = [[], [], []];
+
+	private zoneNow: Zone = { type: "rest" };
+	private hidden = false;
+	private surrendered = false;
+	private isOver = false;
+	private sentSpeed: Speed | null = null;
+	private shownSelection = "";
+	private crosshair: { x: number; y: number } | null = null;
+	private frameStart: { x: number; y: number } | null = null;
+	private placeRequest = 0;
+	private previewAllowed = false;
+	private readonly sim: SimClient;
+	private readonly world: WorldView;
+	private readonly now: () => number;
+	private readonly unsubscribe: () => void;
+
+	constructor(options: MatchOptions) {
+		this.sim = options.sim;
+		this.world = options.world;
+		this.map = options.map;
+		this.definitions = options.definitions;
+		this.now = options.now;
+		this.guide = options.guide ? this.newGuide() : null;
+		this.income = new Income(options.definitions);
+		this.unsubscribe = this.sim.onSnapshot((snapshot) =>
+			this.receive(snapshot),
+		);
+		this.applySpeed();
+	}
+
+	dispose(): void {
+		this.unsubscribe();
+	}
+
+	private newGuide(): Guide {
+		return new Guide(this.map, this.definition("castle").size);
+	}
+
+	/** Begins the introduction anew; what is done already stays done. */
+	restartGuide(): void {
+		this.guide = this.newGuide();
+		if (this.snapshot) this.guide.update(this.snapshot);
+	}
+
+	// ---------- What is there ----------
+
+	get zone(): Zone {
+		return this.zoneNow;
+	}
+
+	get state(): MatchState {
+		if (this.snapshot && this.snapshot.winner !== null) return "Z9";
+		if (this.dialog) return "Z7";
+		if (this.several) return "Z6";
+		switch (this.zoneNow.type) {
+			case "build":
+				return "Z1";
+			case "preview":
+				return "Z2";
+			case "building":
+				return "Z4";
+			case "squads":
+				return "Z5";
+			default:
+				return "Z0";
+		}
+	}
+
+	get player(): PlayerState | null {
+		return this.snapshot?.players[HUMAN] ?? null;
+	}
+
+	/** Ids of the chosen squads. */
+	get squads(): readonly number[] {
+		return this.zoneNow.type === "squads" ? this.zoneNow.ids : [];
+	}
+
+	get selectedSquads(): SquadState[] {
+		return this.squads
+			.map((id) => this.squad(id))
+			.filter((squad) => squad !== undefined);
+	}
+
+	get selectedBuilding(): BuildingState | undefined {
+		return this.zoneNow.type === "building"
+			? this.building(this.zoneNow.id)
+			: undefined;
+	}
+
+	get hasSquads(): boolean {
+		return this.snapshot?.squads.some((s) => s.owner === HUMAN) ?? false;
+	}
+
+	/** Seconds until the opponent marches, or `null`. */
+	get feudSeconds(): number | null {
+		const { feudTick = null, tick = 0 } = this.snapshot ?? {};
+		if (feudTick === null || feudTick <= tick) return null;
+		return (feudTick - tick) / TICKS_PER_SECOND;
+	}
+
+	/** Why the building cannot stand at the preview, `null` if it can. */
+	get previewBlock(): string | null {
+		const { zoneNow: zone, player } = this;
+		if (zone.type !== "preview" || !player) return null;
+		if (zone.reason === null) return t("build.checking");
+		if (zone.reason === "ok") return null;
+		const definition = this.definition(zone.building);
+		if (zone.reason === "blocked" && zone.trouble) {
+			return t(`site.${zone.trouble.reason}`);
+		}
+		return (
+			(zone.reason === "notEnoughGoods" && buildBlock(definition, player)) ||
+			t(`reason.${zone.reason}`)
+		);
+	}
+
+	private frontAt(x: number, y: number): Front {
+		const distance = (building: BuildingState) =>
+			wallDistance(building, this.definition(building.kind).size, x, y);
+		const own = this.snapshot?.buildings.filter((b) => b.owner === HUMAN) ?? [];
+		const castle = own.find(({ kind }) => kind === "castle");
+		const toCastle = castle ? distance(castle) : 0;
+		if (toCastle <= BEFORE_THE_WALL) return "castle";
+		const isTown =
+			toCastle <= IN_TOWN || own.some((b) => distance(b) <= AT_A_BUILDING);
+		return isTown ? "town" : "field";
+	}
+
+	get outcome(): Outcome | null {
+		const winner = this.snapshot?.winner ?? null;
+		if (winner === null) return null;
+		if (winner === HUMAN) return "won";
+		return this.surrendered ? "surrendered" : "lost";
+	}
+
+	/** Whether the decay brought the castle down, not a storm. Both only fall in their own tick. */
+	get isDecayed(): boolean {
+		const { winner = null, tick = 0 } = this.snapshot ?? {};
+		const since = tick - DECAY_FROM_TICK;
+		const isStep = since > 0 && since % DECAY_STEP_TICKS === 0;
+		return winner !== null && !this.surrendered && isStep;
+	}
+
+	/** Strength of both castles in percent while they decay, the own one first, or `null`. */
+	get decayingCastles(): { own: number; other: number } | null {
+		const { tick = 0, buildings = [] } = this.snapshot ?? {};
+		if (tick < DECAY_FROM_TICK) return null;
+		const percent = (isOwn: boolean) => {
+			const castle = buildings.find(
+				({ kind, owner }) => kind === "castle" && (owner === HUMAN) === isOwn,
+			);
+			return castle ? Math.ceil((castle.hp / castle.maxHp) * 100) : 0;
+		};
+		return { own: percent(true), other: percent(false) };
+	}
+
+	definition(kind: BuildingKind) {
+		const definition = this.definitions.buildings[BUILDINGS.indexOf(kind)];
+		if (!definition) throw new Error(`no definition of ${kind}`);
+		return definition;
+	}
+
+	building(id: number): BuildingState | undefined {
+		return this.snapshot?.buildings.find((building) => building.id === id);
+	}
+
+	squad(id: number): SquadState | undefined {
+		return this.snapshot?.squads.find((squad) => squad.id === id);
+	}
+
+	private receive(snapshot: Snapshot): void {
+		const before = this.snapshot;
+		this.snapshot = snapshot;
+		this.income.add(snapshot);
+		this.chronicle.add(snapshot);
+		this.news.add(snapshot.events, this.now());
+		this.tellComplete(before, snapshot);
+		this.tellWear(before, snapshot);
+		this.updateGuide(snapshot);
+		this.forgetLost();
+		if (this.overlay === "letter" && this.feudSeconds === null) {
+			this.overlay = null;
+		}
+		if (snapshot.winner !== null) {
+			this.finish();
+			if (!this.isOver) this.showFallen(snapshot);
+			this.isOver = true;
+		}
+		const second = Math.floor(snapshot.tick / TICKS_PER_SECOND);
+		if (second !== Math.floor((before?.tick ?? 0) / TICKS_PER_SECOND)) {
+			this.askPlace();
+		}
+	}
+
+	/** Filling up ends without an event of its own. */
+	private tellComplete(before: Snapshot | null, { squads }: Snapshot): void {
+		const wasFilling = new Set(
+			before?.squads.filter(({ refill }) => refill).map(({ id }) => id),
+		);
+		for (const squad of squads) {
+			const { id, owner, kind, x, y } = squad;
+			if (owner !== HUMAN || !wasFilling.has(id)) continue;
+			if (squad.refill || isThin(squad)) continue;
+			const name = t(`troop.${kind}.name`);
+			this.news.succeedWith(
+				t("news.squadComplete", { name }),
+				{ x, y },
+				this.now(),
+			);
+		}
+	}
+
+	/** Long feuds are decided at the walls; nobody should learn that from a fallen castle. */
+	private tellWear(before: Snapshot | null, { tick, winner }: Snapshot): void {
+		const isNow =
+			before !== null &&
+			before.tick < WALLS_WEAR_FROM_TICK &&
+			tick >= WALLS_WEAR_FROM_TICK;
+		if (isNow && winner === null) this.news.warn(t("news.wear"), this.now());
+	}
+
+	private updateGuide(snapshot: Snapshot): void {
+		this.guide?.update(snapshot);
+		if (this.guide?.current !== null) return;
+		this.guide = null;
+		this.hint(t("guide.done"));
+	}
+
+	private forgetLost(): void {
+		const exists = (id: number) => this.squad(id) !== undefined;
+		this.groups = this.groups.map((group) => group.filter(exists));
+		if (this.zoneNow.type === "squads")
+			this.chooseSquads(this.squads.filter(exists));
+		if (this.zoneNow.type === "building" && !this.selectedBuilding) {
+			this.setZone({ type: "rest" });
+		}
+		const { dialog } = this;
+		const isPointless =
+			(dialog?.type === "demolish" && !this.building(dialog.id)) ||
+			(dialog?.type === "dismiss" && !dialog.ids.some(exists));
+		if (isPointless) this.setDialog(null);
+	}
+
+	private finish(): void {
+		this.setZone({ type: "rest" });
+		this.overlay = null;
+		this.several = false;
+		this.marquee = null;
+		this.setCrosshair(null);
+		this.setDialog(null);
+	}
+
+	/** Rides to the castle that fell, behind the end page. After giving up none did. */
+	private showFallen({ winner, buildings }: Snapshot): void {
+		const loser = winner === HUMAN ? COMPUTER : HUMAN;
+		const place = this.map.castles[loser];
+		const stands = buildings.some(
+			({ kind, owner }) => kind === "castle" && owner === loser,
+		);
+		if (!place || stands) return;
+		const { size } = this.definition("castle");
+		const { angle } = this.world.camera();
+		this.world.lookAt(
+			place.x + size / 2 - Math.cos(angle) * BESIDE_END,
+			place.y + size / 2 - Math.sin(angle) * BESIDE_END,
+			false,
+			{ zoom: castleZoom(size), ms: END_RIDE_MS },
+		);
+	}
+
+	// ---------- Selecting ----------
+
+	private setZone(zone: Zone): void {
+		this.zoneNow = zone;
+		this.placeRequest += 1;
+		if (zone.type !== "squads" && this.overlay === "groups")
+			this.overlay = null;
+		if (zone.type !== "squads" && zone.type !== "rest") this.several = false;
+		if (zone.type !== "preview") this.world.setPreview(null);
+		const selection = {
+			buildings: zone.type === "building" ? [zone.id] : [],
+			squads: this.squads,
+		};
+		const shown = JSON.stringify(selection);
+		if (shown !== this.shownSelection) this.world.setSelection(selection);
+		this.shownSelection = shown;
+	}
+
+	chooseSquads(ids: readonly number[]): void {
+		this.setZone(
+			ids.length > 0 ? { type: "squads", ids: [...ids] } : { type: "rest" },
+		);
+	}
+
+	/** Left click or the keyboard at the crosshair. */
+	select(x: number, y: number, add: boolean): void {
+		if (this.zoneNow.type === "preview") {
+			this.hover(x, y);
+			this.place();
+			return;
+		}
+		const pick = this.world.pick(x, y);
+		const own = pick && this.ownerOf(pick) === HUMAN;
+		if (pick?.type === "squad" && own) {
+			this.chooseSquad(pick.id, add || this.several);
+		} else if (this.several) {
+			return;
+		} else if (pick?.type === "building" && own) {
+			this.setZone({ type: "building", id: pick.id });
+		} else if (pick && pick.type !== "ground") {
+			this.explain(pick);
+		} else if (this.zoneNow.type !== "build") {
+			this.setZone({ type: "rest" });
+		}
+	}
+
+	private chooseSquad(id: number, add: boolean): void {
+		if (!add) this.chooseSquads([id]);
+		else if (this.squads.includes(id)) {
+			this.chooseSquads(this.squads.filter((other) => other !== id));
+		} else this.chooseSquads([...this.squads, id]);
+	}
+
+	frame(frame: Frame, done: boolean): void {
+		if (this.zoneNow.type === "preview") return;
+		this.marquee = done ? null : frame;
+		if (!done) return;
+		const found = this.world.pickSquads(frame.x0, frame.y0, frame.x1, frame.y1);
+		if (found.length === 0) return;
+		this.chooseSquads(
+			this.several ? [...new Set([...this.squads, ...found])] : found,
+		);
+		this.several = false;
+	}
+
+	private ownerOf(pick: Pick): number | undefined {
+		if (pick.type === "ground") return undefined;
+		return pick.type === "squad"
+			? this.squad(pick.id)?.owner
+			: this.building(pick.id)?.owner;
+	}
+
+	private explain(pick: Pick | null): void {
+		const squad = pick?.type === "squad" ? this.squad(pick.id) : undefined;
+		const building =
+			pick?.type === "building" ? this.building(pick.id) : undefined;
+		if (squad) {
+			const name = t(`troop.${squad.kind}.name`);
+			const { figures, maxFigures: max } = squad;
+			this.hint(
+				squad.owner === HUMAN
+					? `${name}: ${t("squad.men", { figures, max })}`
+					: t("squad.enemy", { name, figures }),
+			);
+		} else if (building) {
+			const name = t(`building.${building.kind}.name`);
+			this.hint(
+				building.owner === HUMAN
+					? `${name}: ${this.describeBuilding(building.kind)}`
+					: t("squad.enemyBuilding", { name }),
+			);
+		}
+	}
+
+	describeBuilding(kind: BuildingKind): string {
+		const { housing, storage } = this.definition(kind);
+		return t(`building.${kind}.does`, { housing, storage });
+	}
+
+	private hint(text: string): void {
+		this.news.hint(text, this.now());
+	}
+
+	private refuse(text: string): void {
+		this.news.refuse(text, this.now());
+	}
+
+	// ---------- Orders ----------
+
+	private async send(command: Command): Promise<Reason> {
+		const reason = await this.sim.command(command);
+		if (reason !== "ok") this.refuse(t(`reason.${reason}`));
+		return reason;
+	}
+
+	/** Like `send`, and clears an earlier refusal that no longer holds. */
+	private async sendAndClear(command: Command): Promise<Reason> {
+		const reason = await this.send(command);
+		if (reason === "ok") this.news.succeed();
+		return reason;
+	}
+
+	/** Right click: attack the opponent or move there. */
+	order(x: number, y: number): void {
+		if (this.state !== "Z5") return;
+		const pick = this.world.pick(x, y, true);
+		if (!pick) return;
+		const owner = this.ownerOf(pick);
+		if (pick.type !== "ground" && owner !== undefined && owner !== HUMAN) {
+			this.world.showOrder(pick.x, pick.y, "attack");
+			const kind = pick.type === "squad" ? "attackSquad" : "attackBuilding";
+			for (const a of this.squads) void this.send({ kind, a, b: pick.id });
+			return;
+		}
+		this.world.showOrder(pick.x, pick.y, "move");
+		void this.move(pick.x, pick.y);
+	}
+
+	private async move(x: number, y: number): Promise<void> {
+		const answers = await Promise.all(
+			spread(this.selectedSquads, x, y).map(async (target) => {
+				const move = (tx: number, ty: number) =>
+					this.sim.command({
+						kind: "move",
+						a: target.id,
+						b: Math.round(tx * UNITS_PER_TILE),
+						c: Math.round(ty * UNITS_PER_TILE),
+					});
+				const answer = await move(target.x, target.y);
+				const beside = target.x !== x || target.y !== y;
+				return answer === "ok" || !beside ? answer : move(x, y);
+			}),
+		);
+		const refused = answers.find((answer) => answer !== "ok");
+		if (refused) this.refuse(t(`reason.${refused}`));
+	}
+
+	setFormation(formation: Formation): void {
+		const able = this.selectedSquads.filter(
+			({ kind }) => !formationBlock(kind, formation),
+		);
+		if (able.length === 0) this.refuse(t("squad.onlyLine"));
+		for (const { id } of able) {
+			void this.send({
+				kind: "setFormation",
+				a: id,
+				b: FORMATIONS.indexOf(formation),
+			});
+		}
+	}
+
+	private nextFormation(): void {
+		const lead =
+			this.selectedSquads.find(({ kind }) => kind !== "archer") ??
+			this.selectedSquads[0];
+		if (!lead) return;
+		const next = (FORMATIONS.indexOf(lead.formation) + 1) % FORMATIONS.length;
+		this.setFormation(FORMATIONS[next] ?? "line");
+	}
+
+	get isHolding(): boolean {
+		const squads = this.selectedSquads;
+		return squads.length > 0 && squads.every(({ order }) => order === "hold");
+	}
+
+	private toggleHold(): void {
+		const b = this.isHolding ? 0 : 1;
+		for (const a of this.squads) void this.send({ kind: "hold", a, b });
+	}
+
+	private retreat(): void {
+		for (const a of this.squads) void this.send({ kind: "retreat", a });
+	}
+
+	// ---------- Strength of the squads ----------
+
+	private readonly sizeOf = (kind: BuildingKind) => this.definition(kind).size;
+
+	private refillBlockOf(squad: SquadState): string | null {
+		const troop = this.definitions.troops[TROOPS.indexOf(squad.kind)];
+		const { player, snapshot } = this;
+		if (!troop || !player || !snapshot) return null;
+		return refillBlock(squad, troop, player, snapshot.buildings, this.sizeOf);
+	}
+
+	/** Chosen squads that could take men and do not yet. */
+	private get refillable(): SquadState[] {
+		return this.selectedSquads.filter(
+			(squad) => !squad.refill && this.refillBlockOf(squad) === null,
+		);
+	}
+
+	/** Men are called to the chosen squads, and there is no further one to call for. */
+	get isRefilling(): boolean {
+		return (
+			this.selectedSquads.some(({ refill }) => refill) &&
+			this.refillable.length === 0
+		);
+	}
+
+	/** Why no chosen squad can be filled up, or `null`. */
+	get refillBlock(): string | null {
+		if (this.isRefilling || this.refillable.length > 0) return null;
+		const squads = this.selectedSquads;
+		const squad = squads.find(isThin) ?? squads[0];
+		return squad ? this.refillBlockOf(squad) : null;
+	}
+
+	private toggleRefill(): void {
+		const { refillBlock: block } = this;
+		if (block) {
+			this.refuse(block);
+			return;
+		}
+		const b = this.isRefilling ? 1 : 0;
+		const squads = b
+			? this.selectedSquads.filter(({ refill }) => refill)
+			: this.refillable;
+		for (const { id: a } of squads) {
+			void this.sendAndClear({ kind: "refill", a, b });
+		}
+	}
+
+	/** Why the chosen squads cannot be merged, or `null`. */
+	get mergeBlock(): string | null {
+		const steps = mergeSteps(this.selectedSquads);
+		return typeof steps === "string" ? t(steps) : null;
+	}
+
+	private async merge(): Promise<void> {
+		const steps = mergeSteps(this.selectedSquads);
+		if (typeof steps === "string") {
+			this.refuse(t(steps));
+			return;
+		}
+		for (const step of steps) {
+			const answer = await this.sendAndClear({ kind: "merge", ...step });
+			if (answer !== "ok") return;
+		}
+	}
+
+	private dismissBlockOf(squad: SquadState): string | null {
+		return this.snapshot && dismissBlock(squad, this.snapshot, this.sizeOf);
+	}
+
+	private get dismissable(): number[] {
+		return this.selectedSquads
+			.filter((squad) => this.dismissBlockOf(squad) === null)
+			.map(({ id }) => id);
+	}
+
+	/** Why no chosen squad can be dismissed, or `null`. */
+	get dismissBlock(): string | null {
+		const reasons = this.selectedSquads.map((s) => this.dismissBlockOf(s));
+		if (reasons.includes(null)) return null;
+		return reasons[0] ?? t("reason.notNearCastle");
+	}
+
+	private askDismiss(): void {
+		if (this.squads.length === 0) return;
+		const { dismissBlock: block } = this;
+		if (block) this.refuse(block);
+		else this.setDialog({ type: "dismiss", ids: this.dismissable });
+	}
+
+	dismiss(): void {
+		if (this.dialog?.type !== "dismiss") return;
+		for (const a of this.dialog.ids) {
+			void this.sendAndClear({ kind: "dismiss", a });
+		}
+		this.setDialog(null);
+	}
+
+	private saveGroup(index: number): void {
+		if (this.squads.length === 0) return;
+		this.groups[index] = [...this.squads];
+		this.overlay = null;
+	}
+
+	private recallGroup(index: number): void {
+		const group = this.groups[index] ?? [];
+		const first = this.squad(group[0] ?? -1);
+		if (!first) {
+			this.refuse(t("group.missing", { number: index + 1 }));
+			return;
+		}
+		this.chooseSquads(group);
+		this.world.lookAt(first.x, first.y);
+	}
+
+	// ---------- Buildings ----------
+
+	chooseBuilding(kind: BuildingKind): void {
+		if (this.zoneNow.type === "preview" && this.zoneNow.building === kind) {
+			this.setZone({ type: "build" });
+			return;
+		}
+		const block = this.player && buildBlock(this.definition(kind), this.player);
+		if (block) {
+			this.refuse(block);
+			return;
+		}
+		const { x, y } = this.crosshair ?? this.world.camera();
+		this.setZone({
+			type: "preview",
+			building: kind,
+			...this.corner(kind, x, y),
+			rotation: 0,
+			reason: null,
+		});
+		this.setCrosshair(null);
+		this.askPlace();
+	}
+
+	private corner(kind: BuildingKind, x: number, y: number) {
+		const { size } = this.definition(kind);
+		const inside = (value: number, limit: number) =>
+			Math.min(limit - size, Math.max(0, Math.round(value - size / 2)));
+		return { x: inside(x, this.map.width), y: inside(y, this.map.height) };
+	}
+
+	hover(x: number, y: number): void {
+		this.setCrosshair(null);
+		if (this.zoneNow.type !== "preview") return;
+		const ground = this.world.groundAt(x, y);
+		if (ground) {
+			this.movePreview(this.corner(this.zoneNow.building, ground.x, ground.y));
+		}
+	}
+
+	private movePreview(to: { x: number; y: number }): void {
+		const zone = this.zoneNow;
+		if (zone.type !== "preview" || (zone.x === to.x && zone.y === to.y)) return;
+		this.zoneNow = { ...zone, ...to, reason: null };
+		this.askPlace();
+	}
+
+	private rotatePreview(): void {
+		if (this.zoneNow.type !== "preview") return;
+		const rotation = (this.zoneNow.rotation + 1) % 4;
+		this.zoneNow = { ...this.zoneNow, rotation, reason: null };
+		this.askPlace();
+	}
+
+	private async askPlace(): Promise<void> {
+		const zone = this.zoneNow;
+		if (zone.type !== "preview") return;
+		this.showPreview(zone);
+		this.placeRequest += 1;
+		const request = this.placeRequest;
+		const reason = await this.sim.canPlace(
+			zone.building,
+			zone.x,
+			zone.y,
+			zone.rotation,
+		);
+		if (request !== this.placeRequest) return;
+		const isObstructed = reason === "blocked" || reason === "notOnWater";
+		const trouble = isObstructed
+			? siteTrouble(this.map, this.snapshot?.buildings ?? [], this.sizeOf, {
+					kind: zone.building,
+					x: zone.x,
+					y: zone.y,
+				})
+			: null;
+		const answered = { ...zone, reason, trouble };
+		this.zoneNow = answered;
+		this.showPreview(answered);
+	}
+
+	private showPreview(placing: Placing): void {
+		const { building, x, y, rotation, reason, trouble } = placing;
+		// Until the answer arrives the last colour stays; a flicker would only distract.
+		this.previewAllowed =
+			reason === null ? this.previewAllowed : reason === "ok";
+		this.world.setPreview({
+			building,
+			x,
+			y,
+			rotation,
+			allowed: this.previewAllowed,
+			blockedTiles: trouble?.tiles ?? this.steepTilesOf(placing),
+			steep: steepGround(this.map, this.sizeOf(building), x, y),
+		});
+	}
+
+	private steepTilesOf({ building, x, y, reason }: Placing) {
+		if (reason !== "tooSteep") return undefined;
+		return steepTiles(this.map, this.sizeOf(building), x, y) ?? undefined;
+	}
+
+	async place(): Promise<void> {
+		const zone = this.zoneNow;
+		if (zone.type !== "preview") return;
+		if (zone.reason !== null && zone.reason !== "ok") {
+			this.refuse(this.previewBlock ?? "");
+			return;
+		}
+		const reason = await this.send({
+			kind: "build",
+			a: BUILDINGS.indexOf(zone.building),
+			b: zone.x,
+			c: zone.y,
+			d: zone.rotation,
+		});
+		if (reason !== "ok") return;
+		this.news.succeed();
+		this.setZone({ type: "build" });
+	}
+
+	private togglePriority(): void {
+		const building = this.selectedBuilding;
+		if (!building) return;
+		if (building.maxWorkers === 0) {
+			this.refuse(t("building.noWork"));
+			return;
+		}
+		void this.send({
+			kind: "setPriority",
+			a: building.id,
+			b: building.priority ? 0 : 1,
+		});
+	}
+
+	private askDemolish(): void {
+		const building = this.selectedBuilding;
+		if (!building) return;
+		if (building.kind === "castle") this.refuse(t("building.castleStays"));
+		else this.setDialog({ type: "demolish", id: building.id });
+	}
+
+	demolish(): void {
+		if (this.dialog?.type !== "demolish") return;
+		void this.send({ kind: "demolish", a: this.dialog.id });
+		this.setDialog(null);
+		this.setZone({ type: "rest" });
+	}
+
+	train(kind: TroopKind): void {
+		const { selectedBuilding: barracks, player } = this;
+		const troop = this.definitions.troops[TROOPS.indexOf(kind)];
+		if (!barracks || !player || !troop) return;
+		const block = trainBlock(troop, player, barracks);
+		if (block) this.refuse(block);
+		else {
+			void this.send({
+				kind: "train",
+				a: barracks.id,
+				b: TROOPS.indexOf(kind),
+			});
+		}
+	}
+
+	cancelTraining(): void {
+		const barracks = this.selectedBuilding;
+		if (barracks?.queue) {
+			void this.send({ kind: "cancelTraining", a: barracks.id });
+		} else this.refuse(t("training.nothingToCancel"));
+	}
+
+	// ---------- Time and dialogs ----------
+
+	private applySpeed(): void {
+		const still = this.paused || this.hidden || this.dialog !== null;
+		const speed = still ? "paused" : this.speed;
+		if (speed !== this.sentSpeed) this.sim.setSpeed(speed);
+		this.sentSpeed = speed;
+	}
+
+	setSpeed(speed: Match["speed"]): void {
+		this.speed = speed;
+		this.applySpeed();
+	}
+
+	private changeSpeed(by: number): void {
+		const speed = RUNNING_SPEEDS[RUNNING_SPEEDS.indexOf(this.speed) + by];
+		if (speed) this.setSpeed(speed);
+		this.hint(`${t("menu.speed")}: ${t(`menu.speed.${this.speed}`)}`);
+	}
+
+	setHidden(hidden: boolean): void {
+		this.hidden = hidden;
+		this.applySpeed();
+	}
+
+	setDialog(dialog: Dialog | null): void {
+		this.dialog = dialog;
+		this.applySpeed();
+	}
+
+	surrender(): void {
+		this.surrendered = true;
+		this.paused = false;
+		this.setDialog(null);
+		void this.send({ kind: "surrender" });
+	}
+
+	// ---------- Actions of keys and buttons ----------
+
+	act(action: MatchAction): void {
+		switch (action) {
+			case "openBuild":
+				this.setZone({ type: "build" });
+				break;
+			case "closeBuild":
+				this.setZone({ type: "rest" });
+				break;
+			case "rotatePreview":
+				this.rotatePreview();
+				break;
+			case "nextFormation":
+				this.nextFormation();
+				break;
+			case "toggleHold":
+				this.toggleHold();
+				break;
+			case "retreat":
+				this.retreat();
+				break;
+			case "toggleRefill":
+				this.toggleRefill();
+				break;
+			case "merge":
+				if (this.squads.length > 0) void this.merge();
+				break;
+			case "askDismiss":
+				this.askDismiss();
+				break;
+			case "togglePriority":
+				this.togglePriority();
+				break;
+			case "askDemolish":
+				this.askDemolish();
+				break;
+			case "toggleSeveral":
+				if (this.hasSquads) this.several = !this.several;
+				else this.refuse(t("several.none"));
+				break;
+			case "explain":
+				this.explain(this.pickAtCrosshair());
+				break;
+			case "showCastle":
+				this.showCastle();
+				break;
+			case "toggleMap":
+				this.toggleOverlay("map");
+				break;
+			case "toggleLetter":
+				if (this.feudSeconds !== null) this.toggleOverlay("letter");
+				break;
+			case "openMenu":
+				this.setDialog({ type: "menu" });
+				break;
+			case "togglePause":
+				this.paused = !this.paused;
+				this.applySpeed();
+				break;
+			case "slower":
+				this.changeSpeed(-1);
+				break;
+			case "faster":
+				this.changeSpeed(1);
+				break;
+			case "cancel":
+				this.cancel();
+				break;
+			case "confirm":
+				this.confirm(false);
+				break;
+			case "confirmAdd":
+				this.confirm(true);
+				break;
+			case "group1":
+			case "group2":
+			case "group3":
+				this.recallGroup(Number(action.at(-1)) - 1);
+				break;
+			default:
+				this.saveGroup(Number(action.at(-1)) - 1);
+		}
+	}
+
+	toggleOverlay(overlay: Overlay): void {
+		this.overlay = this.overlay === overlay ? null : overlay;
+	}
+
+	/** Closes exactly the topmost thing. */
+	private cancel(): void {
+		if (this.dialog) {
+			const back =
+				this.dialog.type === "keys" || this.dialog.type === "surrender";
+			this.setDialog(back ? { type: "menu" } : null);
+		} else if (this.overlay) this.overlay = null;
+		else if (this.several) this.several = false;
+		else {
+			this.setZone({
+				type: this.zoneNow.type === "preview" ? "build" : "rest",
+			});
+		}
+	}
+
+	/** Shows the whole castle; steps back for that, but never nearer. */
+	showCastle(instant = false): void {
+		const castle = this.map.castles[HUMAN];
+		if (!castle) return;
+		const { size } = this.definition("castle");
+		const half = size / 2;
+		const step = castleZoom(size) - this.world.camera().zoom;
+		// A zoom would stop the way there, so it comes first.
+		if (step < 0) this.world.zoom(step);
+		const { angle } = this.world.camera();
+		// The orders of a squad cover the lower part of the picture.
+		const down = this.squads.length > 0 ? UNDER_ORDERS : 0;
+		this.world.lookAt(
+			castle.x + half - Math.sin(angle) * down,
+			castle.y + half + Math.cos(angle) * down,
+			instant,
+		);
+	}
+
+	// ---------- Playing without a mouse ----------
+
+	private setCrosshair(position: { x: number; y: number } | null): void {
+		if (!position && !this.crosshair) return;
+		this.crosshair = position;
+		if (!position) this.endAimedFrame(false);
+		this.world.setCrosshair(position);
+	}
+
+	/**
+	 * Moves crosshair or preview; `x` to the right and `y` down the screen, in tiles.
+	 * Returns the new place.
+	 */
+	aim(x: number, y: number, frame = false): { x: number; y: number } {
+		const { angle, ...middle } = this.world.camera();
+		const cos = Math.cos(angle);
+		const sin = Math.sin(angle);
+		const step = { x: x * cos - y * sin, y: x * sin + y * cos };
+		if (this.zoneNow.type === "preview") {
+			const { size } = this.definition(this.zoneNow.building);
+			this.movePreview({
+				x: clamp(this.zoneNow.x + Math.round(step.x), this.map.width - size),
+				y: clamp(this.zoneNow.y + Math.round(step.y), this.map.height - size),
+			});
+			return { x: this.zoneNow.x, y: this.zoneNow.y };
+		}
+		const from = this.crosshair ?? middle;
+		if (frame) this.frameStart ??= { x: from.x, y: from.y };
+		const to = {
+			x: clamp(from.x + step.x, this.map.width),
+			y: clamp(from.y + step.y, this.map.height),
+		};
+		this.setCrosshair(to);
+		if (frame) this.marquee = this.aimedFrame();
+		return to;
+	}
+
+	private aimedFrame(): Frame | null {
+		if (!this.frameStart || !this.crosshair) return null;
+		const a = this.world.toScreen(this.frameStart.x, this.frameStart.y);
+		const b = this.world.toScreen(this.crosshair.x, this.crosshair.y);
+		if (!a || !b) return null;
+		return {
+			x0: Math.min(a.x, b.x),
+			y0: Math.min(a.y, b.y),
+			x1: Math.max(a.x, b.x),
+			y1: Math.max(a.y, b.y),
+		};
+	}
+
+	/** Ends a frame that was drawn with the arrow keys. */
+	endAimedFrame(choose: boolean): void {
+		const frame = this.aimedFrame();
+		if (!this.frameStart) return;
+		this.frameStart = null;
+		this.marquee = null;
+		if (choose && frame) this.frame(frame, true);
+	}
+
+	private pickAtCrosshair(): Pick | null {
+		const screen =
+			this.crosshair && this.world.toScreen(this.crosshair.x, this.crosshair.y);
+		return screen && this.world.pick(screen.x, screen.y);
+	}
+
+	private confirm(add: boolean): void {
+		if (this.zoneNow.type === "preview") {
+			void this.place();
+			return;
+		}
+		const screen =
+			this.crosshair && this.world.toScreen(this.crosshair.x, this.crosshair.y);
+		if (!screen) return;
+		const pick = this.pickAtCrosshair();
+		const isOwn = pick && this.ownerOf(pick) === HUMAN;
+		if (this.state === "Z5" && !isOwn) this.order(screen.x, screen.y);
+		else this.select(screen.x, screen.y, add);
+	}
+}
+
+function clamp(value: number, limit: number): number {
+	return Math.min(limit, Math.max(0, value));
+}
+
+/** Places several squads side by side, across the direction of the march. */
+function spread(
+	squads: readonly SquadState[],
+	x: number,
+	y: number,
+): { id: number; x: number; y: number }[] {
+	const count = squads.length;
+	const mean = (of: (squad: SquadState) => number) =>
+		squads.reduce((sum, squad) => sum + of(squad), 0) / count;
+	const dx = x - mean((squad) => squad.x);
+	const dy = y - mean((squad) => squad.y);
+	const length = Math.hypot(dx, dy) || 1;
+	const side = { x: -dy / length, y: dx / length };
+	// Whoever stands further to one side also stops there, so squads do not cross.
+	const offset = (squad: SquadState) => squad.x * side.x + squad.y * side.y;
+	return [...squads]
+		.sort((a, b) => offset(a) - offset(b))
+		.map(({ id }, i) => {
+			const shift = (i - (count - 1) / 2) * SQUAD_SPACING;
+			return { id, x: x + side.x * shift, y: y + side.y * shift };
+		});
+}

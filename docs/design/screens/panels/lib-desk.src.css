@@ -1,0 +1,48 @@
+/* Teil 3: gemeinsame Desktop-Bausteine (lib.cjs, Abschnitt Desktop). Bereiche bringen eigene Klassen azs-<bereich>-… mit. */
+.azs-desk { box-sizing: border-box; color: var(--ink); background: var(--parchment-300); font-variant-numeric: lining-nums; -webkit-text-size-adjust: 100%; --azs-edge: 24px; --azs-gap: var(--space-2); --azs-head: 57px; }
+.azs-desk *, .azs-desk *::before { box-sizing: border-box; }
+.azs-desk--play { user-select: none; -webkit-user-select: none; }
+.azs-desk .az-btn[aria-pressed="true"], .azs-desk .az-btn[aria-expanded="true"] { background: var(--woad-100); border-color: var(--woad-600); box-shadow: var(--shadow-selected); }
+
+/* Bühne: Weltbild füllt die ganze Tafel, die Oberfläche liegt darüber */
+.azs-stage { position: absolute; z-index: 0; inset: 0; overflow: hidden; background: var(--parchment-300); }
+.azs-stage > img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.azs-veil { position: absolute; z-index: 8; inset: 0; background: var(--dialog-dim); }
+
+/* Kopfzeile: Vorräte, Zeit, Pause und Menü in einem Band */
+.azs-dhead { position: absolute; z-index: 5; inset: 0 0 auto; display: flex; height: var(--azs-head); background: var(--parchment-100); border-bottom: 1px solid var(--ink); box-shadow: var(--shadow-panel); }
+.azs-dhead .az-res-wrap { flex: 1 1 0; min-width: 0; }
+.azs-dhead .az-res { border-bottom: 0; }
+.azs-dhead .az-res-btn { min-height: 56px; }
+.azs-dtime { display: flex; align-items: baseline; gap: 5px; line-height: 56px; flex: none; margin: 0; padding: 0 var(--space-4); border-left: 1px solid var(--limestone-400); white-space: nowrap; }
+.azs-dtime strong { font-size: 20px; font-weight: 800; }
+.azs-dhead__btn { appearance: none; display: flex; flex: none; align-items: center; gap: var(--space-2); min-width: 48px; height: 56px; margin: 0; padding: 0 14px; color: var(--ink); background: transparent; border: 0; border-left: 1px solid var(--limestone-400); font-variant-numeric: inherit; cursor: pointer; touch-action: manipulation; transition: background-color var(--duration-state); }
+.azs-dhead__btn img { display: block; }
+.azs-dhead__btn:last-child { padding-right: var(--azs-edge); }
+@media (hover: hover) { .azs-dhead__btn:hover { background: var(--woad-100); } }
+.azs-dhead__btn:active { background: var(--disabled-surface); }
+.azs-dhead__btn:focus-visible { outline: var(--focus-width) solid var(--focus-color); outline-offset: var(--focus-offset-inset); }
+
+/* Tastenzeichen am Knopf: ruhig, verschwindet auf Geräten ohne Maus */
+.azs-kbd { display: inline-block; flex: none; min-width: 20px; padding: 2px 5px; color: var(--iron-600); background: transparent; border: 1px solid var(--edge); border-radius: var(--radius-sm); font: 700 14px/1 var(--font-sans); font-variant-numeric: lining-nums; text-align: center; }
+.az-btn:not(.az-btn--secondary) .azs-kbd { color: var(--parchment-100); border-color: currentColor; }
+:is(.az-btn, .azs-dhead__btn):is([aria-pressed="true"], [aria-expanded="true"]) .azs-kbd { color: var(--ink); }
+.az-btn:is(:disabled, [aria-disabled="true"]) .azs-kbd { color: var(--disabled-text); border-color: var(--edge); }
+.az-dialog-tab:active .azs-kbd { color: inherit; }
+@media (hover: none) and (pointer: coarse) { .azs-kbd { display: none; } }
+
+/* Nachrichten hängen am Band, links Lasche oder Brief, daneben höchstens eine Meldung */
+.azs-dnews { position: absolute; z-index: 4; top: var(--azs-head); left: var(--azs-edge); display: flex; align-items: flex-start; gap: var(--azs-gap); }
+.azs-dnews > :is(.az-dialog-tab, .az-message, .az-dialog) { border-top: 0; border-radius: 0 0 var(--radius-md) var(--radius-md); }
+.azs-dnews > .az-message { width: 400px; }
+.azs-dnews > .az-dialog { width: 440px; }
+.azs-dnews .az-dialog__head .az-close { margin: 0; }
+.azs-dnews .az-dialog__actions .az-btn { flex: 1 1 0; white-space: nowrap; }
+
+/* Knöpfe über der Welt in Ruhe */
+.azs-drest { position: absolute; z-index: 3; inset: auto var(--azs-edge) var(--azs-edge); display: flex; justify-content: space-between; align-items: flex-end; pointer-events: none; }
+.azs-drow { display: flex; align-items: center; gap: var(--azs-gap); }
+.azs-drest .az-btn { pointer-events: auto; box-shadow: var(--shadow-panel); }
+.azs-drest .az-btn:is([aria-pressed="true"], [aria-expanded="true"]) { box-shadow: var(--shadow-selected), var(--shadow-panel); }
+.az-btn.azs-dbtn { padding-inline: 14px 12px; white-space: nowrap; }
+.azs-dbtn img { display: block; }

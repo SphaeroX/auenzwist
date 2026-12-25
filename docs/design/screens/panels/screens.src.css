@@ -1,0 +1,184 @@
+/* Teil 2: Spielansicht (Task 02). Alles hängt an oben oder unten, nichts an einer festen Bildhöhe. */
+.azs-phone, .azs-portrait, .azs-controls { box-sizing: border-box; color: var(--ink); background: var(--parchment-300); font-variant-numeric: lining-nums; -webkit-text-size-adjust: 100%; --azs-edge: 24px; --azs-tool-h: 56px; --azs-gap: var(--space-2); }
+:is(.azs-phone, .azs-portrait, .azs-controls) *, :is(.azs-phone, .azs-portrait, .azs-controls) *::before { box-sizing: border-box; }
+.azs-phone { user-select: none; -webkit-user-select: none; }
+
+/* Welt: bleibt 800 x 360 groß, bei weniger Höhe wird oben und unten gleich viel verdeckt */
+.azs-world { position: absolute; left: 0; top: 50%; width: 100%; height: 360px; margin-top: -172px; } /* 8 px tiefer: der Streifen darüber liegt unter dem Band */
+.azs-world--top { top: 0; margin-top: 8px; }
+.azs-world--build { top: 0; margin-top: 24px; } /* ganze Vorschau zwischen Band und Zone */
+.azs-world > img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.azs-grip { position: absolute; display: grid; place-items: center; width: 48px; height: 48px; margin: 0; padding: 0; background: var(--parchment-100); border: 1px solid var(--ink); border-radius: var(--radius-pill); box-shadow: inset 0 0 0 3px var(--parchment-100), inset 0 0 0 4px var(--woad-600), var(--shadow-panel); cursor: grab; }
+
+/* Kopf: ein durchgehendes Band, Vorräte links, Pause und Menü rechts im selben Band */
+.azs-top { position: absolute; z-index: 5; inset: 0 0 auto; box-shadow: var(--shadow-panel); }
+.azs-top .az-res { padding: 0 calc(var(--azs-edge) + 96px) 0 calc(var(--azs-edge) - 4px); }
+/* Hier bleiben der Leiste 656 px. Bei Engpass gehen Name und Zustandswort vor, das Bild entfällt (wie im Baustein unter 720 px). */
+.azs-top .az-res-item[data-state] .az-res-icon { display: none; }
+.azs-top__tools { position: absolute; z-index: 3; top: 0; right: var(--azs-edge); display: flex; height: 46px; }
+.azs-top__btn { appearance: none; display: grid; place-items: center; width: 48px; height: 46px; margin: 0; padding: 0; background: transparent; border: solid var(--limestone-400); border-width: 0 0 0 1px; cursor: pointer; touch-action: manipulation; }
+.azs-top__btn:last-child { border-right-width: 1px; }
+.azs-top__btn:active { background: var(--disabled-surface); }
+.azs-time { position: absolute; z-index: 4; top: 47px; right: var(--azs-edge); margin: 0; padding: 4px 10px 5px; background: var(--parchment-100); border: solid var(--ink); border-width: 0 1px 1px; border-radius: 0 0 var(--radius-md) var(--radius-md); }
+.azs-time strong { font-weight: 700; }
+
+/* Nachrichten hängen am Band */
+.azs-news { position: absolute; z-index: 4; top: 47px; left: var(--azs-edge); display: flex; align-items: flex-start; gap: var(--azs-gap); }
+.azs-news > .az-dialog-tab, .azs-news > .az-message { border-top: 0; border-radius: 0 0 var(--radius-md) var(--radius-md); }
+.azs-news .az-dialog-tab { padding-inline: var(--space-2); }
+
+/* offene Meldung endet vor der Zeitanzeige */
+.azs-news .az-message--fold[open] { width: 384px; max-width: none; }
+.azs-sign, .azs-map { appearance: none; display: grid; place-items: center; width: 48px; height: 48px; margin: 0; padding: 0; background: var(--parchment-100); border: solid var(--ink); border-width: 0 1px 1px; border-radius: 0 0 var(--radius-md) var(--radius-md); cursor: pointer; touch-action: manipulation; }
+.azs-sign { color: var(--woad-600); }
+.azs-sign .az-icon { width: 28px; height: 28px; stroke-width: 1.5; }
+.azs-map { position: absolute; z-index: 4; top: 47px; right: calc(var(--azs-edge) + 116px); }
+.azs-sign:active, .azs-map:active { background: var(--disabled-surface); }
+
+/* Knöpfe mit Zeichen über dem Wort */
+.azs-row { display: flex; align-items: center; gap: var(--azs-gap); }
+.azs-end { margin-left: auto; }
+.az-btn.azs-tool { flex-direction: column; gap: 0; min-width: 60px; height: var(--azs-tool-h); padding: 3px 5px 2px; font: 700 15px/1.15 var(--font-sans); }
+.azs-tool img { display: block; }
+.azs-phone .az-btn[aria-pressed="true"] { background: var(--woad-100); border-color: var(--woad-600); box-shadow: var(--shadow-selected); }
+
+/* Zone zu: nur Knöpfe, unter den Daumen */
+.azs-rest { position: absolute; z-index: 3; inset: auto var(--azs-edge) 10px; display: flex; justify-content: space-between; align-items: flex-end; pointer-events: none; }
+.azs-rest button { pointer-events: auto; box-shadow: var(--shadow-panel); }
+.az-btn.azs-build { height: var(--azs-tool-h); padding-inline: 18px 20px; }
+.az-btn.azs-squad { gap: 3px; width: 64px; height: var(--azs-tool-h); padding: 0 6px; }
+
+/* Offene Zone: Pergamentband mit Doppellinie wie ein Kartenrand */
+.azs-zone { position: absolute; z-index: 3; inset: auto 0 0; display: flex; align-items: center; gap: var(--space-3); height: 76px; padding: 4px var(--azs-edge) 0; background: var(--parchment-100); border-top: 1px solid var(--ink); box-shadow: inset 0 3px 0 var(--parchment-100), inset 0 4px 0 var(--limestone-400), 0 -2px 8px color-mix(in srgb, var(--ink) 32%, transparent); }
+.azs-dock { position: absolute; z-index: 3; inset: auto 0 0; }
+.azs-dock .azs-zone { position: relative; }
+.azs-hint { width: fit-content; margin: 0 0 6px var(--azs-edge); padding: 4px 10px; background: var(--parchment-100); border: 1px solid var(--edge); border-radius: var(--radius-sm); }
+.azs-name { appearance: none; display: flex; flex: none; align-items: center; gap: var(--space-2); min-height: var(--azs-tool-h); margin: 0; padding: 0; color: var(--ink); background: transparent; border: 0; text-align: left; font-variant-numeric: inherit; cursor: pointer; }
+.azs-lines { display: flex; flex-direction: column; gap: 1px; white-space: nowrap; }
+.azs-dim { color: var(--iron-600); }
+.az-build-art.azs-thumb { flex: none; width: 74px; height: 60px; margin: 0; }
+.az-build-art.azs-thumb img { height: calc(100% / var(--az-s)); top: calc(var(--az-t) * -100% / var(--az-s)); }
+.azs-pic { position: relative; display: block; flex: none; }
+.azs-pic > img[width="20"] { position: absolute; right: 0; bottom: -3px; }
+.azs-crest.az-crest { width: 44px; }
+.azs-zone--house { gap: 8px; }
+.azs-zone--house .azs-thumb { width: 56px; }
+.azs-zone--house .azs-fact { padding-left: 8px; gap: 5px; }
+.azs-zone .az-close { width: 48px; height: 48px; }
+.azs-raze { margin-right: 8px; } /* abgesetzt vom Kreuz */
+:is(.azs-top__btn, .azs-name, .azs-grip, .azs-sign, .azs-map):focus-visible { outline: 3px solid var(--madder-600); outline-offset: -3px; }
+.azs-cost { display: flex; gap: var(--space-2); font-weight: 700; }
+.azs-cost > span { display: inline-flex; align-items: center; gap: 2px; }
+.azs-site, .azs-fact { display: flex; align-items: center; gap: var(--space-2); height: 48px; margin: 0; padding-left: var(--space-3); border-left: 1px solid var(--limestone-400); }
+.azs-site img, .azs-fact img { flex: none; }
+.azs-site { max-width: 172px; text-wrap: balance; color: var(--ink); }
+.azs-fact .value { font-size: 22px; }
+.azs-crew { display: flex; align-items: center; }
+.azs-crew img { margin-right: -3px; }
+.azs-crew .label { margin-left: var(--space-2); }
+.azs-warn { display: flex; align-items: center; gap: 3px; color: var(--ochre-800); font-weight: 700; }
+.az-btn.azs-switch { gap: 5px; width: 72px; }
+.azs-switch__state { display: flex; align-items: center; gap: 5px; font-weight: 500; }
+.azs-switch__track { display: block; width: 30px; height: 16px; padding: 2px; background: var(--disabled-surface); border: 1px solid var(--edge); border-radius: var(--radius-pill); }
+.azs-switch__knob { display: block; width: 10px; height: 10px; background: var(--ink); border-radius: var(--radius-pill); }
+.az-btn.azs-raze { padding-inline: var(--space-3); }
+.azs-join { display: flex; }
+.azs-join .az-btn { min-width: 56px; border-radius: 0; margin-left: -1px; }
+.azs-join .az-btn:first-child { margin-left: 0; border-radius: var(--radius-md) 0 0 var(--radius-md); }
+.azs-join .az-btn:last-child { border-radius: 0 var(--radius-md) var(--radius-md) 0; }
+.azs-join .az-btn[aria-pressed="true"] { position: relative; z-index: 1; }
+.azs-zone--troop { gap: var(--space-2); }
+
+/* Bauauswahl: Bauleiste randlos am unteren Rand, Inhalt innerhalb der 24 px */
+.azs-pick { position: absolute; z-index: 3; inset: auto 0 0; background: var(--parchment-100); border-top: 1px solid var(--ink); box-shadow: 0 -2px 8px color-mix(in srgb, var(--ink) 32%, transparent); padding: 0 var(--azs-edge); }
+.azs-pick .az-build-panel { border: 0; box-shadow: none; padding-inline: 0; }
+.azs-pick .az-close { align-self: center; flex: none; width: 48px; height: 48px; }
+
+/* Pfeil hinter den Baukacheln */
+.azs-build-next { appearance: none; align-self: center; display: grid; place-items: center; flex: none; width: 44px; height: 48px; margin: 0; padding: 0; color: var(--ink); background: transparent; border: 0; border-left: 1px solid var(--limestone-400); cursor: pointer; }
+.azs-build-next:active { background: var(--disabled-surface); }
+.azs-build-next:focus-visible { outline: var(--focus-width) solid var(--focus-color); outline-offset: var(--focus-offset-inset); }
+
+/* Hinweis: Hier geht es nach unten weiter */
+.azs-more { position: sticky; bottom: 0; display: none; place-items: end center; height: 24px; background: linear-gradient(transparent, var(--parchment-100) 70%); pointer-events: none; }
+
+/* Schreibstube */
+.azs-pic--sign { width: 50px; }
+.azs-pic--sign > img { display: block; }
+
+/* Menü: festes Fenster */
+.azs-menuw { position: absolute; z-index: 9; left: 50%; top: 50%; transform: translate(-50%, -50%); box-sizing: border-box; display: flex; flex-direction: column; gap: 10px; color: var(--ink); background: var(--parchment-100); border: 1px solid var(--ink); border-radius: var(--radius-md); box-shadow: inset 0 0 0 3px var(--parchment-100), inset 0 0 0 4px var(--limestone-400), var(--shadow-panel); }
+.azs-menuw--phone { width: 536px; padding: 14px 20px 18px; }
+.azs-menuw :is(h1, p) { margin: 0; }
+.azs-menuw header { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; }
+.azs-menuw .az-btn { min-height: 52px; padding-inline: 8px; white-space: nowrap; }
+.azs-menuw__row { display: flex; gap: var(--space-2); }
+.azs-menuw__row .az-btn { flex: 1 1 0; }
+.azs-tempo { display: flex; align-items: center; gap: var(--space-4); padding: 10px 0; border: solid var(--limestone-400); border-width: 1px 0; }
+.azs-tempo .azs-join { flex: 1; }
+.azs-tempo .az-btn { flex: 1 1 0; }
+.azs-menuw--desk { width: 440px; padding: 26px 32px 32px; gap: 12px; }
+.azs-menuw--desk header { flex-direction: column; gap: 4px; margin-bottom: 6px; }
+.azs-menuw--desk .azs-tempo { flex-wrap: wrap; row-gap: 8px; }
+.azs-menuw--desk .azs-tempo .azs-join { flex: 1 0 100%; }
+.azs-tempo__keys { display: flex; gap: 6px; margin-left: auto; }
+
+/* Brief: Kompaktform des Dialogs, unabhängig von der Fensterhöhe des Betrachters */
+.az-dialog.azs-letter { width: 326px; max-width: none; max-height: none; padding: var(--space-2) var(--space-3) var(--space-3); border-top: 0; border-radius: 0 0 var(--radius-md) var(--radius-md); }
+.azs-letter .az-dialog__head { gap: var(--space-2); }
+.azs-letter .az-crest { width: 40px; }
+.azs-letter .az-dialog__title { font-size: 20px; }
+.azs-letter .az-dialog__head .az-close { width: 48px; height: 48px; align-self: center; margin: 0; }
+.azs-letter .az-dialog__body { margin-top: 6px; font-size: 16px; line-height: 1.35; }
+.azs-letter .az-dialog__actions { flex-wrap: nowrap; margin-top: 10px; }
+.azs-letter .az-dialog__actions .az-btn { flex: 1 1 0; padding-inline: 4px; white-space: nowrap; }
+
+/* Sichtbare Browserleiste: rund 300 px Höhe */
+@media (max-height: 340px) {
+  .azs-phone { height: 100vh !important; --azs-tool-h: 50px; }
+  .azs-zone { height: 60px; }
+  .azs-world--build { margin-top: 0; }
+  .azs-hint { display: none; }
+  .azs-more { display: grid; }
+  .azs-menuw--phone { padding-block: 8px 12px; gap: 8px; }
+  .azs-menuw--phone .azs-tempo { padding-block: 8px; }
+  .azs-pick .az-build-art { display: none; }
+  .azs-pick .az-build-panel { height: 59px; }
+  .azs-pick .az-build-tiles, .azs-pick .az-build-tile { height: 54px; }
+  .azs-pick .az-build-tile[data-state=locked] { padding-right: 20px; }
+  .azs-rest { bottom: 6px; }
+  .azs-tool img { width: 22px; height: 22px; }
+  .az-build-art.azs-thumb { height: 50px; }
+  .azs-crest.az-crest { width: 38px; }
+  .azs-zone--troop .azs-lines { gap: 0; }
+  .azs-zone--troop .name { font-size: 17px; line-height: 1; }
+  .azs-zone--troop .azs-name { min-height: 56px; }
+  .azs-zone--troop .caption { line-height: 1.1; }
+  .azs-letter .az-dialog__body { font-size: 15px; line-height: 1.2; margin-top: 2px; }
+  .azs-letter .az-dialog__actions { margin-top: 6px; }
+  .az-dialog.azs-letter { padding: 4px var(--space-3) 6px; }
+}
+
+/* Hochformat */
+.azs-portrait__view { display: block; width: 100%; height: 56%; object-fit: cover; object-position: 32% 0; }
+.azs-portrait__sheet { position: absolute; inset: auto 0 0; display: flex; flex-direction: column; align-items: center; height: 47%; padding: 22px var(--space-6) var(--space-6); background: var(--parchment-100); border-top: 1px solid var(--ink); box-shadow: inset 0 3px 0 var(--parchment-100), inset 0 4px 0 var(--limestone-400), 0 -2px 8px color-mix(in srgb, var(--ink) 32%, transparent); text-align: center; }
+.azs-portrait__mark { display: block; width: 210px; height: auto; }
+.azs-turn { display: block; width: 200px; height: 120px; margin: 18px 0 14px; fill: none; stroke: var(--ink); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.azs-turn__new { fill: var(--parchment-300); stroke-width: 2.4; }
+.azs-turn__tip { fill: var(--ink); }
+.azs-turn__river { stroke: var(--woad-600); stroke-width: 5; }
+.azs-turn__tower { fill: var(--madder-600); stroke-width: 1; }
+.azs-portrait h1, .azs-portrait p { margin: 0; text-wrap: balance; }
+.azs-portrait p { margin-top: var(--space-2); }
+
+/* Bedientabelle */
+.azs-controls { padding: 40px 40px 48px; background: var(--parchment-100); }
+.azs-controls h1 { margin: 0 0 var(--space-4); }
+.azs-ctl { width: 100%; border-collapse: collapse; table-layout: fixed; line-height: 1.35; }
+.azs-ctl :is(th, td) { padding: 9px 20px 9px 0; text-align: left; vertical-align: top; border-bottom: 1px solid var(--limestone-400); text-wrap: pretty; }
+.azs-ctl thead th { padding-block: 10px; border-bottom: 2px solid var(--ink); }
+.azs-ctl thead th:first-child { width: 21%; }
+.azs-ctl thead th:nth-child(3) { width: 27%; }
+.azs-ctl .azs-ctl__group { padding-top: 26px; color: var(--woad-600); border-bottom-color: var(--ink); }
+.azs-key { display: inline-block; min-width: 26px; padding: 1px 6px 2px; background: var(--parchment-300); border: solid var(--edge); border-width: 1px 1px 2px; border-radius: var(--radius-sm); font: 700 15px/1.2 var(--font-sans); font-variant-numeric: lining-nums; text-align: center; white-space: nowrap; }
+@media (prefers-reduced-motion: reduce) { .azs-phone * { transition: none; } }

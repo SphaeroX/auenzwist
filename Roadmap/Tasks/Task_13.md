@@ -14,6 +14,9 @@ Spieler bauen eine eigene Burg, die sie wirklich verteidigen können.
 - **Voraussetzung:** Task_12 archiviert.
 - **Relevantes Vorwissen:** 
   - Design: `docs/design.md` und `Roadmap/README.md`, Abschnitt "Design-Referenz".
+  - Tafeln in `docs/design/screens/project/`: `WorldMarks` (Schaden in vier Stufen: unversehrt, beschädigt, brüchig, eingestürzt), `DeskBuild`, `PhoneBuildPick`.
+  - Pflicht ist nur die Computeransicht. `Phone*`-Tafeln sind Vorlage; Handy und Tablet laufen mit, wenn es ohne Extraaufwand geht (`Roadmap/README.md`, "Geräte").
+  - Mauer ziehen: `docs/design/screens/CONTROLS.md`, Abschnitt 1 (Feinheiten) und 3.2 (Zustand Z3). Startwerte, nicht einzeln besprochen: erstes Stück 20 m, 7 Stein je Meter.
   - Simulation nur mit Ganzzahlen und eigenem Zufallsgenerator (README, Architekturregeln).
   - Wegfindungsebenen aus Task_11 nutzen.
 
@@ -31,11 +34,12 @@ Spieler bauen eine eigene Burg, die sie wirklich verteidigen können.
 
 ## Umsetzungsschritte
 
-1. Mauerzug mit Kostenvorschau per Maus und Touch umsetzen.
-2. Mauerkronen als eigene Ebene in die Wegfindung einbinden.
-3. Tore mit Freund-Feind-Regel bauen.
-4. Schadensstufen und Einsturz simulieren, Wege danach aktualisieren.
-5. Modulare Mauerteile instanziert darstellen.
+1. Fehlende Ansichten für den Computer im Artefakt der Kern-Screens ergänzen und vom Nutzer abnehmen lassen, bevor sie umgesetzt werden (`Roadmap/AGENTS.md`, Abschnitt 6): das Ausbessern (Vorschlag in `CONTROLS.md`, Abschnitt 5) und was Mauern über das Ziehen mit zwei Griffen hinaus brauchen. Das Ziehen selbst wird in Task_08 gezeichnet und abgenommen.
+2. Mauerzug mit Kostenvorschau per Maus und Touch umsetzen.
+3. Mauerkronen als eigene Ebene in die Wegfindung einbinden.
+4. Tore mit Freund-Feind-Regel bauen.
+5. Schadensstufen und Einsturz simulieren, Wege danach aktualisieren.
+6. Modulare Mauerteile instanziert darstellen.
 
 ## Tests
 
@@ -51,7 +55,7 @@ Alle Tests dieses Tasks werden permanent in `tests/` im Hauptverzeichnis des Pro
 Der Task gilt erst als fertig, wenn alle Punkte erfüllt und durch Tests oder einen konkreten Befehl belegt sind:
 
 - Eine Burg mit 500 Mauerteilen hält die Zielbildrate.
-- Screenshots in Desktop- und Handygröße wurden mit dem abgenommenen Entwurf verglichen; Abweichungen sind behoben oder vom Nutzer bestätigt.
+- Screenshots in Desktopgröße wurden mit dem abgenommenen Entwurf verglichen; Abweichungen sind behoben oder vom Nutzer bestätigt.
 
 ## Offene Fragen / Annahmen
 

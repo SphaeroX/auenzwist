@@ -6,7 +6,8 @@
 
 - Anzeige, Oberfläche, Lobby-Dienst: TypeScript, gebaut mit Vite
 - Simulation: Rust, gebaut nach WebAssembly. Gewählt für mehr Rechenreserven bei vielen Einheiten; der Preis sind zwei Sprachen und ein aufwendigerer Build.
-- Grafik: WebGPU mit WebGL2 als Pflicht-Rückfallebene
+- 3D-Engine: Babylon.js 9.40.0 (`@babylonjs/core`), siehe "3D-Engine"
+- Grafik: WebGPU mit WebGL2 als Pflicht-Rückfallebene; auf einfacher Grafik WebGL2 zuerst
 - Veröffentlichung: GitHub Pages für das Spiel, Cloudflare Workers mit Durable Objects für Lobbys und Befehlsweiterleitung
 - Versionen stehen in `package.json` und `rust-toolchain.toml`
 
@@ -18,19 +19,129 @@
 - Inhalte (Gebäude, Truppen, Waren, Forschung, Ereignisse, Texte) stehen in Datendateien.
 - Der Einzelspieler funktioniert ohne den Lobby-Dienst.
 
+## 3D-Engine
+
+Gewählt am 24.12.2026 nach der Messung in Task_03. Einzelheiten und Grenzen: [research/Task_03-engine-measurement.md](research/Task_03-engine-measurement.md), Abschnitt 11.
+
+- **Babylon.js statt Three.js,** weil es auf der Intel UHD weniger GPU-Zeit braucht. Preis: das größere Paket, 509.622 gegen 240.317 Byte gzip.
+
+  | Intel UHD, GPU-Zeit je Bild | Three.js 0.188.0 | Babylon.js 9.40.0 |
+  | --- | --- | --- |
+  | WebGL2, 800 Figuren | 20,98 ms | 18,27 ms |
+  | WebGL2, 2.000 Figuren | 23,72 ms | 21,31 ms |
+  | WebGPU, 800 Figuren | 28,98 ms (nur verworfene Läufe) | 21,12 ms |
+
+- **Der Vorsprung ist knapp.** Der entscheidende Wert liegt mit 10,19 % kaum über der Schwelle von 10 %. Streng nach Messplan fehlen gültige WebGPU-Läufe von Three.js; die Wahl ist eine begründete Abweichung davon.
+- **WebGL2 war auf der Intel UHD schneller als WebGPU** (18,27 gegen 21,12 ms). Auf einfacher Grafik deshalb WebGL2 nehmen, auch wenn WebGPU verfügbar ist.
+- **Standard-Grafikstufe für einfache Grafik:** WebGL2, 1200 x 675 Pixel, Schattenkarte 1024, nur nahe Figuren werfen Schatten, kein MSAA. Damit braucht die Messszene mit 800 Figuren 14,67 ms GPU-Zeit (Ziel 16,7 ms, ein Lauf). Gezeigt wurden rund 51 Bilder/s. Reicht das nicht, zuerst die Schattenkarte abschalten (9,87 ms).
+- **Figuren:** Instanzen mit vorberechneten Knochenmatrizen in einer Textur, gelesen im Vertex-Shader. Kein Compute-Culling.
+
+## Brücke zwischen Rust und TypeScript
+
+Seit der Demo (Task_04) ohne `wasm-bindgen`: Die Schnittstelle besteht nur aus Ganzzahlen, dafür lohnt kein weiteres Werkzeug.
+
+- **Vertrag:** `src/sim/protocol.ts` nennt alle Exporte (`sim_new`, `sim_command`, `sim_tick`, `sim_snapshot` ...) und die Aufteilung der Puffer. `crates/sim/src/ffi.rs` ist die dünne Gegenseite. Beide immer zusammen ändern; `tests/sim/layout.rs` und `tests/unit/sim-decode.test.ts` prüfen je eine Seite.
+- **Puffer:** Rust gibt Zeiger und Länge zurück, `src/sim/engine.ts` kopiert die Daten als `Int32Array`. Zuerst `sim_snapshot()`, dann `sim_snapshot_len()` aufrufen und die Speicheransicht jedes Mal neu anlegen, weil der Speicher wachsen kann.
+- **Bau:** `scripts/build-sim.mjs` ruft `cargo build` für `wasm32-unknown-unknown` auf und legt `src/sim/generated/sim.wasm` ab (nicht versioniert). `npm run dev` und `npm run build` erledigen das mit. Wer Vite direkt startet, ruft nach Änderungen in `crates/sim/` zuerst `npm run build:sim` auf, sonst läuft eine alte Simulation.
+- **Weg der Daten:** `src/ui/match.ts` → `src/sim/client.ts` → Nachricht → `src/sim/worker.ts` mit `host.ts` und `clock.ts` → `engine.ts` → wasm. Zurück kommt höchstens ein Schnappschuss je Weckruf (25 ms), den `decode.ts` übersetzt und die 3D-Welt interpoliert.
+
+- **Auffüllen im Schnappschuss:** Hinter den Listen steht je Trupp, der gerade auffüllt, ein Eintrag `REFILL` (Aufbau in `protocol.ts`).
+
+## Simulation: Speichern, Prüfsummen, Wiederholung
+
+Herleitung und Dateiformat: [research/Task_05-deterministic-core.md](research/Task_05-deterministic-core.md), Abschnitt 7.
+
+- **Eine Feldliste für alles:** `stored!` (`store.rs`) nennt jedes Zustandsfeld einmal. Daraus entstehen Speichern, Laden und Prüfsumme. Ein neues Feld gehört in die Liste seiner Struktur, sonst übersetzt das Programm nicht. Ein neues Feld in `Sim` selbst zusätzlich in `save.rs` aufnehmen (`Core` oder `parts`); das prüft der Compiler nur beim Laden. Ändert sich der Aufbau, `FORMAT` erhöhen.
+- **`save.rs`:** `save`, `load`, `checksums` (Karte und 7 Teilsysteme, XXH64) und `differences` für die Fehlersuche. `load` lehnt beliebige Daten ohne Absturz ab. Nur eine gefälschte Datei mit richtigen Summen kann eine Partie später noch abbrechen.
+- **`orders.rs`:** `command` wirkt sofort und wird aufgezeichnet. `schedule` lässt einen Befehl auf seinen Zieltakt warten (für Online-Partien, Task_23); nach dem Ende der Partie antwortet es `MatchOver`. `replay` rechnet eine Partie aus Startwert und Befehlsliste nach. Der Computergegner nutzt `execute`, damit seine Befehle nicht aufgezeichnet werden.
+- **`rules.rs`:** Ein Spielstand gilt nur für den Rust-Quelltext, mit dem er entstand; jede Änderung daran, auch an Kommentaren, macht alte Stände unlesbar. Neue Dateien in `crates/sim/src/` dort eintragen, ein Test erinnert daran.
+- **Exporte:** `sim_save`, `sim_load_buffer`, `sim_load`, `sim_checksums`, `sim_schedule`. `sim_load_buffer` gibt bei mehr als 16 MiB 0 zurück, dann nichts in den Speicher schreiben.
+- **Anzeige und Worker:** `createSimClient` liefert einen `SavingSimClient` mit `save()` und `load()`; einen abgelehnten Stand meldet `load()` als `SaveRefused` mit Grund (`SAVE_PROBLEMS`), die laufende Partie geht weiter. Nach dem Laden kommen wie beim Start Karte, Festwerte und Schnappschuss, das Tempo bleibt wie zuletzt eingestellt, in einem neuen Worker also Pause. `save()` ohne begonnene Partie wird abgelehnt. Bedienung dafür fehlt noch (Task_17).
+- **Ausfall des Workers:** Offene und spätere Aufrufe von `start`, `save` und `load` werden abgelehnt, `onFailure` meldet den Grund, nur ein neuer Worker hilft. Antworten auf `command` und `canPlace` bleiben dann absichtlich aus: Die App ersetzt die Partie durch die Fehlermeldung.
+- **`divergence.ts`:** `firstDivergence` vergleicht zwei Listen aus `sim_checksums` und nennt den ersten gemeinsamen Takt mit einem Unterschied und die Teilsysteme (`PARTS`). Der Worker verschickt noch keine Summen (Task_23).
+
+## Simulation: Weg in die Burg
+
+`Sim::gate` in `sim.rs` nennt Schwelle und Hof der Burg. Das Wegefeld `FieldKey::Storages` führt nur durch die beiden mittleren Felder der Südmauer, bei verbautem Tor ersatzweise zu jedem Feld der Burg. `economy.rs` lässt Träger durch das Tor gehen.
+
+## 3D-Welt: Aufteilung
+
+- `building-models.ts` baut die Gebäude, `castle-model.ts` mit `castle-parts.ts` die Burg. Ab 24 m Kantenlänge entsteht eine Ringburg, darunter eine gedrungene Burg in echtem Mauermaß. Im Spiel ist die Burg 8 Felder (32 m) groß.
+- Modelle nennen in `fires`, wo es brennt; `structures.ts` setzt Flammen und Rauch dorthin. `smoke.ts` rechnet die Rauchsäule (12 Schwaden je Brandstelle, unten dunkel, oben blasser).
+- `ruins.ts` weiß, welche Trümmer liegen und wie lange; `castle-ruin.ts` baut die gefallene Burg auf dem Grundriss von `castle-model.ts`. Trümmer halten den Boden kahl und frei von Bewuchs wie Gebäude.
+- `CameraRig.obstacles` nennt die Körper, über die das Auge aus der Nähe steigt. `create-view.ts` füllt sie, wenn sich Gebäude ändern.
+- `fields.ts` (Streifenfelder) und `bystanders.ts` (Leute am Weg) sind reiner Schmuck. Die Simulation kennt sie nicht, sie lassen sich nicht wählen. Felder liegen nie auf einem Trampelpfad.
+- `figure-tracker.ts` erkennt an `players[].fallen`, ob ein verschwundener Soldat gefallen ist oder entlassen wurde.
+- `ways.ts`: Trampelpfade von den Burgtoren zu Brücke und Furten, nur Zierde. Sie stehen im selben Bild wie der ausgetretene Boden (`wear.ts`) und kosten beim Zeichnen nichts.
+- `ground.ts`, `fordShare`: Der Kies einer Furt läuft in verschieden langen Zungen (2 bis 4 Felder) in den tiefen Fluss aus. Die Felder der Furt selbst sind immer ganz bedeckt, das Wasser darüber ist 0,17 bis 0,46 m tief.
+- `scenery.ts` (Orte und Wege, ohne Babylon), `scenery-models.ts` und `scenery-view.ts`: Schiffsmühle, Lastkahn, Ruderboote und Ochsenkarren. Reiner Schmuck, nicht wählbar. Boote liegen nur in tiefem Wasser, mit Abstand zu Brücke und Furt, und weichen Gebäuden am Ufer. Ist der Fluss zu schmal, fehlen sie.
+- Karren fahren auf dem längsten freien Stück eines Trampelpfads hin und her. Sie halten vor Leuten, verschwinden, solange Soldaten in der Nähe sind, und meiden Gebäude und Baustellen.
+- `meadows.ts`: Weiden mit Schafen, Heuhaufen, Feldsteine und Blumen. `nature.ts` pflanzt sie, `clearPlots` räumt sie auf Bauplätzen weg.
+- `yield.ts`: Schmuck macht Soldaten Platz, denn die Simulation lässt sie durch Wald und Steinbruch gehen. Bäume und Büsche zwischen Auge und Mann verlieren einen Teil ihrer Blätter (der vierte Wert von `tint` nennt bei Laub den Rest, das Muster steht in `surface-material.ts`); Felsen, Heuhaufen und Zäune sinken in den Boden. Damit nichts flackert, bleibt die Stelle danach 3 bis 7 s frei. Es gibt keinen weiteren Zeichenaufruf; neu geschrieben wird nur die Pflanzenart, bei der sich etwas bewegt.
+- `flock.ts`: Schafe laufen vor Soldaten davon, meiden Wasser und Häuser und gehen heim, wenn es ruhig ist. Ist die Weide überbaut oder kommen sie ihr 12 s lang nicht näher, bleiben sie, wo sie sind; das ist dann ihr neuer Platz.
+- `CameraRig.lookAt` nimmt eine Fahrt (`Ride`) mit Ziel-Zoom und Dauer an. Schieben, Drehen, Zoomen und ein neues Ziel brechen sie ab, bei `prefers-reduced-motion` springt sie. `Match` fährt so am Ende neben die gefallene Burg; die Endseite ist dabei sofort bedienbar, die Kamera dagegen für den Spieler gesperrt.
+- Auf der Stufe "low" ohne Blumen und rudernden Fischer, nur ein Karren (ein Teil statt vier) und ohne Schatten für diesen Schmuck. `tests/unit/world-life.test.ts` begrenzt die Dreiecke.
+- Bei `prefers-reduced-motion` stehen Karren, Boote und Mühlrad still.
+- `houses.ts`, `clothOf`: Tuch trägt nah die Farbe des Wappens und wird mit der Entfernung heller, damit man die Häuser unterscheidet.
+- `labels.ts`: Zeichen über Trupps rücken auf dem Bildschirm auseinander.
+- `steps.ts`: Boden und Oberflächen werden in kurzen Schritten gemalt. Die Seite steht beim Laden nie länger als etwa 0,2 s still (vorher 1,9 s).
+- `quality.ts`: `fineDetail` schaltet feine Einzelheiten auf der Stufe "low" ab.
+- Der Boden liest sein Muster zweimal, verschieden gedreht (`surface-material.ts`), sonst zeigt die Wiese ein Webmuster.
+
+### Tempo auf einfacher Grafik
+
+Die Bildzeit bestimmt dort die GPU, nicht das Programm. Diese fünf Teile halten sie klein; der Wert ist der Preis, wenn man das Teil weglässt (Intel UHD, WebGL2, "low", 3 Läufe, Start / Fern / Wald):
+
+| Teil | Ohne ihn langsamer um |
+| --- | --- |
+| `draw-order.ts`: Der Boden wird nach allem gezeichnet, was ihn verdeckt | 11 / 5 / 6 % |
+| `lighting.ts`, `ShadowPace`: Die Schattenkarte entsteht auf "low" nur für jedes zweite Bild. Sonne und Karte bewegen sich nur gemeinsam, sonst schwimmen die Schatten; bei Sprüngen der Kamera wird sofort neu gezeichnet | 8 / 9 / 7 % |
+| `instance-list.ts`, `takeChange`: Unveränderte Instanzpuffer gehen nicht erneut an die GPU | 7 / 4 / 8 % |
+| `light-grid.ts`: Ebener Boden hat auf "low" weniger Dreiecke (47.822 statt 204.800). Der Rand jedes Stücks behält alle Punkte, damit keine Lücken entstehen | 6 / 4 / 7 % |
+| `scatter.ts`: Bäume und Kleines werden von nah nach fern gezeichnet | 4 / 3 / 0 % |
+
+Ohne messbaren Nutzen waren: kleinere Schattenkarte und schwächere anisotrope Filterung.
+
+### Messwerte
+
+Schlussmessung vom 25.12.2026, Intel UHD, WebGL2, "low", 1200 x 675, dieselbe gewachsene Partie (40 Gebäude, 83 Figuren), 3 Läufe abwechselnd, mittlere Bildzeit in ms ohne Bildratengrenze:
+
+| Stand | Start | Nah | Mittel | Fern | Wald | Gegner |
+| --- | --- | --- | --- | --- | --- | --- |
+| Demo 1, kleine Burg | 12,7 | 12,6 | 12,4 | 14,5 | 9,8 | 12,1 |
+| Vor der großen Burg | 14,2 | 13,7 | 13,5 | 16,4 | 11,0 | 13,4 |
+| Große Burg, ohne die Teile oben | 15,4 | 15,4 | 14,3 | 17,6 | 11,9 | 14,2 |
+| Jetzt, kleine Burg | 10,4 | 10,2 | 10,2 | 12,9 | 8,6 | 10,2 |
+| **Jetzt, große Burg** | **11,1** | **11,7** | **10,6** | **13,7** | **9,1** | **10,9** |
+
+- Die Aufzeichnung stammt aus einer Partie mit kleiner Burg. Für die große wurde sie umgebaut: Burg in derselben Mitte, 12 Gebäude im Weg versetzt.
+- Ohne Bildratengrenze kommen die Bilder jetzt ungleichmäßiger (95 % unter 13 bis 33 ms statt 12 bis 22 ms). Mit normaler Bildausgabe nicht: große Burg 14,5 / 16,1 / 18,4 ms (Start, Nah, Fern), Demo 1 15,7 / 15,9 / 18,7 ms.
+- Nachmessung nach den letzten Korrekturen (Ruine, Rauch, Wege), wieder 3 Läufe: 11,1 / 12,0 / 10,4 / 13,9 / 9,5 / 11,1 ms, also 5 bis 13 % schneller als Demo 1 im selben Durchgang.
+- RTX, WebGPU, "high", 1600 x 900: 0,8 bis 1,0 ms (Demo 1 0,6 bis 0,7 ms).
+
+## Auslieferung
+
+`vite.config.ts` baut mit relativen Pfaden (`base: "./"`), damit das Spiel in jedem Unterordner läuft. Pfade zu Dateien aus `public/` im Code deshalb immer mit `import.meta.env.BASE_URL` beginnen. Der Workflow `check-and-publish.yml` prüft jeden Push; veröffentlicht wird genau der geprüfte Bau und nur nach Freigabe: [deployment.md](deployment.md).
+
 ## Ordner
 
-- `src/` Anzeige und Oberfläche, `crates/sim/` Simulation, `server/` Lobby-Dienst, `benchmarks/` Messszenen, `tests/` alle Tests. Ordner entstehen erst mit ihrem ersten Task.
-
-## Erster Implementierungsschritt
-
-Kein Generator nötig: Vite ist installiert, `index.html` und `src/` entstehen in den ersten Code-Tasks. Das Crate mit `cargo new --lib crates/sim` anlegen und in `Cargo.toml` unter `members` prüfen. Nicht ausgeführt.
+| Ordner | Inhalt |
+| --- | --- |
+| `crates/sim/` | Simulation, Inhalte und Werte in `data.rs` |
+| `src/sim/` | Vertrag, Worker, Taktung, Übersetzung der Puffer |
+| `src/world/` | 3D-Welt mit Babylon.js; Vertrag zur Oberfläche in `view.ts` |
+| `src/ui/`, `src/input/` | Oberfläche und Ablauf, Maus und Tastatur |
+| `src/i18n/` | Sprachdateien. Eine neue Datei `<sprache>.json` wirkt ohne Codeänderung, sobald der Browser diese Sprache bevorzugt; fehlende Texte bleiben deutsch. Ein Umschalter braucht erst einen abgenommenen Entwurf |
+| `public/` | Bilder, Zeichen, Lizenztexte |
+| `scripts/` | Bauhilfen und Prüfung des Baus |
+| `.github/workflows/` | Prüfung bei jedem Push, Veröffentlichung nach Freigabe |
+| `benchmarks/` | Messszenen; der Spielcode importiert nichts daraus |
+| `tests/` | alle Tests, Hilfen in `tests/support/`, Probeseiten in `tests/pages/` |
+| `server/` | Lobby-Dienst, entsteht mit seinem ersten Task |
 
 ## Offene Entscheidungen
 
-- 3D-Engine: Three.js oder Babylon.js, Entscheidung nach Messung in Task_03
-- Brücke zwischen Rust und TypeScript (z. B. `wasm-bindgen`): Task_04, vertieft in Task_05
-- Lizenz, Repository-Name und Sichtbarkeit: Nutzer entscheidet vor der ersten Veröffentlichung in Task_04
+- Lizenz, Repository-Name und Sichtbarkeit: Nutzer entscheidet vor der ersten Veröffentlichung, siehe [deployment.md](deployment.md)
 
 ---
 

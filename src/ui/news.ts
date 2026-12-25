@@ -1,0 +1,203 @@
+import { t } from "../i18n";
+import {
+	BUILDINGS,
+	type EventKind,
+	type GameEvent,
+	HUMAN,
+	TROOPS,
+} from "../sim/protocol";
+
+export type Tone = "info" | "success" | "warning" | "error";
+
+export interface Message {
+	tone: Tone;
+	text: string;
+	/** Tile to look at. */
+	place: { x: number; y: number } | null;
+	/** Milliseconds of the page clock. */
+	until: number;
+	/** Told only once in a match: waits when something else is shown. */
+	once?: boolean;
+}
+
+const SHOWN_MS: Record<Tone, number> = {
+	info: 6000,
+	success: 5000,
+	warning: 9000,
+	error: 4000,
+};
+/** A fight in the field is told at most this often. */
+const FIELD_PAUSE_MS = 60_000;
+
+/** A message that waited longer than this is no news any more. */
+const WAIT_MS = 60_000;
+/** Whoever could read a message for so long needs no second look. */
+const READ_MS = 4000;
+
+/** Where the own side is hit. */
+export type Front = "castle" | "town" | "field";
+export type FrontAt = (x: number, y: number) => Front;
+
+/** News of the whole land: there is nothing to look at. */
+const PLACELESS: ReadonlySet<EventKind> = new Set(["feud", "decay"]);
+
+const RANK: Record<Tone, number> = {
+	info: 0,
+	success: 0,
+	warning: 1,
+	error: 2,
+};
+
+function describe(
+	event: GameEvent,
+	frontAt: FrontAt,
+): { tone: Tone; text: string } | null {
+	const building = BUILDINGS[event.a];
+	const troop = TROOPS[event.a];
+	const own = event.owner === HUMAN;
+	switch (event.kind) {
+		case "buildingFinished":
+			return own && building
+				? {
+						tone: "success",
+						text: t("news.buildingFinished", {
+							name: t(`building.${building}.name`),
+						}),
+					}
+				: null;
+		case "buildingLost": {
+			if (!building) return null;
+			const name = t(`building.${building}.name`);
+			return own
+				? { tone: "warning", text: t("news.buildingLost", { name }) }
+				: { tone: "success", text: t("news.enemyBuildingLost", { name }) };
+		}
+		case "squadReady":
+			return own && troop
+				? {
+						tone: "success",
+						text: t("news.squadReady", { name: t(`troop.${troop}.name`) }),
+					}
+				: null;
+		case "squadLost": {
+			if (!troop) return null;
+			const name = t(`troop.${troop}.name`);
+			return own
+				? { tone: "warning", text: t("news.squadLost", { name }) }
+				: { tone: "success", text: t("news.enemySquadLost", { name }) };
+		}
+		case "underAttack":
+			return own ? describeAttack(frontAt(event.x, event.y)) : null;
+		case "feud":
+			return { tone: "warning", text: t("news.feud") };
+		case "decay":
+			return {
+				tone: "warning",
+				text:
+					event.a > 0
+						? t("news.decaySoon", { minutes: Math.round(event.a / 60) })
+						: t("news.decay"),
+			};
+		case "hungry":
+			return own ? { tone: "warning", text: t("news.hungry") } : null;
+		case "residentLeft":
+			return own ? { tone: "info", text: t("news.residentLeft") } : null;
+		default:
+			return null;
+	}
+}
+
+function describeAttack(front: Front): { tone: Tone; text: string } {
+	if (front === "field") return { tone: "info", text: t("news.fight") };
+	const isCastle = front === "castle";
+	return {
+		tone: "warning",
+		text: t(isCastle ? "news.castleAttacked" : "news.underAttack"),
+	};
+}
+
+/** Shows at most one message, the most urgent and newest. */
+export class News {
+	private message: Message | null = null;
+	private waiting: { message: Message; since: number }[] = [];
+	private lastFight = Number.NEGATIVE_INFINITY;
+
+	constructor(private readonly frontAt: FrontAt = () => "town") {}
+
+	add(events: readonly GameEvent[], now: number): void {
+		for (const event of events) {
+			const news = describe(event, this.frontAt);
+			if (!news) continue;
+			if (event.kind === "underAttack" && news.tone === "info") {
+				if (now - this.lastFight < FIELD_PAUSE_MS) continue;
+				this.lastFight = now;
+			}
+			this.show(
+				{
+					...news,
+					place: PLACELESS.has(event.kind) ? null : { x: event.x, y: event.y },
+					until: now + SHOWN_MS[news.tone],
+					once: PLACELESS.has(event.kind),
+				},
+				now,
+			);
+		}
+	}
+
+	/** Tells why an order was not accepted. */
+	refuse(text: string, now: number): void {
+		this.show(
+			{ tone: "error", text, place: null, until: now + SHOWN_MS.error },
+			now,
+		);
+	}
+
+	hint(text: string, now: number): void {
+		this.show(
+			{ tone: "info", text, place: null, until: now + SHOWN_MS.info },
+			now,
+		);
+	}
+
+	/** A warning that comes only once. */
+	warn(text: string, now: number): void {
+		const until = now + SHOWN_MS.warning;
+		this.show({ tone: "warning", text, place: null, until, once: true }, now);
+	}
+
+	/** Tells what the interface itself notices. */
+	succeedWith(text: string, place: Message["place"], now: number): void {
+		const until = now + SHOWN_MS.success;
+		this.show({ tone: "success", text, place, until }, now);
+	}
+
+	/** An accepted order makes the refusal before it pointless. */
+	succeed(): void {
+		if (this.message?.tone === "error") this.message = null;
+	}
+
+	close(): void {
+		this.message = null;
+	}
+
+	/** What is shown now; a message that had to wait follows when there is room. */
+	current(now: number): Message | null {
+		if (this.message && now < this.message.until) return this.message;
+		this.waiting = this.waiting.filter(({ since }) => now - since < WAIT_MS);
+		const next = this.waiting.shift()?.message ?? null;
+		this.message = next && { ...next, until: now + SHOWN_MS[next.tone] };
+		return this.message;
+	}
+
+	private show(message: Message, now: number): void {
+		const shown = this.current(now);
+		if (shown && RANK[shown.tone] > RANK[message.tone]) {
+			if (message.once) this.waiting.push({ message, since: now });
+			return;
+		}
+		const isUnread =
+			shown?.once && shown.until - now > SHOWN_MS[shown.tone] - READ_MS;
+		if (isUnread) this.waiting.push({ message: shown, since: now });
+		this.message = message;
+	}
+}

@@ -1,0 +1,449 @@
+{
+ "v": 3,
+ "createdOnFiles": {
+  "v": 1,
+  "at": "2026-12-23T14:18:18Z"
+ },
+ "title": "Auenzwist Kern-Screens",
+ "launch": {
+  "view": "canvas"
+ },
+ "pages": [],
+ "boards": {
+  "Main.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 800,
+   "h": 360,
+   "title": "Überblick"
+  },
+  "PhoneBuildPick.dc.html": {
+   "x": 880,
+   "y": 0,
+   "w": 800,
+   "h": 360,
+   "title": "Bauen: Gebäude aussuchen"
+  },
+  "PhoneBuild.dc.html": {
+   "x": 1760,
+   "y": 0,
+   "w": 800,
+   "h": 360,
+   "title": "Bauen: Mühle platzieren"
+  },
+  "PhoneBuilding.dc.html": {
+   "x": 2640,
+   "y": 0,
+   "w": 800,
+   "h": 360,
+   "title": "Gebäude gewählt"
+  },
+  "PhoneScribe.dc.html": {
+   "x": 0,
+   "y": 480,
+   "w": 800,
+   "h": 360,
+   "title": "Schreibstube gewählt"
+  },
+  "PhoneTroops.dc.html": {
+   "x": 880,
+   "y": 480,
+   "w": 800,
+   "h": 360,
+   "title": "Trupp gewählt"
+  },
+  "PhoneLetter.dc.html": {
+   "x": 1760,
+   "y": 480,
+   "w": 800,
+   "h": 360,
+   "title": "Fehdebrief offen"
+  },
+  "PhoneLetterTroops.dc.html": {
+   "x": 2640,
+   "y": 480,
+   "w": 800,
+   "h": 360,
+   "title": "Fehdebrief bei gewähltem Trupp"
+  },
+  "PhoneMap.dc.html": {
+   "x": 0,
+   "y": 960,
+   "w": 800,
+   "h": 360,
+   "title": "Karte"
+  },
+  "PhoneResearch.dc.html": {
+   "x": 880,
+   "y": 960,
+   "w": 800,
+   "h": 360,
+   "title": "Forschung"
+  },
+  "PhoneMenu.dc.html": {
+   "x": 1760,
+   "y": 960,
+   "w": 800,
+   "h": 360,
+   "title": "Menü, Einzelspieler"
+  },
+  "PhoneMenuOnline.dc.html": {
+   "x": 2640,
+   "y": 960,
+   "w": 800,
+   "h": 360,
+   "title": "Menü, online"
+  },
+  "PhoneEnd.dc.html": {
+   "x": 0,
+   "y": 1440,
+   "w": 800,
+   "h": 360,
+   "title": "Sieg (Beispieldaten)"
+  },
+  "PhoneDefeat.dc.html": {
+   "x": 880,
+   "y": 1440,
+   "w": 800,
+   "h": 360,
+   "title": "Niederlage (Beispieldaten)"
+  },
+  "PhonePortrait.dc.html": {
+   "x": 0,
+   "y": 2320,
+   "w": 360,
+   "h": 800,
+   "title": "Hinweis, Einzelspieler"
+  },
+  "PhonePortraitOnline.dc.html": {
+   "x": 440,
+   "y": 2320,
+   "w": 360,
+   "h": 800,
+   "title": "Hinweis, online"
+  },
+  "DeskMain.dc.html": {
+   "x": 0,
+   "y": 3640,
+   "w": 1440,
+   "h": 900,
+   "title": "Überblick"
+  },
+  "DeskBuild.dc.html": {
+   "x": 1520,
+   "y": 3640,
+   "w": 1440,
+   "h": 900,
+   "title": "Bauen"
+  },
+  "DeskBuilding.dc.html": {
+   "x": 3040,
+   "y": 3640,
+   "w": 1440,
+   "h": 900,
+   "title": "Gebäude gewählt"
+  },
+  "DeskTroops.dc.html": {
+   "x": 0,
+   "y": 4660,
+   "w": 1440,
+   "h": 900,
+   "title": "Trupp gewählt"
+  },
+  "DeskLetter.dc.html": {
+   "x": 1520,
+   "y": 4660,
+   "w": 1440,
+   "h": 900,
+   "title": "Fehdebrief offen"
+  },
+  "DeskMap.dc.html": {
+   "x": 3040,
+   "y": 4660,
+   "w": 1440,
+   "h": 900,
+   "title": "Karte"
+  },
+  "DeskResearch.dc.html": {
+   "x": 0,
+   "y": 5680,
+   "w": 1440,
+   "h": 900,
+   "title": "Forschung"
+  },
+  "DeskMenu.dc.html": {
+   "x": 1520,
+   "y": 5680,
+   "w": 1440,
+   "h": 900,
+   "title": "Menü, Einzelspieler"
+  },
+  "DeskMenuOnline.dc.html": {
+   "x": 3040,
+   "y": 5680,
+   "w": 1440,
+   "h": 900,
+   "title": "Menü, online"
+  },
+  "DeskEnd.dc.html": {
+   "x": 0,
+   "y": 6700,
+   "w": 1440,
+   "h": 900,
+   "title": "Sieg (Beispieldaten)"
+  },
+  "DeskDefeat.dc.html": {
+   "x": 1520,
+   "y": 6700,
+   "w": 1440,
+   "h": 900,
+   "title": "Niederlage (Beispieldaten)"
+  },
+  "DeskStart.dc.html": {
+   "x": 0,
+   "y": 8120,
+   "w": 1440,
+   "h": 900,
+   "title": "Startseite"
+  },
+  "DeskLobbies.dc.html": {
+   "x": 1520,
+   "y": 8120,
+   "w": 1440,
+   "h": 900,
+   "title": "Offene Lobbys (Beispieldaten)"
+  },
+  "DeskLobbyGuest.dc.html": {
+   "x": 3040,
+   "y": 8120,
+   "w": 1440,
+   "h": 900,
+   "title": "Lobby als Gast (Beispieldaten)"
+  },
+  "DeskLobby.dc.html": {
+   "x": 0,
+   "y": 9140,
+   "w": 1440,
+   "h": 900,
+   "title": "Eigene Lobby (Beispieldaten)"
+  },
+  "DeskLobbyReady.dc.html": {
+   "x": 1520,
+   "y": 9140,
+   "w": 1440,
+   "h": 900,
+   "title": "Eigene Lobby, startbereit (Beispieldaten)"
+  },
+  "States.dc.html": {
+   "x": 3040,
+   "y": 9140,
+   "w": 1440,
+   "h": 1080,
+   "title": "Laden und Fehler (Beispieldaten)"
+  },
+  "PhoneStart.dc.html": {
+   "x": 0,
+   "y": 10740,
+   "w": 800,
+   "h": 360,
+   "title": "Startseite"
+  },
+  "PhoneLobbies.dc.html": {
+   "x": 880,
+   "y": 10740,
+   "w": 800,
+   "h": 360,
+   "title": "Offene Lobbys (Beispieldaten)"
+  },
+  "PhoneLobbyGuest.dc.html": {
+   "x": 1760,
+   "y": 10740,
+   "w": 800,
+   "h": 360,
+   "title": "Lobby als Gast (Beispieldaten)"
+  },
+  "PhoneLobby.dc.html": {
+   "x": 2640,
+   "y": 10740,
+   "w": 800,
+   "h": 360,
+   "title": "Eigene Lobby (Beispieldaten)"
+  },
+  "PhoneLobbyReady.dc.html": {
+   "x": 0,
+   "y": 11220,
+   "w": 800,
+   "h": 360,
+   "title": "Eigene Lobby, startbereit (Beispieldaten)"
+  },
+  "DeskConquest.dc.html": {
+   "x": 0,
+   "y": 12100,
+   "w": 1440,
+   "h": 900,
+   "title": "Eroberungskarte (Beispieldaten)"
+  },
+  "DeskBoon.dc.html": {
+   "x": 1520,
+   "y": 12100,
+   "w": 1440,
+   "h": 900,
+   "title": "Bonus wählen (Beispieldaten)"
+  },
+  "PhoneConquest.dc.html": {
+   "x": 0,
+   "y": 13520,
+   "w": 800,
+   "h": 360,
+   "title": "Eroberungskarte (Beispieldaten)"
+  },
+  "PhoneBoon.dc.html": {
+   "x": 880,
+   "y": 13520,
+   "w": 800,
+   "h": 360,
+   "title": "Bonus wählen (Beispieldaten)"
+  },
+  "WorldMarks.dc.html": {
+   "x": 0,
+   "y": 14400,
+   "w": 1440,
+   "h": 2833,
+   "title": "Zeichen in der Welt"
+  },
+  "Tokens.dc.html": {
+   "x": 1520,
+   "y": 14400,
+   "w": 1440,
+   "h": 1605,
+   "title": "Neue Gestaltungswerte"
+  },
+  "Controls.dc.html": {
+   "x": 3040,
+   "y": 14400,
+   "w": 1200,
+   "h": 2572,
+   "title": "Bedienung"
+  }
+ },
+ "order": [
+  "Main.dc.html",
+  "PhoneBuildPick.dc.html",
+  "PhoneBuild.dc.html",
+  "PhoneBuilding.dc.html",
+  "PhoneScribe.dc.html",
+  "PhoneTroops.dc.html",
+  "PhoneLetter.dc.html",
+  "PhoneLetterTroops.dc.html",
+  "PhoneMap.dc.html",
+  "PhoneResearch.dc.html",
+  "PhoneMenu.dc.html",
+  "PhoneMenuOnline.dc.html",
+  "PhoneEnd.dc.html",
+  "PhoneDefeat.dc.html",
+  "PhonePortrait.dc.html",
+  "PhonePortraitOnline.dc.html",
+  "DeskMain.dc.html",
+  "DeskBuild.dc.html",
+  "DeskBuilding.dc.html",
+  "DeskTroops.dc.html",
+  "DeskLetter.dc.html",
+  "DeskMap.dc.html",
+  "DeskResearch.dc.html",
+  "DeskMenu.dc.html",
+  "DeskMenuOnline.dc.html",
+  "DeskEnd.dc.html",
+  "DeskDefeat.dc.html",
+  "DeskStart.dc.html",
+  "DeskLobbies.dc.html",
+  "DeskLobbyGuest.dc.html",
+  "DeskLobby.dc.html",
+  "DeskLobbyReady.dc.html",
+  "States.dc.html",
+  "PhoneStart.dc.html",
+  "PhoneLobbies.dc.html",
+  "PhoneLobbyGuest.dc.html",
+  "PhoneLobby.dc.html",
+  "PhoneLobbyReady.dc.html",
+  "DeskConquest.dc.html",
+  "DeskBoon.dc.html",
+  "PhoneConquest.dc.html",
+  "PhoneBoon.dc.html",
+  "WorldMarks.dc.html",
+  "Tokens.dc.html",
+  "Controls.dc.html"
+ ],
+ "notes": {
+  "t1": {
+   "x": 0,
+   "y": -300,
+   "text": "Spiel am Handy",
+   "kind": "title1",
+   "maxW": 3440
+  },
+  "t2": {
+   "x": 0,
+   "y": 2020,
+   "text": "Handy im Hochformat",
+   "kind": "title1",
+   "maxW": 3440
+  },
+  "t3": {
+   "x": 0,
+   "y": 3340,
+   "text": "Spiel am Desktop",
+   "kind": "title1",
+   "maxW": 3440
+  },
+  "t4": {
+   "x": 0,
+   "y": 7820,
+   "text": "Startseite und online",
+   "kind": "title1",
+   "maxW": 3440
+  },
+  "t5": {
+   "x": 0,
+   "y": 10440,
+   "text": "Startseite und online am Handy",
+   "kind": "title1",
+   "maxW": 3440
+  },
+  "t6": {
+   "x": 0,
+   "y": 11800,
+   "text": "Eroberung",
+   "kind": "title1",
+   "maxW": 3440
+  },
+  "t7": {
+   "x": 0,
+   "y": 13220,
+   "text": "Eroberung am Handy",
+   "kind": "title1",
+   "maxW": 3440
+  },
+  "t8": {
+   "x": 0,
+   "y": 14100,
+   "text": "Übersichten",
+   "kind": "title1",
+   "maxW": 3440
+  },
+  "n1": {
+   "x": 3520,
+   "y": 0,
+   "w": 300,
+   "text": "Die Weltbilder sind aufwendige Standbilder, keine Aufnahmen aus dem laufenden Spiel."
+  }
+ },
+ "designSystems": [
+  {
+   "title": "Auenzwist Design-System",
+   "namespace": "auenzwist",
+   "artifact": "https://claude.ai/artifact/Dvb1QBEi7eWwdAqTBYbVMJ",
+   "version": "1798033131-8c2e",
+   "copiedAt": "2026-12-23T14:18:18Z"
+  }
+ ]
+}

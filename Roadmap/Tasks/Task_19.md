@@ -14,6 +14,8 @@ Partien verlaufen unterschiedlich, ohne dass der Zufall sie entscheidet.
 - **Voraussetzung:** Task_17 archiviert.
 - **Relevantes Vorwissen:** 
   - Design: `docs/design.md` und `Roadmap/README.md`, Abschnitt "Design-Referenz".
+  - Tafeln in `docs/design/screens/project/`: Ereignisse nutzen die Muster aus `DeskLetter`, `PhoneLetter` und der Meldung in `DeskMain`. Beginn im Frühling, Startwert 6 Tage je Jahreszeit: `docs/design/screens/CONTROLS.md`, Abschnitt 4.2.
+  - Pflicht ist nur die Computeransicht. `Phone*`-Tafeln sind Vorlage; Handy und Tablet laufen mit, wenn es ohne Extraaufwand geht (`Roadmap/README.md`, "Geräte").
   - Simulation nur mit Ganzzahlen und eigenem Zufallsgenerator (README, Architekturregeln).
 
 ## Umfang
@@ -21,7 +23,8 @@ Partien verlaufen unterschiedlich, ohne dass der Zufall sie entscheidet.
 **Gehört dazu:**
 
 - Vier Jahreszeiten zu je etwa 3 Minuten
-- Ereignisse: Markttag, Bibereinfall, Nebelwoche, Heiserkeit im Dorf, Wanderzirkus, Frühlingshochwasser
+- Ereignisse: Markttag, Missernte, Nebelwoche, Fieber im Dorf, Turnier, Frühlingshochwasser (Tonregel in der README)
+- Markttag auch selbst ausrufen, freigeschaltet durch Handel Stufe 5 (Forschung aus Task_18, `SCREENS.md` 3.1)
 - Vorwarnung und mindestens zwei Reaktionen je Ereignis
 
 **Gehört nicht dazu:**
@@ -30,11 +33,12 @@ Partien verlaufen unterschiedlich, ohne dass der Zufall sie entscheidet.
 
 ## Umsetzungsschritte
 
-1. Jahreszeiten in Ernte, Heizbedarf und Licht einbauen.
-2. Ereignisse als Datendateien mit Bedingungen beschreiben.
-3. Ziehung aus dem Spielzufall; im Mehrspieler trifft jedes Ereignis alle vergleichbar.
-4. Ereignisfenster ohne Zwangspause umsetzen.
-5. KI-Reaktionen ergänzen.
+1. Fehlende Ansichten für den Computer im Artefakt der Kern-Screens ergänzen und vom Nutzer abnehmen lassen, bevor sie umgesetzt werden (`Roadmap/AGENTS.md`, Abschnitt 6): Aussehen der Welt in den vier Jahreszeiten, Nacht und Wetter, soweit umgesetzt.
+2. Jahreszeiten in Ernte, Heizbedarf und Licht einbauen.
+3. Ereignisse als Datendateien mit Bedingungen beschreiben.
+4. Ziehung aus dem Spielzufall; im Mehrspieler trifft jedes Ereignis alle vergleichbar.
+5. Ereignisfenster ohne Zwangspause umsetzen.
+6. KI-Reaktionen ergänzen.
 
 ## Tests
 
@@ -43,13 +47,14 @@ Alle Tests dieses Tasks werden permanent in `tests/` im Hauptverzeichnis des Pro
 - Gleicher Startwert ergibt dieselbe Ereignisfolge.
 - Ein Ereignis wiederholt sich nicht direkt.
 - Jede Reaktion bewirkt genau das Angekündigte.
+- Einen Markttag ausrufen kann nur, wer die Stufe erforscht hat.
 
 ## Akzeptanzkriterien
 
 Der Task gilt erst als fertig, wenn alle Punkte erfüllt und durch Tests oder einen konkreten Befehl belegt sind:
 
 - Im Vergleich mit und ohne Ereignisse verschiebt sich die Siegquote gleich starker KI um höchstens 5 Prozentpunkte.
-- Screenshots in Desktop- und Handygröße wurden mit dem abgenommenen Entwurf verglichen; Abweichungen sind behoben oder vom Nutzer bestätigt.
+- Screenshots in Desktopgröße wurden mit dem abgenommenen Entwurf verglichen; Abweichungen sind behoben oder vom Nutzer bestätigt.
 
 ## Offene Fragen / Annahmen
 

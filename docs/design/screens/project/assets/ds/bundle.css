@@ -1,0 +1,219 @@
+/* Auenzwist: Bedienelemente. Werte nur aus tokens.css.
+   Schrift kommt über die Typklassen im Markup (z. B. class="az-btn label").
+   az-is-* stellt einen Zustand fest dar; im Spiel genügen die echten Zustände. */
+
+/* ---------- Grundlagen ---------- */
+.az-btn, .az-close, .az-slider, .az-tooltip, .az-dialog, .az-dialog-tab, .az-message, .az-note { box-sizing: border-box; font-variant-numeric: lining-nums; }
+.az-icon { display: block; flex: none; width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.az-icon__fine { stroke-width: 1; }
+.az-icon__solid { fill: currentColor; stroke: none; }
+.az-icon--sm { width: 20px; height: 20px; }
+.az-sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
+.az-note { display: flex; gap: var(--space-1); align-items: flex-start; margin: 0; color: var(--iron-600); }
+.az-note--error { color: var(--madder-600); }
+
+/* Fokus: Ring in Krapprot, davor ein Streifen Pergament. So bleibt er auch über der Spielwelt sichtbar. */
+.az-btn:focus-visible, .az-btn.az-is-focus,
+.az-close:focus-visible, .az-close.az-is-focus,
+.az-dialog-tab:focus-visible, .az-dialog-tab.az-is-focus,
+.az-message__summary:focus-visible, .az-message__summary.az-is-focus { outline: 3px solid var(--madder-600); outline-offset: 3px; box-shadow: 0 0 0 3px var(--parchment-100); }
+
+/* ---------- Knopf ---------- */
+.az-btn {
+  --az-bg: var(--woad-600); --az-bg-hover: var(--woad-800); --az-bg-pressed: var(--woad-900); --az-fg: var(--parchment-100); --az-line: var(--woad-900);
+  appearance: none; display: inline-flex; align-items: center; justify-content: center; gap: var(--space-2);
+  min-width: var(--button-height); min-height: var(--button-height); margin: 0; padding: var(--space-2) var(--space-4);
+  color: var(--az-fg); background: var(--az-bg);
+  border: solid var(--az-line); border-width: 1px 1px 3px; border-radius: var(--radius-md);
+  text-align: center; text-decoration: none; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent;
+  transition: background-color .14s, border-color .14s;
+}
+.az-btn--secondary { --az-bg: var(--parchment-100); --az-bg-hover: var(--woad-100); --az-bg-pressed: var(--disabled-surface); --az-fg: var(--ink); --az-line: var(--edge); }
+.az-btn--danger { --az-bg: var(--madder-600); --az-bg-hover: color-mix(in srgb, var(--madder-600) 78%, var(--ink)); --az-bg-pressed: color-mix(in srgb, var(--madder-600) 55%, var(--ink)); --az-line: color-mix(in srgb, var(--madder-600) 45%, var(--ink)); }
+.az-btn--error { --az-bg: var(--parchment-100); --az-bg-hover: var(--madder-100); --az-bg-pressed: var(--madder-100); --az-fg: var(--madder-600); --az-line: var(--madder-600); }
+.az-btn--icon { width: var(--button-height); padding: 0; }
+.az-btn--block { width: 100%; }
+@media (hover: hover) { .az-btn:hover { background: var(--az-bg-hover); } .az-btn--secondary:not(.az-btn--error, :disabled, [aria-disabled="true"]):hover { border-color: var(--ink); } }
+.az-btn.az-is-hover { background: var(--az-bg-hover); }
+.az-btn--secondary.az-is-hover:not(.az-btn--error), .az-btn--secondary.az-is-pressed:not(.az-btn--error), .az-btn--secondary:not(.az-btn--error, :disabled, [aria-disabled="true"]):active { border-color: var(--ink); }
+.az-btn:active, .az-btn.az-is-pressed { background: var(--az-bg-pressed); border-width: 3px 1px 1px; }
+.az-btn:disabled, .az-btn[aria-disabled="true"] { color: var(--disabled-text); background: var(--disabled-surface); border-color: var(--edge); border-width: 1px; cursor: not-allowed; }
+
+/* Schließen: flach, weil er nie die Hauptsache ist */
+.az-close {
+  appearance: none; display: inline-grid; place-items: center; flex: none; width: var(--touch-min); height: var(--touch-min); margin: 0; padding: 0;
+  color: var(--ink); background: transparent; border: 1px solid transparent; border-radius: var(--radius-md);
+  cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; transition: background-color .14s;
+}
+@media (hover: hover) { .az-close:hover { background: var(--woad-100); border-color: var(--edge); } }
+.az-close.az-is-hover { background: var(--woad-100); border-color: var(--edge); }
+.az-close:active, .az-close.az-is-pressed { color: var(--parchment-100); background: var(--woad-900); border-color: var(--woad-900); }
+
+/* ---------- Flusslauf: Schiene des Reglers, auch als Trenner nutzbar ----------
+   Drei Masken, eine Kachel ist 240 x 20 px: Wasserfläche, Uferlinien, Strömung. */
+.az-river {
+  --az-water: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='20'%3E%3Cpath d='M-1 6H0C20 6 30 3 60 3S100 8 130 8 180 3.500 200 3.500 225 6 240 6H241V14H240C225 14 215 11.500 195 11.500S160 17 130 17 90 12 62 12 20 14 0 14H-1Z'/%3E%3C/svg%3E");
+  --az-banks: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='20' fill='none' stroke='%23000' stroke-width='1.300'%3E%3Cpath d='M-1 6H0C20 6 30 3 60 3S100 8 130 8 180 3.500 200 3.500 225 6 240 6H241M241 14H240C225 14 215 11.500 195 11.500S160 17 130 17 90 12 62 12 20 14 0 14H-1'/%3E%3C/svg%3E");
+  --az-current: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='20' fill='none' stroke='%23000' stroke-width='.9' stroke-linecap='round'%3E%3Cpath d='M14 10C24 9.500 30 8 42 7.500M70 6.500C80 7 86 8.500 96 10M104 13C112 14 120 14.300 130 14M140 11C150 10.500 156 9.500 166 8.500M184 7.300C194 7 200 7.300 210 8.500'/%3E%3C/svg%3E");
+  --az-fill: 100%; --az-water-on: var(--woad-600); --az-water-off: var(--parchment-100); --az-bank-on: var(--woad-900); --az-bank-off: var(--edge); --az-current-on: var(--woad-100);
+  position: relative; display: block; height: 20px;
+}
+.az-river::before, .az-river::after, .az-river__current { content: ""; position: absolute; inset: 0; }
+.az-river::before { background: linear-gradient(to right, var(--az-water-on) var(--az-fill), var(--az-water-off) var(--az-fill)); -webkit-mask: var(--az-water) 0 0 / 240px 20px repeat-x; mask: var(--az-water) 0 0 / 240px 20px repeat-x; }
+.az-river::after { background: linear-gradient(to right, var(--az-bank-on) var(--az-fill), var(--az-bank-off) var(--az-fill)); -webkit-mask: var(--az-banks) 0 0 / 240px 20px repeat-x; mask: var(--az-banks) 0 0 / 240px 20px repeat-x; }
+.az-river__current { background: linear-gradient(to right, var(--az-current-on) var(--az-fill), transparent var(--az-fill)); -webkit-mask: var(--az-current) 0 0 / 240px 20px repeat-x; mask: var(--az-current) 0 0 / 240px 20px repeat-x; }
+
+/* ---------- Schieberegler ---------- */
+.az-slider { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 var(--space-3); align-items: center; min-width: 0; color: var(--ink); }
+.az-slider__label { display: flex; align-items: center; gap: var(--space-2); min-width: 0; }
+.az-slider__label img { flex: none; width: 28px; height: 28px; }
+.az-slider__value { min-width: 4ch; text-align: right; font-variant-numeric: lining-nums tabular-nums; }
+.az-slider__rail { --az-pos: 50; grid-column: 1 / -1; position: relative; display: block; height: var(--button-height); }
+/* Der Daumen ist 44 px breit und steht am Rand innen, daher 22 px Versatz */
+.az-slider__rail .az-river { --az-fill: calc(22px + (100% - 44px) * var(--az-pos) / 100); position: absolute; inset: 14px 0 auto; }
+.az-slider__input {
+  --az-knob: var(--parchment-100); --az-rim: var(--ink); --az-core: var(--iron-600); --az-ring: transparent; --az-gap: transparent;
+  --az-thumb: radial-gradient(circle closest-side, var(--az-core) 4px, var(--az-knob) 4.8px 10.5px, var(--az-rim) 11.3px 13px, var(--az-gap) 13.8px 16px, var(--az-ring) 16.8px 20px, transparent 20.8px);
+  appearance: none; -webkit-appearance: none; position: absolute; z-index: 2; inset: 0; width: 100%; height: var(--button-height); margin: 0; padding: 0;
+  background: transparent; cursor: pointer; touch-action: pan-y; -webkit-tap-highlight-color: transparent;
+}
+.az-slider__input:focus { outline: none; }
+.az-slider__input::-webkit-slider-runnable-track { height: 48px; background: transparent; }
+.az-slider__input::-moz-range-track { height: 48px; background: transparent; }
+.az-slider__input::-webkit-slider-thumb { -webkit-appearance: none; width: 44px; height: 48px; border: 0; background: var(--az-thumb) center / 44px 44px no-repeat; cursor: grab; }
+.az-slider__input::-moz-range-thumb { width: 44px; height: 48px; border: 0; border-radius: 0; background: var(--az-thumb) center / 44px 44px no-repeat; cursor: grab; }
+@media (hover: hover) { .az-slider__input:hover { --az-knob: var(--woad-100); --az-core: var(--woad-600); --az-rim: var(--woad-900); } }
+.az-slider__input.az-is-hover { --az-knob: var(--woad-100); --az-core: var(--woad-600); --az-rim: var(--woad-900); }
+.az-slider__input:active, .az-slider__input.az-is-pressed { --az-knob: var(--woad-900); --az-core: var(--parchment-100); --az-rim: var(--woad-900); }
+.az-slider__input:active::-webkit-slider-thumb { cursor: grabbing; }
+.az-slider__input:active::-moz-range-thumb { cursor: grabbing; }
+.az-slider__input:focus-visible, .az-slider__input.az-is-focus { --az-ring: var(--madder-600); --az-gap: var(--parchment-100); }
+.az-slider__ends { grid-column: 1 / -1; display: flex; justify-content: space-between; gap: var(--space-3); color: var(--iron-600); }
+.az-slider__note { grid-column: 1 / -1; margin-top: var(--space-2); }
+.az-slider--error .az-river { --az-water-on: var(--madder-600); --az-bank-on: var(--madder-600); --az-bank-off: var(--madder-600); --az-current-on: var(--madder-100); }
+.az-slider--error .az-slider__input { --az-rim: var(--madder-600); --az-core: var(--madder-600); --az-knob: var(--parchment-100); }
+@media (hover: hover) { .az-slider--error .az-slider__input:hover { --az-knob: var(--madder-100); } }
+.az-slider--error .az-slider__input:active { --az-knob: var(--madder-600); --az-core: var(--parchment-100); }
+.az-slider--error .az-slider__value { color: var(--madder-600); }
+.az-slider--disabled { color: var(--disabled-text); }
+.az-slider--disabled .az-slider__label img { filter: grayscale(1); opacity: .6; }
+.az-slider--disabled .az-river { --az-water-on: var(--limestone-400); --az-water-off: var(--disabled-surface); --az-bank-on: var(--edge); --az-current-on: transparent; }
+.az-slider__input:disabled { --az-knob: var(--disabled-surface); --az-rim: var(--edge); --az-core: var(--edge); cursor: not-allowed; }
+.az-slider__input:disabled::-webkit-slider-thumb { cursor: not-allowed; }
+.az-slider__input:disabled::-moz-range-thumb { cursor: not-allowed; }
+@media (forced-colors: active) {
+  .az-slider__input { appearance: auto; -webkit-appearance: auto; }
+  .az-slider__rail .az-river { display: none; }
+}
+
+/* ---------- Tooltip ---------- */
+.az-tooltip-host { position: relative; display: inline-block; }
+.az-tooltip {
+  --az-line: var(--ink); --az-shift: 0px;
+  position: absolute; z-index: 20; left: 50%; bottom: calc(100% + var(--space-3)); width: max-content; max-width: min(250px, calc(100vw - 2 * var(--space-6)));
+  padding: var(--space-2) var(--space-3); color: var(--ink); background: var(--parchment-100); border: 1px solid var(--az-line); border-radius: var(--radius-sm); box-shadow: var(--shadow-panel);
+  text-align: left; transform: translateX(calc(-50% + var(--az-shift))); visibility: hidden; opacity: 0; transition: opacity .14s, visibility .14s;
+}
+.az-tooltip::before { content: ""; position: absolute; inset: 100% 0 auto; height: var(--space-4); } /* Brücke für die Maus */
+.az-tooltip::after { content: ""; position: absolute; left: calc(50% - var(--az-shift) - 5px); bottom: -6px; width: 10px; height: 10px; box-sizing: border-box; background: var(--parchment-100); border: solid var(--az-line); border-width: 0 1px 1px 0; transform: rotate(45deg); }
+.az-tooltip--below { bottom: auto; top: calc(100% + var(--space-3)); }
+.az-tooltip--below::before { inset: auto 0 100%; }
+.az-tooltip--below::after { bottom: auto; top: -6px; transform: rotate(225deg); }
+.az-tooltip--error { --az-line: var(--madder-600); }
+.az-tooltip__title { display: block; margin-bottom: 2px; }
+.az-tooltip__reason { display: flex; gap: var(--space-1); align-items: flex-start; color: var(--madder-600); }
+.az-tooltip__key { display: inline-block; min-width: 24px; margin-left: var(--space-1); padding: 2px var(--space-1); color: var(--ink); background: var(--parchment-300); border: 1px solid var(--edge); border-radius: var(--radius-sm); text-align: center; }
+@media (hover: hover) { .az-tooltip-host:hover > .az-tooltip { visibility: visible; opacity: 1; } }
+.az-tooltip-host:has(> :focus-visible) > .az-tooltip, .az-tooltip-host.az-is-open > .az-tooltip { visibility: visible; opacity: 1; }
+.az-tooltip-host.az-is-dismissed > .az-tooltip { visibility: hidden; opacity: 0; }
+@media (pointer: coarse) { .az-tooltip-host > :first-child { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; } }
+
+/* ---------- Dialog ---------- */
+.az-dialog {
+  width: min(440px, 100%); max-width: calc(100vw - 2 * var(--space-3)); max-height: calc(100dvh - 2 * var(--space-3)); overflow: auto; overscroll-behavior: contain;
+  padding: var(--space-4); color: var(--ink); background: var(--parchment-100); border: 1px solid var(--ink); border-radius: var(--radius-md); box-shadow: var(--shadow-panel);
+}
+.az-dialog::backdrop { background: color-mix(in srgb, var(--ink) 60%, transparent); }
+.az-dialog--error { border-color: var(--madder-600); }
+.az-dialog__head { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: var(--space-4); align-items: center; }
+.az-dialog__head .az-close { align-self: start; margin: calc(-1 * var(--space-2)) calc(-1 * var(--space-2)) 0 calc(-1 * var(--space-2)); }
+/* Der Dialog scrollt innen und schneidet Überstehendes ab: Fokusring liegt hier direkt am Knopf */
+.az-dialog .az-close:focus-visible { outline-offset: 0; box-shadow: none; }
+.az-dialog__title { margin: 0; text-wrap: balance; }
+.az-dialog__title:focus { outline: none; }
+.az-dialog__kicker { display: block; margin: 0 0 var(--space-1); color: var(--iron-600); }
+.az-dialog--error .az-dialog__kicker { color: var(--madder-600); }
+.az-dialog__body { margin: var(--space-3) 0 0; text-wrap: pretty; }
+.az-dialog__actions { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-top: var(--space-4); }
+.az-dialog__actions .az-btn { flex: 1 1 150px; }
+.az-crest { display: block; flex: none; width: 66px; height: auto; }
+.az-crest--sm { width: 30px; }
+.az-dialog__view { display: block; flex: none; width: 108px; height: 78px; object-fit: cover; object-position: 50% 45%; filter: brightness(1.14); mix-blend-mode: multiply; }
+.az-dialog__sign { display: grid; place-items: center; width: 66px; height: 66px; color: var(--madder-600); }
+.az-dialog__sign .az-icon { width: 52px; height: 52px; stroke-width: 1.1; }
+.az-dialog-tab {
+  appearance: none; display: inline-flex; align-items: center; gap: var(--space-2); max-width: 100%; min-height: var(--button-height); margin: 0; padding: var(--space-1) var(--space-3);
+  color: var(--ink); background: var(--parchment-100); border: 1px solid var(--ink); border-radius: var(--radius-md); box-shadow: var(--shadow-panel);
+  text-align: left; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; transition: background-color .14s;
+}
+.az-dialog-tab__text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (hover: hover) { .az-dialog-tab:hover { background: var(--woad-100); } }
+.az-dialog-tab.az-is-hover { background: var(--woad-100); }
+.az-dialog-tab:active, .az-dialog-tab.az-is-pressed { color: var(--parchment-100); background: var(--woad-900); box-shadow: none; }
+/* Andockplatz: data-state="auto" klappt bei geringer Höhe ein, "open" und "collapsed" gelten immer */
+.az-dialog-dock > .az-dialog-tab { display: none; }
+.az-dialog-dock[data-state="collapsed"] > .az-dialog-tab { display: inline-flex; }
+.az-dialog-dock[data-state="collapsed"] > .az-dialog { display: none; }
+/* Kompakt: Titelgröße entspricht title-sm */
+@media (max-height: 480px) {
+  .az-dialog-dock[data-state="auto"] > .az-dialog-tab { display: inline-flex; }
+  .az-dialog-dock[data-state="auto"] > .az-dialog { display: none; }
+  .az-dialog { padding: var(--space-3); }
+  .az-dialog .az-dialog__head { gap: var(--space-3); }
+  .az-dialog .az-crest { width: 40px; }
+  .az-dialog .az-dialog__view { width: 78px; height: 56px; }
+  .az-dialog .az-dialog__sign { width: 44px; height: 44px; }
+  .az-dialog .az-dialog__sign .az-icon { width: 40px; height: 40px; }
+  .az-dialog .az-dialog__title { font-size: 20px; }
+  .az-dialog__body { margin-top: var(--space-2); }
+  .az-dialog__actions { margin-top: var(--space-3); }
+}
+
+/* ---------- Meldung ---------- */
+.az-message {
+  --az-tone: var(--woad-600); --az-line: var(--ink); --az-surface: var(--parchment-100);
+  display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: start; width: min(420px, 100%);
+  color: var(--ink); background: var(--az-surface); border: 1px solid var(--az-line); border-radius: var(--radius-md); box-shadow: var(--shadow-panel);
+}
+.az-message--success { --az-tone: var(--green-600); }
+.az-message--warning { --az-tone: var(--ochre-800); }
+.az-message--error { --az-tone: var(--madder-600); --az-line: var(--madder-600); --az-surface: var(--madder-100); }
+.az-message__icon { display: grid; place-items: center; width: 48px; min-height: 48px; color: var(--az-tone); }
+.az-message__icon .az-icon { width: 28px; height: 28px; stroke-width: 1.5; }
+.az-message__text { margin: 0; text-wrap: pretty; padding: var(--space-3) var(--space-3) var(--space-3) 0; }
+.az-message__word { display: block; color: var(--az-tone); }
+.az-message > .az-close { margin: 2px; }
+/* Eingeklappte Form: details.az-message.az-message--fold */
+.az-message--fold { display: block; width: fit-content; max-width: 100%; }
+.az-message--fold[open] { width: min(420px, 100%); }
+.az-message__summary { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; min-height: var(--button-height); padding-right: var(--space-3); border-radius: var(--radius-sm); list-style: none; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; transition: background-color .14s; }
+.az-message__summary::-webkit-details-marker { display: none; }
+.az-message__summary .az-message__word { padding-right: var(--space-3); }
+.az-message__chevron { transition: transform .14s; }
+.az-message--fold[open] .az-message__chevron { transform: rotate(180deg); }
+.az-message--fold .az-message__text { padding: 0 var(--space-3) var(--space-3) 48px; }
+@media (hover: hover) { .az-message__summary:hover { background: var(--woad-100); } }
+.az-message__summary.az-is-hover { background: var(--woad-100); }
+.az-message__summary:active, .az-message__summary.az-is-pressed { background: var(--disabled-surface); }
+
+@media (prefers-reduced-motion: reduce) {
+  .az-btn, .az-close, .az-tooltip, .az-dialog-tab, .az-message__summary, .az-message__chevron { transition: none; }
+}
+@media (max-width: 480px) {
+  .az-dialog .az-crest { width: 54px; }
+  .az-dialog .az-dialog__view { width: 84px; height: 62px; }
+  .az-dialog .az-dialog__sign { width: 48px; }
+  .az-dialog .az-dialog__sign .az-icon { width: 44px; height: 44px; }
+  .az-dialog .az-dialog__head { gap: var(--space-3); }
+  .az-dialog .az-dialog__title { font-size: 20px; }
+}

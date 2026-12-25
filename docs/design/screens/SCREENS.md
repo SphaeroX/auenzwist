@@ -1,0 +1,382 @@
+# Tafeln Auenzwist: Aufbau, Texte und Beispielstand (Task 02)
+
+**Stand: Gesamtentwurf vom Nutzer abgenommen am 2026-12-23.** Entschieden und offen: Abschnitt 12.
+
+Grundlage für alle Tafeln. Bedienung und Spielstand der laufenden Partie stehen in `CONTROLS.md`; dieses Dokument wiederholt sie nicht, sondern ergänzt sie. Bei Widerspruch gilt für Zahlen der Partie `CONTROLS.md` Abschnitt 4.
+
+**[Annahme]** heißt: stand in keiner Vorgabe, wurde vom Entwurf gesetzt. Die Kennzeichnung bleibt, damit die Herkunft sichtbar ist. Mit dem Gesamtentwurf sind diese Punkte abgenommen, aber nicht einzeln besprochen, außer den in Abschnitt 12.1 genannten. Zahlen wie Kosten und Dauern gelten als Startwerte. Steht es in einer Überschrift, gilt es für den ganzen Abschnitt. Texte in Anführungszeichen „…“ wörtlich übernehmen. Alles andere ist Anweisung und gehört nicht auf die Tafel.
+
+Quellen: README der Roadmap, Tasks 12, 13, 16 bis 18, 20, 22 bis 25, dazu 07, 09, 10, 14, 19, 21 für vorhandene Regeln.
+
+## 0. Gemeinsamer Beispielstand
+
+Es gibt drei getrennte Augenblicke. Innerhalb eines Augenblicks darf keine Zahl abweichen.
+
+| Augenblick | Tafeln | Stand |
+|---|---|---|
+| **P: laufende Partie** | Main, alle Spieltafeln, DeskMap, PhoneMap, DeskResearch, PhoneResearch, „Partie fortsetzen“ auf der Startseite | `CONTROLS.md` Abschnitt 4: Sommer, 16:20, Binsenfurt gegen Sturmhut (Computer) |
+| **S: Sieg** / **N: Niederlage** | DeskEnd, PhoneEnd / DeskDefeat, PhoneDefeat | zwei mögliche Ausgänge derselben Partie, siehe 4 |
+| **E: Eroberung** | DeskConquest, PhoneConquest, DeskBoon | 2 Partien gewonnen, 3 von 15 Gebieten, siehe 7 |
+| **O: Online** | DeskLobby, PhoneLobby, DeskLobbies, PhoneLobbies | siehe 6 |
+
+- Du bist immer Haus **Binsenfurt**. Online heißt du „Fährmann vom Ried“.
+- Schwierigkeit des Computers: „leicht“, „mittel“, „schwer“ (drei Grade laut Task 16, „mittel“ ist **[Annahme]**). In der Partie P steht Sturmhut auf „mittel“ **[Annahme]**.
+- Schreibweisen: Zeiten „16:20“, Tausender mit schmalem geschütztem Leerzeichen „1 860“, Prozent „68 %“, Kosten „200 Münzen“.
+- Spielernamen setzt das Spiel aus zwei Wortlisten zusammen, Muster Beruf + „vom/von der“ + Ort **[Annahme]**. Es gibt kein Namensfeld, nur „Anderer Name“.
+- Listen, Gegner und Codes sind Beispieldaten. Das steht im Titel der Tafel auf der Arbeitsfläche („… (Beispieldaten)“), nicht in der Spieloberfläche.
+
+## 1. Spiel auf dem Desktop
+
+Gleiche Teile wie auf dem Handy, Bausteine aus `lib.cjs`. Kopfzeile 57 px, Nachrichten hängen links darunter, Knöpfe unten mit 24 px Rand. Knöpfe tragen Zeichen, Wort und Taste. In Ruhe bleiben mindestens 70 % der Welt frei.
+
+| Tafel | Aufbau | Texte |
+|---|---|---|
+| **DeskMain** | `deskHead`, `deskNews` (Lasche und offene Meldung), `deskRest` | wie `CONTROLS.md` 4.5 |
+| **DeskBuild** | Bauleiste unten in voller Form mit Kategorien „Alle“, „Versorgung“, „Handwerk“, „Handel“, „Verteidigung“; Wassermühle gewählt. Vorschau in der Welt. Darüber oder rechts daneben die Bauzeile | „Wassermühle“, „80 Holz, 40 Stein“, „Guter Platz, die Strömung reicht.“, „Drehen“ R, „Abbrechen“ Esc, „Mühle bauen“ Eingabe. Hilfszeile: „Linksklick auf den Bauplatz baut.“ |
+| **DeskBuilding** | Tafel unten links oder als Band, nur so breit wie nötig | alle Felder aus `CONTROLS.md` 3.3: „Mahlt Korn zu Mehl“, „6 Mehl je Minute“, „bei voller Besetzung 9“, „2 von 3“, „1 Arbeiter fehlt“, „Vorrang“ O, „Abreißen“ Entf, Kreuz Esc |
+| **DeskTroops** | wie DeskBuilding | Felder aus `CONTROLS.md` 3.4. Formation F, „Halten“ H, „Rückzug“ X, „Mehrere“ V, „Gruppe“. Hilfszeile: „Rechtsklick auf den Boden: bewegen. Angreifen erst nach Ende der Frist.“ |
+| **DeskLetter** | Brief offen unter der Kopfzeile links, keine zweite Meldung, `deskRest` bleibt | wie `CONTROLS.md` 4.5 |
+
+**Menü:** DeskMenu, PhoneMenu und die Fassungen für online stehen mit allen Texten in `CONTROLS.md` 4.6. **Schreibstube gewählt:** PhoneScribe, siehe `CONTROLS.md` 3.3.
+
+Auf dem Desktop dürfen Tafel und Hilfszeile zusammen stehen. Nie gleichzeitig offen: Bauen, Gebäude, Trupp.
+
+## 2. Karte im Spiel (DeskMap, PhoneMap)
+
+Augenblick P, nichts gewählt. Auflage rechts, die Partie läuft weiter, keine Abdunklung.
+
+**Aufbau:** Kopf „Karte“ mit Kreuz (`aria-label` „Karte schließen“). Kartenbild: Fluss, Ufer, Wald, Wege, Burgen beider Häuser mit Wappen, drei Marktorte, Rahmen des sichtbaren Ausschnitts, eigene Trupps mit „1“ und „2“. Orts- und Gewässernamen in `place`. Daneben die Knöpfe, darunter die Marktrechte.
+
+| Element | Text | Taste |
+|---|---|---|
+| Zoomen | „Näher“, „Weiter weg“ | T, G |
+| Drehen | „Links drehen“, „Rechts drehen“ | Q, E |
+| Springen | „Burg“ | C |
+| Gruppe 1 | „1“, `aria-label` „Gruppe 1, Ritter zu Fuß“ | 1 |
+| Gruppe 2 | „2“, `aria-label` „Gruppe 2, Bogenschützen“ | 2 |
+| Gruppe 3 | „3“, gesperrt. Grund: „Gruppe 3 ist noch nicht gemerkt.“ | 3 |
+
+**Marktrechte:** Überschrift „Marktrechte“. Drei Zeilen, immer mit Wappen oder dem Wort „frei“:
+
+| Marktort **[Annahme]** | Stand |
+|---|---|
+| „Brückenmarkt“ | „Binsenfurt“ |
+| „Westmarkt“ | „Sturmhut“ |
+| „Furtmarkt“ | „frei“ |
+
+Darunter: „Wer alle drei Marktrechte zehn Minuten lang hält, gewinnt. Oder du eroberst die gegnerische Marktburg.“ Damit ist auch der zweite Siegweg genannt.
+Hält jemand alle drei (nicht gezeigt): „Sturmhut hält alle drei. Noch 7:40.“
+
+**Handy:** Auflage höchstens 400 px breit, von unter der Vorratsleiste bis 10 px über den Rand. Bild links, Knöpfe in zwei Spalten rechts, Marktrechte als drei Wappen in einer Zeile, jedes mit Name und Herr oder „frei“. Im kleinen Bild stehen an den Märkten die Ziffern I, II und III, dieselben in der Zeile; römisch, damit sie nicht wie Gruppen aussehen. Die Drehknöpfe heißen kurz „Links“ und „Rechts“ (`aria-label` „Links drehen“, „Rechts drehen“). Bei 300 px stehen „Burg“ und die Gruppen in einer Reihe. Der Siegsatz darf auf dem Handy entfallen, wenn der Platz bei 300 px nicht reicht; er steht dann in der Erklärung der Marktrechte (Name antippen).
+
+## 3. Forschung (DeskResearch, PhoneResearch)
+
+Augenblick P. Fenster über der Welt, die Partie läuft weiter **[Annahme]**. Vorgabe aus Task 18: drei Wege, je fünf Stufen, auf Stufe 3 und 5 schließen sich zwei Möglichkeiten aus, jede Stufe ändert eine Spielweise und nicht nur einen Prozentwert. Zuständig ist die Schreibstube, sie forscht an einer Sache zugleich **[Annahme]**.
+
+### 3.1 Stufen [Annahme]
+
+Entschieden ist der Aufbau: drei Zweige mit je fünf Stufen, Wahl auf Stufe 3 und 5. Namen, Wirkungen, Kosten und Dauern sind nur mit dem Gesamtentwurf abgenommen, nicht einzeln besprochen. Kosten und Dauern sind Startwerte.
+
+| Stufe | Kosten | Dauer | Handel | Festungsbau | Kriegskunst |
+|---|---|---|---|---|---|
+| 1 | 60 Münzen | 1:00 | **Marktordnung.** „Merke Preise vor. Der Markt kauft oder verkauft, sobald sie erreicht sind.“ | **Bauhütte.** „Arbeiter bessern beschädigte Mauern und Tore von selbst aus.“ | **Schmiedekunst.** „Du kannst die Schmiede bauen. Sie macht aus Eisen Werkzeug und Waffen.“ |
+| 2 | 120 Münzen | 2:00 | **Stapelplatz.** „Waren lagern an der Anlegestelle und fahren mit dem nächsten Floß.“ | **Fallgatter.** „Du kannst ein Tor sofort schließen, auch wenn Feinde darin stehen.“ | **Marschordnung.** „Mehrere Trupps gehen gleich schnell und kommen gemeinsam an.“ |
+| 3, entweder | 200 Münzen | 3:00 | **Zollrecht.** „Fremde Flöße und Karren zahlen dir Münzen, wenn sie an deiner Anlegestelle vorbeikommen.“ | **Wassergraben.** „Du kannst Gräben ziehen. Leitern und Rammen kommen nicht hinüber.“ | **Lanzenangriff.** „Ritter zu Pferd durchbrechen im Keil eine Linie.“ |
+| 3, oder | 200 Münzen | 3:00 | **Geleitrecht.** „Deine Flöße und Karren fahren auch während einer Fehde unbehelligt.“ | **Zwinger.** „Vor der Mauer darf eine zweite, niedrige stehen. Schützen schießen über sie hinweg.“ | **Spießwall.** „Spießknechte setzen die Spieße ein und halten Reiter auf.“ |
+| 4 | 300 Münzen | 4:00 | **Wechselstube.** „Fehlt dir beim Bauen eine Ware, kannst du sie mit Münzen bezahlen.“ | **Hurden.** „Hölzerne Vorbauten auf der Mauer. Schützen treffen Feinde direkt am Mauerfuß.“ | **Feldlager.** „Trupps sammeln sich im Lager und müssen nicht zur Burg zurück.“ |
+| 5, entweder | 420 Münzen | 5:00 | **Soldverträge.** „Du wirbst Trupps für Münzen an statt aus deinem Volk.“ | **Bergfried.** „Eine Besatzung im Bergfried hält die Marktburg, auch wenn das Tor gefallen ist.“ | **Rüstmeister.** „Pioniere bauen Belagerungsgerät auch mitten im Gefecht.“ |
+| 5, oder | 420 Münzen | 5:00 | **Markttag.** „Du kannst selbst einen Markttag ausrufen, der Händler und Gäste bringt.“ | **Vorwerk.** „Du kannst einen befestigten Turm fern der Burg bauen und besetzen.“ | **Einschließung.** „Umstellst du eine Burg, kommen keine Waren mehr hinein.“ |
+
+Ein ganzer Weg kostet 1 100 Münzen und 15 Minuten. In einer Partie von 30 bis 45 Minuten schafft man also etwa zwei Wege, nicht alle.
+
+### 3.2 Stand in P
+
+- Erforscht: Marktordnung, Stapelplatz, Bauhütte (zusammen 240 Münzen, 4:00 Minuten; vor 16:20 schon bezahlt).
+- Als Nächstes möglich: Handel 3 (Zollrecht oder Geleitrecht), Festungsbau 2 (Fallgatter), Kriegskunst 1 (Schmiedekunst). Deshalb ist die Schmiede in der Bauleiste „Noch nicht erforscht“.
+- Alles andere ist gesperrt. Es läuft gerade keine Forschung.
+- Angesehen wird **Zollrecht**.
+
+### 3.3 Texte
+
+| Ort | Text |
+|---|---|
+| Titel, Zeile darunter | „Forschung“, „Die Schreibstube ist frei.“ |
+| Wege | „Handel“, „Festungsbau“, „Kriegskunst“, dazu „2 von 5“, „1 von 5“, „0 von 5“ |
+| Zwischen den Alternativen | „oder“ |
+| Zustände | „Erforscht“ (mit Haken), „Möglich“, „Gesperrt“ (mit Schloss), „Ausgeschlossen“ (durchgestrichener Name), „Läuft, noch 1:40“ |
+| Vorschau: Kopf | „Zollrecht“, „Handel, Stufe 3“ |
+| Vorschau: Wirkung | „Fremde Flöße und Karren zahlen dir Münzen, wenn sie an deiner Anlegestelle vorbeikommen.“ |
+| Vorschau: Preis | „200 Münzen“, „3:00 Minuten“, „Danach bleiben dir 312 Münzen.“ |
+| Vorschau: Wahl, mit Warnzeichen | „Damit verzichtest du in dieser Partie auf das Geleitrecht.“ |
+| Hauptknopf | „Zollrecht erforschen“ |
+| Kreuz | `aria-label` „Forschung schließen“, Taste N oder Esc |
+| Gründe für gesperrt | „Erforsche zuerst Stufe 3.“ / „Ausgeschlossen, du hast das Zollrecht gewählt.“ / „Es fehlen 88 Münzen.“ / „Die Schreibstube arbeitet noch an der Bauhütte.“ / „Du brauchst eine Schreibstube.“ |
+
+**Aufbau Desktop:** Fenster in der Mitte, drei Reihen (Wege) mit je fünf Spalten, Stufe 3 und 5 als zwei Felder übereinander mit „oder“. Vorschau rechts, etwa 340 px. Kopfzeile des Spiels bleibt sichtbar.
+**Aufbau Handy:** ganze Fläche. Links drei Reiter für die Wege, in der Mitte die fünf Stufen des gewählten Weges waagerecht, rechts oder unten die Vorschau mit festem Hauptknopf. Im Kopf „Pause“ (48 px) vor dem Kreuz. Die Warnung zum Verzicht steht vor der Wirkung und ist auch bei 300 px ganz zu sehen, ebenso „Danach bleiben dir 312 Münzen.“ Längere Wirkungen scrollen innen, der Hauptknopf nie.
+**Nicht zeigen:** Fortschrittsprozente, Wege-Bilder mit Fabelwesen, Verbindungslinien, die sich kreuzen.
+
+## 4. Partieende (DeskEnd, PhoneEnd, DeskDefeat, PhoneDefeat)
+
+Festes Fenster mit Abdunklung (`veil`). Task 17: beide Siegwege und die Niederlage enden richtig. Knapp und ehrlich heißt: ein Satz zum Grund, fünf Zahlen für beide Häuser, drei Zeitpunkte, ein Satz zu dem, was schlecht lief. Keine Sterne, Ränge, Punkte, Erfahrungswerte, kein Lob ohne Grund, keine Aufforderung zum Teilen.
+
+| Feld | Sieg (S) | Niederlage (N) |
+|---|---|---|
+| Titel, mit Wappen des Siegers | „Binsenfurt hat gesiegt.“ | „Deine Marktburg ist gefallen.“ |
+| Grund | „Du hast alle drei Marktrechte zehn Minuten lang gehalten.“ | „Sturmhut hat das Westtor gebrochen und die Burg genommen.“ |
+| Zeit | „Frühling, 38:10“ | „Herbst, 31:40“ |
+| Spalten | „Binsenfurt“, „Sturmhut“ | ebenso |
+| „Marktrechte am Ende“ | 3, 0 | 1, 2 |
+| „Bewohner am Ende“ | 71, 44 | 38, 66 |
+| „Gefallene“ | 29, 47 | 52, 33 |
+| „Eingenommene Münzen“ | 1 860, 1 120 | 1 010, 1 690 |
+| „Erforschte Stufen“ | 9, 5 | 6, 7 |
+| Überschrift „Verlauf“ | „17:50 Die Fehde beginnt.“ / „23:40 Im zweiten Winter geht dir das Brot aus.“ / „28:10 Du hältst alle drei Marktrechte.“ | „17:50 Die Fehde beginnt.“ / „26:20 Sturmhut hält das zweite Marktrecht.“ / „29:30 Das Westtor bricht.“ |
+| Überschrift „Was schlecht lief“ | „Ohne Brot sank die Stimmung auf 41 %, und neun Bewohner zogen fort.“ | „Am Westtor stand kein Trupp, als der Angriff begann.“ |
+| Knöpfe | „Noch eine Partie“ (Hauptknopf), „Zur Startseite“ | ebenso |
+
+- Alle Zahlen hier sind Beispielwerte **[Annahme]**. Geprüft ist nur, dass Zeiten zur Jahreszeit und Münzen zu den Forschungskosten passen (S: 1 240 und 740 Münzen, N: 620 und 1 280 Münzen für Forschung).
+- „Was schlecht lief“ kommt aus gezählten Ereignissen (leeres Lager, unbesetztes Tor, verlorene Trupps), nicht aus freier Bewertung. Gibt es nichts, entfällt der Abschnitt **[Annahme]**.
+- „Noch eine Partie“ nimmt dieselben Einstellungen und eine neue Karte **[Annahme]**.
+- Anderer Siegweg (nicht gezeigt): „Du hast die Marktburg von Sturmhut erobert.“
+- In der Eroberung heißt der Hauptknopf bei Sieg „Bonus wählen“, bei Niederlage „Zur Eroberungskarte“ **[Annahme]**.
+- Niederlage im gleichen ruhigen Ton und Aufbau, kein rotes Fenster. Der Unterschied steht im Titel und Wappen.
+- **Handy:** Titel und Grund oben, links die Zahlen, rechts Verlauf und „Was schlecht lief“, Knöpfe fest unten rechts. Bei 300 px scrollt der Inhalt innen, Verlauf und Pfeil am unteren Rand zeigen das.
+- **Bild:** Sieg durch Marktrechte zeigt den Markt mit dem Banner von Binsenfurt, Wachen und Händlern, keine eroberte Burg. Der andere Siegweg braucht später ein eigenes Bild.
+
+## 5. Startseite (DeskStart, PhoneStart)
+
+Weltbild über die ganze Fläche, daneben oder davor eine Pergamenttafel. Der Schriftzug steht nur auf dem Pergament.
+
+| Rang | Element | Text | Zeile darunter |
+|---|---|---|---|
+| 1 | Schriftzug `wordmark.svg` | – | „Baue eine Burg am Fluss, versorge dein Volk und halte die Märkte.“ |
+| 2 | Hauptknopf | „Schnellstart“ | „Gegen Sturmhut, leicht, kleine Karte“ **[Annahme]** |
+| 3 | Knopf, nur mit Spielstand | „Partie fortsetzen“ | „Binsenfurt, Sommer, 16:20“ |
+| 4 | Knopf | „Online spielen“ | „Bis zu vier Spieler, mit Link oder offener Liste“ |
+| 5 | Knopf | „Eroberung“ | „3 von 15 Gebieten“, beim ersten Mal „Neues Flussland beginnen“ |
+| 6 | kleine Knöpfe | „Einführung“, „Einstellungen“, „Spielstand laden“ | – |
+| 7 | Fußzeile | „Kostenlos. Ohne Konto, ohne Käufe, ohne Werbung.“ und „Datenschutz“ | – |
+
+- Gibt es einen Spielstand, bleibt „Schnellstart“ der Hauptknopf und überschreibt ihn nicht **[Annahme]**.
+- Nicht zeigen: Spielerzahlen, Bewertungen, Neuigkeiten, Abzeichen, Bezug zu anderen Spielen.
+- **Handy:** Tafel links etwa 380 px, Knöpfe in zwei Spalten, Fußzeile einzeilig. Bei 300 px müssen Rang 2 bis 5 ohne Scrollen sichtbar sein.
+
+## 6. Online
+
+### 6.1 Eigene Lobby (DeskLobby, PhoneLobby)
+
+Vier Plätze, Augenblick O. Du bist Gastgeber.
+
+| Platz | Name | Haus | Stand | Knopf für den Gastgeber |
+|---|---|---|---|---|
+| 1 | „Fährmann vom Ried“, dazu „du, Gastgeber“ | Binsenfurt | „Bereit“ | „Haus wechseln“, „Anderer Name“ |
+| 2 | „Müllerin vom Eichberg“ | Garbenau | „Noch nicht bereit“ | – |
+| 3 | „Computer, mittel“ | Sturmhut | „Bereit“ | „Stufe ändern“, „Entfernen“ |
+| 4 | „Freier Platz“ | – | „Warte auf Mitspieler“ | „Computer hinzufügen“ |
+
+| Bereich | Texte |
+|---|---|
+| Kopf | „Deine Lobby“, „3 von 4 Plätzen besetzt“ |
+| Einladung | „Einladungslink“, Beispiel „…/auenzwist/#ried-4k7m“, Knopf „Link kopieren“, danach „Kopiert“. Darunter: „Wer den Link öffnet, sitzt sofort in dieser Lobby.“ |
+| Sichtbarkeit | Schalter „In der öffentlichen Liste zeigen“, aus |
+| Karte | „Karte“, Wahl „Klein“ / „Groß“ (Groß gewählt), Vorschaubild, „Startwert 48213“, Knopf „Andere Karte“ |
+| Spielart | „Jeder gegen jeden“ (gewählt) / „Zwei Teams“ |
+| Bereitschaft | Schalter „Ich bin bereit“, an |
+| Hauptknopf, gesperrt | „Partie starten“, Grund darunter: „Müllerin vom Eichberg ist noch nicht bereit.“ |
+| Verlassen | „Lobby verlassen“. Verlässt der Gastgeber sie, übernimmt der nächste Spieler |
+
+**Startbereit (DeskLobbyReady, PhoneLobbyReady):** Die Müllerin ist „Bereit“, statt des Grundes steht „Alle sind bereit.“, „Partie starten“ ist frei.
+
+**Als Gast (DeskLobbyGuest, PhoneLobbyGuest):** Du bist der Lobby der Müllerin aus 6.2 beigetreten, darum 3 statt 2 von 4 Plätzen. Kopf „Lobby der Müllerin vom Eichberg“. Karte, Startwert und Spielart nur zum Lesen, kein Schalter für die Liste, Knöpfe nur am eigenen Platz. Hauptknopf „Ich bin bereit“, davor „Der Gastgeber startet die Partie.“ Einladungslink „…/auenzwist/#eich-7t2n“, kopieren darf auch der Gast **[Annahme]**.
+
+- Jedes Haus nur einmal je Lobby **[Annahme]**. Grund beim Wechseln: „Garbenau ist schon vergeben.“
+- Der freie Platz blockiert den Start nicht, er bleibt leer **[Annahme]**.
+- Den Domainnamen gibt es noch nicht, darum die Auslassungspunkte.
+- Nicht zeigen: Chat, Namensfeld, Freundesliste, Rang, Verbindungsqualität.
+- **Handy:** Plätze links als vier Zeilen, rechts Einladung, Karte und Spielart scrollbar, Hauptknopf fest unten rechts.
+
+### 6.2 Öffentliche Liste (DeskLobbies, PhoneLobbies)
+
+Kopf: „Offene Lobbys“, Knöpfe „Lobby erstellen“ (Hauptknopf) und „Neu laden“, Schalter „Nur mit freien Plätzen“ (aus).
+
+| Gastgeber | Karte | Spielart | Plätze | Knopf |
+|---|---|---|---|---|
+| „Müllerin vom Eichberg“ | „Groß“ | „Jeder gegen jeden“ | „2 von 4“ | „Beitreten“ |
+| „Zimmermann von der Furt“ | „Klein“ | „Jeder gegen jeden“ | „1 von 2“ | „Beitreten“ |
+| „Schäferin vom Westufer“ | „Groß“ | „Zwei Teams“ | „3 von 4“ | „Beitreten“ |
+| „Köhler vom Tannwald“ | „Groß“ | „Zwei Teams“ | „4 von 4“ | gesperrt: „Voll“ |
+| „Flößerin von der Brücke“ | „Klein“ | „Jeder gegen jeden“ | „1 von 2“ | gesperrt: „Andere Spielversion“ |
+
+Diese Liste ist ein anderer Moment als 6.1; dass die Müllerin hier selbst Gastgeberin ist, ist kein Widerspruch. Gesperrte Zeilen stehen unten. Handy: eine Zeile je Lobby, mindestens 52 px hoch, Liste scrollt innen, Kopf bleibt stehen. Bei 300 px zeigen Verlauf und Pfeil, dass es weitergeht.
+
+### 6.3 Online-Dienst nicht erreichbar
+
+Erscheint in DeskLobbies und PhoneLobbies an Stelle der Liste und als Karte in `States`. „Lobby erstellen“ und „Beitreten“ sind dann gesperrt.
+
+- Titel: „Online-Spiel gerade nicht erreichbar.“
+- Text: „Versuch es später noch einmal. Allein gegen den Computer kannst du sofort spielen.“
+- Knöpfe: „Gegen den Computer spielen“ (Hauptknopf), „Zur Startseite“.
+- Kein Grund, kein Tageslimit, kein Kontingent (Vorgabe des Nutzers, 2026-12-23: das Spiel ist immer kostenlos).
+
+DeskLobbies und PhoneLobbies zeigen als Hauptfall die Liste.
+
+## 7. Eroberungskarte (DeskConquest, PhoneConquest)
+
+Task 25: zufällig erzeugtes Flussland mit etwa 15 Gebieten, eigene Regeln, Bonuswahl nach jedem Sieg, Häuser reagieren, nur im Einzelspieler. Die Karte hier ist **ein** Beispiel eines erzeugten Reichs. Alle Namen, Regeln, Besitzer und Lagen sind **[Annahme]**, außer dass es Moor, Brückenstadt und Klosterland gibt.
+
+### 7.1 Gebiete
+
+Lage auf einer Fläche von 1000 x 620, Punkt = Ort des Namens. Grenzen frei und unregelmäßig zeichnen, aber genau diese Nachbarschaften erhalten. Vier Gebiete dürfen sich nie in einem Punkt treffen, sonst sind schräge Nachbarn unklar.
+
+| Nr. | Gebiet | Art | Lage | Herr | Regel (Text zum Übernehmen) | Nachbarn |
+|---|---|---|---|---|---|---|
+| A1 | Falkenhöh | Hochland | 120, 110 | Quendelstein | Steile Hänge, nur zwei Auffahrten. Wer oben steht, trifft weiter. Flöße gibt es nicht. | Eichgrund, Binsenried |
+| A2 | Eichgrund | Wald | 315, 85 | Quendelstein | Kaum freies Bauland. Du musst erst roden, bevor du bauen kannst. | Falkenhöh, Grauwand, Weidengrund |
+| A3 | Grauwand | Steinbruch | 520, 115 | Quendelstein | Stein gibt es reichlich, Holz nur vom Markt. | Eichgrund, Quellberg, Zollbruck |
+| A4 | Quellberg | Quelle | 715, 90 | ohne Herrn | Der Fluss ist schmal. Ein Wehr hier bestimmt den Wasserstand für beide Burgen. | Grauwand, Eisenrain, Abtsfeld |
+| A5 | Eisenrain | Erzland | 890, 135 | Sturmhut | Eisen liegt nur in der Mitte, zwischen beiden Burgen. | Quellberg, Sturmegg |
+| B1 | Binsenried | Aue (Heimat) | 105, 310 | Binsenfurt | Keine besondere Regel. Hier hat deine Eroberung begonnen. | Falkenhöh, Weidengrund, Schilfmoor |
+| B2 | Weidengrund | Weideland | 300, 280 | Binsenfurt | Felder wachsen hier nicht. Fisch, Käse und der Markt ernähren dein Volk. | Eichgrund, Binsenried, Zollbruck, Kornbreite |
+| B3 | Zollbruck | Brückenstadt | 505, 320 | ohne Herrn | Nur eine Brücke führt über den Fluss. Wer sie hält, nimmt Zoll von jedem Karren. | Grauwand, Weidengrund, Abtsfeld, Auwerder |
+| B4 | Abtsfeld | Klosterland | 700, 295 | ohne Herrn | Am Kloster wird nicht gekämpft. Wer ihm Brot liefert, hebt die Stimmung im eigenen Volk. | Quellberg, Zollbruck, Sturmegg, Krämerfurt |
+| B5 | Sturmegg | Stammburg | 895, 335 | Sturmhut | Sturmhut verteidigt seine Stammburg. Marktrechte zählen hier nicht, du musst die Marktburg nehmen. | Eisenrain, Abtsfeld, Dornwall |
+| C1 | Schilfmoor | Moor | 125, 510 | Binsenfurt | Reiter kommen nur auf Wegen voran. Mauern brauchen Pfähle und kosten auch Holz. | Binsenried, Kornbreite |
+| C2 | Kornbreite | Kornland | 320, 500 | Garbenau | Das Korn reift nur im Herbst. Ohne Vorrat wird der Winter hart. | Weidengrund, Schilfmoor, Auwerder |
+| C3 | Auwerder | Flussinsel | 505, 535 | Garbenau | Jedes Frühjahr steigt das Wasser. Tief gelegene Häuser stehen dann still. | Zollbruck, Kornbreite, Krämerfurt |
+| C4 | Krämerfurt | Marktflecken | 705, 505 | Garbenau | Alle drei Marktrechte liegen dicht beieinander an einer Furt. | Abtsfeld, Auwerder, Dornwall |
+| C5 | Dornwall | Grenzfeste | 885, 525 | Sturmhut | Beide Häuser beginnen mit fertigen Mauern, aber fast ohne Vorrat. | Sturmegg, Krämerfurt |
+
+**Flüsse:** Der Hauptfluss „Aue“ entspringt in Quellberg, läuft zwischen Grauwand und Abtsfeld nach Zollbruck, weiter durch Weidengrund und Binsenried und verlässt im Schilfmoor den Westrand. Ein Zulauf kommt aus Dornwall, bildet in Krämerfurt die Furt, umfließt Auwerder als Insel und mündet in Zollbruck.
+
+### 7.2 Stand E
+
+- Zwei Partien gewonnen (erst Schilfmoor, dann Weidengrund), die dritte steht an.
+- Dir gehören Binsenried, Weidengrund, Schilfmoor.
+- Angreifbar, weil Nachbar: Falkenhöh, Eichgrund, Zollbruck, Kornbreite. **Gewählt: Zollbruck.**
+- Ziel **[Annahme]**: acht Gebiete halten. Vom Heimatgebiet aus sind das sieben Siege, passend zu den 6 bis 8 Partien aus Task 25.
+- Boni bisher: Vorratskeller, Flusslotsen.
+
+### 7.3 Texte
+
+| Ort | Text |
+|---|---|
+| Kopf | „Eroberung“, „3 von 15 Gebieten“, „Ziel: 8 Gebiete“ |
+| Boni | „Deine Boni“: „Vorratskeller“, „Flusslotsen“ |
+| Nachricht der Häuser | „Sturmhut hat nach deinem Sieg Dornwall befestigt.“ |
+| Gewähltes Gebiet | „Zollbruck“, „Brückenstadt, ohne Herrn“ |
+| Regel | „Nur eine Brücke führt über den Fluss. Wer sie hält, nimmt Zoll von jedem Karren.“ |
+| Gegner | „Sturmhut beansprucht die Stadt ebenfalls.“, „Computer, mittel“ |
+| Lohn | „Bei Sieg: das Gebiet und einer von drei Boni.“ |
+| Niederlage **[Annahme]** | „Bei Niederlage: Zollbruck fällt an Sturmhut. Du kannst es später erneut angreifen.“ |
+| Hauptknopf | „Um Zollbruck kämpfen“ |
+| Nebenknöpfe | „Neu beginnen“ (mit Rückfrage), „Zur Startseite“ |
+| Gesperrtes Gebiet | „Kein Nachbar deiner Gebiete.“ |
+| Eigenes Gebiet | „Gehört dir.“ |
+| Legende | vier Wappen mit Hausnamen, „ohne Herrn“, „angreifbar“ |
+
+- Besitz nie nur mit Farbe: jedes Gebiet trägt das Wappen seines Herrn, freie Gebiete tragen keins. Angreifbar heißt zusätzlich gestrichelte Grenze, gewählt die blaue Doppellinie.
+- Anmutung: gezeichnete Flusskarte auf Pergament. Keine Seeungeheuer, keine Fantasiegebirge.
+- Tastatur: Die Karte ist ein einzelner Tab-Halt, Pfeiltasten gehen zum Nachbargebiet in dieser Richtung, Eingabe wählt, Tab führt zum Hauptknopf **[Annahme]**.
+- **Desktop:** Karte links groß, rechts die Tafel des Gebiets. **Handy:** Karte füllt die Höhe, Tafel rechts etwa 270 px, Antippziele 44 x 44 px um Namen und Wappen; Legende hinter „Legende“.
+
+### 7.4 Drei Boni zur Wahl (DeskBoon, PhoneBoon)
+
+Moment unmittelbar vor 7.2: Weidengrund ist gewonnen, der zweite Bonus wird gewählt. Kopf: „Weidengrund gehört dir.“, darunter „Wähle einen Bonus für die weiteren Partien.“ Drei gleich große Felder, Reihenfolge ohne Wertung:
+
+| Bonus **[Annahme]** | Text | Öffnet |
+|---|---|---|
+| „Flusslotsen“ (gewählt) | „Du beginnst jede Partie mit einer Anlegestelle und einem Floß.“ | früher Handel |
+| „Wandernde Bauhütte“ | „Einmal je Partie kannst du ein Gebäude versetzen, statt es abzureißen.“ | Umbau |
+| „Alte Waffenbrüder“ | „Du beginnst mit einem Trupp Spießknechte. Dafür hast du zwölf Bewohner weniger.“ | früher Kampf |
+
+Hauptknopf: „Flusslotsen wählen“. Zeile darunter: „Gilt in dieser Eroberung, nicht in Online-Partien. Die anderen beiden können später wiederkommen.“ Kein Überspringen, keine Seltenheitsstufen, keine Kartenrücken, kein Zufallseffekt beim Aufdecken. Schon gewählt vor diesem Moment: „Vorratskeller“ („Du beginnst mit genug Brot für den ersten Winter.“).
+
+**Handy:** drei Felder nebeneinander mit kleinem Bild, Hauptknopf fest unten rechts, daneben „Gilt in dieser Eroberung, nicht in Online-Partien. Schon gewählt: Vorratskeller.“ Der Satz zum Wiederkommen entfällt aus Platzgründen. Spießknechte tragen keine Schilde, das Hauszeichen steht auf dem Banner.
+
+## 8. Zustände (States)
+
+Eine Übersicht mit sechs Karten, jede in der Form, in der sie im Spiel erscheint. Überschriften der Übersicht: „Laden“, „Leere Liste“, „Verbindung verloren“, „Link ungültig“, „Kein Online-Spiel“, „Browser zu alt“.
+
+| Zustand | Titel | Text | Knöpfe |
+|---|---|---|---|
+| Laden | „Das Flussland wird geladen.“ | „12 von 24 MB. Danach startet das Spiel ohne neues Laden.“ mit Flusslauf als Balken | „Abbrechen“ |
+| Leere Lobbyliste | „Gerade ist keine Lobby offen.“ | „Erstelle eine und schick deinen Freunden den Link.“ | „Lobby erstellen“, „Neu laden“ |
+| Verbindung verloren (Partie) | „Verbindung unterbrochen.“ | „Wir verbinden dich neu. Nach 90 Sekunden führt der Computer dein Haus weiter, bis du zurück bist.“ dazu „noch 72 Sekunden“ | „Partie verlassen“ |
+| Einladungslink ungültig | „Diese Lobby gibt es nicht mehr.“ | „Vielleicht hat die Partie begonnen oder alle sind gegangen. Bitte um einen neuen Link.“ | „Offene Lobbys ansehen“, „Zur Startseite“ |
+| Online-Dienst nicht erreichbar | siehe 6.3 | siehe 6.3 | siehe 6.3 |
+| Browser ohne nötige Grafik | „Dein Browser kann das Flussland nicht zeichnen.“ | „Auenzwist braucht WebGL 2. Aktualisiere den Browser oder schalte die Grafikbeschleunigung in seinen Einstellungen ein.“ | „Erneut prüfen“ |
+
+- 24 MB liegt unter der Vorgabe von 25 MB, „ohne neues Laden“ setzt einen Zwischenspeicher voraus **[Annahme]**. 90 Sekunden ist die Annahme aus Task 24.
+- Weitere Texte ohne eigene Karte: volle Lobby „Diese Lobby ist voll.“, andere Version „Diese Lobby spielt mit einer anderen Version. Lade die Seite neu.“, Spielstand „Dieser Spielstand stammt aus einer unbekannten Version und lässt sich nicht öffnen.“
+
+## 9. Darstellung in der Welt (WorldMarks)
+
+Übersicht, Beschriftungen in `label`, Beispiele auf Weltbild oder Bodenfläche. Zeichen müssen bei 32 px und in Graustufen unterscheidbar sein.
+
+| Gruppe | Zeigen | Beschriftung |
+|---|---|---|
+| Auswahl | Bodenlinie wie `CONTROLS.md` 3.0, für Trupp und Gebäude | „Gewählt“, „Zeiger darüber“ |
+| Bauplatz | Fläche plus Zeichen (Haken oder Kreuz), nie nur Farbe | „Bauplatz frei“, „Hier geht es nicht“ mit „Die Mühle braucht fließendes Wasser.“ (Vorschau auf trockenem Land). Frei trägt den grünen Schild mit Haken wie auf den Bautafeln |
+| Schaden | vier Stufen am selben Mauerstück | „Unversehrt“, „Beschädigt“, „Brüchig“, „Eingestürzt“ (Zahl der Stufen **[Annahme]**) |
+| Brand | Rauch und Flammen am Dach, dazu ein Zeichen für fern. Gelöscht: verkohltes Dach, dünner Rauch, Eimerzeichen | „Brennt“, „Gelöscht“ |
+| Verwundung | ohne Blut: Haltung, Verband, gesenkter Schild; am Trupp zählt die Mannzahl | „Verwundet“, „8 von 12 Mann“ |
+| Truppenzeichen | sechs, an Fahne und Knopf gleich | „Pionier“, „Spießknecht“, „Schildknecht“, „Bogenschütze“, „Ritter zu Fuß“, „Ritter zu Pferd“ |
+
+## 10. Neue Gestaltungswerte (Tokens)
+
+Zeigt die Werte aus `project/assets/ds/tokens-new.css`, jeder mit Name, Muster, Wert und gemessenem Kontrast.
+
+| Gruppe | Tokens |
+|---|---|
+| „Gefahrknopf“ | `--madder-700` (Hover), `--madder-800` (gedrückt), `--madder-900` (Rand) |
+| „Fokusring“ | `--focus-color`, `--focus-gap-color`, `--focus-width`, `--focus-offset`, `--focus-offset-inset` |
+| „Abdunklung“ | `--dialog-dim` |
+| „Kompakte Schrift“ | `--compact-title`, `--compact-name`, `--compact-body`, `--compact-label`, `--compact-min` |
+| „Übergänge“ | `--duration-state`, `--duration-panel`, `--ease-panel` |
+| „Icongrößen“ | `--icon-sm`, `--icon-md`, `--icon-tool`, `--icon-lg` |
+
+## 11. Hinweise für die Bereiche
+
+**Bauen:** `const L=require('./lib.cjs')` in `part-<bereich>.cjs`, dazu `part-<bereich>.src.css`. Aufruf: `BEREICH=<bereich> bash panels/run.sh DeskX PhoneX`, weitere Desktopgrößen als `1280x720` anhängen.
+
+| Baustein | Zweck |
+|---|---|
+| `deskPage(titel, inhalt, klasse)` | Desktoptafel 1440 x 900. Für Tafeln außerhalb der Partie `klasse` leer lassen (`''`) |
+| `stage({img, alt, pos, marks, veil})` | Weltbild über die ganze Fläche, `veil: true` dunkelt ab. Fenster darüber brauchen `z-index` ab 9 |
+| `deskHead({paused, online, season, time})` | Kopfzeile. `online` lässt Pause weg |
+| `deskNews({letter, msg})`, `deskMsg(text, ton)` | Lasche oder Brief, höchstens eine Meldung |
+| `deskRest({map, research})` | Knöpfe in Ruhe, `true` zeigt den Knopf als offen |
+| `deskBtn({icon, word, key, kind, attrs, cls})`, `kbd(taste)` | Knopf mit Tastenzeichen |
+| `buildBar({shut})` | Bauleiste aus dem Design-System |
+| `page(titel, 800, 360, inhalt)`, `TOP`, `REST`, `TAB`, `MAP`, `tool`, `close` | Handy, unverändert |
+
+Eigene Teile, die Welt verdecken, mit `data-ui` kennzeichnen, sonst zählt `shot.cjs` sie als freie Welt.
+
+## 12. Entschieden und weiter offen
+
+### 12.1 Vom Nutzer ausdrücklich entschieden (2026-12-23)
+
+Diese Punkte standen im Abnahmetext, auf den der Nutzer mit „Ja“ geantwortet hat.
+
+1. Die Eroberung gewinnt, wer 8 von 15 Gebieten hält (7.2).
+2. Ein verlorenes Gebiet fällt an den Gegner und kann später erneut angegriffen werden (7.3).
+3. Forschung: drei Zweige mit je fünf Stufen, auf Stufe 3 und 5 eine von zwei Möglichkeiten. Die Partie läuft dabei weiter (3).
+4. Online gibt es jedes Haus nur einmal (6.1) und kein Speichern (`CONTROLS.md` 4.6).
+5. Auf dem Handy dürfen offene Karte und offener Fehdebrief kurz mehr Welt verdecken als geplant. Die Karte lässt etwa ein Drittel frei (`CONTROLS.md` 3.0).
+
+### 12.2 Mit dem Gesamtentwurf abgenommen, nicht einzeln besprochen
+
+Alles Übrige in diesem Dokument und in `CONTROLS.md`, sofern es nicht unter 12.3 steht. Zahlen sind Startwerte. Dazu gehören:
+
+- Namen, Wirkungen, Kosten und Dauern der Forschung (3.1)
+- Gebiete, ihre Regeln und die Boni (7.1, 7.4)
+- „Forschung“ liegt auf dem Handy im Menü und an der Schreibstube, ein eigener Knopf würde Welt kosten.
+- M öffnet das Menü auch über der Forschung (`CONTROLS.md` 2.2).
+
+### 12.3 Weiter offen
+
+- **Rechtliches:** ob die Startseite ein Impressum braucht, und die Prüfung der Namen. Beides ist nicht geprüft.
+- **Nicht gezeichnet:** Rückfragen „Partie verlassen“ und „Neu beginnen“, Siegbild für die Burgeroberung, Abschluss der gewonnenen Eroberung, Hochformat außerhalb einer Partie, „Einstellungen“ mit Tastenbelegung, „Einführung“, „Spielstand laden“, Gruppenwahl „Merken als 1, 2, 3“, Ziehen von Weg, Palisade und Mauer. Weitere fehlende Ansichten nennt Schritt 1 des jeweiligen Tasks. Alle zuerst im Artefakt ergänzen und vom Nutzer abnehmen lassen, dann umsetzen.
+- **Nicht geprüft:** Die Tafeln haben keine Logik und liefen nicht auf einem echten Handy. Die Weltbilder sind Standbilder.
+- **Spielregeln und weitere Ansichten:** `CONTROLS.md` Abschnitt 5.

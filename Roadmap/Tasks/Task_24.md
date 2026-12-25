@@ -14,6 +14,9 @@ Freunde spielen in Teams oder jeder gegen jeden, auch wenn jemand kurz die Verbi
 - **Voraussetzung:** Task_23 archiviert.
 - **Relevantes Vorwissen:** 
   - Design: `docs/design.md` und `Roadmap/README.md`, Abschnitt "Design-Referenz".
+  - Tafeln in `docs/design/screens/project/`: `States` (Verbindung verloren, mit Restzeit bis zur KI-Übernahme), `DeskEnd`, `PhoneEnd`. Texte: `docs/design/screens/SCREENS.md`, Abschnitte 4 und 8.
+  - Pflicht ist nur die Computeransicht. `Phone*`-Tafeln sind Vorlage; Handy und Tablet laufen mit, wenn es ohne Extraaufwand geht (`Roadmap/README.md`, "Geräte").
+  - Der Spielstand für den Wiedereinstieg wird nur übertragen. Online gibt es kein Speichern (Nutzer, 2026-12-23).
   - Das langsamste Gerät bremst alle. Die gemeinsame Einheitenobergrenze aus Task_03 gilt deshalb unverändert.
 
 ## Umfang
@@ -32,11 +35,12 @@ Freunde spielen in Teams oder jeder gegen jeden, auch wenn jemand kurz die Verbi
 
 ## Umsetzungsschritte
 
-1. Rundenlogik auf vier Spieler erweitern.
-2. Spielstand komprimiert von einem Mitspieler übertragen und per Prüfsumme bestätigen.
-3. KI-Übernahme als regulären Befehl umsetzen, damit alle gleich rechnen.
-4. Langsame Geräte erkennen und die Geschwindigkeit gemeinsam anpassen.
-5. Signale auf der Karte einbauen.
+1. Fehlende Ansichten für den Computer im Artefakt der Kern-Screens ergänzen und vom Nutzer abnehmen lassen, bevor sie umgesetzt werden (`Roadmap/AGENTS.md`, Abschnitt 6): Signale, Teams und geteilte Sicht sowie die Auswertung mit drei oder vier Häusern (gezeichnet sind nur zwei).
+2. Rundenlogik auf vier Spieler erweitern.
+3. Spielstand komprimiert von einem Mitspieler übertragen und per Prüfsumme bestätigen.
+4. KI-Übernahme als regulären Befehl umsetzen, damit alle gleich rechnen.
+5. Langsame Geräte erkennen und die Geschwindigkeit gemeinsam anpassen.
+6. Signale auf der Karte einbauen.
 
 ## Tests
 
@@ -51,8 +55,7 @@ Alle Tests dieses Tasks werden permanent in `tests/` im Hauptverzeichnis des Pro
 Der Task gilt erst als fertig, wenn alle Punkte erfüllt und durch Tests oder einen konkreten Befehl belegt sind:
 
 - Automatisierte Partie mit vier Browsern läuft 30 Minuten synchron.
-- Ein Probespiel mit einem echten Handy ist dokumentiert.
-- Screenshots in Desktop- und Handygröße wurden mit dem abgenommenen Entwurf verglichen; Abweichungen sind behoben oder vom Nutzer bestätigt.
+- Screenshots in Desktopgröße wurden mit dem abgenommenen Entwurf verglichen; Abweichungen sind behoben oder vom Nutzer bestätigt.
 
 ## Offene Fragen / Annahmen
 

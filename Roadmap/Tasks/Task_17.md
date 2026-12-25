@@ -14,6 +14,9 @@ Neue Spieler können ohne Erklärung von außen eine ganze Partie spielen.
 - **Voraussetzung:** Task_16 archiviert. Meilenstein: erste rundum spielbare Version.
 - **Relevantes Vorwissen:** 
   - Design: `docs/design.md` und `Roadmap/README.md`, Abschnitt "Design-Referenz".
+  - Tafeln in `docs/design/screens/project/`: `DeskStart`, `PhoneStart`, `DeskEnd`, `PhoneEnd`, `DeskDefeat`, `PhoneDefeat`, `DeskMap`, `PhoneMap` (Marktrechte), `DeskMenu`, `PhoneMenu`. Inhalte: `docs/design/screens/SCREENS.md`, Abschnitte 2, 4 und 5; Tastaturweg am Partieende: `CONTROLS.md` 2.6.
+  - Pflicht ist nur die Computeransicht. `Phone*`-Tafeln sind Vorlage; Handy und Tablet laufen mit, wenn es ohne Extraaufwand geht (`Roadmap/README.md`, "Geräte").
+  - Erst mit späteren Tasks sichtbar: "Erforschte Stufen" (Task_18), Jahreszeit (Task_19), "Online spielen" (Task_22), "Eroberung" (Task_25).
   - Sieg: gegnerische Marktburg erobern oder drei Marktrechte zehn Minuten lang halten. Der zweite Weg gibt langen Partien einen klaren Endpunkt.
 
 ## Umfang
@@ -25,6 +28,7 @@ Neue Spieler können ohne Erklärung von außen eine ganze Partie spielen.
 - Kurze Einführung
 - Eigene ruhige und angespannte Musik
 - Grafikstufen und Leistungsautomatik
+- Erste Veröffentlichung auf GitHub Pages (aus Task_04 übernommen)
 
 **Gehört nicht dazu:**
 
@@ -32,18 +36,22 @@ Neue Spieler können ohne Erklärung von außen eine ganze Partie spielen.
 
 ## Umsetzungsschritte
 
-1. Siegbedingungen umsetzen und jederzeit sichtbar machen.
-2. Spielstände mit Versionsnummer in IndexedDB speichern.
-3. Einführung aus echten Spielzielen aufbauen, überspringbar.
-4. Musikwechsel nach Lage, Lautstärke getrennt regelbar.
-5. Grafikstufen automatisch wählen.
-6. Den Nutzer eine Partie probespielen lassen und Rückmeldungen festhalten.
+1. Fehlende Ansichten für den Computer im Artefakt der Kern-Screens ergänzen und vom Nutzer abnehmen lassen, bevor sie umgesetzt werden (`Roadmap/AGENTS.md`, Abschnitt 6): Rückfrage bei "Partie verlassen", Siegbild für die Burgeroberung, Partie einrichten, Spielstand laden, Einführung (mit den abgenommenen Mustern), Ton und Grafik in den Einstellungen.
+2. Siegbedingungen umsetzen und jederzeit sichtbar machen.
+3. KI Marktrechte anstreben und verteidigen lassen, sobald die offene Frage dazu geklärt ist.
+4. Spielstände mit Versionsnummer in IndexedDB speichern.
+5. Einführung aus echten Spielzielen aufbauen, überspringbar.
+6. Musikwechsel nach Lage, Lautstärke getrennt regelbar.
+7. Grafikstufen automatisch wählen. Unterste Stufen und Messwerte: `docs/architecture.md`, "3D-Engine". Auf einfacher Grafik auch den Weg wählen: WebGL2 war auf der Intel UHD schneller als WebGPU.
+8. Den Nutzer eine Partie probespielen lassen und Rückmeldungen festhalten.
+9. Nach `docs/deployment.md` veröffentlichen, sobald der Nutzer Repository-Name, Sichtbarkeit und Lizenz genannt und Impressum, Datenschutz und Namensprüfung geklärt hat. Gibt er das früher frei, wird es vorgezogen. Ohne Freigabe nichts hochladen.
 
 ## Tests
 
 Alle Tests dieses Tasks werden permanent in `tests/` im Hauptverzeichnis des Projekts abgelegt (siehe `AGENTS.md`).
 
 - Beide Siegwege und die Niederlage beenden die Partie richtig.
+- KI greift ein, wenn ein Gegner alle drei Marktrechte hält.
 - Spielstand einer unbekannten Version wird verständlich abgelehnt.
 - Einführung lässt sich mit Touch und Maus abschließen.
 
@@ -51,15 +59,22 @@ Alle Tests dieses Tasks werden permanent in `tests/` im Hauptverzeichnis des Pro
 
 Der Task gilt erst als fertig, wenn alle Punkte erfüllt und durch Tests oder einen konkreten Befehl belegt sind:
 
-- Eine Partie ist auf Desktop und Handy vom Start bis zur Auswertung spielbar.
-- Zielbildraten aus der README sind auf den Referenzgeräten gemessen.
-- Screenshots in Desktop- und Handygröße wurden mit dem abgenommenen Entwurf verglichen; Abweichungen sind behoben oder vom Nutzer bestätigt.
+- Eine Partie ist am Computer vom Start bis zur Auswertung spielbar.
+- Die veröffentlichte Adresse lädt ohne Konsolenfehler (aus Task_04).
+- Die Zielbildrate aus der README ist am Laptop im echten Spiel gemessen, auch auf der Intel UHD. Task_03 maß nur eine einfache Szene ohne Texturen, Wasser und Effekte.
+- Screenshots in Desktopgröße wurden mit dem abgenommenen Entwurf verglichen; Abweichungen sind behoben oder vom Nutzer bestätigt.
 
 ## Offene Fragen / Annahmen
 
 - Werte für Marktrechte nach dem Probespiel anpassen.
+- Mit dem Nutzer klären: Wodurch gewinnt und verliert ein Haus ein Marktrecht? Der Entwurf zeigt nur die Besitzer und die Siegregel.
+- Mit dem Nutzer klären: Der Siegstand soll jederzeit sichtbar sein, der abgenommene Entwurf zeigt ihn nur in der Karte. Vorschlag aus `CONTROLS.md`, Abschnitt 5: Lasche, sobald jemand alle drei Marktrechte hält.
 
 ## Notizen zu diesem Task
+
+- **Aus Task_04 (2026-12-25):** Partie einrichten, Einführung, Auswertung, Grafikstufen und automatische Wahl des Grafikwegs laufen in der Demo. Vom Nutzer hier abzunehmen: Partie einrichten, Einführung, Meldungen und Ende durch Verfall sowie die Abweichungen bei "Laden" und "Browser zu alt" (`docs/demo.md`). Die Veröffentlichung ist nach `docs/deployment.md` vorbereitet; der Workflow lief noch nie auf GitHub.
+
+- **Aus Task_05 (2026-12-25):** `save()` und `load()` stehen im Client bereit; es fehlen Bedienung, IndexedDB, Datei und Texte zu den Ablehnungsgründen. Vor dem Laden pausieren. **Zu entscheiden:** Heute macht jede Änderung am Rust-Quelltext alte Spielstände unlesbar, also auch jede neue Fassung des Spiels. Sollen fremde Dateien ladbar sein, vorher Wertebereiche in `is_consistent` prüfen: Gefälschte Stände mit richtiger Summe können die Partie abbrechen.
 
 Taskspezifische Informationen während der Arbeit hier festhalten. Taskübergreifendes gehört in `Roadmap/README.md`.
 

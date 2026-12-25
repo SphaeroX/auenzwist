@@ -1,11 +1,84 @@
 import { defineConfig, devices } from "@playwright/test";
 
-export default defineConfig({
+/** Need the GPUs of the measuring laptop and the installed Chrome. */
+const BENCHMARKS = "**/benchmark-*.spec.ts";
+/** Play the finished build, with software graphics too slow for every browser. */
+const DEMO = [
+	"**/demo.spec.ts",
+	"**/graphics.spec.ts",
+	"**/loading.spec.ts",
+	"**/pages.spec.ts",
+];
+/** The same match in every browser. */
+const DETERMINISM = "**/determinism.spec.ts";
+const PORT = process.env.E2E_PORT ?? "4179";
+const DEMO_URL = `http://127.0.0.1:${PORT}`;
+/** Folder of a build that is already finished; without it the tests build first. */
+const finished = process.env.E2E_DIST;
+const preview = `npm run preview -- --host 127.0.0.1 --port ${PORT} --strictPort`;
+const benchmark = { channel: "chrome", headless: true };
+
+/** The benchmarks bring their own server; nothing else may run beside a measurement. */
+const chosen = [...process.argv.join(" ").matchAll(/--project[= ](\S+)/g)];
+const onlyBenchmarks =
+	chosen.length > 0 && chosen.every(([, name]) => name?.startsWith("bench"));
+
+export default defineConfig<object, { gpu: string }>({
 	testDir: "tests/e2e",
+	// Drawing in software takes all cores; side by side the tests would run into their limits.
+	workers: process.env.E2E_SOFTWARE ? 1 : undefined,
+	webServer: onlyBenchmarks
+		? undefined
+		: {
+				command: finished
+					? `${preview} --outDir "${finished}"`
+					: `npm run build && ${preview}`,
+				url: DEMO_URL,
+				timeout: 180_000,
+			},
 	projects: [
-		{ name: "chromium", use: { ...devices["Desktop Chrome"] } },
-		{ name: "firefox", use: { ...devices["Desktop Firefox"] } },
-		{ name: "webkit", use: { ...devices["Desktop Safari"] } },
-		{ name: "mobile", use: { ...devices["Pixel 7 landscape"] } },
+		{
+			name: "chromium",
+			testIgnore: BENCHMARKS,
+			use: {
+				...devices["Desktop Chrome"],
+				baseURL: DEMO_URL,
+				// E2E_CHANNEL=chrome takes the installed Chrome instead of the downloaded browser.
+				channel: process.env.E2E_CHANNEL,
+				screenshot: "only-on-failure",
+				// E2E_SOFTWARE=1 draws without a GPU, as on the machines of GitHub.
+				launchOptions: {
+					args: process.env.E2E_SOFTWARE
+						? ["--use-angle=swiftshader", "--disable-gpu"]
+						: [],
+				},
+			},
+		},
+		{
+			name: "firefox",
+			testIgnore: [BENCHMARKS, ...DEMO],
+			use: { ...devices["Desktop Firefox"], baseURL: DEMO_URL },
+		},
+		{
+			name: "webkit",
+			testIgnore: [BENCHMARKS, ...DEMO],
+			use: { ...devices["Desktop Safari"], baseURL: DEMO_URL },
+		},
+		{
+			name: "mobile",
+			// The same engine as `chromium`.
+			testIgnore: [BENCHMARKS, ...DEMO, DETERMINISM],
+			use: { ...devices["Pixel 7 landscape"] },
+		},
+		{
+			name: "benchmark-uhd",
+			testMatch: BENCHMARKS,
+			use: { ...benchmark, gpu: "Intel" },
+		},
+		{
+			name: "benchmark-rtx",
+			testMatch: BENCHMARKS,
+			use: { ...benchmark, gpu: "NVIDIA" },
+		},
 	],
 });

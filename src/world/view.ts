@@ -1,0 +1,111 @@
+/**
+ * Contract between the user interface and the 3D view. Types only.
+ * `src/world/create-view.ts` exports `createWorldView: CreateWorldView`.
+ * All positions are in tiles, `x` east and `y` south.
+ */
+
+import type {
+	BuildingKind,
+	Definitions,
+	GameMap,
+	Snapshot,
+} from "../sim/protocol";
+
+export type Quality = "low" | "medium" | "high";
+
+export interface WorldOptions {
+	canvas: HTMLCanvasElement;
+	map: GameMap;
+	definitions: Definitions;
+	/** `auto` starts by GPU and lowers itself when images take too long. */
+	quality: Quality | "auto";
+	/** Forces a path, for tests. Default: WebGPU, on failure or on Intel graphics WebGL2. */
+	path?: "webgpu" | "webgl2";
+	/** Lost device, shader errors. */
+	onError(message: string): void;
+}
+
+export type Pick =
+	| { type: "squad"; id: number; x: number; y: number }
+	| { type: "building"; id: number; x: number; y: number }
+	| { type: "ground"; x: number; y: number };
+
+export interface Preview {
+	building: BuildingKind;
+	/** Tile of the north-west corner. */
+	x: number;
+	y: number;
+	rotation: number;
+	allowed: boolean;
+	/** Tiles in the way, row by row. Without it all tiles show `allowed`. */
+	blockedTiles?: readonly boolean[] | undefined;
+	/** Tiles around the plot on which the building would stand too steep. */
+	steep?: readonly { x: number; y: number }[] | undefined;
+}
+
+export interface Selection {
+	buildings: readonly number[];
+	squads: readonly number[];
+}
+
+export interface CameraPose {
+	/** Point on the ground in the middle of the picture. */
+	x: number;
+	y: number;
+	/** Radians, 0 looks north. */
+	angle: number;
+	/** 0 far away, 1 near. While it glides, the zoom at which it will arrive. */
+	zoom: number;
+}
+
+/** Slow journey of the camera. Any other movement ends it. */
+export interface Ride {
+	/** Zoom at which it arrives. */
+	zoom: number;
+	ms: number;
+}
+
+/** Screen coordinates are CSS pixels relative to the canvas. */
+export interface WorldView {
+	/** New state from the simulation. The view interpolates between the last two. */
+	setSnapshot(snapshot: Snapshot, receivedAt: number): void;
+	/** Draws one image. The caller owns the loop. */
+	render(now: number): void;
+	resize(): void;
+
+	setSelection(selection: Selection): void;
+	setPreview(preview: Preview | null): void;
+	/** Short mark on the ground after an order. */
+	showOrder(x: number, y: number, kind: "move" | "attack"): void;
+	/** Keyboard crosshair, `null` hides it. */
+	setCrosshair(position: { x: number; y: number } | null): void;
+
+	/** `passOwn` looks past own squads, for orders. */
+	pick(screenX: number, screenY: number, passOwn?: boolean): Pick | null;
+	/** Own squads whose center lies in the rectangle. */
+	pickSquads(x0: number, y0: number, x1: number, y1: number): number[];
+	groundAt(screenX: number, screenY: number): { x: number; y: number } | null;
+	/** `null` behind the camera. */
+	toScreen(x: number, y: number): { x: number; y: number } | null;
+
+	/** Keeps the ground point under the pointer. */
+	pan(deltaX: number, deltaY: number): void;
+	rotate(radians: number): void;
+	/** Positive goes nearer; the point under the pointer stays if given. */
+	zoom(amount: number, screenX?: number, screenY?: number): void;
+	/** With a ride it goes there slowly, or at once for players who want less motion. */
+	lookAt(x: number, y: number, instant?: boolean, ride?: Ride): void;
+	camera(): CameraPose;
+
+	info(): {
+		path: "webgpu" | "webgl2";
+		gpu: string;
+		quality: Quality;
+		/** Mean of the last 60 images. */
+		frameMs: number;
+	};
+	dispose(): void;
+}
+
+/** Rejects if neither WebGPU nor WebGL2 works. */
+export type CreateWorldView = (options: WorldOptions) => Promise<WorldView>;

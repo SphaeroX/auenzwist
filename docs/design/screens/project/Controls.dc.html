@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="de"><head><meta charset="utf-8"><title>Auenzwist: Bedienung</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./assets/ds/tokens.css"><link rel="stylesheet" href="./assets/ds/bundle.css"><link rel="stylesheet" href="./assets/ds/tokens-new.css"><link rel="stylesheet" href="./assets/ds/screens.css">
+</head><body><x-dc><helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya:ital,wght@0,500;0,700;0,800;1,500&family=Alegreya+Sans:wght@500;700;800&display=swap">
+<style>body{margin:0}</style></helmet>
+<div class="azs-controls" style="width:1200px;position:relative;overflow:hidden">
+<h1 class="title-lg">Bedienung</h1>
+<table class="azs-ctl body"><thead><tr class="label"><th scope="col">Aktion</th><th scope="col">Maus</th><th scope="col">Tastatur</th><th scope="col">Touch</th></tr></thead>
+<tbody><tr><th class="azs-ctl__group title-sm" colspan="4" scope="colgroup">Karte</th></tr>
+<tr><th scope="row" class="label">Karte verschieben</th><td>Mittlere Taste ziehen, oder in die Übersichtskarte klicken</td><td><kbd class="azs-key">W</kbd> <kbd class="azs-key">A</kbd> <kbd class="azs-key">S</kbd> <kbd class="azs-key">D</kbd> halten</td><td>Ein Finger zieht</td></tr>
+<tr><th scope="row" class="label">Zoomen</th><td>Mausrad, oder Karte > „Näher“ / „Weiter weg“</td><td><kbd class="azs-key">T</kbd> näher, <kbd class="azs-key">G</kbd> weiter weg</td><td>Zwei Finger spreizen oder zusammenziehen, oder Karte > „Näher“ / „Weiter weg“</td></tr>
+<tr><th scope="row" class="label">Drehen</th><td>Umschalt + mittlere Taste ziehen, oder Karte > „Links drehen“ / „Rechts drehen“</td><td><kbd class="azs-key">Q</kbd> links, <kbd class="azs-key">E</kbd> rechts</td><td>Zwei Finger drehen, oder Karte > „Links drehen“ / „Rechts drehen“</td></tr></tbody>
+<tbody><tr><th class="azs-ctl__group title-sm" colspan="4" scope="colgroup">Auswahl</th></tr>
+<tr><th scope="row" class="label">Einzelauswahl</th><td>Linksklick</td><td>Die <kbd class="azs-key">Pfeiltasten</kbd> bewegen ein Zielkreuz über die Karte. <kbd class="azs-key">Eingabe</kbd> wählt, was darunter liegt</td><td>Antippen</td></tr>
+<tr><th scope="row" class="label">Rahmenauswahl</th><td>Links ziehen</td><td><kbd class="azs-key">Umschalt</kbd> + <kbd class="azs-key">Pfeiltasten</kbd>, Loslassen wählt</td><td>Knopf „Mehrere“, dann ein Finger zieht</td></tr>
+<tr><th scope="row" class="label">Zur Auswahl hinzufügen oder entfernen</th><td>Umschalt + Linksklick auf den Trupp</td><td><kbd class="azs-key">Umschalt</kbd> + <kbd class="azs-key">Eingabe</kbd> auf dem Trupp, oder <kbd class="azs-key">V</kbd> („Mehrere“) und <kbd class="azs-key">Eingabe</kbd></td><td>Knopf „Mehrere“, dann Trupps antippen</td></tr>
+<tr><th scope="row" class="label">Gruppe merken</th><td>Knopf „Gruppe“, Platz 1 bis 3</td><td><kbd class="azs-key">Umschalt</kbd> + <kbd class="azs-key">1</kbd>, <kbd class="azs-key">2</kbd> oder <kbd class="azs-key">3</kbd></td><td>Knopf „Gruppe“, Platz 1 bis 3</td></tr>
+<tr><th scope="row" class="label">Gruppe abrufen (wählt und zeigt sie)</th><td>Knopf 1, 2 oder 3, bei offener Zone in der Karte</td><td><kbd class="azs-key">1</kbd>, <kbd class="azs-key">2</kbd> oder <kbd class="azs-key">3</kbd></td><td>Knopf 1, 2 oder 3, bei offener Zone in der Karte</td></tr></tbody>
+<tbody><tr><th class="azs-ctl__group title-sm" colspan="4" scope="colgroup">Truppen</th></tr>
+<tr><th scope="row" class="label">Bewegen</th><td>Rechtsklick auf den Boden</td><td><kbd class="azs-key">Pfeiltasten</kbd> zum Ziel, <kbd class="azs-key">Eingabe</kbd></td><td>Boden antippen</td></tr>
+<tr><th scope="row" class="label">Angreifen</th><td>Rechtsklick auf den Gegner</td><td><kbd class="azs-key">Pfeiltasten</kbd> zum Gegner, <kbd class="azs-key">Eingabe</kbd></td><td>Gegner antippen</td></tr>
+<tr><th scope="row" class="label">Formation wechseln</th><td>Knopf „Linie“, „Keil“ oder „Schildwall“</td><td><kbd class="azs-key">F</kbd> schaltet weiter</td><td>Knopf „Linie“, „Keil“ oder „Schildwall“</td></tr>
+<tr><th scope="row" class="label">Halten (an/aus)</th><td>Knopf „Halten“</td><td><kbd class="azs-key">H</kbd></td><td>Knopf „Halten“</td></tr>
+<tr><th scope="row" class="label">Zurückziehen (zur eigenen Burg)</th><td>Knopf „Rückzug“</td><td><kbd class="azs-key">X</kbd></td><td>Knopf „Rückzug“</td></tr></tbody>
+<tbody><tr><th class="azs-ctl__group title-sm" colspan="4" scope="colgroup">Bauen</th></tr>
+<tr><th scope="row" class="label">Bauen öffnen</th><td>Knopf „Bauen“</td><td><kbd class="azs-key">B</kbd></td><td>Knopf „Bauen“</td></tr>
+<tr><th scope="row" class="label">Gebäude platzieren</th><td>Kachel klicken, Vorschau folgt dem Zeiger</td><td>Kachel mit <kbd class="azs-key">Tab</kbd> und <kbd class="azs-key">Eingabe</kbd>, dann <kbd class="azs-key">Pfeiltasten</kbd></td><td>Kachel antippen, Vorschau ziehen oder Bauplatz antippen</td></tr>
+<tr><th scope="row" class="label">Vorschau drehen (90 Grad)</th><td>Knopf „Drehen“</td><td><kbd class="azs-key">R</kbd></td><td>Knopf „Drehen“</td></tr>
+<tr><th scope="row" class="label">Bestätigen</th><td>Linksklick auf den Bauplatz</td><td><kbd class="azs-key">Eingabe</kbd></td><td>Knopf „Bauen“ mit dem Namen des Gebäudes, etwa „Mühle bauen“</td></tr>
+<tr><th scope="row" class="label">Mauer ziehen</th><td>Kachel klicken, Mauerende ziehen, Knopf „Mauer bauen“</td><td><kbd class="azs-key">Pfeiltasten</kbd> bewegen das Ende, <kbd class="azs-key">R</kbd> wechselt das Ende, <kbd class="azs-key">Eingabe</kbd> baut</td><td>Kachel antippen, Mauerende ziehen oder Endpunkt antippen, Knopf „Mauer bauen“</td></tr></tbody>
+<tbody><tr><th class="azs-ctl__group title-sm" colspan="4" scope="colgroup">Gebäude und Abbrechen</th></tr>
+<tr><th scope="row" class="label">Abbrechen, Auswahl aufheben</th><td>Knopf mit Kreuz, bei Vorschau „Abbrechen“, bei Mauern „Fertig“</td><td><kbd class="azs-key">Esc</kbd> oder <kbd class="azs-key">Rücktaste</kbd></td><td>Knopf mit Kreuz, bei Vorschau „Abbrechen“, bei Mauern „Fertig“</td></tr>
+<tr><th scope="row" class="label">Abriss</th><td>Knopf „Abreißen“, dann Rückfrage</td><td><kbd class="azs-key">Entf</kbd>, dann Rückfrage</td><td>Knopf „Abreißen“, dann Rückfrage</td></tr>
+<tr><th scope="row" class="label">Vorrang ändern (an/aus)</th><td>Knopf „Vorrang“</td><td><kbd class="azs-key">O</kbd></td><td>Knopf „Vorrang“</td></tr></tbody>
+<tbody><tr><th class="azs-ctl__group title-sm" colspan="4" scope="colgroup">Ansicht und Partie</th></tr>
+<tr><th scope="row" class="label">Erklärung zeigen</th><td>Zeiger darauf halten</td><td><kbd class="azs-key">I</kbd> erklärt, was unter dem Zielkreuz liegt. Knöpfe erklären sich, sobald sie mit <kbd class="azs-key">Tab</kbd> erreicht sind</td><td>Lange drücken oder unten auf den Namen tippen</td></tr>
+<tr><th scope="row" class="label">Zur Burg springen</th><td>Knopf „Burg“, bei offener Zone Karte > „Burg“</td><td><kbd class="azs-key">C</kbd></td><td>Knopf „Burg“, bei offener Zone Karte > „Burg“</td></tr>
+<tr><th scope="row" class="label">Übersichtskarte (auf/zu)</th><td>Knopf „Karte“</td><td><kbd class="azs-key">K</kbd></td><td>Knopf „Karte“</td></tr>
+<tr><th scope="row" class="label">Pause (nur Einzelspieler)</th><td>Knopf „Pause“</td><td><kbd class="azs-key">P</kbd></td><td>Knopf „Pause“</td></tr>
+<tr><th scope="row" class="label">Tempo (nur Einzelspieler)</th><td>Menü > „Langsam“, „Normal“, „Schnell“</td><td><kbd class="azs-key">Komma</kbd> langsamer, <kbd class="azs-key">Punkt</kbd> schneller</td><td>Menü > „Langsam“, „Normal“, „Schnell“</td></tr>
+<tr><th scope="row" class="label">Brief öffnen</th><td>Lasche anklicken</td><td><kbd class="azs-key">L</kbd></td><td>Lasche antippen</td></tr>
+<tr><th scope="row" class="label">Menü</th><td>Knopf „Menü“</td><td><kbd class="azs-key">M</kbd>, schließen mit <kbd class="azs-key">Esc</kbd></td><td>Knopf „Menü“</td></tr></tbody>
+<tbody><tr><th class="azs-ctl__group title-sm" colspan="4" scope="colgroup">Karte, Forschung und Partieende</th></tr>
+<tr><th scope="row" class="label">Karte bedienen</th><td>In das Bild klicken springt dorthin, Knöpfe daneben</td><td><kbd class="azs-key">Tab</kbd> bis zum Kartenbild, dann <kbd class="azs-key">Pfeiltasten</kbd> und <kbd class="azs-key">Eingabe</kbd>. <kbd class="azs-key">T</kbd>, <kbd class="azs-key">G</kbd>, <kbd class="azs-key">Q</kbd>, <kbd class="azs-key">E</kbd>, <kbd class="azs-key">C</kbd> und <kbd class="azs-key">1</kbd> bis <kbd class="azs-key">3</kbd> gelten wie sonst</td><td>In das Bild tippen springt dorthin, Knöpfe daneben</td></tr>
+<tr><th scope="row" class="label">Forschung öffnen und schließen</th><td>Knopf „Forschung“, oder Schreibstube wählen > „Forschung“</td><td><kbd class="azs-key">N</kbd></td><td>Menü > „Forschung“, oder Schreibstube wählen > „Forschung“</td></tr>
+<tr><th scope="row" class="label">Forschung ansehen</th><td>Stufe anklicken</td><td><kbd class="azs-key">Pfeiltasten</kbd>: links und rechts zur Stufe, auf und ab zum Weg oder zur Alternative</td><td>Stufe antippen</td></tr>
+<tr><th scope="row" class="label">Forschung beginnen</th><td>Knopf mit dem Namen, etwa „Zollrecht erforschen“</td><td><kbd class="azs-key">Eingabe</kbd> auf der Stufe springt zu diesem Knopf, <kbd class="azs-key">Eingabe</kbd> dort beginnt</td><td>Knopf mit dem Namen, etwa „Zollrecht erforschen“</td></tr>
+<tr><th scope="row" class="label">Partieende</th><td>Knopf „Noch eine Partie“ oder „Zur Startseite“</td><td><kbd class="azs-key">Tab</kbd> zum Knopf, dann <kbd class="azs-key">Eingabe</kbd>. <kbd class="azs-key">Esc</kbd> verlässt die Auswertung nicht</td><td>Knopf „Noch eine Partie“ oder „Zur Startseite“</td></tr></tbody>
+</table>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1200,"height":2572}}'>
+class Component extends DCLogic { renderVals() { return {}; } }
+</script></body></html>

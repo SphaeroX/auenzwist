@@ -1,0 +1,123 @@
+[package]
+name = "auenzwist-sim"
+version = "0.0.0"
+edition.workspace = true
+publish.workspace = true
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[lints]
+workspace = true
+
+[[test]]
+name = "map"
+path = "../../tests/sim/map.rs"
+
+[[test]]
+name = "building"
+path = "../../tests/sim/building.rs"
+
+[[test]]
+name = "economy"
+path = "../../tests/sim/economy.rs"
+
+[[test]]
+name = "combat"
+path = "../../tests/sim/combat.rs"
+
+[[test]]
+name = "match_flow"
+path = "../../tests/sim/match_flow.rs"
+
+[[test]]
+name = "layout"
+path = "../../tests/sim/layout.rs"
+
+[[test]]
+name = "determinism"
+path = "../../tests/sim/determinism.rs"
+
+[[test]]
+name = "balance"
+path = "../../tests/sim/balance.rs"
+
+[[test]]
+name = "performance"
+path = "../../tests/sim/performance.rs"
+
+[[test]]
+name = "castle"
+path = "../../tests/sim/castle.rs"
+
+[[test]]
+name = "reinforce"
+path = "../../tests/sim/reinforce.rs"
+
+[[test]]
+name = "opponent"
+path = "../../tests/sim/opponent.rs"
+
+[[test]]
+name = "gate"
+path = "../../tests/sim/gate.rs"
+
+[[test]]
+name = "tactics"
+path = "../../tests/sim/tactics.rs"
+
+[[test]]
+name = "crowd"
+path = "../../tests/sim/crowd.rs"
+
+[[test]]
+name = "long_feud"
+path = "../../tests/sim/long_feud.rs"
+
+[[test]]
+name = "passing"
+path = "../../tests/sim/passing.rs"
+
+[[test]]
+name = "between_foes"
+path = "../../tests/sim/between_foes.rs"
+
+[[test]]
+name = "at_the_goal"
+path = "../../tests/sim/at_the_goal.rs"
+
+[[test]]
+name = "to_and_fro"
+path = "../../tests/sim/to_and_fro.rs"
+
+[[test]]
+name = "numbers"
+path = "../../tests/sim/numbers.rs"
+
+[[test]]
+name = "orders"
+path = "../../tests/sim/orders.rs"
+
+[[test]]
+name = "save"
+path = "../../tests/sim/save.rs"
+
+[[test]]
+name = "replay"
+path = "../../tests/sim/replay.rs"
+
+[[test]]
+name = "divergence"
+path = "../../tests/sim/divergence.rs"
+
+[[test]]
+name = "recording"
+path = "../../tests/sim/recording.rs"
+
+[[test]]
+name = "orders_after_end"
+path = "../../tests/sim/orders_after_end.rs"
+
+[[test]]
+name = "save_checks"
+path = "../../tests/sim/save_checks.rs"

@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="de"><head><meta charset="utf-8"><title>Auenzwist: Niederlage</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./assets/ds/tokens.css"><link rel="stylesheet" href="./assets/ds/bundle.css"><link rel="stylesheet" href="./assets/ds/tokens-new.css"><link rel="stylesheet" href="./assets/ds/screens.css">
+</head><body><x-dc><helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya:ital,wght@0,500;0,700;0,800;1,500&family=Alegreya+Sans:wght@500;700;800&display=swap">
+<style>body{margin:0}</style></helmet>
+<div class="azs-desk azs-game--nied" style="width:1440px;height:900px;position:relative;overflow:hidden">
+<div class="azs-stage"><img src="./assets/screens/end-loss.jpg" alt="Standbild: Burghof mit dem Tuch von Sturmhut am Bergfried, Bewohner ziehen ab" style="object-position:50% 50%"/></div><div class="azs-veil"></div>
+<main class="azs-game-end azs-game--nied" role="dialog" aria-labelledby="end-title" aria-describedby="end-why" data-ui>
+<header><img class="az-crest " src="./assets/Ritterkarte/crest-sturmhut.svg" alt="" width="240" height="280"/><div><h1 class="title-lg" id="end-title" tabindex="-1">Deine Marktburg ist gefallen.</h1><p class="body" id="end-why">Sturmhut hat das Westtor gebrochen und die Burg genommen.</p><p class="label azs-dim">Herbst, <strong>31:40</strong></p></div></header>
+<div class="azs-game-end__in"><table class="azs-game-tab2"><thead><tr class="label"><td></td><th scope="col"><span><img class="az-crest az-crest--sm" src="./assets/Ritterkarte/crest-binsenfurt.svg" alt="" width="240" height="280"/>Binsenfurt</span></th><th scope="col"><span><img class="az-crest az-crest--sm" src="./assets/Ritterkarte/crest-sturmhut.svg" alt="" width="240" height="280"/>Sturmhut</span></th></tr></thead><tbody><tr><th scope="row" class="body">Marktrechte am Ende</th><td class="value">1</td><td class="value">2</td></tr><tr><th scope="row" class="body">Bewohner am Ende</th><td class="value">38</td><td class="value">66</td></tr><tr><th scope="row" class="body">Gefallene</th><td class="value">52</td><td class="value">33</td></tr><tr><th scope="row" class="body">Eingenommene Münzen</th><td class="value">1 010</td><td class="value">1 690</td></tr><tr><th scope="row" class="body">Erforschte Stufen</th><td class="value">6</td><td class="value">7</td></tr></tbody></table><div class="azs-game-end__text"><h2 class="title-sm">Verlauf</h2><ol class="azs-game-lauf body"><li><strong>17:50</strong><span>Die Fehde beginnt.</span></li><li><strong>26:20</strong><span>Sturmhut hält das zweite Marktrecht.</span></li><li><strong>29:30</strong><span>Das Westtor bricht.</span></li></ol><h2 class="title-sm">Was schlecht lief</h2><p class="body">Am Westtor stand kein Trupp, als der Angriff begann.</p></div></div>
+<footer><button type="button" class="az-btn label">Noch eine Partie</button><button type="button" class="az-btn az-btn--secondary label">Zur Startseite</button></footer></main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic { renderVals() { return {}; } }
+</script></body></html>

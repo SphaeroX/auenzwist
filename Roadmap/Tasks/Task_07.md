@@ -22,6 +22,7 @@ Jede Partie startet auf einer neuen, fairen Karte mit prägendem Flussnetz.
 
 - Fluss mit Zuläufen, Furten, Hügeln, Wald, Stein, Eisen
 - Startplätze für 2 bis 4 Spieler
+- Drei Marktorte je Karte (Grundlage der Marktrechte in Task_17)
 - Kartengrößen klein (128) und groß (256 Felder)
 - Startwert zum Teilen
 
@@ -35,7 +36,7 @@ Jede Partie startet auf einer neuen, fairen Karte mit prägendem Flussnetz.
 1. Höhen und Flusslauf aus dem Startwert erzeugen, Wasser fließt immer bergab.
 2. Startplätze verteilen und Rohstoffe in gleicher Laufentfernung ergänzen.
 3. Fairness bewerten, schlechte Karten mit abgeleitetem Startwert neu erzeugen.
-4. Kartenvorschau für die Lobby ausgeben.
+4. Kartenbild für Übersichtskarte und Lobby ausgeben und in die Kartenauflage aus Task_06 einsetzen (Tafeln `DeskMap`, `PhoneMap`, `DeskLobby` in `docs/design/screens/project/`; Inhalt: `SCREENS.md`, Abschnitt 2). Pflicht ist nur die Computeransicht. `Phone*`-Tafeln sind Vorlage; Handy und Tablet laufen mit, wenn es ohne Extraaufwand geht (`Roadmap/README.md`, "Geräte").
 5. Gelände in Kacheln darstellen.
 
 ## Tests
@@ -59,6 +60,8 @@ Der Task gilt erst als fertig, wenn alle Punkte erfüllt und durch Tests oder ei
 - Annahme: 10 % Abweichung gelten als fair; nach ersten Partien prüfen.
 
 ## Notizen zu diesem Task
+
+- **Aus Task_04 (2026-12-25):** Ein einfacher Generator mit Fluss, zwei Furten, Brücke, Rohstoffen und Ausgleich der Laufwege besteht (`crates/sim/src/map.rs`, 96 x 96 Felder, 2 Spieler).
 
 Taskspezifische Informationen während der Arbeit hier festhalten. Taskübergreifendes gehört in `Roadmap/README.md`.
 

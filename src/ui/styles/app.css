@@ -1,0 +1,392 @@
+/* What the game needs beyond the design system. Colours and sizes only from tokens. */
+html,
+body,
+#app {
+	height: 100%;
+	margin: 0;
+	overflow: hidden;
+	background: var(--parchment-300);
+}
+.ui-page {
+	position: fixed;
+	inset: 0;
+	overflow: hidden;
+}
+.ui-world {
+	position: absolute;
+	inset: 0;
+	display: block;
+	width: 100%;
+	height: 100%;
+	touch-action: none;
+}
+.ui-world:focus {
+	outline: none;
+}
+.ui-world.ui-tabbed:focus {
+	outline: var(--focus-width) solid var(--focus-color);
+	outline-offset: var(--focus-offset-inset);
+}
+
+/* Between the controls the mouse reaches the world. */
+.ui-layer,
+.ui-play {
+	position: absolute;
+	inset: 0;
+	pointer-events: none;
+}
+.ui-layer
+	:is(
+		.azs-dhead,
+		.azs-dnews > *,
+		.azs-game-tafel,
+		.azs-game-band,
+		.azs-game-mapp,
+		.ui-groups,
+		.azs-drest .az-btn,
+		.azs-veil
+	) {
+	pointer-events: auto;
+}
+.ui-chip {
+	margin: 0;
+	padding: 10px 14px;
+	background: var(--parchment-100);
+	border: 1px solid var(--edge);
+	box-shadow: var(--shadow-panel);
+}
+/* What does not fit beside the advice at the right edge goes into a second row. */
+.azs-desk .azs-dnews {
+	flex-wrap: wrap;
+	max-width: calc(100% - 365px - var(--azs-edge));
+}
+/* The map is 688 px wide and lies above the news. */
+.azs-desk .azs-dnews.ui-beside-map {
+	max-width: max(280px, calc(100% - 688px - 3 * var(--azs-edge)));
+}
+.azs-game-inline.azs-drest {
+	position: static;
+	margin-left: auto;
+}
+/* Headings only take the focus so that a screen reader starts there. */
+h1[tabindex]:focus {
+	outline: none;
+}
+.az-build-tiles.ui-tiles {
+	grid-template-columns: repeat(10, minmax(0, 1fr));
+	margin-right: 0;
+}
+/* Names keep their width beside the placing panel; the row scrolls instead. */
+@media (max-width: 1439px) {
+	.az-build-tiles.ui-tiles {
+		grid-template-columns: none;
+		grid-auto-flow: column;
+		grid-auto-columns: minmax(92px, 10%);
+		overflow-x: auto;
+		overscroll-behavior-x: contain;
+		scrollbar-width: thin;
+	}
+	.ui-tiles .az-build-name {
+		font-size: 15px;
+	}
+}
+.azs-switch__track {
+	flex: none;
+	transition: background-color var(--duration-state);
+}
+[aria-pressed="true"] > .azs-switch__track {
+	background: var(--woad-600);
+	border-color: var(--woad-900);
+}
+[aria-pressed="true"] > .azs-switch__track > .azs-switch__knob {
+	margin-left: auto;
+	background: var(--parchment-100);
+}
+.ui-marquee {
+	position: absolute;
+	border: 2px solid var(--parchment-100);
+	outline: 1px solid var(--ink);
+	background: color-mix(in srgb, var(--woad-100) 22%, transparent);
+}
+.ui-rest-left {
+	display: grid;
+	gap: var(--space-2);
+}
+.ui-price {
+	display: inline-flex;
+	align-items: center;
+	gap: var(--space-2);
+}
+.ui-price > span {
+	display: inline-flex;
+	align-items: center;
+	gap: 3px;
+}
+.ui-price img {
+	display: block;
+}
+.ui-price [data-missing] {
+	color: var(--madder-600);
+	font-weight: 700;
+}
+.az-build-tile[data-state="poor"] .ui-price :not([data-missing], img) {
+	color: var(--iron-600);
+	font-weight: 400;
+}
+/* The first focus is set by the page. It shows itself with the first key. */
+.ui-quiet-focus :focus-visible {
+	outline: none;
+	box-shadow: none;
+}
+.az-build-cost .ui-price {
+	flex-wrap: wrap;
+	justify-content: center;
+	gap: 0 5px;
+}
+.azs-game-band .azs-game-place {
+	width: 320px;
+}
+/* Beside a wide panel there is only room for one column. */
+.azs-game-right .azs-drow {
+	flex-direction: column;
+	align-items: stretch;
+}
+.azs-game-stack {
+	align-items: flex-start;
+}
+.azs-game-tafel.ui-training .azs-row {
+	padding-left: 0;
+	border-left: 0;
+}
+.ui-tip-line {
+	display: block;
+}
+.ui-message-buttons {
+	display: flex;
+	align-items: center;
+}
+.ui-reasons {
+	padding: 0;
+	list-style: none;
+}
+.ui-reasons li::before {
+	content: "\2212\00a0";
+	font-weight: 800;
+	color: var(--madder-600);
+}
+.ui-reasons li[data-good="true"]::before {
+	content: "+\00a0";
+	color: var(--green-600);
+}
+
+.ui-field .azs-join .az-btn,
+.ui-field .azs-row .az-btn {
+	flex: 1 1 0;
+}
+.ui-bar {
+	display: block;
+	width: 180px;
+	height: 10px;
+	border: 1px solid var(--edge);
+	border-radius: var(--radius-sm);
+	background: var(--parchment-300);
+}
+.ui-bar > span {
+	display: block;
+	height: 100%;
+	background: var(--woad-600);
+}
+.azs-game-tafel.ui-training {
+	display: grid;
+	grid-template-columns: auto auto;
+	row-gap: var(--space-2);
+	padding-right: 16px;
+}
+.ui-training h2 {
+	grid-column: 1 / -1;
+}
+.ui-troop .label .caption {
+	margin-left: 5px;
+}
+.az-btn.ui-troop {
+	justify-content: flex-start;
+	height: 64px;
+	text-align: left;
+}
+.ui-queue .azs-lines {
+	width: 230px;
+}
+.ui-join > .az-tooltip-host:not(:first-child) .az-btn {
+	border-left-width: 0;
+}
+.ui-groups {
+	display: flex;
+	align-items: center;
+	gap: var(--space-2);
+}
+.ui-guide {
+	inset: calc(var(--azs-head) + 16px) var(--azs-edge) auto auto;
+	display: grid;
+	gap: 6px;
+	width: 340px;
+	padding: 14px 18px 8px;
+}
+.ui-guide .azs-menu-link {
+	justify-self: end;
+}
+.ui-map-picture {
+	display: block;
+	flex: none;
+	width: 448px;
+	height: 448px;
+	border: 1px solid var(--ink);
+	cursor: crosshair;
+}
+:is(
+	.ui-map-picture,
+	.ui-input,
+	.azs-menu-link,
+	.azs-menu-small,
+	summary
+):focus-visible {
+	outline: var(--focus-width) solid var(--focus-color);
+	outline-offset: 2px;
+}
+.azs-menuw--desk.ui-keys-window {
+	width: min(1080px, calc(100% - 48px));
+	max-height: calc(100% - 48px);
+	overflow-y: auto;
+}
+.ui-keys-lists {
+	display: grid;
+	grid-template-columns: 1fr 1fr;
+	gap: var(--space-8);
+}
+.ui-keys {
+	margin: var(--space-2) 0 0;
+}
+.ui-keys > div {
+	display: grid;
+	grid-template-columns: 170px 1fr;
+	gap: var(--space-3);
+	padding: 5px 0;
+	border-top: 1px solid var(--limestone-400);
+}
+.ui-keys dd {
+	margin: 0;
+	line-height: 1.25;
+}
+
+.ui-field {
+	display: grid;
+	gap: 6px;
+	margin-top: var(--space-4);
+}
+.ui-input {
+	box-sizing: border-box;
+	width: 130px;
+	min-height: var(--button-height);
+	padding: 0 var(--space-3);
+	color: var(--ink);
+	background: var(--parchment-100);
+	border: 1px solid var(--edge);
+	border-radius: var(--radius-md);
+	font-variant-numeric: lining-nums;
+	user-select: text;
+}
+.azs-menu-start:has(.ui-card-title) {
+	padding-bottom: 36px;
+}
+.azs-menu-start .ui-card-head {
+	display: flex;
+	align-items: center;
+	gap: 14px;
+	margin-top: var(--space-6);
+}
+.ui-card-head img {
+	flex: none;
+}
+.azs-menu-start .ui-card-text {
+	margin: var(--space-3) 0 var(--space-4);
+}
+.azs-menu-start details {
+	margin-bottom: var(--space-4);
+	overflow-wrap: anywhere;
+}
+.ui-loading {
+	--az-fill: 100%;
+	position: relative;
+	height: 20px;
+	animation: ui-loading 2.4s linear infinite;
+}
+.ui-loading-foot {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: var(--space-4);
+	margin-top: var(--space-3);
+}
+@keyframes ui-loading {
+	from {
+		opacity: 0.55;
+	}
+	50% {
+		opacity: 1;
+	}
+	to {
+		opacity: 0.55;
+	}
+}
+@media (prefers-reduced-motion: reduce) {
+	.ui-loading {
+		animation: none;
+	}
+}
+.az-res-item:is(:hover, :focus-within) .az-res-tip {
+	display: grid;
+	gap: 6px;
+}
+
+/* "Lager voll" stays on one line, or the header would grow over the news. */
+.azs-dhead .az-res-item[data-state] {
+	min-width: max-content;
+}
+.azs-dhead .az-res-item[data-state] .az-res-name {
+	flex-wrap: nowrap;
+}
+
+/* Strength of the squad, above its panel. The size stays while the text changes. */
+.azs-game-tafel.ui-strength {
+	padding-block: 8px;
+}
+.azs-game-tafel.ui-strength .azs-row {
+	min-height: 60px;
+	padding-left: 0;
+	border-left: 0;
+}
+/* The panel opens under the mouse; the second half of a double click must not press it. */
+.azs-game-stack .azs-game-tafel {
+	animation: ui-opening 350ms;
+}
+@keyframes ui-opening {
+	from,
+	99% {
+		pointer-events: none;
+	}
+}
+.ui-strength .azs-lines {
+	justify-content: center;
+	gap: 5px;
+	min-height: 60px;
+	min-width: 330px;
+	padding-left: var(--space-4);
+	border-left: 1px solid var(--limestone-400);
+}
+.ui-strength .azs-lines > .label {
+	display: flex;
+	align-items: center;
+	gap: var(--space-3);
+}
+.ui-queue .azs-lines .caption {
+	white-space: normal;
+}
