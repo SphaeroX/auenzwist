@@ -60,6 +60,8 @@ Dieses Projekt hat eine Benutzeroberfläche. Das Design wird vor dem ersten UI-C
 - **Dokumentation der Abnahme:** Datum, Link des Artefakts und die Zustimmung des Nutzers im Abschnitt "Abnahme" der Task-Datei; Link und Stand in `Roadmap/README.md` unter "Design-Referenz"; die abgenommenen Werte (Tokens, Komponenten, Screens) in `docs/design.md`.
 - **Design-Treue:** Alle späteren Tasks setzen das abgenommene Design um. Gestaltungswerte kommen nur aus den zentralen Design-Tokens, nie fest eingetragen. Was das Design nicht abdeckt (neue Komponente, neues Muster, Abweichung), wird zuerst im Artefakt ergänzt und vom Nutzer abgenommen, dann implementiert.
 
+> **Ausnahme seit 2026-12-25:** Der Nutzer hat die Entscheidungen dem Agenten überlassen (Wortlaut in `README.md`, "Aktueller Status"). Neue Entwürfe darf der Agent deshalb selbst freigeben und kennzeichnet sie so. Alles andere in diesem Regelwerk gilt weiter.
+
 ## 7. Abschluss- und Archivierungs-Workflow
 
 War das Testing erfolgreich (bei Design-Tasks: liegt die ausdrückliche Abnahme des Nutzers vor), passieren vor dem Verschieben ins Archiv noch genau drei Dinge, in dieser Reihenfolge:

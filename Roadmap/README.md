@@ -18,6 +18,11 @@ Stand: 2026-12-25 – Task_01 bis Task_04 erledigt. Task_05 ist gebaut und lokal
 
 **Auftrag des Nutzers vom 2026-12-24, im Wortlaut:** "Fahre selbständig immer weiter fort bis ich stop sage oder die erste brauche Demo zum spielen gibt" (mit "brauche" ist vermutlich "brauchbare" gemeint). Die Grenzen aus der Root-`AGENTS.md` gelten weiter, auch für Veröffentlichung und neue Laufzeit-Abhängigkeiten.
 
+**Auftrag des Nutzers vom 2026-12-25, im Wortlaut:** "Alles abarbeiten, dass die ganzen Tasks irgendwann erledigt sind und das Spiel fertig wird. Ich überlasse dir die kompletten Entscheidungen und alles."
+
+- Der Agent entscheidet damit auch über Entwürfe und offene Spielfragen, wo ein Task die Abnahme oder Antwort des Nutzers verlangt. Solche Punkte als "vom Agenten entschieden (Auftrag vom 2026-12-25)" kennzeichnen, nie als "vom Nutzer abgenommen". Der Entwurf entsteht weiterhin vor dem Code.
+- Weiter beim Nutzer liegen: Konten, Kosten, persönliche Angaben (Impressum), Downloads und die Freigabe der Spielseite.
+
 | Task | Titel | Status |
 |---|---|---|
 | 01 | Design-System festlegen (Abnahme) | erledigt |
@@ -81,6 +86,7 @@ Globale Informationen, Architekturentscheidungen und Wissen, das für das gesamt
 - **Sprachen:** Das Spiel ist von Anfang an mehrsprachig vorbereitet; vorerst gibt es nur deutsche Sprachdateien. Kein sichtbarer Text steht fest im Code. Dokumentation auf Deutsch, Code und Dateinamen auf Englisch.
 - **Was die Demo schon mitbringt (Task_04):** einfache Fassungen von Kamera und Steuerung, Karte, Bauen, Volk, Trupps, Kampf, Computergegner und Auswertung. Die Tasks 06 bis 17 vertiefen oder ersetzen sie; je Task steht der Stand unter "Notizen". Bestehende Tests gelten weiter.
 - **Spielstand und Prüfsumme (Task_05):** Jedes Zustandsfeld steht einmal in einer Feldliste (`crates/sim/src/store.rs`); daraus entstehen Speichern, Laden und Prüfsumme. Aufbau und Format: `docs/research/Task_05-deterministic-core.md`.
+- **Ältere Browser (Task_05):** V8 13.6 (um Chrome 136, auch Node 24) stürzte beim Optimieren von `sim.wasm` ab, weil Rust aus `zelle / breite` in einer Schleife ein Rückwärtszählen machte. Zeilen und Spalten daher mit zwei Schleifen durchlaufen. `build-wasm-optimizer.test.ts` fängt das ab, aber nur mit Node 24 auf GitHub; deshalb dort nicht hochsetzen und nach Rust-Änderungen den Lauf ansehen.
 - **Veröffentlichen (Task_04):** nur mit Freigabe des Nutzers. Der Workflow veröffentlicht erst mit der Repository-Variable `PAGES_FREIGEGEBEN` = `ja` (`docs/deployment.md`).
 - **Freie Modelle:** CC0-Pakete, z. B. https://www.kenney.nl/assets/castle-kit, höchstens als Platzhalter. Jede fremde Datei mit Quelle und Lizenz in `docs/assets.md` eintragen; Lizenz auf der Seite des Urhebers prüfen.
 

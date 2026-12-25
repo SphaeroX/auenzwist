@@ -165,8 +165,10 @@ pub fn castle_center((x, y): (i32, i32)) -> Point {
     Point::new(x * UNIT + half, y * UNIT + half)
 }
 
+/// Row by row. Without a division on purpose: the optimizer of older browsers crashed on it,
+/// see `tests/unit/build-wasm-optimizer.test.ts`.
 pub fn footprint(x: i32, y: i32, size: i32) -> impl Iterator<Item = usize> {
-    (0..size * size).filter_map(move |cell| index(x + cell % size, y + cell / size))
+    (0..size).flat_map(move |down| (0..size).filter_map(move |right| index(x + right, y + down)))
 }
 
 fn draw(rng: &mut Rng) -> Option<Map> {
