@@ -16,6 +16,9 @@ import {
 	type GameMap,
 	GOODS,
 	type Goods,
+	LINE_PLAN,
+	LINES,
+	type LinePlan,
 	MAP_HEADER,
 	ORDERS,
 	PLACES_HEADER,
@@ -28,14 +31,20 @@ import {
 	type RefillState,
 	SNAPSHOT_HEADER,
 	type Snapshot,
+	SPOTS,
 	SQUAD,
 	type SquadState,
 	STALLS,
+	STRETCH,
+	type Stretch,
 	TICKS_PER_SECOND,
+	type Tile,
 	TROOP_DEFINITION_STRIDE,
 	TROOPS,
 	type TroopDefinition,
 	UNITS_PER_TILE,
+	WAYS,
+	type Ways,
 } from "./protocol";
 
 type Read = (field: number) => number;
@@ -302,5 +311,59 @@ export function decodeSnapshot(data: Int32Array): Snapshot {
 		projectiles: data.subarray(projectiles.start, events.start),
 		projectileCount: projectiles.count,
 		events: all(events, event),
+	};
+}
+
+function tileAt(tile: number, size: number): Tile {
+	return { x: tile % size, y: Math.floor(tile / size) };
+}
+
+export function decodeLinePlan(data: Int32Array): LinePlan {
+	const read = reader(data, 0);
+	const count = read(LINE_PLAN.count);
+	check(data, LINE_PLAN.tiles + count * LINE_PLAN.stride, "line plan");
+	return {
+		reason: named(REASONS, read(LINE_PLAN.reason)),
+		cost: goodsAt(read, LINE_PLAN.cost),
+		tiles: Array.from({ length: count }, (_, i) => {
+			const at = LINE_PLAN.tiles + i * LINE_PLAN.stride;
+			return {
+				...tileAt(read(at), read(LINE_PLAN.size)),
+				spot: named(SPOTS, read(at + 1)),
+			};
+		}),
+	};
+}
+
+export function decodeWays(data: Int32Array): Ways {
+	const head = reader(data, 0);
+	const size = head(WAYS.size);
+	let at: number = WAYS.trails;
+	const next = () => {
+		const value = data[at++];
+		if (value === undefined) throw new Error("ways: list is too short");
+		return value;
+	};
+	const tiles = () =>
+		Array.from({ length: next() }, () => tileAt(next(), size));
+	const trails = Array.from({ length: next() }, tiles);
+	const stretches = Array.from({ length: next() }, (): Stretch => {
+		const read = reader(data, at);
+		at += STRETCH.length;
+		return {
+			id: read(STRETCH.id),
+			owner: read(STRETCH.owner),
+			line: named(LINES, read(STRETCH.line)),
+			begunTick: read(STRETCH.begunTick),
+			buildTicks: read(STRETCH.buildTicks),
+			tiles: tiles(),
+		};
+	});
+	check(data, at, "ways");
+	return {
+		pricePerTile: goodsAt(head, WAYS.pricePerTile),
+		longest: head(WAYS.longest),
+		trails,
+		stretches,
 	};
 }

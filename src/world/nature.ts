@@ -382,6 +382,30 @@ function sow(
 	}
 }
 
+/** Why something is left out; both can be true. */
+const ON_PLOT = 1;
+const ON_WAY = 2;
+
+/** Leaves out what stands on built ways. Call it again after `clearPlots`. */
+export function clearWays(
+	nature: Nature,
+	{ width, height }: { width: number; height: number },
+	tiles: readonly { x: number; y: number }[],
+): void {
+	const isWay = new Uint8Array(width * height);
+	for (const { x, y } of tiles) isWay[y * width + x] = ON_WAY;
+	for (const { hidden, x, z, count } of Object.values(nature) as Scatter[]) {
+		for (let i = 0; i < count; i++) {
+			const column = Math.floor((x[i] as number) / METERS_PER_TILE);
+			const row = Math.floor((z[i] as number) / METERS_PER_TILE);
+			const isInside =
+				column >= 0 && row >= 0 && column < width && row < height;
+			const way = isInside ? (isWay[row * width + column] as number) : 0;
+			hidden[i] = ((hidden[i] as number) & ON_PLOT) | way;
+		}
+	}
+}
+
 /** Hides what stands on or right beside a plot. */
 export function clearPlots(
 	nature: Nature,
@@ -409,7 +433,7 @@ export function clearPlots(
 					z > low(building.y) &&
 					z < high(building.y)
 				) {
-					scatter.hidden[i] = 1;
+					scatter.hidden[i] = ON_PLOT;
 				}
 			}
 		}

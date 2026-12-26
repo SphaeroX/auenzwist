@@ -12,6 +12,8 @@ const DEMO = [
 	"**/memory.spec.ts",
 	"**/pages.spec.ts",
 	"**/settings.spec.ts",
+	"**/ways-determinism.spec.ts",
+	"**/ways.spec.ts",
 ];
 /** The same match in every browser. */
 const DETERMINISM = "**/determinism.spec.ts";

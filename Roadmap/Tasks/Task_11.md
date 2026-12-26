@@ -86,6 +86,8 @@ Der Task gilt erst als fertig, wenn alle Punkte erfüllt und durch Tests oder ei
 
 - **Aus Task_07 (2026-12-25):** Auf dem großen Land dauern einzelne Schritte nativ bis 58 ms, wenn viele Trupps zugleich neue Wege brauchen. Neue Wegfindung auch auf 256 Feldern messen (`tests/sim/land_tempo.rs`).
 
+- **Aus Task_08 (2026-12-26):** `ways_changed` verwirft bei jedem Fertigwerden und Abreißen eines Hauses oder Wegs alle Wegefelder; im künstlichen Fall dauerte ein Schritt dadurch bis 236 ms. Felder haben ungleiche Laufkosten (Weg 7, Gras 10), das muss die neue Wegfindung übernehmen.
+
 Taskspezifische Informationen während der Arbeit hier festhalten. Taskübergreifendes gehört in `Roadmap/README.md`.
 
 ## Abschluss-Checkliste

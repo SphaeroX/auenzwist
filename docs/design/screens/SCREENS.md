@@ -377,7 +377,7 @@ Alles Übrige in diesem Dokument und in `CONTROLS.md`, sofern es nicht unter 12.
 ### 12.3 Weiter offen
 
 - **Rechtliches:** ob die Startseite ein Impressum braucht, und die Prüfung der Namen. Beides ist nicht geprüft.
-- **Nicht gezeichnet:** Rückfragen „Partie verlassen“ und „Neu beginnen“, Siegbild für die Burgeroberung, Abschluss der gewonnenen Eroberung, Hochformat außerhalb einer Partie, „Einführung“, „Spielstand laden“, Ziehen von Weg, Palisade und Mauer. Weitere fehlende Ansichten nennt Schritt 1 des jeweiligen Tasks. Alle zuerst im Artefakt ergänzen und vom Nutzer abnehmen lassen, dann umsetzen.
+- **Nicht gezeichnet:** Rückfragen „Partie verlassen“ und „Neu beginnen“, Siegbild für die Burgeroberung, Abschluss der gewonnenen Eroberung, Hochformat außerhalb einer Partie, „Einführung“, „Spielstand laden“. Weitere fehlende Ansichten nennt Schritt 1 des jeweiligen Tasks. Alle zuerst im Artefakt ergänzen und vom Nutzer abnehmen lassen, dann umsetzen.
 - **Nicht geprüft:** Die Tafeln haben keine Logik und liefen nicht auf einem echten Handy. Die Weltbilder sind Standbilder.
 - **Spielregeln und weitere Ansichten:** `CONTROLS.md` Abschnitt 5.
 
@@ -423,3 +423,32 @@ Alles Übrige in diesem Dokument und in `CONTROLS.md`, sofern es nicht unter 12.
 | Gruppenwahl | „Merken als“, „Eine belegte Gruppe wird ersetzt.“, ganz leer „Mit der Ziffer rufst du sie später ab.“, „Noch frei“, „gerade gewählt“, Kreuz `aria-label` „Gruppenwahl schließen“ |
 
 „Auffüllen“ (U), „Zusammenlegen“ (J) und „Entlassen“ (Entf) stehen im Spiel, aber noch nicht in der Tabelle `CONTROLS.md` 2.2 (`docs/demo.md`).
+
+## 14. Weg, Palisade und Mauer ziehen
+
+**Vom Agenten entschieden (Auftrag vom 2026-12-25), nicht vom Nutzer abgenommen.** Entstanden in Task_08, nur für den Computer. Verhalten: `CONTROLS.md` 3.2. Quelle: `panels/part-line.cjs`. Im Spiel gibt es zuerst nur den Weg; Palisade und Mauer folgen in Task_13 und erscheinen bis dahin nicht, auch nicht gesperrt.
+
+| Tafel | Zeigt |
+|---|---|
+| `DeskWay` | 20 m, frei |
+| `DeskWayBlocked` | 28 m, die letzten zwei Felder liegen in einem Haus |
+| `DeskWayNext` | erstes Stück im Bau, das nächste schließt an |
+| `DeskWaySelected` | fertiges Stück gewählt |
+| `DeskWayDemolish` | Rückfrage vor dem Abreißen |
+| `LineMarks` | Griffe, Strecke in der Welt und Band in allen Zuständen |
+
+Zahlen sind Beispiele: 1 Holz je Feld von 4 m, höchstens 24 Felder auf einmal. Der Preis der Palisade ist offen, 40 Holz ist nur ein Platzhalter.
+
+| Ort | Text |
+|---|---|
+| Kachel | „Weg“, „5 Holz je 20 m“ |
+| Hinweis | „Linksklick oder Pfeiltasten setzen das Ende.“; nach dem Bauen „Der Weg ist im Bau. Zieh weiter oder drück „Fertig“.“ |
+| Band | „Weg“, „20 m, 5 Holz“, „Ende wechseln“ (R), „Fertig“ (Esc), „Weg bauen“ (Eingabe) |
+| Frei | „Freie Strecke, Träger und Trupps gehen hier schneller.“; zum Teil gebaut „12 m liegen schon und kosten nichts.“; Palisade und Mauer „Freie Strecke.“ |
+| Haus auf einem Weg | erlaubt, das Band sagt vorher „Guter Platz, verbaut aber einen Weg.“ |
+| Gesperrt, Gelände | „Der Weg kreuzt ein Gebäude.“ / „Hier liegt Fels im Weg.“ / „Hier liegt Erz im Weg.“ / „Über Wasser führt der Weg nur an Brücke und Furt.“ / „Der Boden ist zu steil.“ / „Hier endet die Karte.“ |
+| Gesperrt, sonst | „Zu weit weg von deiner Burg und deinen Lagerhäusern.“ / „Höchstens 96 m auf einmal.“ / „Hier liegt schon ein Weg.“ / „Es fehlen 3 Holz.“ |
+| Gewählt | „Weg“, „Hier geht es schneller voran“ (im Bau „Noch im Bau, erst fertig geht es hier schneller voran“, verbaut „Unterbrochen, ein Gebäude steht darauf“), „20 m lang“, „Vorrang“ gesperrt mit „Hier arbeitet niemand.“, „Abreißen“ |
+| Rückfrage | „Weg abreißen?“, „Träger und Trupps gehen hier dann wieder langsamer. Du erhältst 2 Holz zurück.“, „Weg abreißen“, „Weg behalten“ |
+
+Treffen mehrere Gründe zu, steht nur einer da: zuerst Gelände, dann Reichweite und Länge, zuletzt fehlende Ware.

@@ -23,6 +23,13 @@ body,
 .ui-world:focus {
 	outline: none;
 }
+/* A grip of a line can be taken. */
+.ui-world.ui-on-grip {
+	cursor: grab;
+}
+.ui-world.ui-holds-grip {
+	cursor: grabbing;
+}
 .ui-world.ui-tabbed:focus {
 	outline: var(--focus-width) solid var(--focus-color);
 	outline-offset: var(--focus-offset-inset);
@@ -72,7 +79,7 @@ body,
 	outline: none;
 }
 .az-build-tiles.ui-tiles {
-	grid-template-columns: repeat(10, minmax(0, 1fr));
+	grid-template-columns: repeat(11, minmax(0, 1fr));
 	margin-right: 0;
 }
 /* Names keep their width beside the placing panel; the row scrolls instead. */
@@ -85,6 +92,8 @@ body,
 		overscroll-behavior-x: contain;
 		scrollbar-width: thin;
 	}
+}
+@media (max-width: 1599px) {
 	.ui-tiles .az-build-name {
 		font-size: 15px;
 	}
@@ -142,8 +151,40 @@ body,
 	justify-content: center;
 	gap: 0 5px;
 }
+/* Laying a line and tearing down, from the boards `DeskWay` and `DeskWayDemolish`. */
+.azs-line-bad {
+	color: var(--madder-600);
+	font-weight: 700;
+}
+.azs-game-switch[aria-disabled="true"] .azs-switch__track {
+	border-color: var(--edge);
+	opacity: 0.6;
+}
+.azs-menuw.azs-line-ask {
+	width: 460px;
+	padding: 24px 28px 28px;
+	gap: var(--space-3);
+}
+.azs-line-ask .body {
+	line-height: 1.4;
+}
+.azs-line-ask .azs-menuw__row {
+	gap: var(--space-4);
+	margin-top: var(--space-2);
+}
 .azs-game-band .azs-game-place {
-	width: 320px;
+	width: 344px;
+}
+.azs-game-place__row .az-btn {
+	padding-inline: 10px;
+	white-space: nowrap;
+}
+.azs-game-place__row .az-btn:first-child {
+	flex: 1.5 1 0;
+}
+.ui-per {
+	margin-left: 5px;
+	white-space: nowrap;
 }
 /* Beside a wide panel there is only room for one column. */
 .azs-game-right .azs-drow {
@@ -317,6 +358,9 @@ body,
 }
 .ui-card-head img {
 	flex: none;
+}
+.azs-game-bild.azs-line-bild img {
+	top: -22px;
 }
 .azs-menu-start .ui-card-text {
 	margin: var(--space-3) 0 var(--space-4);

@@ -16,26 +16,34 @@ import {
 	type Formation,
 	type GameMap,
 	HUMAN,
+	LINES,
+	type LineKind,
 	type PlayerState,
 	type Reason,
 	type SimClient,
 	type Snapshot,
 	type Speed,
 	type SquadState,
+	type Stretch,
 	TICKS_PER_SECOND,
 	TROOPS,
 	type TroopKind,
+	tileOperand,
 	UNITS_PER_TILE,
 	WALLS_WEAR_FROM_TICK,
+	type WaySimClient,
+	type Ways,
 } from "../sim/protocol";
-import type { Pick, WorldView } from "../world/view";
+import type { HoverTarget, Pick, WorldView } from "../world/view";
 import { BESIDE_END, castleZoom, END_RIDE_MS } from "./camera";
 import { Chronicle } from "./chronicle";
+import { formatSeconds } from "./format";
 import { Guide } from "./guide";
 import { Income } from "./income";
+import { LineWork } from "./line-work";
 import { type Front, News } from "./news";
 import { dismissBlock, isThin, mergeSteps, refillBlock } from "./reinforce";
-import { buildBlock, formationBlock, trainBlock } from "./rules";
+import { buildBlock, formationBlock, goodsBlock, trainBlock } from "./rules";
 import { type SiteTrouble, siteTrouble, steepGround, steepTiles } from "./site";
 import { wallDistance } from "./wall";
 
@@ -43,7 +51,9 @@ type Zone =
 	| { type: "rest" }
 	| { type: "build" }
 	| { type: "building"; id: number }
+	| { type: "stretch"; id: number }
 	| { type: "squads"; ids: number[] }
+	| { type: "line"; line: LineKind }
 	| Placing;
 
 interface Placing {
@@ -63,6 +73,7 @@ export type Dialog =
 	| { type: "keys" }
 	| { type: "settings" }
 	| { type: "surrender" }
+	/** A building or a stretch. */
 	| { type: "demolish"; id: number }
 	| { type: "dismiss"; ids: readonly number[] };
 export type Overlay = "map" | "letter" | "groups";
@@ -80,8 +91,12 @@ export interface Explanation {
 export type Category = "all" | "supply" | "craft" | "trade" | "defence";
 export type Outcome = "won" | "lost" | "surrendered";
 
+/** A simulation without ways, as in tests, offers none. */
+type MatchSim = SimClient &
+	Partial<globalThis.Pick<WaySimClient, "planLine" | "onWays">>;
+
 export interface MatchOptions {
-	sim: SimClient;
+	sim: MatchSim;
 	world: WorldView;
 	map: GameMap;
 	definitions: Definitions;
@@ -136,10 +151,18 @@ export class Match {
 	private grip = { x: 0, y: 0 };
 	private placeRequest = 0;
 	private previewAllowed = false;
-	private readonly sim: SimClient;
+	/** The line that is being laid. */
+	line: LineWork | null = null;
+	ways: Ways | null = null;
+	/** Keys were used last, not the mouse: only then a ring shows what they steer. */
+	byKeys = false;
+	private isBuildingLine = false;
+	private shownHover = "";
+	private readonly sim: MatchSim;
 	private readonly world: WorldView;
 	private readonly now: () => number;
 	private readonly unsubscribe: () => void;
+	private readonly unsubscribeWays: (() => void) | undefined;
 
 	constructor(options: MatchOptions) {
 		this.sim = options.sim;
@@ -153,10 +176,16 @@ export class Match {
 		this.unsubscribe = this.sim.onSnapshot((snapshot) =>
 			this.receive(snapshot),
 		);
+		this.unsubscribeWays = this.sim.onWays?.((ways) => {
+			this.ways = ways;
+			this.forgetLost();
+			this.line?.refresh();
+		});
 		this.applySpeed();
 	}
 
 	dispose(): void {
+		this.unsubscribeWays?.();
 		this.unsubscribe();
 	}
 
@@ -185,6 +214,9 @@ export class Match {
 				return "Z1";
 			case "preview":
 				return "Z2";
+			case "line":
+				return "Z3";
+			case "stretch":
 			case "building":
 				return "Z4";
 			case "squads":
@@ -215,6 +247,49 @@ export class Match {
 			: undefined;
 	}
 
+	get selectedStretch(): Stretch | undefined {
+		return this.zoneNow.type === "stretch"
+			? this.stretch(this.zoneNow.id)
+			: undefined;
+	}
+
+	stretch(id: number): Stretch | undefined {
+		return this.ways?.stretches.find((stretch) => stretch.id === id);
+	}
+
+	/** Seconds until a stretch helps, 0 once it does. */
+	secondsLeft({ begunTick, buildTicks }: Stretch): number {
+		const left = begunTick + buildTicks - (this.snapshot?.tick ?? 0);
+		return Math.max(0, left) / TICKS_PER_SECOND;
+	}
+
+	/** The stretch on a tile, by whomever. */
+	private stretchAt(x: number, y: number): Stretch | undefined {
+		const isHere = isOnTile(x, y);
+		return this.ways?.stretches.find(({ tiles }) => tiles.some(isHere));
+	}
+
+	/** Whether a building stands on the stretch, so that nobody can walk all of it. */
+	isCut({ tiles }: Stretch): boolean {
+		return (this.snapshot?.buildings ?? []).some(({ kind, x, y }) =>
+			tiles.some(isOnPlot(x, y, this.sizeOf(kind))),
+		);
+	}
+
+	/** Whether the building at the preview would stand on a way, trodden or built. */
+	get isPreviewOnWay(): boolean {
+		const { zoneNow: zone, ways } = this;
+		if (zone.type !== "preview" || !ways) return false;
+		const isHere = isOnPlot(zone.x, zone.y, this.sizeOf(zone.building));
+		const laid = ways.stretches.map(({ tiles }) => tiles);
+		return [...ways.trails, ...laid].some((tiles) => tiles.some(isHere));
+	}
+
+	private ownStretchAt(x: number, y: number): Stretch | undefined {
+		const stretch = this.stretchAt(x, y);
+		return stretch?.owner === HUMAN ? stretch : undefined;
+	}
+
 	get hasSquads(): boolean {
 		return this.snapshot?.squads.some((s) => s.owner === HUMAN) ?? false;
 	}
@@ -226,8 +301,9 @@ export class Match {
 		return (feudTick - tick) / TICKS_PER_SECOND;
 	}
 
-	/** Why the building cannot stand at the preview, `null` if it can. */
+	/** Why the building cannot stand at the preview or the line not lie there, or `null`. */
 	get previewBlock(): string | null {
+		if (this.line) return this.line.block;
 		const { zoneNow: zone, player } = this;
 		if (zone.type !== "preview" || !player) return null;
 		if (zone.reason === null) return t("build.checking");
@@ -317,6 +393,7 @@ export class Match {
 		const second = Math.floor(snapshot.tick / TICKS_PER_SECOND);
 		if (second !== Math.floor((before?.tick ?? 0) / TICKS_PER_SECOND)) {
 			this.askPlace();
+			this.line?.refresh();
 		}
 	}
 
@@ -362,9 +439,14 @@ export class Match {
 		if (this.zoneNow.type === "building" && !this.selectedBuilding) {
 			this.setZone({ type: "rest" });
 		}
+		if (this.zoneNow.type === "stretch" && !this.selectedStretch) {
+			this.setZone({ type: "rest" });
+		}
 		const { dialog } = this;
 		const isPointless =
-			(dialog?.type === "demolish" && !this.building(dialog.id)) ||
+			(dialog?.type === "demolish" &&
+				!this.building(dialog.id) &&
+				!this.stretch(dialog.id)) ||
 			(dialog?.type === "dismiss" && !dialog.ids.some(exists));
 		if (isPointless) this.setDialog(null);
 	}
@@ -407,9 +489,14 @@ export class Match {
 			this.overlay = null;
 		if (zone.type !== "squads" && zone.type !== "rest") this.several = false;
 		if (zone.type !== "preview") this.world.setPreview(null);
+		if (zone.type !== "line") {
+			this.line?.close();
+			this.line = null;
+		}
 		const selection = {
 			buildings: zone.type === "building" ? [zone.id] : [],
 			squads: this.squads,
+			...(zone.type === "stretch" && { stretch: zone.id }),
 		};
 		const shown = JSON.stringify(selection);
 		if (shown !== this.shownSelection) this.world.setSelection(selection);
@@ -429,6 +516,7 @@ export class Match {
 	tap(x: number, y: number): void {
 		this.explanation = null;
 		if (this.zoneNow.type === "preview") this.hover(x, y);
+		else if (this.line) this.line.click(x, y);
 		else this.orderOrSelect(x, y);
 	}
 
@@ -447,7 +535,13 @@ export class Match {
 			this.place();
 			return;
 		}
+		if (this.line) {
+			this.line.click(x, y);
+			return;
+		}
 		const pick = this.world.pick(x, y);
+		const stretch =
+			pick?.type === "ground" ? this.ownStretchAt(pick.x, pick.y) : undefined;
 		const own = pick && this.ownerOf(pick) === HUMAN;
 		if (pick?.type === "squad" && own) {
 			this.chooseSquad(pick.id, add || this.several);
@@ -455,6 +549,8 @@ export class Match {
 			return;
 		} else if (pick?.type === "building" && own) {
 			this.setZone({ type: "building", id: pick.id });
+		} else if (stretch) {
+			this.setZone({ type: "stretch", id: stretch.id });
 		} else if (pick && pick.type !== "ground") {
 			const { title, text } = this.describe(pick) ?? {};
 			if (title) this.hint(text ? `${title}, ${text}` : title);
@@ -471,7 +567,7 @@ export class Match {
 	}
 
 	frame(frame: Frame, done: boolean): void {
-		if (this.zoneNow.type === "preview") return;
+		if (this.zoneNow.type === "preview" || this.line) return;
 		this.explanation = null;
 		this.marquee = done ? null : frame;
 		if (!done) return;
@@ -491,6 +587,7 @@ export class Match {
 	}
 
 	private describe(pick: Pick): { title: string; text: string } | null {
+		if (pick.type === "ground") return this.describeWay(pick.x, pick.y);
 		const squad = pick.type === "squad" ? this.squad(pick.id) : undefined;
 		const building =
 			pick.type === "building" ? this.building(pick.id) : undefined;
@@ -508,6 +605,18 @@ export class Match {
 			: { title: t("squad.enemy", { name }), text: "" };
 	}
 
+	/** Every way that can be seen tells whether it helps. */
+	private describeWay(x: number, y: number) {
+		const stretch = this.stretchAt(x, y);
+		const isTrail = this.ways?.trails.some((way) => way.some(isOnTile(x, y)));
+		if (!stretch && !isTrail) return null;
+		const isReady = !stretch || this.secondsLeft(stretch) === 0;
+		return {
+			title: t("line.way.name"),
+			text: t(isReady ? "line.way.does" : "line.way.waits"),
+		};
+	}
+
 	/** Tells what lies at the point, if there is anything. */
 	explainAt(x: number, y: number, stays: boolean): void {
 		const pick = this.world.pick(x, y);
@@ -521,6 +630,44 @@ export class Match {
 		const { crosshair } = this;
 		const at = crosshair && this.world.toScreen(crosshair.x, crosshair.y);
 		if (at) this.explainAt(at.x, at.y, true);
+	}
+
+	/** The words of a panel about its own building, beside a point of the screen. */
+	explainBuilding(kind: BuildingKind, x: number, y: number): void {
+		if (this.explanation?.stays) {
+			this.explanation = null;
+			return;
+		}
+		this.overlay = null;
+		const title = t(`building.${kind}.name`);
+		this.explanation = { title, text: this.adviceOn(kind), x, y, stays: true };
+	}
+
+	/** The same for a way: what it is good for and what it costs. */
+	explainLine(line: LineKind, x: number, y: number): void {
+		if (this.explanation?.stays) {
+			this.explanation = null;
+			return;
+		}
+		this.overlay = null;
+		const title = t(`line.${line}.name`);
+		const text = t(`line.${line}.advice`);
+		this.explanation = { title, text, x, y, stays: true };
+	}
+
+	private adviceOn(kind: BuildingKind): string {
+		const { workers, produces, perMinute, buildSeconds } =
+			this.definition(kind);
+		const words = [`${this.describeBuilding(kind)}.`];
+		if (workers > 0) words.push(t("building.places", { places: workers }));
+		if (produces) {
+			const good = t(`good.${produces}`);
+			words.push(t("building.yields", { amount: perMinute, good }));
+		}
+		if (kind !== "castle") {
+			words.push(t("building.takes", { time: formatSeconds(buildSeconds) }));
+		}
+		return words.join(" ");
 	}
 
 	closeExplanation(): void {
@@ -744,7 +891,7 @@ export class Match {
 
 	/** Why no group can be called now, or `null`. */
 	groupBlock(index: number): string | null {
-		if (this.zoneNow.type === "preview") return t("group.placing");
+		if (this.zoneNow.type === "preview" || this.line) return t("group.placing");
 		return this.groups[index]?.length
 			? null
 			: t("group.missing", { number: index + 1 });
@@ -784,6 +931,64 @@ export class Match {
 		this.askPlace();
 	}
 
+	/** The tile of a line: a first piece lies on the ground at once. */
+	chooseLine(line: LineKind): void {
+		const { planLine } = this.sim;
+		if (!planLine) return;
+		if (this.line) {
+			this.setZone({ type: "build" });
+			return;
+		}
+		const { player, ways } = this;
+		const block = player && ways && goodsBlock(player.goods, ways.pricePerTile);
+		if (block) {
+			this.refuse(block);
+			return;
+		}
+		const { x, y } = this.crosshair ?? this.world.camera();
+		this.setZone({ type: "line", line });
+		this.setCrosshair(null);
+		this.line = new LineWork(
+			line,
+			{
+				sim: { planLine: (...plan) => planLine.apply(this.sim, plan) },
+				world: this.world,
+				map: this.map,
+				sizeOf: this.sizeOf,
+				buildings: () => this.snapshot?.buildings ?? [],
+				player: () => this.player,
+			},
+			{ x: Math.floor(x), y: Math.floor(y) },
+			this.byKeys,
+		);
+	}
+
+	private async buildLine(line: LineWork): Promise<void> {
+		if (!line.plan || this.isBuildingLine) return;
+		if (line.block) {
+			this.refuse(line.block);
+			return;
+		}
+		this.isBuildingLine = true;
+		const [from, to] = line.ends;
+		const reason = await this.send({
+			kind: "buildLine",
+			a: LINES.indexOf(line.line),
+			b: tileOperand(from),
+			c: tileOperand(to),
+		});
+		this.isBuildingLine = false;
+		if (reason !== "ok") return;
+		this.news.succeed();
+		if (this.line === line) line.goOn();
+	}
+
+	/** Keys or mouse: only with keys a ring shows the end that they steer. */
+	useKeys(byKeys: boolean): void {
+		this.byKeys = byKeys;
+		this.line?.useKeys(byKeys);
+	}
+
 	private corner(kind: BuildingKind, x: number, y: number) {
 		const { size } = this.definition(kind);
 		const inside = (value: number, limit: number) =>
@@ -793,6 +998,7 @@ export class Match {
 
 	/** Whether a finger at this point takes the preview; then `carry` moves it. */
 	grab(x: number, y: number): boolean {
+		if (this.line) return this.line.grab(x, y);
 		const zone = this.zoneNow;
 		const ground = this.world.groundAt(x, y);
 		if (zone.type !== "preview" || !ground) return false;
@@ -805,6 +1011,7 @@ export class Match {
 	}
 
 	carry(x: number, y: number): void {
+		this.line?.carry(x, y);
 		const ground = this.world.groundAt(x, y);
 		if (this.zoneNow.type !== "preview" || !ground) return;
 		const { size } = this.definition(this.zoneNow.building);
@@ -814,14 +1021,42 @@ export class Match {
 		});
 	}
 
+	/** The pointer lets go of a grip. */
+	letGo(): void {
+		this.line?.letGo();
+	}
+
 	/** Words that only came because the mouse rested go with it. */
 	leaveWorld(): void {
+		this.showHover(null);
 		if (!this.explanation?.stays) this.explanation = null;
 	}
 
+	private showHover(target: HoverTarget | null): void {
+		const shown = target ? `${target.type} ${target.id}` : "";
+		if (shown !== this.shownHover) this.world.setHover?.(target);
+		this.shownHover = shown;
+	}
+
+	/** What a click at this point would choose. */
+	private targetAt(x: number, y: number): HoverTarget | null {
+		const isChoosing = ["Z0", "Z1", "Z4", "Z5"].includes(this.state);
+		const pick = isChoosing ? this.world.pick(x, y) : null;
+		if (!pick || pick.type === "squad") return null;
+		if (pick.type === "building") {
+			return this.ownerOf(pick) === HUMAN
+				? { type: "building", id: pick.id }
+				: null;
+		}
+		const stretch = this.ownStretchAt(pick.x, pick.y);
+		return stretch ? { type: "stretch", id: stretch.id } : null;
+	}
+
 	hover(x: number, y: number): void {
-		this.leaveWorld();
+		if (!this.explanation?.stays) this.explanation = null;
+		if (this.world.setHover) this.showHover(this.targetAt(x, y));
 		this.setCrosshair(null);
+		this.line?.hover(x, y);
 		if (this.zoneNow.type !== "preview") return;
 		const ground = this.world.groundAt(x, y);
 		if (ground) {
@@ -910,6 +1145,7 @@ export class Match {
 	}
 
 	private togglePriority(): void {
+		if (this.selectedStretch) this.refuse(t("building.noWork"));
 		const building = this.selectedBuilding;
 		if (!building) return;
 		if (building.maxWorkers === 0) {
@@ -924,6 +1160,8 @@ export class Match {
 	}
 
 	private askDemolish(): void {
+		const { selectedStretch: stretch } = this;
+		if (stretch) this.setDialog({ type: "demolish", id: stretch.id });
 		const building = this.selectedBuilding;
 		if (!building) return;
 		if (building.kind === "castle") this.refuse(t("building.castleStays"));
@@ -1013,6 +1251,7 @@ export class Match {
 				break;
 			case "rotatePreview":
 				this.rotatePreview();
+				this.line?.switchEnd();
 				break;
 			case "nextFormation":
 				this.nextFormation();
@@ -1106,7 +1345,7 @@ export class Match {
 		else if (this.several) this.several = false;
 		else {
 			this.setZone({
-				type: this.zoneNow.type === "preview" ? "build" : "rest",
+				type: this.zoneNow.type === "preview" || this.line ? "build" : "rest",
 			});
 		}
 	}
@@ -1148,6 +1387,11 @@ export class Match {
 		const cos = Math.cos(angle);
 		const sin = Math.sin(angle);
 		const step = { x: x * cos - y * sin, y: x * sin + y * cos };
+		if (this.line) {
+			this.line.step(Math.round(step.x), Math.round(step.y));
+			const end = this.line.activeEnd;
+			return { x: end.x + 0.5, y: end.y + 0.5 };
+		}
 		if (this.zoneNow.type === "preview") {
 			const { size } = this.definition(this.zoneNow.building);
 			this.movePreview({
@@ -1195,6 +1439,10 @@ export class Match {
 			void this.place();
 			return;
 		}
+		if (this.line) {
+			void this.buildLine(this.line);
+			return;
+		}
 		const screen =
 			this.crosshair && this.world.toScreen(this.crosshair.x, this.crosshair.y);
 		if (!screen) return;
@@ -1208,6 +1456,19 @@ export class Match {
 			this.select(screen.x, screen.y, true);
 		}
 	}
+}
+
+/** Whether a tile belongs to the plot of a building. */
+function isOnPlot(x: number, y: number, size: number) {
+	return (tile: { x: number; y: number }) =>
+		tile.x >= x && tile.y >= y && tile.x < x + size && tile.y < y + size;
+}
+
+/** Whether a tile is the one at a point. */
+function isOnTile(x: number, y: number) {
+	const [column, row] = [Math.floor(x), Math.floor(y)];
+	return (tile: { x: number; y: number }) =>
+		tile.x === column && tile.y === row;
 }
 
 function clamp(value: number, limit: number): number {

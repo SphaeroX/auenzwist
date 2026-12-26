@@ -13,6 +13,9 @@ import {
 	type TroopKind,
 } from "../sim/protocol";
 
+/** Share of the price that comes back for something finished. */
+const REFUND_PERCENT = 50;
+
 export function goodsList(goods: Goods): { good: Good; amount: number }[] {
 	return GOODS.map((good) => ({ good, amount: goods[good] })).filter(
 		({ amount }) => amount > 0,
@@ -37,7 +40,8 @@ export function missingGoods(have: Goods, cost: Goods): Goods {
 	return missing;
 }
 
-function goodsBlock(have: Goods, cost: Goods): string | null {
+/** What of a price is missing, or `null`. */
+export function goodsBlock(have: Goods, cost: Goods): string | null {
 	const missing = missingGoods(have, cost);
 	const [first, ...others] = goodsList(missing);
 	if (!first) return null;
@@ -45,6 +49,28 @@ function goodsBlock(have: Goods, cost: Goods): string | null {
 	return t(isOne ? "build.missingOne" : "build.missing", {
 		goods: goodsText(missing),
 	});
+}
+
+/** What comes back when something is torn down. The simulation rounds down as well. */
+export function refundOf(cost: Goods, isFinished: boolean): Goods {
+	const back = { ...cost };
+	if (isFinished) {
+		for (const good of GOODS) {
+			back[good] = Math.floor((cost[good] * REFUND_PERCENT) / 100);
+		}
+	}
+	return back;
+}
+
+/** Goods in a sentence, "40 Holz und 20 Stein". */
+export function goodsInWords(goods: Goods): string {
+	const parts = goodsList(goods).map(
+		({ good, amount }) => `${amount} ${t(`good.${good}`)}`,
+	);
+	const last = parts.pop() ?? "";
+	return parts.length > 0
+		? t("goods.and", { first: parts.join(", "), last })
+		: last;
 }
 
 /** Why a building cannot be chosen, or `null`. */

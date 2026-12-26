@@ -380,6 +380,48 @@
    "w": 1440,
    "h": 1100,
    "title": "Einstellungen und Gruppenwahl: Zustände"
+  },
+  "DeskWay.dc.html": {
+   "x": 0,
+   "y": 21370,
+   "w": 1440,
+   "h": 900,
+   "title": "Weg ziehen, frei"
+  },
+  "DeskWayBlocked.dc.html": {
+   "x": 1520,
+   "y": 21370,
+   "w": 1440,
+   "h": 900,
+   "title": "Weg ziehen, gesperrt"
+  },
+  "DeskWayNext.dc.html": {
+   "x": 3040,
+   "y": 21370,
+   "w": 1440,
+   "h": 900,
+   "title": "Nach dem Bauen, nächstes Stück"
+  },
+  "DeskWaySelected.dc.html": {
+   "x": 0,
+   "y": 22410,
+   "w": 1440,
+   "h": 900,
+   "title": "Weg gewählt"
+  },
+  "DeskWayDemolish.dc.html": {
+   "x": 1520,
+   "y": 22410,
+   "w": 1440,
+   "h": 900,
+   "title": "Weg abreißen, Rückfrage"
+  },
+  "LineMarks.dc.html": {
+   "x": 3040,
+   "y": 22410,
+   "w": 1440,
+   "h": 1490,
+   "title": "Strecke ziehen: Zeichen und Zustände"
   }
  },
  "order": [
@@ -435,7 +477,13 @@
   "DeskSettingsOff.dc.html",
   "DeskGroups.dc.html",
   "DeskGroupsEmpty.dc.html",
-  "SettingsStates.dc.html"
+  "SettingsStates.dc.html",
+  "DeskWay.dc.html",
+  "DeskWayBlocked.dc.html",
+  "DeskWayNext.dc.html",
+  "DeskWaySelected.dc.html",
+  "DeskWayDemolish.dc.html",
+  "LineMarks.dc.html"
  ],
  "notes": {
   "t1": {
@@ -504,6 +552,13 @@
    "x": 0,
    "y": 17333,
    "text": "Einstellungen und Gruppenwahl (vom Agenten entschieden, Auftrag vom 2026-12-25)",
+   "kind": "title1",
+   "maxW": 3440
+  },
+  "t10": {
+   "x": 0,
+   "y": 21070,
+   "text": "Weg, Palisade und Mauer ziehen (vom Agenten entschieden, Auftrag vom 2026-12-25)",
    "kind": "title1",
    "maxW": 3440
   }

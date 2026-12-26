@@ -17,6 +17,8 @@ export type WorldGesture =
 	| { type: "order"; x: number; y: number }
 	| ({ type: "frame"; done: boolean } & Frame)
 	| { type: "frameCancelled" }
+	/** A grip follows the pointer. */
+	| { type: "carry"; x: number; y: number }
 	| { type: "pan"; x: number; y: number }
 	| { type: "turn"; x: number }
 	| { type: "hover"; x: number; y: number };
@@ -37,7 +39,13 @@ export class PointerGestures {
 	private last = this.start;
 	private dragging = false;
 
-	constructor(private readonly report: (gesture: WorldGesture) => void) {}
+	private carrying = false;
+
+	constructor(
+		private readonly report: (gesture: WorldGesture) => void,
+		/** Whether a left drag that began at this point carries something along. */
+		private readonly carriesFrom: (start: Position) => boolean = () => false,
+	) {}
 
 	down(button: number, at: Position): void {
 		if (this.button !== null) return;
@@ -45,6 +53,7 @@ export class PointerGestures {
 		this.start = at;
 		this.last = at;
 		this.dragging = false;
+		this.carrying = false;
 	}
 
 	/** `buttons` as the browser tells them: with several, it reports only the last release. */
@@ -65,8 +74,8 @@ export class PointerGestures {
 			this.report(at.shift ? { type: "turn", x } : { type: "pan", x, y });
 			return;
 		}
-		if (this.isFar(at)) this.dragging = true;
-		if (this.dragging && this.button === LEFT) this.frame(at, false);
+		if (this.button === LEFT) this.drag(at, false);
+		else if (this.isFar(at)) this.dragging = true;
 	}
 
 	up(button: number, at: Position): void {
@@ -74,7 +83,7 @@ export class PointerGestures {
 		this.button = null;
 		const dragged = this.dragging || this.isFar(at);
 		if (button === LEFT) {
-			if (dragged) this.frame(at, true);
+			if (dragged) this.drag(at, true);
 			else this.report({ type: "select", x: at.x, y: at.y, shift: at.shift });
 		}
 		if (button === RIGHT && !dragged) {
@@ -83,11 +92,21 @@ export class PointerGestures {
 	}
 
 	cancel(): void {
-		if (this.dragging && this.button === LEFT) {
+		if (this.dragging && !this.carrying && this.button === LEFT) {
 			this.report({ type: "frameCancelled" });
 		}
 		this.button = null;
 		this.dragging = false;
+	}
+
+	private drag(at: Position, done: boolean): void {
+		if (!this.dragging) {
+			if (!this.isFar(at)) return;
+			this.dragging = true;
+			this.carrying = this.carriesFrom(this.start);
+		}
+		if (this.carrying) this.report({ type: "carry", x: at.x, y: at.y });
+		else this.frame(at, done);
 	}
 
 	private isFar({ x, y }: Position): boolean {

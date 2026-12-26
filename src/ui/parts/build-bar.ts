@@ -1,15 +1,33 @@
 import { t } from "../../i18n";
 import { enterSign, escapeSign } from "../../input/key-names";
-import type { BuildingDefinition, BuildingKind } from "../../sim/protocol";
+import {
+	type BuildingDefinition,
+	type BuildingKind,
+	GOODS,
+	type Goods,
+	type LineKind,
+	METERS_PER_TILE,
+} from "../../sim/protocol";
+import type { LineWork } from "../line-work";
 import type { Category, Match } from "../match";
-import { buildBlock, costText } from "../rules";
+import { buildBlock, costText, goodsBlock } from "../rules";
 import { h, type VNode } from "../vdom";
-import { button, closeButton, icon, picture, price } from "./common";
+import {
+	button,
+	closeButton,
+	GOOD_ICONS,
+	IMAGES,
+	icon,
+	line,
+	picture,
+	price,
+} from "./common";
 
 const CATEGORIES: Record<
-	Exclude<BuildingKind, "castle">,
+	LineKind | Exclude<BuildingKind, "castle">,
 	Exclude<Category, "all">
 > = {
+	way: "supply",
 	house: "supply",
 	woodcutter: "supply",
 	fisher: "supply",
@@ -66,7 +84,9 @@ export function buildBand(match: Match): VNode {
 						return h(
 							"li",
 							{ key: kind, hidden: !shown },
-							tile(match, match.definition(kind)),
+							kind === "way"
+								? lineTile(match, kind)
+								: tile(match, match.definition(kind)),
 						);
 					}),
 				),
@@ -74,6 +94,7 @@ export function buildBand(match: Match): VNode {
 			),
 		),
 		zone.type === "preview" && placing(match, zone.building),
+		match.line && laying(match, match.line),
 	);
 }
 
@@ -110,10 +131,136 @@ function tile(match: Match, building: BuildingDefinition): VNode {
 	);
 }
 
+/** Tiles of a piece whose price stands on the tile. */
+const PIECE = 5;
+
+function lineTile(match: Match, line: LineKind): VNode {
+	const { player, ways } = match;
+	const name = t(`line.${line}.name`);
+	const one = ways?.pricePerTile ?? NOTHING;
+	const cost = { ...one };
+	for (const good of GOODS) cost[good] *= PIECE;
+	const block = player && goodsBlock(player.goods, one);
+	const meters = PIECE * METERS_PER_TILE;
+	const words = [
+		t("line.tile", { name, cost: costText(cost), meters }),
+		// The sentences are joined with full stops below.
+		t(`line.${line}.advice`).replace(/\.$/, ""),
+	];
+	if (block) words.push(block);
+	return h(
+		"button",
+		{
+			type: "button",
+			class: "az-build-tile",
+			"data-kind": line,
+			title: words.slice(1).join(". "),
+			"aria-label": words.join(". "),
+			"aria-pressed": String(match.line?.line === line),
+			"aria-disabled": block ? "true" : null,
+			"data-state": block ? "poor" : null,
+			onClick: () => match.chooseLine(line),
+		},
+		h("span", { class: "az-build-art" }, picture(`buildings/${line}.jpg`)),
+		h("span", { class: "az-build-name name" }, name),
+		h(
+			"span",
+			{ class: "az-build-cost caption" },
+			price(cost, 16, player?.goods),
+			h("span", { class: "ui-per" }, t("line.per", { meters })),
+		),
+	);
+}
+
+const NOTHING: Goods = { wood: 0, stone: 0, iron: 0, food: 0, coins: 0 };
+
+/** The band while a line is laid. Boards: `DeskWay`, `LineMarks`. */
+function laying(match: Match, work: LineWork): VNode {
+	const { plan, block, praise, meters } = work;
+	const name = t(`line.${work.line}.name`);
+	const one = match.ways?.pricePerTile ?? plan?.cost ?? NOTHING;
+	const asked = GOODS.filter((good) => one[good] > 0);
+	const cost = asked
+		.map((good) => `${plan?.cost[good] ?? 0} ${t(`good.${good}`)}`)
+		.join(", ");
+	return h(
+		"div",
+		{
+			class: "azs-game-place",
+			role: "group",
+			"aria-label": t("build.place", { name }),
+		},
+		h(
+			"div",
+			{ class: "azs-game-place__head" },
+			h("span", { class: "title-sm" }, name),
+			h(
+				"span",
+				{ class: "azs-game-preis label" },
+				t("line.length", { meters, cost }),
+				...asked.map((good) => icon(GOOD_ICONS[good], 22)),
+			),
+		),
+		status(block ?? praise, plan === null || block === null),
+		h(
+			"div",
+			{ class: "azs-game-place__row" },
+			button({
+				label: t("line.switch"),
+				icon: icon("move"),
+				key: match.keys.sign("rotatePreview"),
+				onClick: () => match.act("rotatePreview"),
+			}),
+			button({
+				label: t("line.done"),
+				key: escapeSign(),
+				onClick: () => match.act("cancel"),
+			}),
+		),
+		confirm(match, name, block !== null),
+	);
+}
+
+/** Kept, because the browser asks again for a picture that nobody holds. */
+const placeSigns: HTMLImageElement[] = [];
+
+/** Both signs of a place alternate quickly: a first loading would be broken off half way. */
+export function fetchPlaceSigns(): void {
+	if (placeSigns.length > 0) return;
+	for (const name of ["success", "error"]) {
+		const sign = new Image();
+		sign.src = `${IMAGES}/icons/${name}.svg`;
+		placeSigns.push(sign);
+	}
+}
+
+/** One sentence about the place, with a sign besides the colour. */
+function status(text: string, isGood: boolean): VNode {
+	return h(
+		"p",
+		{ class: "azs-game-ok body", role: "status" },
+		icon(isGood ? "success" : "error"),
+		h("span", { class: isGood ? null : "azs-line-bad" }, text),
+	);
+}
+
+function confirm(match: Match, name: string, blocked: boolean): VNode {
+	return button({
+		label: t("build.confirm", { name }),
+		icon: line("hammer"),
+		key: enterSign(),
+		kind: "main",
+		className: "az-btn--block",
+		blocked,
+		onClick: () => match.act("confirm"),
+	});
+}
+
 function placing(match: Match, kind: BuildingKind): VNode {
 	const name = t(`building.${kind}.name`);
 	const block = match.previewBlock;
 	const isKnown = match.zone.type === "preview" && match.zone.reason !== null;
+	const praise = t(match.isPreviewOnWay ? "build.overWay" : "build.good");
 	return h(
 		"div",
 		{
@@ -131,11 +278,9 @@ function placing(match: Match, kind: BuildingKind): VNode {
 				price(match.definition(kind).cost, 22),
 			),
 		),
-		h(
-			"p",
-			{ class: "azs-game-ok body", role: "status" },
-			icon(isKnown && block ? "error" : "success"),
-			h("span", {}, isKnown ? (block ?? t("build.good")) : t("build.checking")),
+		status(
+			isKnown ? (block ?? praise) : t("build.checking"),
+			!isKnown || block === null,
 		),
 		h(
 			"div",
@@ -152,13 +297,6 @@ function placing(match: Match, kind: BuildingKind): VNode {
 				onClick: () => match.act("cancel"),
 			}),
 		),
-		button({
-			label: t("build.confirm"),
-			key: enterSign(),
-			kind: "main",
-			className: "az-btn--block",
-			blocked: block !== null,
-			onClick: () => match.act("confirm"),
-		}),
+		confirm(match, name, block !== null),
 	);
 }

@@ -3,6 +3,7 @@
 import { Camera } from "@babylonjs/core/Cameras/camera";
 import { FloatingOriginCurrentScene } from "@babylonjs/core/Materials/floatingOriginMatrixOverrides";
 import { Matrix, Vector3 } from "@babylonjs/core/Maths/math.vector";
+import { Mesh } from "@babylonjs/core/Meshes/mesh";
 import { Scene } from "@babylonjs/core/scene";
 import type { BuildingKind, Snapshot } from "../sim/protocol";
 import { bystanders, hasResidents, undisturbed } from "./bystanders";
@@ -15,6 +16,7 @@ import { groundOf } from "./ground";
 import { groundPixelsFor, groundSteps } from "./ground-paint";
 import { createLand } from "./land";
 import { createLighting } from "./lighting";
+import { createLineView } from "./line-view";
 import { createMarks } from "./marks";
 import { pickAt, pickSquadsIn } from "./picking";
 import {
@@ -34,6 +36,8 @@ import {
 } from "./surface-material";
 import { layerSteps } from "./surface-textures";
 import type { CreateWorldView, WorldView } from "./view";
+import { drawHidden } from "./warm-up";
+import { adoptTrails } from "./ways";
 
 /** Camera with a view matrix from outside instead of position and target. */
 class PoseCamera extends Camera {
@@ -84,6 +88,7 @@ export const createWorldView: CreateWorldView = async ({
 	definitions,
 	quality: wanted,
 	path: forced,
+	trails,
 	onError,
 }) => {
 	const { engine, path, gpu } = await createGraphics(
@@ -116,6 +121,7 @@ export const createWorldView: CreateWorldView = async ({
 	);
 	const sizeOf = (kind: BuildingKind): number => sizes.get(kind) ?? 2;
 	const ground = groundOf(map, sizeOf("castle"));
+	if (trails) adoptTrails(ground, sizeOf("castle"), trails);
 	const rig = new CameraRig(ground, map);
 	await breathe();
 	const figures = new FigureTracker();
@@ -141,6 +147,7 @@ export const createWorldView: CreateWorldView = async ({
 		({ kind }) => sizeOf(kind),
 		castleSize,
 		groundPixels,
+		trails ?? [],
 		settings(),
 	);
 	await breathe();
@@ -179,6 +186,8 @@ export const createWorldView: CreateWorldView = async ({
 	});
 	const marks = createMarks(scene, ground, matt, shapeOf, structures.baseOf);
 
+	const lines = createLineView(scene, ground, matt, lighting.shadows, land);
+
 	let people: ReturnType<typeof bystanders> = [];
 	let needsPeople = true;
 	let snapshot: Snapshot | null = null;
@@ -214,10 +223,13 @@ export const createWorldView: CreateWorldView = async ({
 		land.update(eye, seconds, settings());
 		scenery.update(eye, seconds, settings(), lessMotion.matches);
 		structures.update(eye, now, seconds, sprites);
+		const viewHeight = canvas.clientHeight || 1;
+		// Lines lie below all other signs.
+		lines.update({ eye, viewHeight, sprites });
 		marks.update({
 			eye,
 			now,
-			viewHeight: canvas.clientHeight || 1,
+			viewHeight,
 			share: Math.min(1, Math.max(0, (now - receivedAt) / interval)),
 			snapshot,
 			previous,
@@ -259,6 +271,7 @@ export const createWorldView: CreateWorldView = async ({
 			crowd.bystanders = undisturbed(people, next);
 			scenery.watch(next);
 			land.watch(next);
+			lines.watch(next.tick);
 		},
 		render(now) {
 			const passed = clock.tick(now);
@@ -270,10 +283,19 @@ export const createWorldView: CreateWorldView = async ({
 		resize,
 		setSelection(selection) {
 			marks.selection = selection;
+			lines.selected = selection.stretch ?? null;
 		},
 		setPreview(preview) {
 			marks.preview = preview;
 			structures.setPreview(preview);
+		},
+		setWays: (ways) => lines.setWays(ways),
+		setLine(line) {
+			lines.preview = line;
+		},
+		setHover(target) {
+			marks.hovered = target?.type === "building" ? target.id : null;
+			lines.hovered = target?.type === "stretch" ? target.id : null;
 		},
 		showOrder(x, y, kind) {
 			marks.showOrder(x, y, kind, performance.now());
@@ -319,5 +341,17 @@ export const createWorldView: CreateWorldView = async ({
 	await breathe();
 	draw(performance.now());
 	await scene.whenReadyAsync(true);
+	await drawHidden(
+		scene.meshes.filter((mesh) => mesh instanceof Mesh),
+		async () => {
+			await scene.whenReadyAsync(true);
+			await lighting.shadows.forceCompilationAsync();
+			// Shadows rest between two drawings, here they are part of it.
+			lighting.shadows.getShadowMap()?.resetRefreshCounter();
+			engine.beginFrame();
+			scene.render(true, true);
+			engine.endFrame();
+		},
+	);
 	return view;
 };

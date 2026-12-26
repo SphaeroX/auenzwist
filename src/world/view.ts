@@ -9,6 +9,9 @@ import type {
 	Definitions,
 	GameMap,
 	Snapshot,
+	Tile,
+	TileSpot,
+	Ways,
 } from "../sim/protocol";
 
 export type Quality = "low" | "medium" | "high";
@@ -19,6 +22,8 @@ export interface WorldOptions {
 	definitions: Definitions;
 	/** `auto` starts by GPU and lowers itself when images take too long. */
 	quality: Quality | "auto";
+	/** Trodden ways of the land. Without them the view lays out its own. */
+	trails?: Ways["trails"] | undefined;
 	/** Forces a path, for tests. Default: WebGPU, on failure or on Intel graphics WebGL2. */
 	path?: "webgpu" | "webgl2";
 	/** Lost device, shader errors. */
@@ -43,9 +48,34 @@ export interface Preview {
 	steep?: readonly { x: number; y: number }[] | undefined;
 }
 
+/** A grip as it looks: at rest, under the pointer, being dragged, or steered with keys. */
+export type GripLook = "rest" | "hover" | "held" | "focus";
+
+export interface LineEnd extends Tile {
+	/** The end that follows clicks and arrow keys. */
+	isActive: boolean;
+	look: GripLook;
+}
+
+/** A way, palisade or wall that is only planned. */
+export interface LinePreview {
+	/** The whole course, empty until the simulation has answered. */
+	tiles: readonly TileSpot[];
+	isAllowed: boolean;
+	ends: readonly [LineEnd, LineEnd];
+}
+
 export interface Selection {
 	buildings: readonly number[];
 	squads: readonly number[];
+	/** Id of a stretch of a line. */
+	stretch?: number;
+}
+
+/** What lies under the pointer and can be chosen. */
+export interface HoverTarget {
+	type: "building" | "stretch";
+	id: number;
 }
 
 export interface CameraPose {
@@ -77,6 +107,10 @@ export interface WorldView {
 
 	setSelection(selection: Selection): void;
 	setPreview(preview: Preview | null): void;
+	/** Ways of the land. The view shows by itself when a stretch is finished. */
+	setWays?(ways: Ways): void;
+	setLine?(line: LinePreview | null): void;
+	setHover?(target: HoverTarget | null): void;
 	/** Short mark on the ground after an order. */
 	showOrder(x: number, y: number, kind: "move" | "attack"): void;
 	/** Keyboard crosshair, `null` hides it. */

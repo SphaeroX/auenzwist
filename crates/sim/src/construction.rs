@@ -87,7 +87,7 @@ impl Sim {
         })
     }
 
-    fn is_in_reach(&self, player: usize, x: i32, y: i32, size: i32) -> bool {
+    pub(crate) fn is_in_reach(&self, player: usize, x: i32, y: i32, size: i32) -> bool {
         let center = Point::new(x * UNIT + size * UNIT / 2, y * UNIT + size * UNIT / 2);
         self.buildings.iter().any(|building| {
             building.owner == player
@@ -198,6 +198,7 @@ impl Sim {
             training_ticks: 0,
             stall: Stall::UnderConstruction,
             cooldown: 0,
+            is_piled: false,
         };
         if finished {
             building.built = building.work_needed();
@@ -216,6 +217,9 @@ impl Sim {
     }
 
     pub(crate) fn demolish(&mut self, player: usize, id: i32) -> Result<(), Reason> {
+        if let Some(done) = self.demolish_line(player, id) {
+            return done;
+        }
         let at = self.own_building(player, id)?;
         let building = self.buildings[at].clone();
         if building.kind == Kind::Castle {

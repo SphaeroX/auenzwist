@@ -48,6 +48,14 @@ export interface LandAccess {
 	preview(seed: number, land: Land): { map: Int32Array; places: Int32Array };
 }
 
+/** What the display has to know about ways and other lines. */
+export interface WayAccess {
+	ways(): Int32Array;
+	/** Another number after every change of `ways`. */
+	waysRevision(): number;
+	planLine(player: number, line: number, from: number, to: number): Int32Array;
+}
+
 interface SimExports {
 	memory: WebAssembly.Memory;
 	sim_new(seed: number, difficulty: number): void;
@@ -70,6 +78,11 @@ interface SimExports {
 	sim_definitions_len(): number;
 	sim_command: Engine["command"];
 	sim_can_place: Engine["canPlace"];
+	sim_plan_line(player: number, line: number, from: number, to: number): number;
+	sim_plan_line_len(): number;
+	sim_ways(): number;
+	sim_ways_len(): number;
+	sim_ways_revision(): number;
 	sim_tick(): void;
 	sim_snapshot(): number;
 	sim_snapshot_len(): number;
@@ -93,7 +106,7 @@ interface SimExports {
 
 export async function loadEngine(
 	wasm: BufferSource,
-): Promise<Engine & StateAccess & LandAccess> {
+): Promise<Engine & StateAccess & LandAccess & WayAccess> {
 	const { instance } = await WebAssembly.instantiate(wasm);
 	const sim = instance.exports as unknown as SimExports;
 	// The view is made anew each time, because the memory may have grown.
@@ -123,6 +136,12 @@ export async function loadEngine(
 		definitions: () => copy(sim.sim_definitions(), sim.sim_definitions_len()),
 		command: (...args) => sim.sim_command(...args),
 		canPlace: (...args) => sim.sim_can_place(...args),
+		planLine: (...args) => {
+			const pointer = sim.sim_plan_line(...args);
+			return copy(pointer, sim.sim_plan_line_len());
+		},
+		ways: () => copy(sim.sim_ways(), sim.sim_ways_len()),
+		waysRevision: () => sim.sim_ways_revision(),
 		tick: () => sim.sim_tick(),
 		snapshot: () => copy(sim.sim_snapshot(), sim.sim_snapshot_len()),
 		save: () => copy(sim.sim_save(), sim.sim_save_len()),

@@ -1,7 +1,9 @@
 /** Ground, river, bridges and plants in the scene. */
 
 import { VertexBuffer } from "@babylonjs/core/Buffers/buffer";
+import type { AbstractEngine } from "@babylonjs/core/Engines/abstractEngine";
 import { Constants } from "@babylonjs/core/Engines/constants";
+import type { ThinEngine } from "@babylonjs/core/Engines/thinEngine";
 import type { ShadowGenerator } from "@babylonjs/core/Lights/Shadows/shadowGenerator";
 import { Material } from "@babylonjs/core/Materials/material";
 import type { StandardMaterial } from "@babylonjs/core/Materials/standardMaterial";
@@ -9,9 +11,16 @@ import { RawTexture } from "@babylonjs/core/Materials/Textures/rawTexture";
 import type { RawTexture2DArray } from "@babylonjs/core/Materials/Textures/rawTexture2DArray";
 import type { Mesh } from "@babylonjs/core/Meshes/mesh";
 import type { Scene } from "@babylonjs/core/scene";
-import type { BuildingState, Snapshot } from "../sim/protocol";
+import type { BuildingState, Snapshot, Tile, Ways } from "../sim/protocol";
 import { Batch, createMesh } from "./batch";
 import { bridgeModel } from "./bridge-model";
+import {
+	bareEarthBox,
+	knotsOf,
+	type LaidWay,
+	paintPieces,
+	piecesOf,
+} from "./built-ways";
 import { type Eye, sphereInView } from "./camera-rig";
 import { drawLate } from "./draw-order";
 import { Flock } from "./flock";
@@ -19,7 +28,7 @@ import type { Ground } from "./ground";
 import { terrainChunks, waterChunks } from "./land-mesh";
 import { paintMarkets } from "./markets";
 import type { ModelMesh } from "./model-builder";
-import { clearPlots, plantNature } from "./nature";
+import { clearPlots, clearWays, plantNature } from "./nature";
 import {
 	broadleafModel,
 	bushModel,
@@ -71,9 +80,14 @@ interface Plant {
 	stale?: boolean;
 }
 
+/** Both engines have it, but their common type does not name it. */
+type PartialUpload = Pick<ThinEngine, "updateTextureData">;
+
 export interface Land {
 	/** Clears plots and treads paths. Call when buildings were added or removed. */
 	settle(buildings: readonly BuildingState[]): void;
+	/** Lays the earth of built ways. `changed` are the tiles where it is new or gone. */
+	layWays(ways: readonly LaidWay[], changed: readonly Tile[]): void;
 	/** Looks where soldiers are, for whom things make way. */
 	watch(snapshot: Snapshot): void;
 	update(eye: Eye, seconds: number, settings: QualitySettings): void;
@@ -89,6 +103,7 @@ export function createLand(
 	castleSize: number,
 	/** Square picture from `groundSteps`. */
 	groundPixels: Uint8Array,
+	trails: Ways["trails"],
 	/** Weak graphics do without the shadows of small things and without fine ground. */
 	{ fineDetail }: QualitySettings,
 ): Land {
@@ -121,7 +136,20 @@ export function createLand(
 	wear.wrapU = wear.wrapV = Constants.TEXTURE_CLAMP_ADDRESSMODE;
 	soil.plugin.wear = { texture: wear, area: wearArea(map) };
 
-	/** Ways and markets never change; the paths between buildings are laid over them. */
+	/** Everything but the built ways, so that these can change without the rest. */
+	const base = new Uint8Array(wearPixels.length);
+	let ways: readonly LaidWay[] = [];
+	const layEarth = (box: Parameters<typeof paintPieces>[4]): void => {
+		const pieces = piecesOf(ways, knotsOf(ways, trails), (x, y) =>
+			["bridge", "ford"].includes(ground.terrainAt(x + 0.5, y + 0.5)),
+		);
+		const drynessAt = (x: number, y: number) =>
+			smoothstep(0, 0.6, ground.bedAt(x, y));
+		paintPieces(wearPixels, map, pieces, drynessAt, box);
+		const tiles = ways.flatMap((way) => way.tiles);
+		clearWays(nature, map, tiles);
+	};
+	/** Trodden ways and markets never change; the yards of the buildings are laid over them. */
 	const trodden = new Uint8Array(wearPixels.length);
 	paintWays(trodden, ground, layOutWays(ground, castleSize));
 	paintMarkets(trodden, ground);
@@ -304,13 +332,40 @@ export function createLand(
 		settle(buildings) {
 			houses = buildings;
 			clearPlots(nature, buildings, sizeOf);
-			paintWear(wearPixels, map, buildings, sizeOf);
+			paintWear(base, map, buildings, sizeOf);
 			for (let i = 0; i < trodden.length; i += 4) {
-				if ((trodden[i] as number) > (wearPixels[i] as number)) {
-					wearPixels[i] = trodden[i] as number;
+				if ((trodden[i] as number) > (base[i] as number)) {
+					base[i] = trodden[i] as number;
 				}
 			}
+			wearPixels.set(base);
+			layEarth(null);
 			wear.update(wearPixels);
+			stale = true;
+		},
+		layWays(next, changed) {
+			ways = next;
+			const box = bareEarthBox(changed, map, wearSize);
+			const [width, height] = [box.x1 - box.x0, box.y1 - box.y0];
+			if (width <= 0 || height <= 0) return;
+			const rowAt = (pixels: Uint8Array, y: number) => {
+				const start = (y * wearSize + box.x0) * 4;
+				return pixels.subarray(start, start + width * 4);
+			};
+			for (let y = box.y0; y < box.y1; y++) {
+				rowAt(wearPixels, y).set(rowAt(base, y));
+			}
+			layEarth(box);
+			// Only the part that changed goes to the GPU.
+			const part = new Uint8Array(width * height * 4);
+			for (let y = 0; y < height; y++) {
+				part.set(rowAt(wearPixels, box.y0 + y), y * width * 4);
+			}
+			const texture = wear.getInternalTexture();
+			if (texture) {
+				const engine = scene.getEngine() as AbstractEngine & PartialUpload;
+				engine.updateTextureData(texture, part, box.x0, box.y0, width, height);
+			}
 			stale = true;
 		},
 		watch(snapshot) {

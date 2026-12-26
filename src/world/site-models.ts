@@ -111,6 +111,28 @@ export function rubbleModel(size: number): ModelMesh {
 	return b.build();
 }
 
+/** Beside a way that is being built. */
+export function pegModel(): ModelMesh {
+	const b = new ModelBuilder(false);
+	b.bar([0, -0.4, 0], [0.03, 1.05, 0.02], 0.1, 5, POLE);
+	return b.build();
+}
+
+/** From peg to peg: reaches from 0 to 1 along z and hangs down a little. */
+export function cordModel(): ModelMesh {
+	const b = new ModelBuilder(false);
+	const hemp: Surface = { layer: "plain", color: [0.8, 0.7, 0.5] };
+	const at = (share: number): [number, number, number] => [
+		0,
+		0.95 - 0.5 * share * (1 - share),
+		share,
+	];
+	for (let i = 0; i < 4; i++) {
+		b.bar(at(i / 4), at((i + 1) / 4), 0.045, 4, hemp);
+	}
+	return b.build();
+}
+
 /** Points to +z, 0.95 m long. The marks enlarge it when the eye is far away. */
 export function arrowModel(): ModelMesh {
 	const b = new ModelBuilder(false);

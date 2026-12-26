@@ -11,6 +11,8 @@ const ZOOM_PER_WHEEL_PIXEL = 0.0007;
 const TURN_PER_PIXEL = 0.006;
 /** Tiles per second. */
 const AIM_SPEED = 13;
+/** Pixels between a place that is chosen and the build bar. */
+const BAR_GAP = 40;
 /** The preview goes tile by tile. */
 const PREVIEW_STEP_MS = 110;
 /** Share of the picture at its edge where the crosshair takes the camera along. */
@@ -30,6 +32,8 @@ export class WorldInput {
 	private readonly listeners = new AbortController();
 	private readonly cancelGestures: () => void;
 	private nextPreviewStep = 0;
+	private byKeys = false;
+	private shownPiece: unknown = null;
 
 	constructor(
 		private readonly canvas: HTMLCanvasElement,
@@ -37,19 +41,22 @@ export class WorldInput {
 		private readonly world: WorldView,
 	) {
 		const { signal } = this.listeners;
-		const gestures = new PointerGestures((gesture) => this.gesture(gesture));
+		const gestures = new PointerGestures(
+			(gesture) => this.gesture(gesture),
+			({ x, y }) => match.zone.type === "line" && match.grab(x, y),
+		);
 		const touches = new TouchGestures(
 			(gesture) => this.touch(gesture),
 			(start) => {
-				if (match.zone.type === "preview" && match.grab(start.x, start.y)) {
-					return "carry";
-				}
+				const isLaying = ["preview", "line"].includes(match.zone.type);
+				if (isLaying && match.grab(start.x, start.y)) return "carry";
 				return match.state === "Z6" ? "frame" : "pan";
 			},
 		);
 		this.cancelGestures = () => {
 			gestures.cancel();
 			touches.cancel();
+			match.letGo();
 			match.endAimedFrame(false);
 		};
 		// A pen points like a finger and has no second button at hand.
@@ -70,6 +77,7 @@ export class WorldInput {
 				event.preventDefault();
 				this.stopRest();
 				this.momentum.stop();
+				this.useKeys(false);
 				if (isMouse(event)) gestures.down(event.button, at(event));
 				else if (!this.isBlocked) touches.down(event.pointerId, at(event));
 			},
@@ -78,6 +86,7 @@ export class WorldInput {
 		canvas.addEventListener(
 			"pointermove",
 			(event) => {
+				this.useKeys(false);
 				if (isMouse(event)) gestures.move(at(event), event.buttons);
 				else touches.move(event.pointerId, at(event));
 			},
@@ -88,6 +97,7 @@ export class WorldInput {
 			(event) => {
 				if (isMouse(event)) gestures.up(event.button, at(event));
 				else touches.up(event.pointerId, at(event));
+				match.letGo();
 				this.momentum.release(performance.now());
 			},
 			{ signal },
@@ -97,6 +107,7 @@ export class WorldInput {
 			(event) => {
 				if (isMouse(event)) gestures.cancel();
 				else touches.cancel();
+				match.letGo();
 				this.momentum.stop();
 			},
 			{ signal },
@@ -129,6 +140,11 @@ export class WorldInput {
 			},
 			{ signal, passive: false },
 		);
+		// The ring of the keys goes with the focus.
+		canvas.addEventListener("focus", () => match.useKeys(this.byKeys), {
+			signal,
+		});
+		canvas.addEventListener("blur", () => match.useKeys(false), { signal });
 		window.addEventListener("contextmenu", (event) => event.preventDefault(), {
 			signal,
 		});
@@ -153,6 +169,11 @@ export class WorldInput {
 		this.stopRest();
 	}
 
+	private useKeys(byKeys: boolean): void {
+		this.byKeys = byKeys;
+		if (this.match.byKeys !== byKeys) this.match.useKeys(byKeys);
+	}
+
 	/** Moves what is steered by held keys or runs out after a drag. */
 	update(now: number, seconds: number): void {
 		if (this.isBlocked) {
@@ -162,6 +183,15 @@ export class WorldInput {
 			return;
 		}
 		const { world, match } = this;
+		const { line } = match;
+		this.canvas.classList.toggle("ui-on-grip", line?.isOnGrip === true);
+		this.canvas.classList.toggle("ui-holds-grip", line?.isHeld === true);
+		// A piece that was just laid has to be in the picture.
+		const piece = line?.plan ? `${line.pieces}` : null;
+		if (line && piece !== null && piece !== this.shownPiece) {
+			this.keepInView(line.activeEnd.x + 0.5, line.activeEnd.y + 0.5);
+		}
+		this.shownPiece = piece;
 		// On the way to a place nothing may run out, or it would end the journey there.
 		const calm = this.lessMotion.matches || world.camera().isTravelling;
 		const steps = this.steering.step(seconds, match.keys.codes, calm === true);
@@ -185,7 +215,7 @@ export class WorldInput {
 		frame: boolean,
 	): void {
 		const { zone } = this.match;
-		const isPreview = zone.type === "preview";
+		const isPreview = zone.type === "preview" || zone.type === "line";
 		if (isPreview && now < this.nextPreviewStep) return;
 		this.nextPreviewStep = now + PREVIEW_STEP_MS;
 		const step = isPreview ? 1 : AIM_SPEED * seconds;
@@ -196,12 +226,15 @@ export class WorldInput {
 	private keepInView(x: number, y: number): void {
 		const screen = this.world.toScreen(x, y);
 		const { clientWidth: width, clientHeight: height } = this.canvas;
+		// The build bar covers the lower part of the picture.
+		const bar = this.canvas.parentElement?.querySelector(".azs-game-band");
+		const covered = bar ? bar.clientHeight + BAR_GAP : 0;
 		const isInside =
 			screen &&
 			screen.x > width * EDGE &&
 			screen.x < width * (1 - EDGE) &&
 			screen.y > height * EDGE &&
-			screen.y < height * (1 - EDGE * 1.6);
+			screen.y < Math.min(height * (1 - EDGE * 1.6), height - covered);
 		if (!isInside) this.world.lookAt(x, y);
 	}
 
@@ -223,6 +256,9 @@ export class WorldInput {
 				break;
 			case "frameCancelled":
 				this.match.marquee = null;
+				break;
+			case "carry":
+				this.match.carry(gesture.x, gesture.y);
 				break;
 			case "pan":
 				this.drag(gesture.x, gesture.y);
@@ -287,7 +323,7 @@ export class WorldInput {
 		this.stopRest();
 		this.rest = setTimeout(() => {
 			const { state } = this.match;
-			if (this.isBlocked || state === "Z2") return;
+			if (this.isBlocked || state === "Z2" || state === "Z3") return;
 			this.match.explainAt(x, y, false);
 		}, REST_MS);
 	}
@@ -304,7 +340,10 @@ export class WorldInput {
 		const { code, shiftKey } = event;
 		const { target } = event;
 		if (target instanceof HTMLInputElement) return;
+		this.byKeys = true;
 		const isOnControl = target !== this.canvas && target !== document.body;
+		if (isOnControl) this.match.byKeys = true;
+		else this.useKeys(true);
 		if (isOnControl && CONTROL_KEYS.test(code)) return;
 		const { codes } = this.match.keys;
 		if (heldKey(code, codes)) {

@@ -3,13 +3,14 @@ import { t } from "../i18n";
 import { KeyBindings } from "../input/bindings";
 import { WorldInput } from "../input/world-input";
 import { createSimClient } from "../sim/client";
-import { DIFFICULTIES, type LandSimClient } from "../sim/protocol";
+import { DIFFICULTIES, type WaySimClient, type Ways } from "../sim/protocol";
 import { createWorldView } from "../world/create-view";
 import { finishSlowly } from "../world/steps";
 import type { WorldView } from "../world/view";
 import { Hud, landSteps } from "./hud";
 import { Match } from "./match";
 import { readPageOptions } from "./page-options";
+import { fetchPlaceSigns } from "./parts/build-bar";
 import {
 	failedScreen,
 	loadingScreen,
@@ -186,6 +187,17 @@ function focusOpener(root: HTMLElement, name: string): void {
 	root.querySelector<HTMLElement>(`[data-opens="${name}"]`)?.focus();
 }
 
+/** The ways come right behind the answer to the start. */
+function firstWays(sim: WaySimClient): Promise<Ways> {
+	return new Promise((resolve, reject) => {
+		const stop = sim.onWays((ways) => {
+			resolve(ways);
+			queueMicrotask(() => stop());
+		});
+		sim.onFailure((message) => reject(new Error(message)));
+	});
+}
+
 interface MatchExits {
 	again(): void;
 	home(): void;
@@ -196,7 +208,7 @@ interface MatchExits {
 /** Runs one match and returns what ends it. */
 async function runMatch(
 	root: HTMLElement,
-	sim: LandSimClient,
+	sim: WaySimClient,
 	{ seed, difficulty, guide, land = SMALL_LAND }: StartState,
 	settings: KeySettings,
 	tempo: number | undefined,
@@ -209,6 +221,8 @@ async function runMatch(
 		tempo,
 		land,
 	});
+	if (cancelled.aborted) return null;
+	const { trails } = await firstWays(sim);
 	if (cancelled.aborted) return null;
 
 	const stage = document.createElement("div");
@@ -230,6 +244,7 @@ async function runMatch(
 			map,
 			definitions,
 			quality: "auto",
+			trails,
 			onError: (message) => {
 				if (!cancelled.aborted) exits.failed(t("failed.graphics"), message);
 			},
@@ -243,6 +258,7 @@ async function runMatch(
 		return null;
 	}
 
+	fetchPlaceSigns();
 	const drawn = cancelled.aborted ? null : await finishSlowly(landSteps(map));
 	if (!drawn || cancelled.aborted) {
 		world.dispose();
@@ -256,6 +272,7 @@ async function runMatch(
 	const stopSnapshots = sim.onSnapshot((snapshot) =>
 		world.setSnapshot(snapshot, now()),
 	);
+	const stopWays = sim.onWays((ways) => world.setWays?.(ways));
 	sim.onFailure((message) => exits.failed(t("failed.text"), message));
 	const hud = new Hud(layer, canvas, match, world, drawn, settings, exits);
 	const input = new WorldInput(canvas, match, world);
@@ -299,6 +316,7 @@ async function runMatch(
 		resized.disconnect();
 		input.dispose();
 		stopSnapshots();
+		stopWays();
 		match.dispose();
 		sim.dispose();
 		world.dispose();

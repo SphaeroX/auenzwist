@@ -1,5 +1,6 @@
 import { t } from "../../i18n";
 import type { BuildingState, TroopDefinition } from "../../sim/protocol";
+import { formatSeconds } from "../format";
 import type { Match } from "../match";
 import { costText, trainBlock } from "../rules";
 import { h, type VNode } from "../vdom";
@@ -8,8 +9,9 @@ import {
 	closeButton,
 	GOOD_ICONS,
 	icon,
-	picture,
+	nameField,
 	price,
+	prioritySwitch,
 	withTip,
 } from "./common";
 
@@ -25,13 +27,10 @@ export function buildingPanel(match: Match, building: BuildingState): VNode {
 		h(
 			"section",
 			{ class: "azs-game-tafel", "aria-label": t(`building.${kind}.name`) },
-			h(
-				"div",
-				{ class: "azs-game-name" },
-				h("span", { class: "azs-game-bild" }, picture(`buildings/${kind}.jpg`)),
-				h(
-					"span",
-					{ class: "azs-lines" },
+			nameField({
+				label: t("building.explain", { name: t(`building.${kind}.name`) }),
+				picture: `buildings/${kind}.jpg`,
+				lines: [
 					h("span", { class: "title-sm" }, t(`building.${kind}.name`)),
 					h("span", { class: "body azs-dim" }, match.describeBuilding(kind)),
 					isFinished &&
@@ -41,26 +40,40 @@ export function buildingPanel(match: Match, building: BuildingState): VNode {
 								amount: percent(building.hp / building.maxHp),
 							}),
 						),
-				),
-			),
-			!isFinished && construction(building),
+				],
+				onExplain: (x, y) => match.explainBuilding(kind, x, y),
+			}),
+			!isFinished && construction(match, building),
 			isFinished && output(match, building),
 			isFinished && building.maxWorkers > 0 && crew(building),
 			h(
 				"div",
 				{ class: "azs-row azs-end" },
-				building.maxWorkers > 0 && priority(match, building),
-				kind !== "castle" &&
-					button({
-						label: t("building.demolish"),
-						key: match.keys.sign("askDemolish"),
-						kind: "danger",
-						onClick: () => match.act("askDemolish"),
-					}),
+				prioritySwitch({
+					isOn: building.priority,
+					isBlocked: building.maxWorkers === 0,
+					key: match.keys.sign("togglePriority"),
+					onClick: () => match.act("togglePriority"),
+				}),
+				demolishButton(match, kind === "castle"),
 				closeButton(t("deselect"), () => match.act("cancel")),
 			),
 		),
 	);
+}
+
+/** Tears down what is chosen. Only the castle stays, and says so. */
+export function demolishButton(match: Match, isKept = false): VNode {
+	const control = button({
+		label: t("building.demolish"),
+		key: match.keys.sign("askDemolish"),
+		kind: "danger",
+		blocked: isKept,
+		onClick: () => match.act("askDemolish"),
+	});
+	return isKept
+		? withTip(control, t("building.demolish"), t("building.castleStays"))
+		: control;
 }
 
 export function warning(text: string): VNode {
@@ -85,10 +98,20 @@ export function bar(share: number, label: string): VNode {
 	);
 }
 
-function construction(building: BuildingState): VNode {
-	const text = t("building.stall.underConstruction", {
-		amount: percent(building.progress),
-	});
+/** Two men build as fast as planned; without anybody no time can be told. */
+const BUILDERS = 2;
+
+function construction(match: Match, building: BuildingState): VNode {
+	const { progress, workers, kind } = building;
+	const { buildSeconds } = match.definition(kind);
+	const text =
+		workers > 0
+			? t("building.site", {
+					time: formatSeconds(
+						((1 - progress) * buildSeconds * BUILDERS) / workers,
+					),
+				})
+			: t("building.stall.underConstruction", { amount: percent(progress) });
 	return h(
 		"div",
 		{ class: "azs-game-fact" },
@@ -162,27 +185,6 @@ function crew(building: BuildingState): VNode {
 				: h("span", { class: "caption azs-dim" }, t("building.crewFull")),
 		),
 	);
-}
-
-function priority(match: Match, building: BuildingState): VNode {
-	const control = h(
-		"button",
-		{
-			type: "button",
-			class: "az-btn az-btn--secondary azs-game-switch label",
-			"aria-pressed": String(building.priority),
-			"aria-keyshortcuts": match.keys.sign("togglePriority")?.shortcut,
-			onClick: () => match.act("togglePriority"),
-		},
-		h(
-			"span",
-			{ class: "azs-switch__track" },
-			h("span", { class: "azs-switch__knob" }),
-		),
-		h("span", {}, t("building.priority")),
-		h("kbd", { class: "azs-kbd", "aria-hidden": "true" }, "O"),
-	);
-	return withTip(control, t("building.priority"), t("building.priorityHint"));
 }
 
 function training(match: Match, barracks: BuildingState): VNode {

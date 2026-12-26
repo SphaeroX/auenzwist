@@ -1,6 +1,6 @@
 /**
  * Trodden ways from the castles to bridges and fords, on new lands also to the markets.
- * Decoration only; squads walk freely.
+ * In a match they come from the simulation, see `adoptTrails`; without one they are laid out here.
  */
 
 import { type GameMap, TERRAINS } from "../sim/protocol";
@@ -147,7 +147,7 @@ function findWay(
 }
 
 /** Rounds the corners of the tiles off. */
-function smooth(points: readonly WayPoint[]): WayPoint[] {
+export function smooth(points: readonly WayPoint[]): WayPoint[] {
 	return points.map((point, i) => {
 		const near = points.slice(Math.max(0, i - 2), i + 3);
 		if (i === 0 || i === points.length - 1) return point;
@@ -166,6 +166,24 @@ export function layOutWays(ground: Ground, castleSize = 4): readonly Way[] {
 	sizes.set(castleSize, ways);
 	return ways;
 }
+
+/**
+ * The simulation knows which trodden ways help; from then on picture, fields, plants, carts and
+ * the drawn map show exactly those. Call it before anything asks for the ways of this ground.
+ */
+export function adoptTrails(
+	ground: Ground,
+	castleSize: number,
+	trails: readonly (readonly WayPoint[])[],
+): void {
+	const sizes = known.get(ground) ?? new Map<number, readonly Way[]>();
+	known.set(ground, sizes);
+	sizes.set(castleSize, trails.map(middleOfTiles).map(smooth));
+}
+
+/** Tiles as points in their middle. */
+export const middleOfTiles = (tiles: readonly WayPoint[]): WayPoint[] =>
+	tiles.map(({ x, y }) => ({ x: x + 0.5, y: y + 0.5 }));
 
 /** Tiles from a point to the nearest way, or `Infinity` beyond `reach`. */
 export function distanceToWays(

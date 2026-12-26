@@ -191,6 +191,19 @@ impl Sim {
         ahead
     }
 
+    /// Whether the way of the field is at least a tenth faster than straight on. Close to the
+    /// end always straight on, because a field only knows whole tiles.
+    fn saves_time(&self, field: &[u32], from: Point, end: Point) -> bool {
+        const CLOSE: i32 = 4 * UNIT;
+        if from.within(end, CLOSE) {
+            return false;
+        }
+        let straight = path::straight_cost(&self.walk, from, end);
+        self.walk
+            .tile_of(from)
+            .is_some_and(|tile| u64::from(field[tile]) * 10 < u64::from(straight) * 9)
+    }
+
     /// Moves the middle of the squad towards the source of the field. True if it arrived.
     pub(crate) fn march(&mut self, squad: usize, key: FieldKey, end: Option<Point>) -> bool {
         const LAG: i32 = 3 * UNIT / 2;
@@ -216,7 +229,12 @@ impl Sim {
 
         let field = self.field(key);
         let goal = match end {
-            Some(end) if path::walkable_line(&self.walk, anchor, end) => end,
+            Some(end)
+                if path::walkable_line(&self.walk, anchor, end)
+                    && !self.saves_time(&field, anchor, end) =>
+            {
+                end
+            }
             _ => self.way_ahead(&field, anchor),
         };
         if goal == anchor {
@@ -233,7 +251,7 @@ impl Sim {
     /// Speed of a squad on the ground at a point.
     fn pace(&self, squad: usize, at: Point) -> i32 {
         let squad = &self.squads[squad];
-        self.on_ground(
+        self.walk.speed_at(
             squad.kind.data().speed * squad.formation.data().speed / 100,
             at,
         )
@@ -275,14 +293,6 @@ impl Sim {
         } else {
             speed
         }
-    }
-
-    fn on_ground(&self, speed: i32, at: Point) -> i32 {
-        let cost = self
-            .walk
-            .tile_of(at)
-            .map_or(0, |tile| i32::from(self.walk[tile]));
-        speed * STEP as i32 / cost.max(STEP as i32)
     }
 
     /// Brings every soldier of a squad to his place in the formation.
@@ -328,7 +338,13 @@ impl Sim {
         };
         // Those who lag behind hurry.
         let hurry = if gap > UNIT / 4 { 125 } else { 100 };
-        let speed = self.pace(squad, pos) * hurry / 100;
+        // On a way the whole squad is as fast as its middle, not only the men who find room on it.
+        let ground = if self.walk.is_way(anchor) {
+            anchor
+        } else {
+            pos
+        };
+        let speed = self.pace(squad, ground) * hurry / 100;
         let before = self.soldiers[at].blocked;
         let has_moved = self.step_soldier(at, goal, speed, crowd);
         let soldier = &mut self.soldiers[at];

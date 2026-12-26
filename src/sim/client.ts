@@ -1,13 +1,21 @@
-import { decodeDefinitions, decodeMap, decodeSnapshot } from "./decode";
+import {
+	decodeDefinitions,
+	decodeLinePlan,
+	decodeMap,
+	decodeSnapshot,
+	decodeWays,
+} from "./decode";
 import type {
 	FromWorker,
 	GameMap,
-	LandSimClient,
+	LinePlan,
 	Reason,
 	SaveProblem,
 	SimClient,
 	Snapshot,
 	ToWorker,
+	WaySimClient,
+	Ways,
 } from "./protocol";
 
 export interface WorkerLike {
@@ -40,12 +48,15 @@ function subscribe<T>(listeners: Set<T>, listener: T): () => void {
 	return () => listeners.delete(listener);
 }
 
-export function createSimClient(worker = startWorker()): LandSimClient {
+export function createSimClient(worker = startWorker()): WaySimClient {
 	const snapshots = new Set<(snapshot: Snapshot) => void>();
 	const failures = new Set<(message: string) => void>();
 	const requests = new Map<number, (reason: Reason) => void>();
 	/** The first one arrives while the 3D view is still being made. */
 	let latest: Snapshot | null = null;
+	const wayListeners = new Set<(ways: Ways) => void>();
+	const plans = new Map<number, (plan: LinePlan) => void>();
+	let ways: Ways | null = null;
 	let nextRequest = 1;
 	const saves = new Map<number, Waiting<Int32Array>>();
 	const previews = new Map<number, Waiting<GameMap>>();
@@ -81,16 +92,25 @@ export function createSimClient(worker = startWorker()): LandSimClient {
 			case "started":
 				// It belongs to the match before.
 				latest = null;
+				ways = null;
 				begins.shift()?.resolve({
 					map: decodeMap(data.map, data.places),
 					definitions: decodeDefinitions(data.definitions),
 				});
 				break;
 			case "snapshot": {
+				if (data.ways) {
+					ways = decodeWays(data.ways);
+					for (const listener of wayListeners) listener(ways);
+				}
 				latest = decodeSnapshot(data.data);
 				for (const listener of snapshots) listener(latest);
 				break;
 			}
+			case "planned":
+				plans.get(data.request)?.(decodeLinePlan(data.data));
+				plans.delete(data.request);
+				break;
 			case "answer":
 				requests.get(data.request)?.(data.reason);
 				requests.delete(data.request);
@@ -161,6 +181,16 @@ export function createSimClient(worker = startWorker()): LandSimClient {
 					rotation,
 				}),
 			),
+		planLine: (line, from, to) =>
+			new Promise((resolve) => {
+				const request = nextRequest++;
+				plans.set(request, resolve);
+				worker.postMessage({ type: "planLine", request, line, from, to });
+			}),
+		onWays(listener) {
+			if (ways) listener(ways);
+			return subscribe(wayListeners, listener);
+		},
 		onSnapshot(listener) {
 			if (latest) listener(latest);
 			return subscribe(snapshots, listener);

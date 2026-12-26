@@ -16,43 +16,52 @@ Auftrag des Nutzers vom 24.12.2026: selbständig weiterarbeiten, bis es eine ers
 
   | Stufe | Spielweise | Siege / Niederlagen / offen | Minuten: kürzeste, unteres Viertel, Median, oberes Viertel, längste |
   |---|---|---|---|
-  | leicht | Aufbauer | 120 / 0 / 0 | 16, 18, 19, 20, 26 |
-  | leicht | Aufbauer, füllt Trupps auf | 120 / 0 / 0 | 16, 18, 19, 20, 30 |
-  | leicht | Anfänger ohne Ritter | 120 / 0 / 0 | 17, 19, 21, 25, 46 |
-  | leicht | Verteidiger, greift nie an | 2 / 118 / 0 | 56, 60, 60, 60, 60 |
-  | mittel | Aufbauer | 99 / 21 / 0 | 14, 21, 24, 28, 50 |
-  | mittel | Aufbauer, füllt Trupps auf | 96 / 24 / 0 | 14, 21, 24, 28, 55 |
-  | mittel | Anfänger ohne Ritter | 82 / 38 / 0 | 14, 25, 28, 36, 60 |
-  | mittel | Verteidiger, greift nie an | 1 / 119 / 0 | 14, 55, 59, 60, 60 |
-  | schwer | Aufbauer | 61 / 59 / 0 | 11, 24, 33, 43, 58 |
-  | schwer | Aufbauer, füllt Trupps auf | 60 / 60 / 0 | 11, 25, 31, 46, 59 |
-  | schwer | Anfänger ohne Ritter | 31 / 89 / 0 | 11, 28, 36, 47, 59 |
-  | schwer | Verteidiger, greift nie an | 0 / 120 / 0 | 11, 43, 51, 55, 60 |
+  | leicht | Aufbauer | 120 / 0 / 0 | 15, 17, 18, 19, 31 |
+  | leicht | Aufbauer, füllt Trupps auf | 120 / 0 / 0 | 15, 17, 18, 19, 27 |
+  | leicht | Anfänger ohne Ritter | 120 / 0 / 0 | 16, 17, 19, 25, 45 |
+  | leicht | Verteidiger, greift nie an | 5 / 115 / 0 | 58, 60, 60, 60, 60 |
+  | mittel | Aufbauer | 104 / 16 / 0 | 14, 20, 24, 30, 57 |
+  | mittel | Aufbauer, füllt Trupps auf | 104 / 16 / 0 | 15, 21, 23, 29, 50 |
+  | mittel | Anfänger ohne Ritter | 83 / 37 / 0 | 14, 26, 31, 40, 57 |
+  | mittel | Verteidiger, greift nie an | 3 / 117 / 0 | 15, 56, 59, 60, 60 |
+  | schwer | Aufbauer | 65 / 55 / 0 | 12, 23, 31, 40, 55 |
+  | schwer | Aufbauer, füllt Trupps auf | 48 / 72 / 0 | 12, 28, 33, 44, 59 |
+  | schwer | Anfänger ohne Ritter | 30 / 90 / 0 | 12, 27, 34, 46, 59 |
+  | schwer | Verteidiger, greift nie an | 1 / 119 / 0 | 12, 37, 51, 58, 60 |
 
   | Stufe | Frühester erster Schaden | Wer nichts tut (Median) |
   |---|---|---|
-  | leicht | 9:31 | verliert, 19 min |
-  | mittel | 7:52 | verliert, 13 min |
-  | schwer | 7:07 | verliert, 12 min |
+  | leicht | 9:28 | verliert, 18 min |
+  | mittel | 7:50 | verliert, 12 min |
+  | schwer | 7:00 | verliert, 11 min |
 
   Vom Agenten entschieden (Auftrag vom 2026-12-25): Auf neuen Ländern hat der Computer auf "mittel" 54 statt 66 Bewohner als Ziel und auf "schwer" weniger Ritter (`Difficulty::data_on`). Mit den alten Werten gewann der Aufbauer auf "mittel" 180 von 240 Partien, der Anfänger nur 117; mit den neuen sind es 201 und 162, wer auffüllt 195 (Startwerte 2000 bis 2119 und 3000 bis 3119). Über die drei Spielweisen sind das 78 % Siege, auf dem Land mit 96 Feldern 74 %. Eine Gegenprobe mit anderen Startwerten (5000 bis 5119) ergab 105, 102 und 85 Siege von 120, also 81 %.
+
+  Beide Tabellen sind mit Wegen neu gemessen (26.12.2026), die Zahlen im Absatz darüber stammen von davor. Über drei Reihen (Startwerte 2000 bis 2119, 7000 bis 7119 und 9000 bis 9119) und die ersten drei Spielweisen, je Stufe also 1080 Partien, gewinnt der Spieler:
+
+  | Stufe | vor den Wegen | erster Stand mit Wegen | jetzt, mit wirksamem Platz vor dem Tor |
+  |---|---|---|---|
+  | mittel | 868 (80 %) | 856 (79 %) | 855 (79 %) |
+  | schwer | 450 (42 %) | 397 (37 %) | 422 (39 %) |
+
+  "mittel" ist gleich geblieben. "schwer" lag erst messbar tiefer, jetzt liegt der Rest von 3 Prozentpunkten im Bereich des Zufalls; beim Balancing noch einmal ansehen. Diese Spielprogramme bauen keine Wege. Baute eines welche, gewann es im ersten Stand mit Wegen auf "mittel" 77 %, auf "schwer" 36 %; danach nicht neu gemessen.
 
   Auf dem Land mit 96 Feldern, das nur noch Tests nutzen (je 120 Partien, Startwerte 2000 bis 2119):
 
   | Stufe | Spielweise | Siege / Niederlagen / offen | Minuten: kürzeste, unteres Viertel, Median, oberes Viertel, längste |
   |---|---|---|---|
-  | leicht | Aufbauer | 120 / 0 / 0 | 15, 17, 19, 22, 29 |
-  | leicht | Aufbauer, füllt Trupps auf | 120 / 0 / 0 | 15, 17, 19, 23, 31 |
-  | leicht | Anfänger ohne Ritter | 120 / 0 / 0 | 16, 19, 24, 27, 45 |
-  | leicht | Verteidiger, greift nie an | 0 / 120 / 0 | 58, 60, 60, 60, 60 |
-  | mittel | Aufbauer | 96 / 24 / 0 | 12, 20, 24, 29, 54 |
-  | mittel | Aufbauer, füllt Trupps auf | 87 / 33 / 0 | 12, 21, 25, 34, 59 |
-  | mittel | Anfänger ohne Ritter | 84 / 36 / 0 | 12, 25, 31, 42, 57 |
-  | mittel | Verteidiger, greift nie an | 0 / 120 / 0 | 12, 46, 53, 59, 60 |
-  | schwer | Aufbauer | 53 / 67 / 0 | 17, 26, 33, 43, 58 |
-  | schwer | Aufbauer, füllt Trupps auf | 52 / 68 / 0 | 15, 25, 34, 44, 59 |
-  | schwer | Anfänger ohne Ritter | 25 / 95 / 0 | 15, 27, 33, 42, 59 |
-  | schwer | Verteidiger, greift nie an | 0 / 120 / 0 | 15, 40, 49, 56, 60 |
+  | leicht | Aufbauer | 120 / 0 / 0 | 15, 17, 19, 22, 38 |
+  | leicht | Aufbauer, füllt Trupps auf | 120 / 0 / 0 | 15, 17, 19, 22, 30 |
+  | leicht | Anfänger ohne Ritter | 120 / 0 / 0 | 16, 19, 23, 27, 44 |
+  | leicht | Verteidiger, greift nie an | 1 / 119 / 0 | 55, 60, 60, 60, 60 |
+  | mittel | Aufbauer | 106 / 14 / 0 | 12, 20, 24, 28, 49 |
+  | mittel | Aufbauer, füllt Trupps auf | 86 / 34 / 0 | 12, 20, 25, 32, 58 |
+  | mittel | Anfänger ohne Ritter | 75 / 45 / 0 | 12, 24, 34, 43, 57 |
+  | mittel | Verteidiger, greift nie an | 0 / 120 / 0 | 12, 45, 54, 57, 60 |
+  | schwer | Aufbauer | 59 / 61 / 0 | 12, 23, 30, 41, 54 |
+  | schwer | Aufbauer, füllt Trupps auf | 46 / 74 / 0 | 12, 24, 33, 41, 56 |
+  | schwer | Anfänger ohne Ritter | 16 / 104 / 0 | 12, 26, 34, 43, 53 |
+  | schwer | Verteidiger, greift nie an | 0 / 120 / 0 | 12, 40, 51, 58, 60 |
 
   "Offen" hieße: nach 90 Minuten abgebrochen. In dieser Messung kam das nicht vor, die längste Partie dauerte 60 Minuten. Auf "schwer" dauert mehr als ein Viertel der Partien länger als 35 Minuten.
 
@@ -61,13 +70,14 @@ Auftrag des Nutzers vom 24.12.2026: selbständig weiterarbeiten, bis es eine ers
   | Stufe | Frühester erster Schaden | Wer nichts tut (Median) |
   |---|---|---|
   | leicht | 9:28 | verliert, 17 min |
-  | mittel | 7:39 | verliert, 12 min |
+  | mittel | 7:38 | verliert, 12 min |
   | schwer | 7:03 | verliert, 11 min |
 
 ## Regeln
 
 - 10 Schritte pro Sekunde, nur Ganzzahlen, eigener Zufallsgenerator, Prüfsumme. Gleicher Startwert und gleiche Befehle ergeben denselben Stand.
-- **Waren:** Holz, Stein, Eisen, Nahrung, Münzen. Waren zählen erst, wenn ein Träger sie zur Burg oder in ein Lager gebracht hat. Das Lager begrenzt jede Ware außer Münzen.
+- **Waren:** Holz, Stein, Eisen, Nahrung, Münzen. Waren zählen erst, wenn ein Träger sie zur Burg oder in ein Lager gebracht hat. Das Lager begrenzt jede Ware außer Münzen. Ist es voll, ruht der Abbau. Was ein Träger schon trägt, geht nicht verloren: Verlässt er vor vollem Lager die Arbeit, wird es über die Grenze hinaus eingelagert. Bis wieder Platz ist, tritt dort niemand neu an; sonst ließe sich die Grenze durch Anordnen und Abbrechen der Ausbildung beliebig umgehen.
+- **Wege** (vom Agenten entschieden, Auftrag vom 2026-12-25): Eine Strecke geht von Punkt zu Punkt, höchstens 24 Felder (96 m) auf einmal, und kostet 1 Holz und 1 Sekunde Bauzeit je neuem Feld. Sie wirkt, sobald sie fertig ist. Träger gehen darauf doppelt so schnell, Trupps vier Zehntel schneller. Das gilt für beide Seiten, auch auf Wegen des Gegners. Trupps wählen einen Weg, wenn sie damit mindestens ein Zehntel der Zeit sparen. Auf neuen Ländern wirken die ausgetretenen Pfade von den Burgen zu Märkten und Übergängen von Anfang an genauso. Jeder sichtbare Weg wirkt, auch der kahle Platz vor dem Burgtor (6 x 2 Felder, auf neuen Ländern). Pfade von Haus zu Haus gibt es deshalb nicht mehr, und das Land mit 96 Feldern zeigt keine. Der schmale kahle Streifen rund um Gebäude ist kein Weg. Ein Haus darf auf einem Weg stehen und unterbricht ihn dann; das Band sagt es vor dem Bauen, das Fenster des Wegs danach. Ist das Haus fort, ist der Weg wieder da. Fahrspuren hat nur ein fertiger gebauter Weg, Pflöcke und Schnur stehen an einem, der noch nicht wirkt. Der Computer baut selbst keine Wege, nutzt aber alle.
 - **Volk:** Bewohner brauchen Wohnraum und essen. Freie Bewohner besetzen Arbeitsplätze von selbst, Gebäude mit Vorrang zuerst, Arbeitsplätze mit vollem Lager zuletzt. Wer vor einem vollen Lager steht (ab 95 %), zählt als frei und kann zu den Waffen gerufen werden. Die Stimmung (0 bis 100) folgt langsam aus Nahrung, Vielfalt (Fisch und Gemüse), Schenke, Enge und Verlusten. Gute Stimmung und freier Wohnraum bringen Zuzug, schlechte Wegzug. Bewohner zahlen Münzen, bei guter Stimmung mehr. Unter Stimmung 25 zieht alle 15 Sekunden jemand fort, aber nie einer der letzten 6, die nicht Soldat sind. Soldaten essen mit und arbeiten nicht; ohne diese Grenze verhungerte ein großes Heer, ohne dass noch jemand Nahrung holen konnte.
 - **Burgtor:** Die Marktburg ist nur durch das Tor in der Südmauer erreichbar. Träger gehen hinein, laden im Torgang ab und kommen wieder heraus; neue Arbeiter kommen aus dem Hof. Der Computer lässt den Platz davor (6 x 4 Felder) frei, solange er anderswo bauen kann. Ist das Tor verbaut, zählt jedes freie Feld an der Burg, damit keine Ware liegen bleibt.
 - **Rohstoffe** versiegen in der Demo nicht.
@@ -88,7 +98,7 @@ Auftrag des Nutzers vom 24.12.2026: selbständig weiterarbeiten, bis es eine ers
 - **Verfall:** Ab Minute 40 verlieren beide Marktburgen alle 10 Sekunden 42 Trefferpunkte, andere Gebäude nicht. Die stärker beschädigte Burg fällt zuerst, eine unversehrte in Minute 60. Fallen beide im selben Augenblick, gewinnt die Burg mit mehr Trefferpunkten, dann die Seite, die mehr Schaden an feindlichen Gebäuden angerichtet hat, dann die mit weniger Gefallenen. Ist auch das gleich, gewinnt der erste Spieler; das ist nur in gestellten Lagen zu erwarten. Meldungen kommen in Minute 35 und in Minute 40. Danach zeigt ein Hinweis dauernd den Zustand beider Burgen, und das Ende nennt den Verfall als Grund.
 - **Meldungen**, die nur einmal kommen (Fehdebrief, mürbe Mauern, Verfall), warten bis zu 60 Sekunden, wenn gerade eine andere Meldung zu sehen ist.
 - **Steiler Boden:** Beim Platzieren sind Felder im Umkreis, die zu steil sind, rötlich getönt. Fluss, Furt und Brücke bleiben ohne Tönung, dort baut ohnehin niemand.
-- **Abriss** erstattet 50 %, eine Baustelle 100 %. An der eigenen Burg erholen sich auch die Trefferpunkte der Trupps.
+- **Abriss** erstattet 50 %, eine Baustelle 100 %, auch bei Wegen (abgerundet). An der eigenen Burg erholen sich auch die Trefferpunkte der Trupps.
 - **Computergegner:** handelt nur über dieselben Befehle, ohne geschenkte Waren. Schwierigkeit ändert Reaktionszeit, Angriffszeitpunkt, Truppstärke und Anteil der Ritter (`knights`, auf "schwer" höchstens zwei von vier neuen Trupps), nicht die Regeln. Ein Angriff ist nie größer als `first_wave` plus bisherige Angriffe, höchstens `largest_wave`. Nach `patience` ohne Angriff zieht er auch mit einem kleineren Heer los. Einen laufenden Sturm bricht er nicht ab, um neu zu sammeln.
 
 ## Bilder
@@ -113,21 +123,31 @@ Speichern, Online, Forschung, Jahreszeiten, Mauern, Belagerungsgerät, Marktrech
 
 ## Vorläufige Ansichten
 
-Diese Teile sind in den abgenommenen Kern-Screens nicht gezeichnet:
+Diese Teile sind in den abgenommenen Kern-Screens nicht gezeichnet. Sie nutzen nur abgenommene Bausteine und Tokens und gelten als vorläufig, bis der Nutzer sie abnimmt:
 
 - Ausbildung im Waffenhaus, Stimmung, Partie einrichten
 - Einführung mit dem Rat für die Fehde
 - Auffüllen, Zusammenlegen und Entlassen samt Mannstärke und Rückfrage
-- Tönung für steilen Boden beim Platzieren
 - Meldungen über mürbe Mauern in Minute 22 und über den Verfall in Minute 35 und 40, der dauernde Hinweis auf den Verfall und das Ende durch Verfall
 
-Abweichungen von abgenommenen Tafeln, vom Nutzer zu bestätigen:
+Abweichungen von abgenommenen Tafeln, vom Agenten entschieden (Auftrag vom 2026-12-25), vom Nutzer noch nicht abgenommen:
 
 - "Laden": kein Ladestand in MB, sondern "Das dauert nur einen Augenblick." Das Spiel lädt nur rund 5 MB, die übrige Zeit malt es die Landschaft.
 - "Browser zu alt": Die Karte liegt auf dem Startbild, der Text nennt auch WebGPU.
-- Bauleiste: Preise als Zahl mit Bild statt "20 Holz", fehlende Ware als rote Zahl statt "Es fehlen 22 Stein", Knopf "Hier bauen" ohne Hammer statt "Mühle bauen", schmalere Kacheln ohne Blätterpfeil.
 
-Die vorläufigen Ansichten nutzen nur abgenommene Bausteine und Tokens und gelten als vorläufig, bis der Nutzer sie abnimmt.
+Bauleiste (Tafeln `DeskBuild`, `DeskWay`):
+
+| Punkt | Stand |
+|---|---|
+| Hauptknopf | wie die Tafel: Hammer und "Holzfäller bauen", gesperrt pergamentgrau |
+| Kachel "Weg", Band mit Länge, Preis, Grund, "Ende wechseln", "Fertig" | wie die Tafel |
+| Preise als Zahl mit Bild statt "20 Holz", fehlende Ware als rote Zahl | bleibt. Bei elf Kacheln nebeneinander hat "35 Holz, 20 Stein, 20 Münzen" keinen Platz; die Beschriftung für Vorleseprogramme nennt alles in Worten |
+| schmalere Kacheln, kein Blätterpfeil | bleibt. Ab 1440 Pixel sind alle auf einen Blick zu sehen, darunter läuft die Reihe seitlich |
+| Tönung für steilen Boden | bleibt, bei Gebäuden wie bisher. Sie zeigt vorher, wo es nicht geht; ein Weg färbt stattdessen nur seine eigenen gesperrten Felder |
+| Band 344 statt 372 Pixel breit | bleibt. Neben den elf Kacheln ist bei 1440 Pixel nicht mehr Platz, alle Texte und Knöpfe passen hinein |
+| Gründe "Zu nah am Gegner." und "Das Gebäude brennt." | fehlen, weil die Simulation diese Regeln nicht hat |
+
+Gebäudefenster (Tafel `DeskBuilding`): Namensfeld mit Erklärung, "Im Bau, noch 0:40", "Vorrang" und "Abreißen" stehen wie auf der Tafel, gesperrt mit Grund, wo sie nichts bewirken. Zwei Zusätze: Baut gerade niemand, steht der Baustand in Prozent da, denn eine Restzeit gibt es dann nicht. Die Rückfrage nennt neben der Erstattung auch, was danach fehlt.
 
 ## Große Marktburg
 

@@ -18,6 +18,10 @@
  *   sim_definitions() -> ptr, sim_definitions_len()      layout: DEFINITIONS
  *   sim_command(player, kind, a, b, c, d: i32) -> i32    result: Reason
  *   sim_can_place(player, building, x, y, rotation) -> i32   result: Reason
+ *   sim_plan_line(player, line, from, to: i32) -> ptr    what `buildLine` would do, layout:
+ *   sim_plan_line_len() -> u32                           LINE_PLAN. Changes nothing
+ *   sim_ways() -> ptr, sim_ways_len() -> u32             layout: WAYS
+ *   sim_ways_revision() -> u32                           another number after every change of WAYS
  *   sim_tick()                                           one step, 1/10 s
  *   sim_snapshot() -> ptr, sim_snapshot_len() -> u32     layout: SNAPSHOT, clears the events
  *   sim_checksum() -> u32                                one sum over all parts except the map
@@ -122,6 +126,10 @@ export const REASONS = [
 	"notNearCastle",
 	"squadsTooFarApart",
 	"differentTroops",
+	/** More tiles than one order may have. */
+	"lineTooLong",
+	/** Every tile of the line is there already or a crossing. */
+	"nothingToBuild",
 ] as const;
 export type Reason = (typeof REASONS)[number];
 
@@ -129,7 +137,7 @@ export type Reason = (typeof REASONS)[number];
 export const COMMANDS = {
 	/** a building id, b tile x, c tile y (north-west corner), d rotation 0..3 */
 	build: 1,
-	/** a building */
+	/** a building or a stretch of a line */
 	demolish: 2,
 	/** a building, b 0 or 1 */
 	setPriority: 3,
@@ -160,8 +168,35 @@ export const COMMANDS = {
 	merge: 14,
 	/** a squad. Its men become residents again. */
 	dismiss: 15,
+	/** a line id, b first tile, c last tile, both as `tileOperand` */
+	buildLine: 16,
 } as const;
 export type CommandKind = keyof typeof COMMANDS;
+
+/** What is laid out in a line. Index = id. */
+export const LINES = ["way"] as const;
+export type LineKind = (typeof LINES)[number];
+
+export interface Tile {
+	x: number;
+	y: number;
+}
+
+/** A tile as one operand of a command. */
+export function tileOperand({ x, y }: Tile): number {
+	return (x & 0xffff) | (y << 16);
+}
+
+/** What a line finds on a tile. Index = id. */
+export const SPOTS = [
+	"new",
+	/** There is one already, it costs nothing. */
+	"paved",
+	/** Bridge or ford, stays as it is and costs nothing. */
+	"crossing",
+	"blocked",
+] as const;
+export type Spot = (typeof SPOTS)[number];
 
 /** Parts of the state with a checksum of their own, in the order of `sim_checksums`. */
 export const PARTS = [
@@ -457,6 +492,41 @@ export const REFILL = {
 	stride: 3,
 } as const;
 
+/** Then `count` tiles: number of the tile, id of `SPOTS`. */
+export const LINE_PLAN = {
+	reason: 0,
+	/** 5 values. For the new tiles only, also if something is in the way. */
+	cost: 1,
+	/** Tiles per side of the land. */
+	size: 6,
+	count: 7,
+	tiles: 8,
+	stride: 2,
+} as const;
+
+/**
+ * Then the trodden ways, each as its number of tiles and the tiles. Then the number of
+ * stretches, each as `STRETCH`, its number of tiles and the tiles.
+ */
+export const WAYS = {
+	/** Tiles per side of the land. */
+	size: 0,
+	/** Tiles of one order at most. */
+	longest: 1,
+	/** 5 values */
+	pricePerTile: 2,
+	trails: 7,
+} as const;
+
+export const STRETCH = {
+	id: 0,
+	owner: 1,
+	line: 2,
+	begunTick: 3,
+	buildTicks: 4,
+	length: 5,
+} as const;
+
 export interface GameMap {
 	width: number;
 	height: number;
@@ -597,6 +667,39 @@ export interface Snapshot {
 	events: readonly GameEvent[];
 }
 
+export interface TileSpot extends Tile {
+	spot: Spot;
+}
+
+/** What an order for a line would do. */
+export interface LinePlan {
+	reason: Reason;
+	/** For the new tiles only, also if something is in the way. */
+	cost: Goods;
+	/** The whole course from start to end. Empty if there is none. */
+	tiles: readonly TileSpot[];
+}
+
+/** A line laid out with one order. Of use once `begunTick + buildTicks` is reached. */
+export interface Stretch {
+	id: number;
+	owner: number;
+	line: LineKind;
+	begunTick: number;
+	buildTicks: number;
+	tiles: readonly Tile[];
+}
+
+/** Everybody is faster on trodden ways and finished stretches, whoever they belong to. */
+export interface Ways {
+	pricePerTile: Goods;
+	/** Tiles of one order at most. */
+	longest: number;
+	/** There from the beginning, only on new lands. Nobody can tear them down. */
+	trails: readonly (readonly Tile[])[];
+	stretches: readonly Stretch[];
+}
+
 export type Speed = "paused" | "slow" | "normal" | "fast";
 /** Steps per real second as a multiple of the normal speed. */
 export const SPEED_FACTORS: Record<Speed, number> = {
@@ -642,6 +745,8 @@ export type ToWorker =
 			y: number;
 			rotation: number;
 	  }
+	/** Answer: `planned`. */
+	| { type: "planLine"; request: number; line: LineKind; from: Tile; to: Tile }
 	/** Answer: a snapshot and `saved`, or `notSaved`. */
 	| { type: "save"; request: number }
 	/** Answer: `started` and a snapshot as for `start`, or `refused`. */
@@ -664,7 +769,9 @@ export type FromWorker =
 	  }
 	/** The match that was running goes on. */
 	| { type: "notPreviewed"; request: number; message: string }
-	| { type: "snapshot"; data: Int32Array }
+	| { type: "planned"; request: number; data: Int32Array }
+	/** `ways` only in the first one and whenever a stretch was added or removed. */
+	| { type: "snapshot"; data: Int32Array; ways?: Int32Array }
 	| { type: "answer"; request: number; reason: Reason }
 	| { type: "saved"; request: number; data: Int32Array }
 	/** No match has begun yet. */
@@ -677,7 +784,7 @@ export type FromWorker =
 /**
  * What the display uses instead of the worker. `src/sim/client.ts` implements it.
  * If the worker fails, `start` rejects, before and after the failure, and `onFailure` is told.
- * Open answers to `command` and `canPlace` never come then: their match is gone.
+ * Open answers to `command`, `canPlace` and `planLine` never come then: their match is gone.
  */
 export interface SimClient {
 	start(options: {
@@ -717,4 +824,11 @@ export interface LandSimClient extends SavingSimClient {
 	 * a large land for a good part of a second. Rejects if there is no such land.
 	 */
 	preview(options: { seed: number; land: Land }): Promise<GameMap>;
+}
+
+export interface WaySimClient extends LandSimClient {
+	/** What `buildLine` would do. Changes nothing. */
+	planLine(line: LineKind, from: Tile, to: Tile): Promise<LinePlan>;
+	/** Tells the present ways at once if a match has begun, then every change. */
+	onWays(listener: (ways: Ways) => void): () => void;
 }

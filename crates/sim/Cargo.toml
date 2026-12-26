@@ -157,3 +157,31 @@ path = "../../tests/sim/land_places.rs"
 [[test]]
 name = "land_balance"
 path = "../../tests/sim/land_balance.rs"
+
+[[test]]
+name = "goods"
+path = "../../tests/sim/goods.rs"
+
+[[test]]
+name = "ways"
+path = "../../tests/sim/ways.rs"
+
+[[test]]
+name = "ways_save"
+path = "../../tests/sim/ways_save.rs"
+
+[[test]]
+name = "trails"
+path = "../../tests/sim/trails.rs"
+
+[[test]]
+name = "ways_rules"
+path = "../../tests/sim/ways_rules.rs"
+
+[[test]]
+name = "full_store"
+path = "../../tests/sim/full_store.rs"
+
+[[test]]
+name = "ways_recording"
+path = "../../tests/sim/ways_recording.rs"

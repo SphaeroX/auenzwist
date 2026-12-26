@@ -63,6 +63,8 @@ Der Task gilt erst als fertig, wenn alle Punkte erfüllt und durch Tests oder ei
 
 ## Notizen zu diesem Task
 
+- **Aus Task_08 (2026-12-26):** Die Bedienung mit zwei Griffen ist für jede Linienart gebaut (`src/ui/line-work.ts`, `crates/sim/src/lines.rs`), gezeigt wird nur der Weg. Tafel `LineMarks` enthält Palisade und Mauer; der Palisadenpreis dort ist ein Platzhalter. Die Wirkung als Hindernis fehlt.
+
 Taskspezifische Informationen während der Arbeit hier festhalten. Taskübergreifendes gehört in `Roadmap/README.md`.
 
 ## Abschluss-Checkliste

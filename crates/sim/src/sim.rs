@@ -1,9 +1,10 @@
 //! State of a match, its step and its commands.
 
 use crate::data::{
-    self, Activity, Difficulty, EventKind, Formation, Goods, Kind, Order, Reason, Stall, Troop,
-    command,
+    self, Activity, Difficulty, EventKind, Formation, Goods, Kind, LineKind, Order, Reason, Stall,
+    Troop, command,
 };
+use crate::lines::Stretch;
 use crate::map::{Land, Map, castle_center, gate_row};
 use crate::math::{Point, UNIT};
 use crate::opponent::Opponent;
@@ -13,6 +14,7 @@ use crate::reinforce::Refill;
 use crate::rng::Rng;
 use crate::save;
 use crate::store::{Damaged, Reader, Stored, stored, stored_choice};
+use crate::trails;
 use std::rc::Rc;
 
 #[derive(Clone, Debug)]
@@ -80,6 +82,8 @@ pub struct Building {
     pub training_ticks: i32,
     pub stall: Stall,
     pub(crate) cooldown: i32,
+    /// Its last loads lie on top of a full store, see `pile_up`.
+    pub(crate) is_piled: bool,
 }
 
 stored!(Building {
@@ -95,7 +99,8 @@ stored!(Building {
     queue,
     training_ticks,
     stall,
-    cooldown
+    cooldown,
+    is_piled
 });
 
 impl Building {
@@ -355,6 +360,8 @@ pub struct Sim {
     pub winner: Option<usize>,
     pub players: [Player; 2],
     pub buildings: Vec<Building>,
+    /// Ways that players laid out. Their ids ascend and are shared with everything else.
+    pub stretches: Vec<Stretch>,
     pub workers: Vec<Worker>,
     pub squads: Vec<Squad>,
     /// Sorted by squad.
@@ -368,6 +375,10 @@ pub struct Sim {
     pub(crate) pending: Pending,
     pub(crate) log: Vec<TimedCommand>,
     // Everything from here on can be worked out again and is not saved.
+    /// Trodden ways of a new land, of use to everybody. Nobody can tear them down.
+    pub trails: Vec<Vec<u32>>,
+    /// Another number whenever a stretch was added or removed.
+    pub(crate) lines_revision: u32,
     pub(crate) walk: Walk,
     pub(crate) fields: Fields,
     pub(crate) output: Vec<i32>,
@@ -429,6 +440,7 @@ impl Sim {
     pub fn on(land: Land, seed: u32, difficulty: Option<Difficulty>) -> Self {
         let map = Map::draw(seed, land);
         let walk = map.walk();
+        let trails = trails::draw(&map);
         let castles = map.castles;
         let mut sim = Self {
             seed,
@@ -440,6 +452,7 @@ impl Sim {
             winner: None,
             players: [new_player(), new_player()],
             buildings: Vec::new(),
+            stretches: Vec::new(),
             workers: Vec::new(),
             squads: Vec::new(),
             soldiers: Vec::new(),
@@ -450,6 +463,8 @@ impl Sim {
             next_id: 1,
             pending: Pending::new(),
             log: Vec::new(),
+            trails,
+            lines_revision: 0,
             walk,
             fields: Fields::default(),
             output: Vec::new(),
@@ -471,6 +486,7 @@ impl Sim {
             return;
         }
         self.tick += 1;
+        self.step_lines();
         if let Some(mut opponent) = self.opponent.take() {
             opponent.think(self);
             self.opponent = Some(opponent);
@@ -501,6 +517,7 @@ impl Sim {
         };
         let result = match kind {
             command::BUILD => self.build(player, a, b, c, d),
+            command::BUILD_LINE => self.build_line(player, a, b, c),
             command::DEMOLISH => self.demolish(player, a),
             command::SET_PRIORITY => self.own_building(player, a).map(|at| {
                 self.buildings[at].priority = b != 0;
@@ -525,6 +542,10 @@ impl Sim {
         result.err().unwrap_or(Reason::Ok)
     }
 
+    pub(crate) fn lines_revision(&self) -> u32 {
+        self.lines_revision
+    }
+
     pub(crate) fn new_id(&mut self) -> i32 {
         self.next_id += 1;
         self.next_id - 1
@@ -540,6 +561,11 @@ impl Sim {
             at,
             value,
         });
+    }
+
+    /// Walking costs of the ground as it is now, with ways and buildings.
+    pub fn walk(&self) -> &Walk {
+        &self.walk
     }
 
     pub fn building(&self, id: i32) -> Option<&Building> {
@@ -620,9 +646,19 @@ impl Sim {
         })
     }
 
-    /// Ways have changed: buildings were added, finished or removed.
+    /// Ways have changed: buildings or lines were added, finished or removed.
     pub(crate) fn ways_changed(&mut self) {
         self.walk = self.map.walk();
+        let trodden = self.trails.iter().map(|trail| (LineKind::Way, trail));
+        let laid = self.stretches.iter().filter(|s| s.is_finished(self.tick));
+        for (line, tiles) in trodden.chain(laid.map(|s| (s.line, &s.tiles))) {
+            for &tile in tiles {
+                // Bridge and ford stay what they are.
+                if !self.map.terrain[tile as usize].is_wet() {
+                    self.walk[tile as usize] = line.data().walk_cost;
+                }
+            }
+        }
         for building in &self.buildings {
             for tile in building.tiles_on(self.map.size) {
                 self.walk[tile] = 0;

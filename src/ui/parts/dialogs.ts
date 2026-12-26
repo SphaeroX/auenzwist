@@ -2,7 +2,9 @@ import { t } from "../../i18n";
 import type { KeyBindings } from "../../input/bindings";
 import { escapeSign } from "../../input/key-names";
 import type { KeyId } from "../../input/keys";
+import { GOODS, type Goods, type Ways } from "../../sim/protocol";
 import type { Match } from "../match";
+import { goodsInWords, refundOf } from "../rules";
 import { KeySettings } from "../settings";
 import { h, type VNode } from "../vdom";
 import { button } from "./common";
@@ -30,22 +32,8 @@ export function dialog(
 				onConfirm: () => match.surrender(),
 				onKeep: () => match.act("cancel"),
 			});
-		case "demolish": {
-			const building = match.building(match.dialog.id);
-			if (!building) return null;
-			return question({
-				title: t("demolish.title", {
-					name: t(`building.${building.kind}.name`),
-				}),
-				text: t(
-					building.progress < 1 ? "demolish.textUnfinished" : "demolish.text",
-				),
-				confirm: t("demolish.confirm"),
-				keep: t("demolish.keep"),
-				onConfirm: () => match.demolish(),
-				onKeep: () => match.act("cancel"),
-			});
-		}
+		case "demolish":
+			return demolition(match, match.dialog.id);
 		case "dismiss": {
 			const squads = match.dialog.ids
 				.map((id) => match.squad(id))
@@ -54,7 +42,7 @@ export function dialog(
 				title: t("dismiss.title", { name: nameOf(squads) }),
 				text: t("dismiss.text"),
 				confirm: t("dismiss.confirm"),
-				keep: t("demolish.keep"),
+				keep: t("dismiss.keep"),
 				onConfirm: () => match.dismiss(),
 				onKeep: () => match.act("cancel"),
 			});
@@ -62,6 +50,44 @@ export function dialog(
 		default:
 			return null;
 	}
+}
+
+/** Names what will be missing and what comes back. Board: `DeskWayDemolish`. */
+function demolition(match: Match, id: number): VNode | null {
+	const building = match.building(id);
+	const stretch = match.stretch(id);
+	let name: string;
+	let text: string;
+	let back: Goods;
+	if (building && building.kind !== "castle") {
+		const { kind, progress } = building;
+		const { cost, housing, storage } = match.definition(kind);
+		const isFinished = progress >= 1;
+		name = t(`building.${kind}.name`);
+		text = isFinished
+			? t(`demolish.${kind}`, { housing, storage })
+			: t("demolish.unfinished");
+		back = refundOf(cost, isFinished);
+	} else if (stretch) {
+		const isFinished = match.secondsLeft(stretch) === 0;
+		const cost = { ...(match.ways as Ways).pricePerTile };
+		for (const good of GOODS) cost[good] *= stretch.tiles.length;
+		name = t(`line.${stretch.line}.name`);
+		text = isFinished
+			? t(`line.${stretch.line}.gone`)
+			: t("demolish.unfinished");
+		back = refundOf(cost, isFinished);
+	} else return null;
+	const goods = goodsInWords(back);
+	return question({
+		title: t("demolish.title", { name }),
+		text: goods ? `${text} ${t("demolish.back", { goods })}` : text,
+		confirm: t("demolish.confirm", { name }),
+		keep: t("demolish.keep", { name }),
+		className: "azs-line-ask",
+		onConfirm: () => match.demolish(),
+		onKeep: () => match.act("cancel"),
+	});
 }
 
 function frame(
@@ -166,6 +192,7 @@ function question(options: {
 	text: string;
 	confirm: string;
 	keep: string;
+	className?: string;
 	onConfirm(): void;
 	onKeep(): void;
 }): VNode {
@@ -173,7 +200,7 @@ function question(options: {
 		"question",
 		options.title,
 		options.text,
-		"",
+		options.className ?? "",
 		h(
 			"div",
 			{ class: "azs-menuw__row" },

@@ -2,6 +2,7 @@
 //! rules: `docs/demo.md`. Integers only.
 #![deny(unsafe_code)]
 
+mod buildings;
 pub mod checksum;
 mod combat;
 mod construction;
@@ -9,6 +10,7 @@ pub mod data;
 mod economy;
 mod ffi;
 pub mod land;
+mod lines;
 pub mod map;
 pub mod math;
 mod movement;
@@ -25,7 +27,9 @@ mod save;
 mod sim;
 mod snapshot;
 mod store;
+pub mod trails;
 
+pub use lines::{LinePlan, Stretch, pack_tile};
 pub use orders::{Receipt, TimedCommand};
 pub use reinforce::Refill;
 pub use save::{Checksums, Difference, Part, SaveProblem, differences};

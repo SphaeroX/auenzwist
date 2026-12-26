@@ -68,14 +68,14 @@ Vom Agenten entschieden (Auftrag vom 2026-12-25): Größen, Zahl der Sitze, Lage
 - **Ablauf in `land.rs`:** `river_net.rs` (Fluss, Zuflüsse, See, Brücke, Furten), dann drehen und spiegeln, `places.rs` (Burgen, Vorkommen, Wälder, Märkte), `relief.rs` (Höhen), zuletzt prüft `is_good` das fertige Land. Wege und Bauland werden schon vor Märkten und Höhen geprüft, damit ein schlechter Entwurf wenig kostet. Fällt er durch, folgt der nächste mit eigenem Zufall, höchstens 200. Bei 5760 Ländern wurden höchstens 8 verworfen, bei 5000 großen für vier Spieler höchstens 9; ein handgemachtes Ersatzland gibt es deshalb nicht.
 - **Geprüft wird:** alles Land hängt zusammen; Laufwege zu Holz, Stein, Eisen und Ufer weichen höchstens 10 % ab; Bauland um die Burgen höchstens 30 %; jede Burg hat mindestens 6 Bauplätze je für Holzfäller, Steinbruch, Eisengrube und Fischer; Burgen liegen mindestens 450 (klein) oder 800 (groß) Wegkosten auseinander (10 = ein Feld Gras).
 - **Gemessen wird wie im Spiel:** `Map::ways_from_gates` beginnt vor dem Burgtor, das immer nach Süden zeigt, und alle Burgen stehen im Weg. `resource_ways` misst ab der Mauer und gilt nur noch für das Land mit 96 Feldern.
-- **Märkte** (`Map::markets`): Brückenmarkt, Westmarkt, Furtmarkt, je 7 x 7 freie Felder. Die Summe der drei Wege weicht bei 2 Sitzen höchstens 10 % ab, bei 3 und 4 Sitzen bis 40 %. Die Simulation nutzt die Märkte noch nicht.
+- **Märkte** (`Map::markets`): Brückenmarkt, Westmarkt, Furtmarkt, je 7 x 7 freie Felder. Die Summe der drei Wege weicht bei 2 Sitzen höchstens 10 % ab, bei 3 und 4 Sitzen bis 40 %. Die Simulation führt bisher nur Pfade zu den Märkten.
 - **Holz und Stein in Sicht:** Das erste Holz und der erste Stein jeder Burg liegen bevorzugt dort, wo sie beim Start im Bild sind (neben oder über der Burg), sonst irgendwo in gleicher Entfernung. Die Einführung verlangt gleich einen Holzfäller, danach einen Steinbruch. `land_sight.rs` verlangt beides für 90 % der Burgen.
 - **Wasser:** Die Oberfläche liegt überall auf Höhe 0. Wohin es fließt, sagt allein `Map::flow` je Feld (`COURSE` in `river_net.rs`, `FLOW` in `protocol.ts`); jeder Lauf endet am Rand oder im See.
 - **Sitze:** Eine Partie hat weiterhin zwei Häuser, sie nehmen die ersten beiden. Alle Sitze stehen in `Map::starts`.
 - **Größe:** Nie `map::SIZE` für eine Partie verwenden, sondern `sim.map.size` oder `sim.walk.size()`.
 - **Schnittstelle:** `start({ …, land })` beginnt auf einem neuen Land, `preview({ seed, land })` zeichnet es ohne Partie (`LandSimClient`). Nur bei neuen Ländern hat `GameMap` zusätzlich `seed`, `starts`, `markets` und `flow`. `isLand` prüft Werte von außen.
 - **Dauer** als WebAssembly in Node auf dem Entwicklungsrechner: klein unter 0,1 s, groß 0,25 bis 0,35 s, mit 9 verworfenen Entwürfen 1,4 s. `land_tempo.rs` misst die langsamsten bekannten Startwerte mit. Auf einem Laptop noch nicht gemessen (Ziel unter 3 s).
-- **Schrittzeit** nativ mit 444 Soldaten: klein 0,8 ms im Mittel, 99 % unter 3,5 ms; groß 1,5 ms, 99 % unter 12 ms, einzelne Schritte bis 58 ms, wenn viele Trupps zugleich neue Wege brauchen. Ein Schritt hat 100 ms.
+- **Schrittzeit** nativ mit 444 Soldaten: klein 1,0 ms im Mittel, 99 % unter 5 ms; groß 1,5 ms, 99 % unter 13 ms, einzelne Schritte bis 75 ms, wenn viele Trupps zugleich neue Wege brauchen. Ein Schritt hat 100 ms.
 - **Computergegner:** `Difficulty::data_on` gibt ihm auf neuen Ländern eigene Werte (mittel: weniger Bewohner, schwer: weniger Ritter), weil er dort sonst zu oft gewinnt. Messung in `docs/demo.md`.
 
 ### Anzeige neuer Länder
@@ -95,6 +95,21 @@ Vom Agenten entschieden (Auftrag vom 2026-12-25). Alles gilt nur, wenn `GameMap`
 
 V8 13.6 (Chrome 136, Node 24) stürzte beim Optimieren einer Schleife ab, in der Rust `feld / breite` in einen Rückwärtszähler verwandelt hatte. Alle Felder deshalb mit zwei Schleifen für Zeile und Spalte durchlaufen und den Index mitzählen. `tests/unit/build-wasm-optimizer.test.ts` prüft das, aussagekräftig nur mit Node 24.
 
+## Simulation: Wege und andere Linien
+
+Vom Agenten entschieden (Auftrag vom 2026-12-25). Regeln und Preise: `docs/demo.md`, "Regeln".
+
+- **`lines.rs`:** `plan_line` prüft eine Strecke und nennt Verlauf, Preis und Grund, ohne etwas zu ändern. Der Befehl `BUILD_LINE` ruft dieselbe Funktion auf, die Vorschau verspricht also nie etwas anderes. Eine gebaute Strecke ist ein `Stretch` in `sim.stretches`, kein Gebäude. Palisade und Mauer (Task_13) bekommen eine weitere `LineKind` und eine Zeile in `LINES` (`buildings.rs`); ihre Wirkung, etwa als Hindernis, fehlt noch.
+- **`trails.rs`:** ausgetretene Pfade neuer Länder, von beiden Burgtoren zu den Märkten und den je drei nächsten Übergängen. Dahinter steht zeilenweise der Platz vor jedem Tor, den `wear.ts` kahl zeichnet; `tests/unit/world-forecourt.test.ts` hält beides zusammen. Alles folgt allein aus der Karte und wird nicht gespeichert. Das Land mit 96 Feldern hat keine.
+- **Wirkung:** nur `Sim::ways_changed` trägt Wege in `sim.walk` ein (7 statt 10 je Feld). Träger gewinnen darüber hinaus `CARRIER_ON_WAY` und brauchen so 4 statt 8 Schritte je Feld. Sie halten auf jedem Feld kurz an, ein Rest kostet deshalb einen ganzen Schritt; mit 140 statt 141 waren es 5. Das Wegefeld selbst kennt nur die 7. `Map::walk()` kennt sie absichtlich nicht, weil der Generator damit Länder prüft.
+- **`path::next_tile`** nimmt das Nachbarfeld mit der günstigsten Fortsetzung, nicht das mit dem kleinsten Wert. Sonst gingen Träger neben einem Weg her.
+- **Spielstand:** Strecken stehen hinter den Gebäuden im selben Abschnitt und zählen zur Prüfsumme `buildings`.
+- **Schnittstelle:** `planLine` und `onWays` (`WaySimClient`). Die Wege reisen im ersten Schnappschuss mit und danach nur, wenn eine Strecke dazukommt oder verschwindet (`sim_ways_revision`). Ob eine Strecke fertig ist, ergibt sich aus `begunTick + buildTicks` und dem Takt.
+- **Ziehen:** `src/ui/line-work.ts` führt Enden, Griffe, Auskunft und Anschlussstück für jede `LineKind`; Palisade und Mauer brauchen nur Texte, Kachel und Aussehen. `Match` kennt dafür die Zonen `line` (Z3) und `stretch` (Z4).
+- **Anzeige:** `adoptTrails` (`src/world/ways.ts`) übernimmt die Pfade der Simulation, bevor Boden, Felder, Pflanzen, Karren und Kartenbild nach ihnen fragen. `course.ts` macht aus Feldern einen glatten Verlauf, `built-ways.ts` malt die Erde und verbindet benachbarte Wege, `line-view.ts` zeichnet Vorschau, Griffe, Pflöcke, Schnur, Fahrspuren und Umriss.
+- **Vorwärmen:** `warm-up.ts` zeichnet beim Laden einmal alles, was gerade nicht im Bild ist, samt Schatten. Sonst bereitet die Grafikkarte ein Modell erst beim ersten Anblick vor; das hielt das Bild etwa 230 ms an, zum Beispiel wenn die Kamera nach einem Wegbau zum nächsten Stück weiterrückte.
+- **Bodenbild:** `land.ts` hält den Boden ohne gebaute Wege getrennt. Ein Wegbau malt und lädt nur das Rechteck um die geänderten Felder, etwa 5 ms.
+
 ## Simulation: Weg in die Burg
 
 `Sim::gate` in `sim.rs` nennt Schwelle und Hof der Burg. Das Wegefeld `FieldKey::Storages` führt nur durch die beiden mittleren Felder der Südmauer, bei verbautem Tor ersatzweise zu jedem Feld der Burg. `economy.rs` lässt Träger durch das Tor gehen.
@@ -107,7 +122,7 @@ V8 13.6 (Chrome 136, Node 24) stürzte beim Optimieren einer Schleife ab, in der
 - `CameraRig.obstacles` nennt die Körper, über die das Auge aus der Nähe steigt. `create-view.ts` füllt sie, wenn sich Gebäude ändern.
 - `fields.ts` (Streifenfelder) und `bystanders.ts` (Leute am Weg) sind reiner Schmuck. Die Simulation kennt sie nicht, sie lassen sich nicht wählen. Felder liegen nie auf einem Trampelpfad.
 - `figure-tracker.ts` erkennt an `players[].fallen`, ob ein verschwundener Soldat gefallen ist oder entlassen wurde.
-- `ways.ts`: Trampelpfade von den Burgtoren zu Brücke und Furten, nur Zierde. Sie stehen im selben Bild wie der ausgetretene Boden (`wear.ts`) und kosten beim Zeichnen nichts.
+- `ways.ts`: Trampelpfade. In einer Partie kommen sie aus der Simulation (`adoptTrails`), ohne sie rechnet die Anzeige eigene aus, etwa für das Kartenbild vor der Partie und in Tests. Sie stehen im selben Bild wie der ausgetretene Boden (`wear.ts`) und kosten beim Zeichnen nichts.
 - `ground.ts`, `fordShare`: Der Kies einer Furt läuft in verschieden langen Zungen (2 bis 4 Felder) in den tiefen Fluss aus. Die Felder der Furt selbst sind immer ganz bedeckt, das Wasser darüber ist 0,17 bis 0,46 m tief.
 - `scenery.ts` (Orte und Wege, ohne Babylon), `scenery-models.ts` und `scenery-view.ts`: Schiffsmühle, Lastkahn, Ruderboote und Ochsenkarren. Reiner Schmuck, nicht wählbar. Boote liegen nur in tiefem Wasser, mit Abstand zu Brücke und Furt, und weichen Gebäuden am Ufer. Ist der Fluss zu schmal, fehlen sie.
 - Karren fahren auf dem längsten freien Stück eines Trampelpfads hin und her. Sie halten vor Leuten, verschwinden, solange Soldaten in der Nähe sind, und meiden Gebäude und Baustellen.
@@ -173,7 +188,7 @@ Schlussmessung vom 25.12.2026, Intel UHD, WebGL2, "low", 1200 x 675, dieselbe ge
 
 | Ordner | Inhalt |
 | --- | --- |
-| `crates/sim/` | Simulation, Inhalte und Werte in `data.rs` |
+| `crates/sim/` | Simulation; Gebäude und Linien als reine Tabellen in `buildings.rs`, übrige Werte in `data.rs` |
 | `src/sim/` | Vertrag, Worker, Taktung, Übersetzung der Puffer |
 | `src/world/` | 3D-Welt mit Babylon.js; Vertrag zur Oberfläche in `view.ts` |
 | `src/ui/`, `src/input/` | Oberfläche und Ablauf; Maus, Touch und Tastatur, siehe unten |

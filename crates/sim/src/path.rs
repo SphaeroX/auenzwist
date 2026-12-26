@@ -1,7 +1,7 @@
 //! Walking costs and shared distance fields.
 
 use crate::map::index;
-use crate::math::Point;
+use crate::math::{Point, UNIT};
 use std::ops::{Deref, DerefMut};
 use std::rc::Rc;
 
@@ -56,6 +56,23 @@ impl Walk {
         self.index(x, y)
     }
 
+    /// Speed on the ground at a point. Inside a building as on grass.
+    pub(crate) fn speed_at(&self, speed: i32, at: Point) -> i32 {
+        let cost = self.tile_of(at).map_or(0, |tile| self.costs[tile]);
+        let cost = if cost == 0 {
+            STEP as i32
+        } else {
+            i32::from(cost)
+        };
+        speed * STEP as i32 / cost
+    }
+
+    /// Whether somebody stands on ground that is faster than grass.
+    pub(crate) fn is_way(&self, at: Point) -> bool {
+        let cost = self.tile_of(at).map_or(0, |tile| self.costs[tile]);
+        cost > 0 && u32::from(cost) < STEP
+    }
+
     /// The open tile whose middle is nearest to a point, the first of several.
     pub(crate) fn nearest_open(&self, point: Point) -> Option<usize> {
         let mut best = None;
@@ -99,15 +116,12 @@ pub fn can_stand(walk: &Walk, point: Point) -> bool {
     passable(walk, x, y)
 }
 
-/// Neighbours that can be entered from the tile. Corners of obstacles cannot be cut.
-fn open_neighbours(walk: &Walk, tile: usize) -> impl Iterator<Item = usize> + '_ {
-    let size = walk.size;
-    let (x, y) = (tile as i32 % size, tile as i32 / size);
-    NEIGHBOURS.iter().filter_map(move |&(dx, dy)| {
+/// Steps to the neighbours that can be entered from the tile. Corners of obstacles cannot be cut.
+fn open_neighbours(walk: &Walk, x: i32, y: i32) -> impl Iterator<Item = (i32, i32)> + '_ {
+    NEIGHBOURS.iter().copied().filter(move |&(dx, dy)| {
         let is_diagonal = dx != 0 && dy != 0;
-        let is_open = passable(walk, x + dx, y + dy)
-            && (!is_diagonal || (passable(walk, x + dx, y) && passable(walk, x, y + dy)));
-        is_open.then(|| ((y + dy) * size + x + dx) as usize)
+        passable(walk, x + dx, y + dy)
+            && (!is_diagonal || (passable(walk, x + dx, y) && passable(walk, x, y + dy)))
     })
 }
 
@@ -177,12 +191,28 @@ pub(crate) fn distances_within(walk: &Walk, sources: &[usize], limit: u32) -> Ve
         .collect()
 }
 
-/// Next tile on the way to the source of the field.
+/// Next tile on the way to the source of the field: the cheapest way from here, not the
+/// neighbour that is nearest to the source. They differ where ways lie beside grass. Of equal
+/// ones the neighbour nearest to the source.
 pub fn next_tile(walk: &Walk, field: &[u32], tile: usize) -> Option<usize> {
-    let mut best = (field[tile], None);
-    for next in open_neighbours(walk, tile) {
-        if field[next] < best.0 {
-            best = (field[next], Some(next));
+    let size = walk.size;
+    let (x, y) = (tile as i32 % size, tile as i32 / size);
+    let straight = u32::from(walk[tile]);
+    let mut best = ((FAR, FAR), None);
+    for (dx, dy) in open_neighbours(walk, x, y) {
+        let next = ((y + dy) * size + x + dx) as usize;
+        if field[next] >= field[tile] {
+            continue;
+        }
+        let is_diagonal = dx != 0 && dy != 0;
+        let step = if is_diagonal {
+            straight * 14 / 10
+        } else {
+            straight
+        };
+        let way = (field[next] + step, field[next]);
+        if way < best.0 {
+            best = (way, Some(next));
         }
     }
     best.1
@@ -211,6 +241,21 @@ pub fn walkable_line(walk: &Walk, from: Point, to: Point) -> bool {
             ),
         )
     })
+}
+
+/// Walking cost of the straight line, in the unit of the fields.
+pub(crate) fn straight_cost(walk: &Walk, from: Point, to: Point) -> u32 {
+    let length = from.dist(to);
+    let steps = length / 200 + 1;
+    let sum: i32 = (1..=steps)
+        .map(|step| {
+            let x = from.x + (to.x - from.x) * step / steps;
+            let y = from.y + (to.y - from.y) * step / steps;
+            walk.tile_of(Point::new(x, y))
+                .map_or(0, |tile| i32::from(walk[tile]))
+        })
+        .sum();
+    (i64::from(sum) * i64::from(length) / i64::from(steps * UNIT)) as u32
 }
 
 /// Tile of the smallest land, see `map::SIZE`. A match asks its `Walk`.

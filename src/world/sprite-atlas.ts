@@ -33,6 +33,18 @@ const PLACES = {
 	spearman1: [384, 576, 128, 192],
 	archer1: [512, 576, 128, 192],
 	footKnight1: [640, 576, 128, 192],
+	gripRest: [0, 768, 128, 128],
+	gripRestHover: [128, 768, 128, 128],
+	gripActive: [256, 768, 128, 128],
+	gripActiveHover: [384, 768, 128, 128],
+	gripHeld: [512, 768, 128, 128],
+	gripFocus: [640, 768, 128, 128],
+	signFree: [768, 768, 128, 128],
+	signBlocked: [896, 768, 128, 128],
+	hatched: [0, 896, 128, 128],
+	ruts: [128, 896, 256, 128],
+	dash: [384, 896, 256, 64],
+	stroke: [384, 960, 256, 32],
 } as const satisfies Record<string, readonly [number, number, number, number]>;
 export type SpriteName = keyof typeof PLACES;
 
@@ -47,6 +59,9 @@ const CHALK = "#f6efdd";
 const INK = "#2a211b";
 const ALLOWED = "#5f7a38";
 const BLOCKED = "#9c3228";
+const WOAD = "#27496d";
+const WOAD_DARK = "#13283d";
+const MADDER = "#8e2a23";
 const TINCTURES = ["#27496d", "#8e2a23"] as const;
 
 type Pen = CanvasRenderingContext2D;
@@ -145,6 +160,93 @@ function drawSign(
 	pen.lineJoin = "round";
 	pen.stroke();
 	pen.restore();
+}
+
+interface Grip {
+	isActive: boolean;
+	ring?: "dashed" | "solid" | "focus";
+}
+
+/** Grip at the end of a line, 64 CSS pixels wide with its border. Board: `LineMarks`. */
+function drawGrip(pen: Pen, { isActive, ring }: Grip): void {
+	pen.translate(64, 64);
+	pen.scale(2, 2);
+	const circle = (radius: number) => {
+		pen.beginPath();
+		pen.arc(0, 0, radius, 0, 7);
+	};
+	if (ring) {
+		const isFocus = ring === "focus";
+		if (ring === "dashed") pen.setLineDash([9, 5]);
+		circle(isFocus ? 24 : isActive ? 25 : 21);
+		for (const [color, width] of isFocus
+			? ([
+					[CHALK, 9],
+					[MADDER, 3],
+				] as const)
+			: ([
+					[INK, 5],
+					[CHALK, 2.5],
+				] as const)) {
+			pen.strokeStyle = color;
+			pen.lineWidth = width;
+			pen.stroke();
+		}
+		pen.setLineDash([]);
+	}
+	circle(isActive ? 18 : 13);
+	pen.fillStyle = CHALK;
+	pen.fill();
+	pen.strokeStyle = INK;
+	pen.lineWidth = 1.5;
+	pen.stroke();
+	circle(isActive ? 15 : 5.5);
+	pen.fillStyle = ring === "solid" ? WOAD_DARK : WOAD;
+	pen.fill();
+	if (!isActive) return;
+	pen.strokeStyle = pen.fillStyle = CHALK;
+	pen.lineWidth = 2.4;
+	pen.stroke(new Path2D("M0-6.5V6.5M-6.5 0H6.5"));
+	pen.fill(
+		new Path2D(
+			"M0-11.5 4-6.5H-4ZM0 11.5-4 6.5H4ZM-11.5 0-6.5-4V4ZM11.5 0 6.5 4V-4Z",
+		),
+	);
+}
+
+/** Plate with a point below: may the line lie here? 54 CSS pixels wide with its border. */
+function drawVerdict(pen: Pen, isFree: boolean): void {
+	pen.scale(128 / 54, 128 / 54);
+	pen.translate(27, 66);
+	pen.fillStyle = CHALK;
+	pen.strokeStyle = INK;
+	pen.lineWidth = 1;
+	for (const path of [
+		new Path2D("M-6-23H6L0-14Z"),
+		new Path2D(
+			"M-18-64H18Q21-64 21-61V-25Q21-22 18-22H-18Q-21-22-21-25V-61Q-21-64-18-64Z",
+		),
+	]) {
+		pen.fill(path);
+		pen.stroke(path);
+	}
+	pen.translate(-16, -59);
+	pen.fillStyle = isFree ? "#4a5c32" : MADDER;
+	pen.fill(
+		new Path2D(
+			isFree
+				? "M3.5 3.5H28.5C28.8 14.5 25.5 23.5 16 29.8C6.5 23.5 3.2 14.5 3.5 3.5Z"
+				: "M10.2 2H21.8L30 10.2V21.8L21.8 30H10.2L2 21.8V10.2Z",
+		),
+	);
+	pen.strokeStyle = CHALK;
+	pen.lineCap = pen.lineJoin = "round";
+	pen.lineWidth = isFree ? 3.2 : 4;
+	pen.stroke(
+		new Path2D(
+			isFree ? "M9.4 14.2L14.4 19.4L23 9.4" : "M10 10L22 22M22 10L10 22",
+		),
+	);
 }
 
 /** Round cloud with a soft, uneven edge. */
@@ -357,6 +459,58 @@ function drawAll(
 		spearman1: sign("spearman", 1),
 		archer1: sign("archer", 1),
 		footKnight1: sign("footKnight", 1),
+		gripRest: () => drawGrip(pen, { isActive: false }),
+		gripRestHover: () => drawGrip(pen, { isActive: false, ring: "dashed" }),
+		gripActive: () => drawGrip(pen, { isActive: true }),
+		gripActiveHover: () => drawGrip(pen, { isActive: true, ring: "dashed" }),
+		gripHeld: () => drawGrip(pen, { isActive: true, ring: "solid" }),
+		gripFocus: () => drawGrip(pen, { isActive: true, ring: "focus" }),
+		signFree: () => drawVerdict(pen, true),
+		signBlocked: () => drawVerdict(pen, false),
+		hatched() {
+			pen.fillStyle = "rgba(142,42,35,0.2)";
+			pen.fillRect(0, 0, 128, 128);
+			pen.strokeStyle = MADDER;
+			pen.lineWidth = 11;
+			pen.beginPath();
+			// Four stripes per tile, so they go on from one to the next.
+			for (let x = -128; x < 144; x += 32) {
+				pen.moveTo(x - 16, 144);
+				pen.lineTo(x + 128, 0);
+			}
+			pen.stroke();
+		},
+		ruts() {
+			// Pressed by wheels: darker earth without a hard edge, straight on into the next tile.
+			for (const middle of [43, 85]) {
+				const shade = pen.createLinearGradient(0, middle - 10, 0, middle + 10);
+				shade.addColorStop(0, "rgba(84,58,36,0)");
+				shade.addColorStop(0.5, "rgba(84,58,36,0.62)");
+				shade.addColorStop(1, "rgba(84,58,36,0)");
+				pen.fillStyle = shade;
+				pen.fillRect(0, middle - 10, 256, 20);
+			}
+		},
+		dash() {
+			pen.lineCap = "butt";
+			for (const [color, width] of [
+				[INK, 28],
+				[CHALK, 17],
+			] as const) {
+				pen.strokeStyle = color;
+				pen.lineWidth = width;
+				pen.beginPath();
+				for (const x of [22, 150]) {
+					pen.moveTo(x, 32);
+					pen.lineTo(x + 84, 32);
+				}
+				pen.stroke();
+			}
+		},
+		stroke() {
+			pen.fillStyle = "#fff";
+			pen.fillRect(0, 7, 256, 18);
+		},
 	};
 }
 

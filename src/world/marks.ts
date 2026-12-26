@@ -16,17 +16,21 @@ import type { FigureTracker } from "./figure-tracker";
 import type { Ground } from "./ground";
 import { barHeight, placeSigns, SIGN, SIGN_GAP, SIGN_LIFT } from "./labels";
 import { clamp, smoothstep } from "./noise";
+import { createGroundSigns, pixelAt, plate } from "./sign-tools";
 import { arrowModel } from "./site-models";
 import type { SpriteName } from "./sprite-atlas";
 import type { SpriteLayers } from "./sprites";
 import type { Preview, Selection } from "./view";
+
+type Tail<Parts extends unknown[]> = Parts extends [unknown, ...infer Rest]
+	? Rest
+	: never;
 
 const ORDER_MS = 1100;
 /** Sizes on the screen in CSS pixels. */
 const BAR = { width: 46, height: 6 };
 /** Upper edge of the picture that the bar of the page covers, with room for a health bar. */
 const COVERED = 74;
-const LIFT = 0.12;
 
 interface OrderMark {
 	x: number;
@@ -50,6 +54,8 @@ export interface MarkInput {
 
 export interface Marks {
 	selection: Selection;
+	/** Building under the pointer. */
+	hovered: number | null;
 	preview: Preview | null;
 	crosshair: { x: number; y: number } | null;
 	showOrder(x: number, y: number, kind: "move" | "attack", now: number): void;
@@ -74,49 +80,11 @@ export function createMarks(
 		32,
 	);
 	let orders: OrderMark[] = [];
-	const right = new Float64Array(3);
-	const up = new Float64Array(3);
-
-	/** Lays a sign of `width` by `depth` tiles on the ground, tilted with the slope. */
+	const { lay: layOn } = createGroundSigns(ground);
 	const lay = (
 		{ ground: layer }: SpriteLayers,
-		sprite: SpriteName,
-		x: number,
-		y: number,
-		width: number,
-		depth: number,
-		angle: number,
-		tone: readonly [number, number, number],
-		alpha: number,
-	): void => {
-		const sin = Math.sin(angle);
-		const cos = Math.cos(angle);
-		const slope = (dx: number, dy: number, reach: number): number =>
-			(ground.heightAt(x + dx * reach, y + dy * reach) -
-				ground.heightAt(x - dx * reach, y - dy * reach)) /
-			(2 * reach * METERS_PER_TILE);
-		right[0] = cos;
-		right[1] = slope(cos, sin, width / 2);
-		right[2] = sin;
-		// Up in the picture is away from the viewer.
-		up[0] = sin;
-		up[1] = slope(sin, -cos, depth / 2);
-		up[2] = -cos;
-		layer.add(
-			sprite,
-			x * METERS_PER_TILE,
-			Math.max(0, ground.heightAt(x, y)) + LIFT,
-			y * METERS_PER_TILE,
-			right,
-			width * METERS_PER_TILE,
-			up,
-			depth * METERS_PER_TILE,
-			tone[0],
-			tone[1],
-			tone[2],
-			alpha,
-		);
-	};
+		...sign: Tail<Parameters<typeof layOn>>
+	): void => layOn(layer, ...sign);
 	const WHITE = [1, 1, 1] as const;
 	const STEEP = [0.56, 0.17, 0.14] as const;
 
@@ -126,6 +94,7 @@ export function createMarks(
 		y: number,
 		size: number,
 		distance: number,
+		sprite: SpriteName = "line",
 	): void => {
 		const gap = 0.12;
 		// About four CSS pixels at any distance.
@@ -133,13 +102,13 @@ export function createMarks(
 		for (let i = 0; i < size; i++) {
 			const along = -gap + ((i + 0.5) * (size + 2 * gap)) / size;
 			const step = (size + 2 * gap) / size;
-			lay(sprites, "line", x + along, y - gap, step, width, 0, WHITE, 1);
-			lay(sprites, "line", x + along, y + size + gap, step, width, 0, WHITE, 1);
+			lay(sprites, sprite, x + along, y - gap, step, width, 0, WHITE, 1);
+			lay(sprites, sprite, x + along, y + size + gap, step, width, 0, WHITE, 1);
 			const turn = Math.PI / 2;
-			lay(sprites, "line", x - gap, y + along, step, width, turn, WHITE, 1);
+			lay(sprites, sprite, x - gap, y + along, step, width, turn, WHITE, 1);
 			lay(
 				sprites,
-				"line",
+				sprite,
 				x + size + gap,
 				y + along,
 				step,
@@ -151,52 +120,6 @@ export function createMarks(
 		}
 	};
 
-	/** Edge length in metres of one CSS pixel at a point. */
-	const pixelAt = (
-		{ eye, viewHeight }: MarkInput,
-		x: number,
-		y: number,
-		z: number,
-	): number => {
-		const depth =
-			(x - (eye.position[0] as number)) * (eye.forward[0] as number) +
-			(y - (eye.position[1] as number)) * (eye.forward[1] as number) +
-			(z - (eye.position[2] as number)) * (eye.forward[2] as number);
-		return (Math.max(1, depth) * 2 * eye.tanY) / viewHeight;
-	};
-
-	/** Rectangle on the screen, moved from the point by CSS pixels. */
-	const plate = (
-		{ eye, sprites }: MarkInput,
-		sprite: SpriteName,
-		x: number,
-		y: number,
-		z: number,
-		pixel: number,
-		shiftX: number,
-		shiftY: number,
-		width: number,
-		height: number,
-		tone: readonly [number, number, number],
-	): void => {
-		const { right: r, up: u } = eye;
-		const a = shiftX * pixel;
-		const b = shiftY * pixel;
-		sprites.overlay.add(
-			sprite,
-			x + (r[0] as number) * a + (u[0] as number) * b,
-			y + (r[1] as number) * a + (u[1] as number) * b,
-			z + (r[2] as number) * a + (u[2] as number) * b,
-			r,
-			width * pixel,
-			u,
-			height * pixel,
-			tone[0],
-			tone[1],
-			tone[2],
-			1,
-		);
-	};
 	const INK = [0.16, 0.13, 0.1] as const;
 	const GOOD = [0.42, 0.55, 0.24] as const;
 	const HURT = [0.82, 0.61, 0.22] as const;
@@ -278,6 +201,7 @@ export function createMarks(
 
 	const marks: Marks = {
 		selection: { buildings: [], squads: [] },
+		hovered: null,
 		preview: null,
 		crosshair: null,
 		showOrder(x, y, kind, now) {
@@ -291,8 +215,10 @@ export function createMarks(
 			for (const building of snapshot?.buildings ?? []) {
 				const { id, kind, x, y, hp, maxHp, progress } = building;
 				const selected = selection.buildings.includes(id);
-				if (selected) {
-					outline(sprites, x, y, shapeOf(kind).size, eye.distance);
+				if (selected || id === marks.hovered) {
+					const { size } = shapeOf(kind);
+					const sprite = selected ? "line" : "dash";
+					outline(sprites, x, y, size, eye.distance, sprite);
 				}
 				if (progress < 1 || (!selected && hp >= maxHp)) continue;
 				buildingBar(input, building);

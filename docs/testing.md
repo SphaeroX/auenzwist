@@ -59,6 +59,7 @@ Umgebungsvariablen für das Projekt `chromium`:
 
 - `tests/e2e/settings.spec.ts` ändert eine Taste, lädt neu und benutzt sie, versucht eine belegte Taste und prüft Fokus und "Tastenkürzel aus", nur in Chromium. Gesten mit Fingern prüfen `tests/unit/input-touch.test.ts` und `ui-same-command.test.ts`.
 - `tests/unit/input-world.test.ts` schickt Maus-, Finger-, Stift- und Tastenereignisse durch `WorldInput` bis zum Befehl, ohne Browser; die nachgestellte Seite steht in `tests/support/input-page.ts`, auf Wunsch mit der echten Kamera.
+- `tests/e2e/ways.spec.ts` baut eine Siedlung aus Weg, Holzfäller, Steinbruch, Eisengrube und Lagerhaus auf, bis Holz, Stein und Eisen ankommen, und reißt einen mit der Maus gewählten Weg ab, nur in Chromium.
 - `tests/e2e/keyboard-way.spec.ts` prüft den Weg mit Tab (Fenster, Bauen, Fokusring) und dass die Karte die offene Tafel frei lässt, nur in Chromium.
 - `tests/e2e/demo.spec.ts` spielt mit echter Simulation und echter 3D-Welt, nur in Chromium: Holzfäller, Dorf, Trupp ausbilden und bewegen, aufgeben. Der Test bedient nur, was auch Spieler sehen.
 - `tests/e2e/land.spec.ts` lädt ein großes Land über die Adresse und prüft, dass die Karte gezeichnet ist, nur in Chromium.
@@ -76,6 +77,7 @@ Umgebungsvariablen für das Projekt `chromium`:
 - `tests/sim/common/script.rs` spielt nur nach dem Zustand: gleicher Stand, gleiche Befehle.
 - `tests/unit/sim-exports.test.ts` prüft die Exporte der gebauten `sim.wasm`. `tests/unit/build-lint.test.ts` belegt in einem Wegwerf-Crate außerhalb des Projekts, dass die Lint-Regeln anschlagen. `tests/unit/build-wasm-optimizer.test.ts` schickt die ganze `sim.wasm` durch die Optimierung von V8; aussagekräftig ist das nur mit Node 24 auf GitHub.
 - **Browserübergreifend:** `tests/e2e/determinism.spec.ts` spielt mit der `sim.wasm` aus `dist/` 10.000 Takte mit Befehlen, speichert auf halbem Weg und lädt in eine frische Instanz. Alle Teilsummen (alle 100 Takte) und der Spielstand müssen dem nativen Lauf gleichen. Braucht keine GPU und dauert rund 5 s. Läuft in `chromium`, `firefox` und `webkit`; alle anderen Browser-Tests nur in `chromium`: `npx playwright test determinism --project=firefox --project=webkit`
+- **Eigene Wege:** `tests/e2e/ways-determinism.spec.ts` legt Wege, reißt sie ab und vergleicht wie oben mit `tests/sim/ways_recording.rs`, nur in Chromium.
 - Den Vergleichswert rechnet `tests/sim/recording.rs` bei jedem Lauf frisch, gestartet von `tests/support/native-match.ts` (braucht `cargo`). Meldet der Test einen veralteten Bau, zuerst `npm run build` oder `npm run build:sim`.
 - `tests/unit/sim-native.test.ts` macht denselben Vergleich in Node und meldet eine eingebaute Abweichung, `sim-divergence.test.ts` prüft die Meldung selbst, `sim-save.test.ts` Speichern und Laden zwischen Anzeige und Worker, `sim-failure.test.ts` den ausgefallenen Worker und das Speichern ohne Partie. `build-browsers.test.ts` sichert, dass der Workflow alle drei Browser nutzt.
 - Keine festen Prüfsummen von Partien in Tests eintragen, sie ändern sich mit jeder Regel.
@@ -101,6 +103,8 @@ Umgebungsvariablen für das Projekt `chromium`:
 - Änderung in `crates/sim/`: `npm run test:sim`, dann `npm run build` und `npx vitest run sim-`, danach `npx playwright test determinism --project=chromium` (mit `E2E_CHANNEL=chrome` ohne Download). Sind Firefox und WebKit installiert, zusätzlich `--project=firefox --project=webkit`
 - Änderung an Zustand, Spielstand, Prüfsummen oder Befehlen: zuerst `cargo test --test save --test save_checks --test orders --test orders_after_end --test replay --test divergence`
 - Änderung am Generator (`land.rs`, `river_net.rs`, `places.rs`, `relief.rs`): zuerst `cargo test --test land --test rivers --test land_places`, dann `--test land_match` und mit `--release` `--test land_tempo`
+- Änderung am Ziehen oder Zeichnen von Wegen: `npx vitest run ui-match-line ui-way-hints input-line ui-building-panel ui-place-signs world-ways world-forecourt world-warm-up`, dann `ways.spec.ts`. Simulation und 3D-Welt mit Wegen stellt `tests/support/way-fakes.ts` nach.
+- Änderung an Wegen, Laufkosten oder Warenfluss: zuerst `cargo test --test ways --test ways_rules --test ways_save --test trails --test goods --test full_store`, dann `npm run build:sim` und `npx vitest run sim-ways`. `goods.rs` führt von außen Buch über jede Ware, 5000 Takte auf beiden neuen Ländern. Laufkosten ändern die Siegquoten, also danach die Tabellen in `docs/demo.md` prüfen
 - Änderung am Computergegner: `cargo test --test balance --test land_balance`, bei neuen Werten beide Tabellen in `docs/demo.md` neu messen
 - Änderung an `math.rs`, `rng.rs` oder `checksum.rs`: zuerst `cargo test --test numbers`
 - Änderung an `clippy.toml`, `Cargo.toml` oder `lint:sim`: `npx vitest run build-lint`

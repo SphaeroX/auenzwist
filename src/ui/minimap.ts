@@ -7,6 +7,7 @@ import {
 	MARKETS,
 	type Snapshot,
 } from "../sim/protocol";
+import { coursesOf } from "../world/course";
 
 interface Size {
 	width: number;
@@ -72,6 +73,8 @@ export interface MapMarks {
 	crests: readonly HTMLImageElement[];
 	/** Corners of the visible ground, in tiles. */
 	view: readonly Point[];
+	/** Built ways. */
+	ways?: readonly { tiles: readonly Point[]; isReady: boolean }[];
 	/** Marker of the keyboard, in tiles. */
 	marker: Point | null;
 }
@@ -107,6 +110,7 @@ export function drawMap(
 	context.imageSmoothingQuality = "high";
 	context.drawImage(land, 0, 0, picture, picture);
 
+	drawBuiltWays(context, map, picture, marks, color);
 	drawBuildings(context, map, picture, marks, color);
 	drawNames(context, map, picture, marks, color);
 	drawSquads(context, at, marks, color);
@@ -120,6 +124,47 @@ const houseToken = (owner: number) =>
 	owner === HUMAN ? "--house-binsenfurt" : "--house-sturmhut";
 /** Shrinks less than the picture, or nobody could read it. */
 const shrunk = (picture: number) => Math.max(0.8, picture / APPROVED);
+
+/** Widths of a trodden way in the approved picture: the same for built ones. */
+const WAY = { edge: 3.2, strip: 1.8 };
+
+/** Finished ways like the trodden ones of the land, the others as dots. */
+function drawBuiltWays(
+	context: CanvasRenderingContext2D,
+	map: GameMap,
+	picture: number,
+	{ ways = [] }: MapMarks,
+	color: Color,
+): void {
+	const scale = shrunk(picture);
+	context.save();
+	context.lineJoin = "round";
+	for (const isReady of [false, true]) {
+		context.beginPath();
+		for (const { tiles } of ways.filter((way) => way.isReady === isReady)) {
+			for (const { points } of coursesOf(tiles)) {
+				const [first, ...rest] = points;
+				if (!first) continue;
+				const start = tileToMap(map, picture, first.x, first.y);
+				context.moveTo(start.x, start.y);
+				for (const point of rest.length > 0 ? rest : [first]) {
+					const { x, y } = tileToMap(map, picture, point.x, point.y);
+					context.lineTo(x, y);
+				}
+			}
+		}
+		context.lineCap = isReady ? "square" : "butt";
+		context.setLineDash(isReady ? [] : [3 * scale, 2 * scale]);
+		context.strokeStyle = color("--oak-600");
+		context.lineWidth = WAY.edge * scale;
+		context.stroke();
+		if (!isReady) continue;
+		context.strokeStyle = color("--parchment-300");
+		context.lineWidth = WAY.strip * scale;
+		context.stroke();
+	}
+	context.restore();
+}
 
 function drawBuildings(
 	context: CanvasRenderingContext2D,

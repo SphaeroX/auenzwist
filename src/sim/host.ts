@@ -1,5 +1,5 @@
 import { SimClock } from "./clock";
-import type { Engine, LandAccess, StateAccess } from "./engine";
+import type { Engine, LandAccess, StateAccess, WayAccess } from "./engine";
 import {
 	BUILDINGS,
 	COMMANDS,
@@ -7,11 +7,13 @@ import {
 	type FromWorker,
 	HUMAN,
 	type Land,
+	LINES,
 	REASONS,
 	type Reason,
 	SAVE_PROBLEMS,
 	SNAPSHOT_HEADER,
 	type ToWorker,
+	tileOperand,
 } from "./protocol";
 
 function messageOf(error: unknown): string {
@@ -23,11 +25,13 @@ export class SimHost {
 	private readonly clock = new SimClock();
 	private running = false;
 	private hasMatch = false;
+	/** Revision of the ways that the display knows. */
+	private knownWays: number | undefined;
 
 	constructor(
 		private readonly engine: Engine,
 		private readonly send: (message: FromWorker) => void,
-		private readonly state?: StateAccess & Partial<LandAccess>,
+		private readonly state?: StateAccess & Partial<LandAccess & WayAccess>,
 	) {
 		this.clock.speed = "paused";
 	}
@@ -103,6 +107,18 @@ export class SimHost {
 						message.rotation,
 					),
 				);
+				break;
+			case "planLine": {
+				const { request, line, from, to } = message;
+				const data = this.state?.planLine?.(
+					HUMAN,
+					LINES.indexOf(line),
+					tileOperand(from),
+					tileOperand(to),
+				);
+				if (!data) throw new Error("no access to the ways");
+				this.send({ type: "planned", request, data });
+			}
 		}
 	}
 
@@ -116,6 +132,7 @@ export class SimHost {
 			definitions: this.engine.definitions(),
 			places: this.state?.places?.(),
 		});
+		this.knownWays = undefined;
 		this.sendSnapshot();
 	}
 
@@ -141,10 +158,21 @@ export class SimHost {
 		this.send({ type: "answer", request, reason });
 	}
 
+	/** Only when a stretch was added or removed: the list is long and seldom changes. */
+	private changedWays(): Int32Array | undefined {
+		const revision = this.state?.waysRevision?.();
+		if (revision === this.knownWays) return undefined;
+		this.knownWays = revision;
+		return this.state?.ways?.();
+	}
+
 	private sendSnapshot(): void {
+		const ways = this.changedWays();
 		const data = this.engine.snapshot();
 		if (data[SNAPSHOT_HEADER.winner] !== -1) this.running = false;
-		this.send({ type: "snapshot", data });
+		this.send(
+			ways ? { type: "snapshot", data, ways } : { type: "snapshot", data },
+		);
 	}
 
 	private guard(work: () => void): void {

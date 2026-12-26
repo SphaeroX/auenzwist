@@ -17,7 +17,7 @@
 ### Kern-Screens
 
 - Artefakt (privat, nur für den Nutzer): https://claude.ai/artifact/1kF9pTKcNfsiSbEyTEqSGh, abgenommene Version `1798041773-db48`
-- Lokaler Stand: [design/screens/](design/screens/README.md), 45 abgenommene Tafeln in `project/`, dazu acht aus Task_06 für Einstellungen und Gruppenwahl, vom Agenten entschieden (Auftrag vom 2026-12-25)
+- Lokaler Stand: [design/screens/](design/screens/README.md), 45 abgenommene Tafeln in `project/`, dazu acht aus Task_06 für Einstellungen und Gruppenwahl und sechs aus Task_08 für das Ziehen von Weg, Palisade und Mauer, beide vom Agenten entschieden (Auftrag vom 2026-12-25)
 - Inhalte, Texte und Regeln je Ansicht: [SCREENS.md](design/screens/SCREENS.md). Abschnitt 12 trennt einzeln Entschiedenes, nur im Ganzen Abgenommenes und Offenes, Abschnitt 13 beschreibt Einstellungen und Gruppenwahl. Im Spiel umgesetzt, dort erscheint die Erklärung eines Gebäudes oder Trupps als Tooltip an seiner Stelle (vom Agenten entschieden, Auftrag vom 2026-12-25).
 - Bedienung, Tasten, Gesten, Zonen und Menü: [CONTROLS.md](design/screens/CONTROLS.md)
 

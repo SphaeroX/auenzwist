@@ -1,7 +1,8 @@
 /** Keys by state of the match. Table: `docs/design/screens/CONTROLS.md`, section 2.2. */
 
-/** Z0 rest, Z1 choosing a building, Z2 preview, Z4 building, Z5 squad, Z6 several, Z7 dialog, Z9 end. */
-export type MatchState = "Z0" | "Z1" | "Z2" | "Z4" | "Z5" | "Z6" | "Z7" | "Z9";
+/** Z0 rest, Z1 choosing a building, Z2 preview, Z3 laying a line, Z4 building, Z5 squad, Z6 several, Z7 dialog, Z9 end. */
+export type MatchState =
+	"Z0" | "Z1" | "Z2" | "Z3" | "Z4" | "Z5" | "Z6" | "Z7" | "Z9";
 
 type GroupNumber = 1 | 2 | 3;
 export type MatchAction =
@@ -31,7 +32,7 @@ export type MatchAction =
 	| `group${GroupNumber}`
 	| `saveGroup${GroupNumber}`;
 
-const WORLD: readonly MatchState[] = ["Z0", "Z1", "Z2", "Z4", "Z5", "Z6"];
+const WORLD: readonly MatchState[] = ["Z0", "Z1", "Z2", "Z3", "Z4", "Z5", "Z6"];
 const NOT_PLACING: readonly MatchState[] = ["Z0", "Z1", "Z4", "Z5", "Z6"];
 const SQUADS: readonly MatchState[] = ["Z5", "Z6"];
 
@@ -121,7 +122,7 @@ const ACTIONS: Record<Exclude<KeyId, HeldId>, StateActions> = {
 		[["Z0", "Z4", "Z5", "Z6"], "openBuild"],
 		[["Z1"], "closeBuild"],
 	],
-	rotatePreview: [[["Z2"], "rotatePreview"]],
+	rotatePreview: [[["Z2", "Z3"], "rotatePreview"]],
 	nextFormation: [[SQUADS, "nextFormation"]],
 	toggleHold: [[SQUADS, "toggleHold"]],
 	retreat: [[SQUADS, "retreat"]],

@@ -9,6 +9,7 @@ use crate::rng::Rng;
 use crate::rules::FINGERPRINT;
 use crate::sim::{Building, Sim};
 use crate::store::{Damaged, Reader, Stored, stored, sum_of};
+use crate::trails;
 use std::fmt::Debug;
 
 /// The bytes "AUEN".
@@ -47,6 +48,7 @@ pub enum Part {
     /// Step, winner, chance and next id.
     Core,
     Players,
+    /// With the lines players laid out.
     Buildings,
     Workers,
     /// With their soldiers.
@@ -116,7 +118,7 @@ impl Checksums {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Difference {
     pub part: Part,
-    /// Place in the list of the part. Soldiers come after the squads.
+    /// Place in the list of the part. Soldiers come after the squads, lines after the buildings.
     pub entry: usize,
     /// The entry in both matches, `None` if the list is shorter there.
     pub first: Option<String>,
@@ -184,10 +186,12 @@ impl Sim {
     fn parts(&self) -> [Vec<i32>; 7] {
         let mut squads = self.squads.words();
         self.soldiers.write(&mut squads);
+        let mut buildings = self.buildings.words();
+        self.stretches.write(&mut buildings);
         [
             self.core().words(),
             self.players.words(),
-            self.buildings.words(),
+            buildings,
             self.workers.words(),
             squads,
             self.projectiles.words(),
@@ -278,6 +282,7 @@ impl Sim {
             .ok_or(SaveProblem::OtherMap)?;
 
         let core = Core::from_words(core)?;
+        let (buildings, stretches) = Stored::from_words(buildings)?;
         let (squads, soldiers) = Stored::from_words(squads)?;
         let (waiting, log): (Vec<Waiting>, Vec<TimedCommand>) = Stored::from_words(orders)?;
         if !waiting.is_sorted_by(|a, b| a.key() < b.key()) {
@@ -292,7 +297,8 @@ impl Sim {
             tick: core.tick,
             winner: core.winner,
             players: Stored::from_words(players)?,
-            buildings: Stored::from_words(buildings)?,
+            buildings,
+            stretches,
             workers: Stored::from_words(workers)?,
             squads,
             soldiers,
@@ -303,6 +309,8 @@ impl Sim {
             next_id: core.next_id,
             pending,
             log,
+            trails: trails::draw(&map),
+            lines_revision: 0,
             walk: map.walk(),
             fields: Fields::default(),
             output: Vec::new(),
@@ -332,6 +340,8 @@ impl Sim {
                 .buildings
                 .iter()
                 .all(|building| is_owner(building.owner) && has_ground(building, self.map.size));
+        let are_lines_sound =
+            ascend(self.stretches.iter().map(|s| s.id).collect()) && self.are_lines_sound();
         let are_workers_sound = ascend(self.workers.iter().map(|w| w.id).collect())
             && self.workers.iter().all(|worker| {
                 is_owner(worker.owner)
@@ -376,6 +386,7 @@ impl Sim {
 
         is_core_sound
             && are_buildings_sound
+            && are_lines_sound
             && are_workers_sound
             && are_squads_sound
             && are_soldiers_sound
@@ -407,12 +418,17 @@ pub fn differences(a: &Sim, b: &Sim) -> Vec<Difference> {
         found.entry += a.squads.len();
         Some(found)
     });
+    let buildings = first_difference(Part::Buildings, &a.buildings, &b.buildings).or_else(|| {
+        let mut found = first_difference(Part::Buildings, &a.stretches, &b.stretches)?;
+        found.entry += a.buildings.len();
+        Some(found)
+    });
     let map = |sim: &Sim| [((sim.seed, sim.land), sim.map_sum)];
     [
         first_difference(Part::Map, &map(a), &map(b)),
         first_difference(Part::Core, &[a.core()], &[b.core()]),
         first_difference(Part::Players, &a.players, &b.players),
-        first_difference(Part::Buildings, &a.buildings, &b.buildings),
+        buildings,
         first_difference(Part::Workers, &a.workers, &b.workers),
         squads,
         first_difference(Part::Projectiles, &a.projectiles, &b.projectiles),

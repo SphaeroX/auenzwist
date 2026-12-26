@@ -84,6 +84,8 @@ Der Task gilt erst als fertig, wenn alle Punkte erfüllt und durch Tests oder ei
 
 ## Notizen zu diesem Task
 
+- **Aus Task_08 (2026-12-26):** Siegquoten nach Einführung der Wege: mittel 79 %, schwer 39 % (vorher 42 %), je 1080 Partien, `docs/demo.md`. Schwer beim Abstimmen noch einmal ansehen. Wegpreis (1 Holz je Feld) ist ein Startwert.
+
 Taskspezifische Informationen während der Arbeit hier festhalten. Taskübergreifendes gehört in `Roadmap/README.md`.
 
 ## Abschluss-Checkliste

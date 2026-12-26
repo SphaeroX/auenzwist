@@ -137,6 +137,69 @@ export function closeButton(
 	);
 }
 
+/** Name and picture on a panel; a click explains them. */
+export function nameField(options: {
+	label: string;
+	picture: string;
+	className?: string;
+	lines: (VNode | string | false | null)[];
+	/** Middle of the upper edge of the field on the screen. */
+	onExplain(x: number, y: number): void;
+}): VNode {
+	return h(
+		"button",
+		{
+			type: "button",
+			class: "azs-game-name",
+			"aria-label": options.label,
+			onClick: (event) => {
+				const field = event.currentTarget as HTMLElement;
+				const { left, top, width } = field.getBoundingClientRect();
+				options.onExplain(left + width / 2, top);
+			},
+		},
+		h(
+			"span",
+			{ class: `azs-game-bild ${options.className ?? ""}` },
+			picture(options.picture),
+		),
+		h("span", { class: "azs-lines" }, ...options.lines),
+		icon("info", 20),
+	);
+}
+
+/** Switch that lets a building have workers first. Where nobody works it says so. */
+export function prioritySwitch(options: {
+	isOn: boolean;
+	isBlocked: boolean;
+	key: KeySign | undefined;
+	onClick(): void;
+}): VNode {
+	const control = h(
+		"button",
+		{
+			type: "button",
+			class: "az-btn az-btn--secondary azs-game-switch label",
+			"aria-pressed": String(options.isOn),
+			"aria-disabled": options.isBlocked ? "true" : null,
+			"aria-keyshortcuts": options.key?.shortcut,
+			onClick: options.onClick,
+		},
+		h(
+			"span",
+			{ class: "azs-switch__track" },
+			h("span", { class: "azs-switch__knob" }),
+		),
+		h("span", {}, t("building.priority")),
+		options.key && keySign(options.key.label),
+	);
+	return withTip(
+		control,
+		t("building.priority"),
+		t(options.isBlocked ? "building.noWork" : "building.priorityHint"),
+	);
+}
+
 /** Explanation above a control, for mouse and keyboard focus. */
 export function withTip(control: VNode, title: string, ...lines: string[]) {
 	return h(

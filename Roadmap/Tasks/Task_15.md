@@ -78,6 +78,8 @@ Der Task gilt erst als fertig, wenn alle Punkte erfüllt und durch Tests oder ei
 
 - **Aus Task_04 (2026-12-25):** Ein einfacher Computergegner ohne geschenkte Waren besteht (`crates/sim/src/opponent.rs`); Messwerte in `docs/demo.md`.
 
+- **Aus Task_08 (2026-12-26):** Der Computergegner baut keine Wege. Ein Spielprogramm mit eigenen Wegen gewann kaum öfter, der Nutzen zeigt sich vor allem in der Ausbeute der Träger.
+
 Taskspezifische Informationen während der Arbeit hier festhalten. Taskübergreifendes gehört in `Roadmap/README.md`.
 
 ## Abschluss-Checkliste

@@ -1,10 +1,10 @@
 //! Workers, goods, residents and their mood.
 
 use crate::data::{
-    self, ARRIVAL_MOOD, CASTLE_INCOME_TICKS, COINS, EventKind, FOOD, Goods, Kind, LEAVING_MOOD,
-    LEAVING_TICKS, LONG_WAR, LOSS_MEMORY_TICKS, MEAL_TICKS, MIN_RESIDENTS, MOOD_STEP_TICKS,
-    RESOURCE_REACH, SECOND, SHAKEN_ARRIVAL, SLOW_ARRIVAL, Site, Stall, VARIETY_TICKS, WOOD,
-    WORKER_SPEED, mood,
+    self, ARRIVAL_MOOD, CARRIER_ON_WAY, CASTLE_INCOME_TICKS, COINS, EventKind, FOOD, Goods, Kind,
+    LEAVING_MOOD, LEAVING_TICKS, LONG_WAR, LOSS_MEMORY_TICKS, MEAL_TICKS, MIN_RESIDENTS,
+    MOOD_STEP_TICKS, RESOURCE_REACH, SECOND, SHAKEN_ARRIVAL, SLOW_ARRIVAL, Site, Stall,
+    VARIETY_TICKS, WOOD, WORKER_SPEED, mood,
 };
 use crate::math::{Point, UNIT, heading};
 use crate::path::{self, FAR, FieldKey, STEP};
@@ -24,6 +24,7 @@ impl Sim {
     /// Residents take work by themselves: building sites first, then priority, then age.
     /// Workplaces whose store is full come last.
     fn assign_workers(&mut self, player: usize) {
+        self.clear_piles();
         let owner = &self.players[player];
         let soldiers = self.soldiers.iter().filter(|s| s.owner == player).count() as i32;
         let mut available = owner.residents - soldiers - self.in_training(player);
@@ -44,7 +45,11 @@ impl Sim {
         let mut wanted = Vec::new();
         for at in order {
             let building = &self.buildings[at];
-            let count = building.max_workers().min(available);
+            let mut count = building.max_workers().min(available);
+            if building.is_piled {
+                // Else calling men up and sending them back would pile up load upon load.
+                count = count.min(self.workers_of(building.id).count() as i32);
+            }
             available -= count;
             wanted.push((building.id, count));
         }
@@ -76,6 +81,7 @@ impl Sim {
 
     fn release_workers(&mut self, building: i32, keep: i32) {
         let mut kept = 0;
+        let mut left_behind = Vec::new();
         self.workers.retain_mut(|worker| {
             if worker.building != building || worker.leaving {
                 return true;
@@ -85,9 +91,23 @@ impl Sim {
                 return true;
             }
             worker.leaving = true;
-            // Nobody waits before a full store for the rest of his life.
-            worker.load > 0 && !worker.waits
+            if worker.waits {
+                // Nobody waits before a full store for the rest of his life. He puts his load
+                // down on top of the rest.
+                let mut goods: Goods = [0; 5];
+                goods[worker.good] = worker.load;
+                left_behind.push((worker.owner, goods));
+                return false;
+            }
+            worker.load > 0
         });
+        if left_behind.is_empty() {
+            return;
+        }
+        for (owner, goods) in left_behind {
+            self.receive(owner, &goods);
+        }
+        self.pile_up(building);
     }
 
     /// The store is full of what is made here, or almost.
@@ -102,6 +122,27 @@ impl Sim {
         };
         let limit = self.storage_limit(building.owner);
         self.players[building.owner].goods[trade.good] >= limit - limit / 20
+    }
+
+    /// A last load of this workplace lies on top of a full store. Until there is room again
+    /// nobody begins to work here; who is there already stays.
+    fn pile_up(&mut self, building: i32) {
+        let Some(at) = self.building_index(building) else {
+            return;
+        };
+        self.buildings[at].is_piled = true;
+        self.clear_piles();
+    }
+
+    fn clear_piles(&mut self) {
+        for at in 0..self.buildings.len() {
+            let building = &self.buildings[at];
+            let limit = self.storage_limit(building.owner);
+            let trade = building.kind.data().trade;
+            let goods = &self.players[building.owner].goods;
+            let is_overfull = trade.is_some_and(|trade| goods[trade.good] > limit);
+            self.buildings[at].is_piled &= is_overfull;
+        }
     }
 
     /// Workplaces that can spare their workers, with the number of them.
@@ -226,6 +267,8 @@ impl Sim {
             Stall::NoPath
         } else if !building.is_finished() {
             Stall::UnderConstruction
+        } else if present == 0 && building.is_piled {
+            Stall::StorageFull
         } else if building.max_workers() > 0 && present == 0 {
             Stall::NoWorkers
         } else if self.workers_of(id).any(|worker| worker.waits) {
@@ -250,8 +293,15 @@ impl Sim {
         let Some(place) = self.place_of_work(id, 0) else {
             return 0;
         };
-        let cost = self.field(FieldKey::Storages(owner))[place];
-        let way = cost as i32 * UNIT / STEP as i32 / WORKER_SPEED;
+        let storages = self.field(FieldKey::Storages(owner));
+        // Carriers save more on ways than the field knows.
+        let on_ways: i32 = path::route(&self.walk, &storages, place)
+            .into_iter()
+            .map(|tile| i32::from(self.walk[tile as usize]))
+            .filter(|&cost| cost < STEP as i32)
+            .sum();
+        let cost = storages[place] as i32 - on_ways + on_ways * 100 / CARRIER_ON_WAY;
+        let way = cost * UNIT / STEP as i32 / WORKER_SPEED;
         data::output_per_minute(&trade, self.workers_of(id).count() as i32, way)
     }
 
@@ -334,11 +384,11 @@ impl Sim {
             self.find_new_route(at);
             return false;
         }
-        let ground = self.walk.tile_of(worker.pos).map_or(STEP as i32, |tile| {
-            i32::from(self.walk[tile]).max(STEP as i32)
-        });
         let goal = walker_point(worker.id, self.walk.center(tile));
-        let speed = WORKER_SPEED * STEP as i32 / ground;
+        let mut speed = self.walk.speed_at(WORKER_SPEED, worker.pos);
+        if self.walk.is_way(worker.pos) {
+            speed = speed * CARRIER_ON_WAY / 100;
+        }
         let worker = &mut self.workers[at];
         let next = worker.pos.towards(goal, speed);
         if next != worker.pos {
@@ -486,16 +536,21 @@ impl Sim {
         let worker = &mut self.workers[at];
         let (player, good) = (worker.owner, worker.good);
         let room = (limits[player] - self.players[player].goods[good]).max(0);
-        let amount = worker.load.min(room);
+        // The last load is taken even by a full store, like a refund. No good ever vanishes.
+        let amount = if worker.leaving {
+            worker.load
+        } else {
+            worker.load.min(room)
+        };
         worker.load -= amount;
-        if worker.leaving {
-            worker.load = 0;
-        }
         worker.waits = worker.load > 0;
         let (building, waits, leaving) = (worker.building, worker.waits, worker.leaving);
         let mut goods: Goods = [0; 5];
         goods[good] = amount;
         self.receive(player, &goods);
+        if amount > room {
+            self.pile_up(building);
+        }
         if good == FOOD {
             // Fresh food is on the table even if the storage is full.
             let origin = self.building(building).map(|building| building.kind);

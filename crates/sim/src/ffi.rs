@@ -27,6 +27,8 @@ struct Session {
     /// Filled by JavaScript.
     load: Vec<i32>,
     checksums: Vec<i32>,
+    line_plan: Vec<i32>,
+    ways: Vec<i32>,
 }
 
 impl Session {
@@ -161,6 +163,50 @@ pub extern "C" fn sim_can_place(player: i32, building: i32, x: i32, y: i32, rota
             })
             .id()
     })
+}
+
+/// What a line from tile to tile would do and cost. Layout: `LinePlan::words`.
+#[unsafe(no_mangle)]
+pub extern "C" fn sim_plan_line(player: i32, line: i32, from: i32, to: i32) -> *const i32 {
+    with(|session| {
+        let plan = session
+            .sim
+            .as_ref()
+            .map(|sim| sim.plan_line(player, line, from, to).words());
+        session.line_plan = plan.unwrap_or_default();
+        session.line_plan.as_ptr()
+    })
+}
+
+/// Length of the last plan.
+#[unsafe(no_mangle)]
+pub extern "C" fn sim_plan_line_len() -> u32 {
+    with(|session| session.line_plan.len() as u32)
+}
+
+/// Layout: `Sim::lines_words`.
+#[unsafe(no_mangle)]
+pub extern "C" fn sim_ways() -> *const i32 {
+    with(|session| {
+        session.ways = session
+            .sim
+            .as_ref()
+            .map(Sim::lines_words)
+            .unwrap_or_default();
+        session.ways.as_ptr()
+    })
+}
+
+/// Length of the last list of ways.
+#[unsafe(no_mangle)]
+pub extern "C" fn sim_ways_len() -> u32 {
+    with(|session| session.ways.len() as u32)
+}
+
+/// Another number whenever a stretch of a match was added or removed.
+#[unsafe(no_mangle)]
+pub extern "C" fn sim_ways_revision() -> u32 {
+    with(|session| session.sim.as_ref().map_or(0, Sim::lines_revision))
 }
 
 #[unsafe(no_mangle)]

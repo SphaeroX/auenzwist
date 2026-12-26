@@ -1,8 +1,14 @@
 //! All contents and balance values of the match as tables. Rules live in the other modules.
 //! Ids and orders match `src/sim/protocol.ts`.
 
-use crate::map::{Land, Terrain};
+use crate::buildings::{BUILDINGS, LINES};
+use crate::map::Land;
 use crate::math::UNIT;
+
+pub use crate::buildings::{
+    BuildingData, CARRIER_ON_WAY, CASTLE_EXTRA, CASTLE_SIZE, LONGEST_LINE, LineData, Shooter, Site,
+    Trade,
+};
 
 pub const PROTOCOL_VERSION: i32 = 1;
 pub const SECOND: i32 = 10;
@@ -17,11 +23,11 @@ pub const FOOD: usize = 3;
 pub const COINS: usize = 4;
 
 macro_rules! ids {
-    ($(#[$meta:meta])* $name:ident { $($variant:ident),+ $(,)? }) => {
+    ($(#[$meta:meta])* $name:ident { $($(#[$note:meta])* $variant:ident),+ $(,)? }) => {
         $(#[$meta])*
         #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
         #[repr(i32)]
-        pub enum $name { $($variant),+ }
+        pub enum $name { $($(#[$note])* $variant),+ }
 
         impl $name {
             pub const ALL: &'static [Self] = &[$(Self::$variant),+];
@@ -97,7 +103,26 @@ ids!(Reason {
     NotNearCastle,
     SquadsTooFarApart,
     DifferentTroops,
+    LineTooLong,
+    NothingToBuild,
 });
+
+ids!(
+    /// What is laid out in a line.
+    LineKind { Way }
+);
+
+ids!(
+    /// What an order for a line finds on a tile.
+    Spot {
+        New,
+        /// There is one already, it costs nothing.
+        Paved,
+        /// Bridge or ford, stays as it is.
+        Crossing,
+        Blocked,
+    }
+);
 
 ids!(Formation {
     Line,
@@ -159,179 +184,8 @@ pub mod command {
     pub const REFILL: i32 = 13;
     pub const MERGE: i32 = 14;
     pub const DISMISS: i32 = 15;
+    pub const BUILD_LINE: i32 = 16;
 }
-
-/// Where a building has to stand.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Site {
-    Anywhere,
-    Near(Terrain),
-    Shore,
-}
-
-/// A worker works, picks up the load and carries it to the nearest storage himself.
-#[derive(Clone, Copy, Debug)]
-pub struct Trade {
-    pub good: usize,
-    pub load: i32,
-    pub work_ticks: i32,
-}
-
-#[derive(Clone, Copy, Debug)]
-pub struct Shooter {
-    pub arrows: i32,
-    pub damage: i32,
-    pub cooldown: i32,
-    /// From the outer wall, so that no corner is a blind spot. Fixed point.
-    pub range: i32,
-}
-
-#[derive(Clone, Copy, Debug)]
-pub struct BuildingData {
-    pub size: i32,
-    pub cost: Goods,
-    /// With both builders on the site.
-    pub build_ticks: i32,
-    pub workers: i32,
-    pub hp: i32,
-    pub housing: i32,
-    pub storage: i32,
-    pub site: Site,
-    pub trade: Option<Trade>,
-    pub shooter: Option<Shooter>,
-}
-
-const PLAIN: BuildingData = BuildingData {
-    size: 2,
-    cost: [0; 5],
-    build_ticks: 15 * SECOND,
-    workers: 0,
-    hp: 500,
-    housing: 0,
-    storage: 0,
-    site: Site::Anywhere,
-    trade: None,
-    shooter: None,
-};
-
-const fn trade(good: usize, load: i32, work_ticks: i32) -> Option<Trade> {
-    Some(Trade {
-        good,
-        load,
-        work_ticks,
-    })
-}
-
-/// Edge of the castle in tiles. Maps, reaches and the battle around it follow this number.
-pub const CASTLE_SIZE: i32 = 8;
-/// Distances from the middle of the castle are meant for walls 2 tiles away. Fixed point.
-pub const CASTLE_EXTRA: i32 = (CASTLE_SIZE - 4) * UNIT / 2;
-
-/// Index = `Kind`.
-const BUILDINGS: [BuildingData; 11] = [
-    // Castle
-    BuildingData {
-        size: CASTLE_SIZE,
-        hp: 5000,
-        housing: 14,
-        storage: 200,
-        shooter: Some(Shooter {
-            arrows: 2,
-            damage: 11,
-            cooldown: 16,
-            range: 5 * UNIT,
-        }),
-        ..PLAIN
-    },
-    // House
-    BuildingData {
-        cost: [25, 0, 0, 0, 0],
-        housing: 8,
-        ..PLAIN
-    },
-    // Woodcutter
-    BuildingData {
-        cost: [15, 0, 0, 0, 0],
-        build_ticks: 12 * SECOND,
-        workers: 3,
-        site: Site::Near(Terrain::Forest),
-        trade: trade(WOOD, 5, 200),
-        ..PLAIN
-    },
-    // Quarry
-    BuildingData {
-        cost: [25, 0, 0, 0, 0],
-        workers: 3,
-        site: Site::Near(Terrain::Stone),
-        trade: trade(STONE, 3, 200),
-        ..PLAIN
-    },
-    // IronMine
-    BuildingData {
-        cost: [30, 15, 0, 0, 0],
-        build_ticks: 20 * SECOND,
-        workers: 3,
-        site: Site::Near(Terrain::Iron),
-        trade: trade(IRON, 3, 220),
-        ..PLAIN
-    },
-    // Fisher
-    BuildingData {
-        cost: [20, 0, 0, 0, 0],
-        build_ticks: 12 * SECOND,
-        workers: 2,
-        site: Site::Shore,
-        trade: trade(FOOD, 5, 160),
-        ..PLAIN
-    },
-    // Garden
-    BuildingData {
-        size: 3,
-        cost: [20, 0, 0, 0, 0],
-        build_ticks: 12 * SECOND,
-        workers: 2,
-        hp: 350,
-        trade: trade(FOOD, 3, 180),
-        ..PLAIN
-    },
-    // Storehouse
-    BuildingData {
-        size: 3,
-        cost: [40, 20, 0, 0, 0],
-        build_ticks: 20 * SECOND,
-        hp: 700,
-        storage: 150,
-        ..PLAIN
-    },
-    // Tavern
-    BuildingData {
-        cost: [35, 20, 0, 0, 20],
-        build_ticks: 20 * SECOND,
-        workers: 1,
-        ..PLAIN
-    },
-    // Barracks
-    BuildingData {
-        size: 3,
-        cost: [50, 40, 0, 0, 0],
-        build_ticks: 25 * SECOND,
-        hp: 900,
-        ..PLAIN
-    },
-    // Tower
-    BuildingData {
-        cost: [20, 50, 0, 0, 0],
-        build_ticks: 25 * SECOND,
-        hp: 1200,
-        shooter: Some(Shooter {
-            arrows: 2,
-            damage: 13,
-            cooldown: 14,
-            range: 7 * UNIT,
-        }),
-        ..PLAIN
-    },
-];
 
 impl Kind {
     pub fn data(self) -> &'static BuildingData {
@@ -343,6 +197,12 @@ impl Kind {
         self.data().trade.map_or(0, |trade| {
             output_per_minute(&trade, self.data().workers, AVERAGE_WAY)
         })
+    }
+}
+
+impl LineKind {
+    pub fn data(self) -> &'static LineData {
+        &LINES[self as usize]
     }
 }
 

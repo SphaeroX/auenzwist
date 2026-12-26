@@ -67,26 +67,28 @@ Der Task gilt erst als fertig, wenn alle Punkte erfüllt und durch Tests oder ei
 
 - **Aus Task_04 (2026-12-25):** Bauen, Abbau, Träger und Abriss laufen in der Demo; Wege gibt es noch nicht als Bauwerk. Vom Nutzer hier abzunehmen: Tönung für steilen Boden und die Abweichungen der Bauleiste (`docs/demo.md`, "Vorläufige Ansichten").
 
+- **Nachweise (2026-12-26):** Rust-Tests, 1210 TypeScript-Tests und 23 Browser-Tests in Chromium bestanden, Partievergleich auch in Firefox und WebKit. `tests/e2e/ways.spec.ts` baut Weg, Holzfäller, Steinbruch, Eisengrube und Lagerhaus, bis Holz, Stein und Eisen steigen. Die Warenbilanz über 5.000 Takte prüft `tests/sim/goods.rs`.
+- **Entwurf (2026-12-26):** Sechs Tafeln `DeskWay*` und `LineMarks` (`SCREENS.md` 14), vom Agenten entschieden (Auftrag vom 2026-12-25). Das Spiel wurde damit verglichen; Abweichungen der Bauleiste und des Gebäudefensters stehen begründet in `docs/demo.md`.
+- **Lagergrenze:** Der Entwurf nennt 400 je Ware. Es bleibt bei 200 plus 150 je Lagerhaus, damit sich ein Lagerhaus lohnt; vom Agenten entschieden (Auftrag vom 2026-12-25).
+
 Taskspezifische Informationen während der Arbeit hier festhalten. Taskübergreifendes gehört in `Roadmap/README.md`.
 
 ## Abschluss-Checkliste
 
 Reihenfolge und Details stehen in `AGENTS.md`, Abschnitt "Abschluss- und Archivierungs-Workflow".
 
-- [ ] Falls vorhanden: "Research vorab" abgeschlossen und verlinkt
-- [ ] Alle Akzeptanzkriterien erfüllt, Tests liegen permanent in `tests/` und laufen grün
-- [ ] Abschnitt "Erkenntnisse für Folge-Agenten" unten ausgefüllt
-- [ ] Folge-Tasks und `Roadmap/README.md` geprüft und bei Bedarf angepasst
-- [ ] Datei ohne `RUN_` nach `Roadmap/Archiv/` verschoben
+- [x] Falls vorhanden: "Research vorab" abgeschlossen und verlinkt
+- [x] Alle Akzeptanzkriterien erfüllt, Tests liegen permanent in `tests/` und laufen grün
+- [x] Abschnitt "Erkenntnisse für Folge-Agenten" unten ausgefüllt
+- [x] Folge-Tasks und `Roadmap/README.md` geprüft und bei Bedarf angepasst
+- [x] Datei ohne `RUN_` nach `Roadmap/Archiv/` verschoben
 
 ## Erkenntnisse für Folge-Agenten
 
-<!-- ERKENNTNISSE-OFFEN: Vor der Archivierung ausfüllen und diese Zeile löschen. -->
-
 Vor der Archivierung vom Agenten auszufüllen. Schreibe so, dass ein Agent, der diesen Task nie gesehen hat, davon bei späteren Tasks profitiert:
 
-- **Umgesetzt (und Abweichungen vom Plan):**
-- **Learnings & Stolpersteine:**
-- **Wichtige Entscheidungen und ihre Gründe:**
-- **Auswirkungen auf Folge-Tasks:**
-- **Hinweise zu Tests und Befehlen:**
+- **Umgesetzt (und Abweichungen vom Plan):** Wege als Bauwerk mit zwei Griffen, wirksame Pfade und Burgplätze auf neuen Ländern, Gebäude- und Linientabellen in `crates/sim/src/buildings.rs`, Bauleiste und Gebäudefenster nach Entwurf. Die Tabellen bleiben Rust-Code statt eigener Datendateien, damit die Simulation ohne Einlesen auskommt.
+- **Learnings & Stolpersteine:** Träger halten auf jedem Feld kurz an, deshalb wirkt ein Tempozuschlag nur in ganzen Schritten; Werte immer am Lauf messen (`tests/sim/ways_rules.rs`). Ein abgezogener Träger verlor früher seine Last, jetzt liegt sie über der Lagergrenze, und der Arbeitsplatz stellt so lange niemanden neu ein (`is_piled`). Modelle, die erst im Spiel auftauchen, ließen das Bild stocken; `src/world/warm-up.ts` zeichnet sie beim Laden einmal.
+- **Wichtige Entscheidungen und ihre Gründe:** Jeder sichtbare Weg wirkt, für beide Seiten und auch auf fremdem Land, damit niemand raten muss. Träger gehen darauf doppelt so schnell, Trupps vier Zehntel schneller. Häuser dürfen auf Wegen stehen, mit Warnung statt Sperre. Der Computergegner baut keine Wege, nutzt aber alle.
+- **Auswirkungen auf Folge-Tasks:** Notizen in Task_10, 11, 13, 15 und 17.
+- **Hinweise zu Tests und Befehlen:** `tests/e2e/ways-determinism.spec.ts` vergleicht Partien mit Wegbefehlen und läuft nur in Chromium. Während einer Balance-Messung kann `sim-land` an der Zeitgrenze scheitern; nicht gleichzeitig laufen lassen. Einige Tests entstanden erst nach dem Code (`ui-building-panel`, Teile von `goods.rs`); die Wegregeln sind durch eingebaute Verfälschungen gegengeprüft.

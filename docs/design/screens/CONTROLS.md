@@ -88,7 +88,7 @@ Es gilt immer genau **ein** Zustand.
 
 **Fokus** ist die zweite Achse: *Welt* oder *Oberfläche*. Nur Eingabe, Leertaste und Pfeiltasten hängen davon ab. Kachel wählen setzt den Fokus in die Welt. Tab wechselt zwischen Welt und Knöpfen, die Welt ist ein einzelner Halt.
 
-**Erstes Tab nach dem Öffnen einer Zone** (vom Agenten entschieden, Auftrag vom 2026-12-25): Es führt aus der Welt direkt in die Zone, beim Bauen auf die zuletzt gewählte Kachel, sonst auf die erste, bei Gebäude und Trupp auf den ersten Knopf der Tafel. Das gilt auch nach jedem Bau. Danach gilt wieder die übliche Reihenfolge ab der Kopfzeile.
+**Erstes Tab nach dem Öffnen einer Zone** (vom Agenten entschieden, Auftrag vom 2026-12-25): Es führt aus der Welt direkt in die Zone, beim Bauen auf die zuletzt gewählte Kachel, sonst auf das erste Gebäude („Weg“ davor erreicht Umschalt + Tab), bei Gebäude und Trupp auf den ersten Knopf der Tafel. Das gilt auch nach jedem Bau. Danach gilt wieder die übliche Reihenfolge ab der Kopfzeile.
 
 **Fokus im Brief:** L oder die Lasche öffnet den Brief und setzt den Fokus auf seine Überschrift; danach folgen Kreuz, „Fehde annehmen“, „Weiden abtreten“. Der Brief steht in der Reihenfolge vor den unteren Knöpfen. Schließen gibt den Fokus an die Lasche zurück, wenn er von dort kam, sonst an die Welt.
 
@@ -306,6 +306,16 @@ Weitere Gebäude folgen in ihrer Kategorie, etwa die Schreibstube. Ein Pfeil rec
 Gründe für „bauen“: „Die Mühle braucht fließendes Wasser.“ / „Hier steht schon etwas.“ / „Der Boden ist zu steil.“ / „Kein Weg führt dorthin.“ / „Zu nah am Gegner.“ / „Es fehlen 12 Holz.“ Der Lagehinweis nennt denselben Grund.
 
 **Mauer (Z3):** 1. Namensfeld „Mauer“, 2. „20 m, 140 Stein“ (läuft beim Ziehen mit), 3. „Ende wechseln“, 4. „Fertig“ (statt „Abbrechen“, weil schon Gebautes stehen bleibt), 5. „Mauer bauen“. Zusätzliche Gründe: „Es fehlen 22 Stein.“ / „Die Mauer kreuzt ein Gebäude.“ / „Hier braucht es ein Wassertor.“
+
+**Strecke ziehen am Computer (Z3), vom Agenten entschieden (Auftrag vom 2026-12-25).** Gilt gemeinsam für Weg, Palisade und Mauer. Tafeln `DeskWay*` und `LineMarks`, Texte in `SCREENS.md` 14.
+
+- **Griffe:** Ein Ende ist aktiv (großer blauer Griff mit Pfeilen), das andere ruht (kleiner heller Griff mit Punkt). Trefferfläche mindestens 44 px. Klick oder Ziehen am ruhenden Griff macht ihn aktiv.
+- **Maus:** Linksklick auf den Boden setzt das aktive Ende. Ziehen daneben und Rechtsklick tun nichts. Zeiger auf einem Griff: gestrichelter Ring und Hand, beim Ziehen fester Ring.
+- **Tasten:** Pfeile bewegen das aktive Ende um ein Feld (4 m), R wechselt das Ende, Eingabe baut, Esc oder Rücktaste beendet.
+- **Fokus:** Nach der Wahl der Kachel liegt er auf dem aktiven Ende, nach R auf dem neuen und nach dem Bauen auf dem freien Ende des nächsten Stücks. Nach „Fertig“ kehrt er auf die Kachel zurück. Der rote Fokusring erscheint nur bei Tastaturbedienung.
+- **Gesperrt:** Nur die gesperrten Felder sind rot schraffiert, auch durch Gebäude hindurch, dazu das Kreuzschild. Der Grund steht im Band, „bauen“ ist gesperrt. Eingabe baut dann nicht und lässt den Grund erneut vorlesen.
+- **Nach dem Bauen:** Das fertige Stück steht zwischen Pflöcken und Schnur, das nächste 20 m lange Stück schließt am letzten Ende in gleicher Richtung an. Es kostet nichts, bis du baust.
+- **Gewählt:** Linksklick auf ein eigenes Stück öffnet die Tafel mit Länge und „Abreißen“ (Entf). Die Rückfrage hat den Fokus auf „Weg behalten“, Esc behält.
 
 ### 3.3 Zone „Gebäude“ (Z4)
 

@@ -4,6 +4,7 @@ import type { Steps } from "../world/steps";
 import type { WorldView } from "../world/view";
 import { paintSteps } from "./land-paint";
 import { PICTURE_SIDE, planSteps } from "./land-picture";
+import type { LineWork } from "./line-work";
 import type { Explanation, Match, Overlay } from "./match";
 import { drawMap, type MapMarks } from "./minimap";
 import { buildBand } from "./parts/build-bar";
@@ -17,6 +18,7 @@ import { type MapMarker, mapPanel } from "./parts/map-panel";
 import { newsBar } from "./parts/news";
 import { restBar, viewBar } from "./parts/rest-bar";
 import { squadPanel } from "./parts/squad-panel";
+import { stretchPanel } from "./parts/stretch-panel";
 import type { KeySettings } from "./settings";
 import { h, patch, type VNode } from "./vdom";
 
@@ -50,6 +52,12 @@ export function* landSteps(map: GameMap): Steps<DrawnLand> {
 	};
 }
 
+function lineHint({ line, pieces }: LineWork): string {
+	return pieces > 0
+		? t(`line.${line}.begun`, { done: t("line.done") })
+		: t("line.hint");
+}
+
 /** Middle of the squads of every noted group. */
 function groupSpots(match: Match): MapMarks["groups"] {
 	return match.groups.flatMap((ids, i) => {
@@ -69,7 +77,8 @@ export class Hud {
 	private shownOverlay: Overlay | null = null;
 	/** The open overlay was called with a focused button, which gets the focus back. */
 	private hasOpener = false;
-	private wasPlacing = false;
+	/** What is being placed, `null` for nothing. */
+	private placing: string | null = null;
 	private shownZone = "rest";
 	private lastTile = "";
 	/** The next Tab in the world leads to the panel that just opened. */
@@ -121,7 +130,7 @@ export class Hud {
 	private lower(): (VNode | null)[] {
 		const { match } = this;
 		const { zone, selectedBuilding: building } = match;
-		if (zone.type === "build" || zone.type === "preview") {
+		if (["build", "preview", "line"].includes(zone.type)) {
 			return [
 				h(
 					"div",
@@ -133,9 +142,11 @@ export class Hud {
 							"p",
 							{
 								class: "azs-game-hint label",
-								hidden: zone.type !== "preview" || match.overlay !== null,
+								hidden: zone.type === "build" || match.overlay !== null,
 							},
-							match.previewBlock ?? t("build.hint"),
+							match.line
+								? lineHint(match.line)
+								: (match.previewBlock ?? t("build.hint")),
 						),
 						viewBar(match, true),
 					),
@@ -144,6 +155,8 @@ export class Hud {
 			];
 		}
 		if (building) return [buildingPanel(match, building), viewBar(match)];
+		const { selectedStretch: stretch } = match;
+		if (stretch) return [stretchPanel(match, stretch), viewBar(match)];
 		if (zone.type === "squads") {
 			return [squadPanel(match, match.selectedSquads), viewBar(match)];
 		}
@@ -179,6 +192,7 @@ export class Hud {
 	private followZone(): void {
 		const { zone } = this.match;
 		if (zone.type === "preview") this.lastTile = zone.building;
+		if (zone.type === "line") this.lastTile = zone.line;
 		if (zone.type === this.shownZone) return;
 		this.shownZone = zone.type;
 		this.leadsToPanel = zone.type !== "rest";
@@ -191,14 +205,18 @@ export class Hud {
 		const leads = this.leadsToPanel && !shiftKey;
 		this.leadsToPanel = false;
 		const tiles = "li:not([hidden]) > .az-build-tile";
-		const target =
-			leads &&
-			(this.root.querySelector<HTMLElement>(
-				`${tiles}[data-kind="${this.lastTile}"]`,
-			) ??
-				this.root.querySelector<HTMLElement>(
-					`${tiles}, .azs-game-stack > .azs-game-tafel:not(.ui-strength) button`,
-				));
+		// One after the other: a list with commas would give the first in the page.
+		// The first building comes before the ways, which stand one step back.
+		const wanted = [
+			`${tiles}[data-kind="${this.lastTile}"]`,
+			`${tiles}:not([data-kind="way"])`,
+			tiles,
+			".azs-game-stack > .azs-game-tafel:not(.ui-strength) button",
+		];
+		let target: HTMLElement | null = null;
+		for (const selector of leads ? wanted : []) {
+			target ??= this.root.querySelector<HTMLElement>(selector);
+		}
 		if (!target) return;
 		event.preventDefault();
 		target.focus();
@@ -211,10 +229,21 @@ export class Hud {
 		this.shownOverlay = overlay;
 		const find = (selector: string) =>
 			this.root.querySelector<HTMLElement>(selector);
-		const isPlacing = zone.type === "preview";
+		const { line } = this.match;
+		// The next piece and the other end are set in the world as well.
+		const placing = line
+			? `line ${line.pieces} ${line.active}`
+			: zone.type === "preview"
+				? "preview"
+				: null;
 		// A chosen building is set in the world, not on its tile.
-		if (isPlacing && !this.wasPlacing) this.canvas.focus();
-		this.wasPlacing = isPlacing;
+		if (placing && placing !== this.placing) this.canvas.focus();
+		const wasLaying = this.placing?.startsWith("line") && !line;
+		this.placing = placing;
+		if (wasLaying && zone.type === "build" && this.match.byKeys) {
+			find(`.az-build-tile[data-kind="${this.lastTile}"]`)?.focus();
+			return;
+		}
 		if (overlay && overlay !== before) {
 			this.hasOpener =
 				focused?.getAttribute("data-opens") === overlay && focused !== null;
@@ -270,6 +299,10 @@ export class Hud {
 			snapshot: match.snapshot,
 			sizeOf: (kind) => match.definition(kind).size,
 			selectedSquads: new Set(match.squads),
+			ways: (match.ways?.stretches ?? []).map((stretch) => ({
+				tiles: stretch.tiles,
+				isReady: match.secondsLeft(stretch) === 0,
+			})),
 			view: view.length === 4 ? view : [],
 			marker: document.activeElement === picture ? this.keyboard.marker : null,
 		});
