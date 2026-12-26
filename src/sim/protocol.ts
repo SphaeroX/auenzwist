@@ -22,6 +22,9 @@
  *   sim_plan_line_len() -> u32                           LINE_PLAN. Changes nothing
  *   sim_ways() -> ptr, sim_ways_len() -> u32             layout: WAYS
  *   sim_ways_revision() -> u32                           another number after every change of WAYS
+ *   sim_folk_definitions(), sim_folk_definitions_len()   layout: FOLK_DEFINITIONS
+ *   sim_folk() -> ptr, sim_folk_len() -> u32             layout: FOLK. The length holds for the
+ *                                                        last list, so ask for it afterwards
  *   sim_tick()                                           one step, 1/10 s
  *   sim_snapshot() -> ptr, sim_snapshot_len() -> u32     layout: SNAPSHOT, clears the events
  *   sim_checksum() -> u32                                one sum over all parts except the map
@@ -84,6 +87,9 @@ export const BUILDINGS = [
 	"tavern",
 	"barracks",
 	"tower",
+	"dairy",
+	"well",
+	"green",
 ] as const;
 export type BuildingKind = (typeof BUILDINGS)[number];
 
@@ -94,6 +100,60 @@ export type TroopKind = (typeof TROOPS)[number];
 /** Order of the goods in every layout. */
 export const GOODS = ["wood", "stone", "iron", "food", "coins"] as const;
 export type Good = (typeof GOODS)[number];
+
+/** Kinds of food. Index = id. */
+export const DISHES = ["fish", "vegetables", "cheese"] as const;
+export type Dish = (typeof DISHES)[number];
+
+/** Why the mood is as it is. Index = id. */
+export const CAUSES = [
+	"hunger",
+	/** Different dishes on the table. */
+	"variety",
+	/** Food for two minutes in the store. */
+	"supplies",
+	/** People without a bed. */
+	"beds",
+	"losses",
+	/** Homes near a well. */
+	"water",
+	"tavern",
+	"feast",
+] as const;
+export type Cause = (typeof CAUSES)[number];
+
+export const NEEDS = ["food", "safety", "company"] as const;
+export type Need = (typeof NEEDS)[number];
+export const NEED_OF: Record<Cause, Need> = {
+	hunger: "food",
+	variety: "food",
+	supplies: "food",
+	beds: "safety",
+	losses: "safety",
+	water: "safety",
+	tavern: "company",
+	feast: "company",
+};
+
+/** Do people come or go, and why not? The first reason that applies. Index = id. */
+export const MOVEMENTS = [
+	/** The mood is bad, but the last few stay. */
+	"loyal",
+	/** The first one leaves in `unrestTicks`. */
+	"restless",
+	"leaving",
+	/** Nobody comes and nobody goes. */
+	"wavering",
+	"hungry",
+	/** Foes are near the settlement. */
+	"threatened",
+	/** No free bed. */
+	"full",
+	"arriving",
+	/** Who has no bed will leave soon, however good the mood is. */
+	"homeless",
+] as const;
+export type Movement = (typeof MOVEMENTS)[number];
 
 /** Index = id. `ok` means accepted. */
 export const REASONS = [
@@ -527,6 +587,72 @@ export const STRETCH = {
 	length: 5,
 } as const;
 
+/**
+ * Behind DEFINITIONS in the same message, with the buildings that came later: header, then
+ * `count` buildings as there, then for each kind of building the id of the dish
+ * it makes or -1.
+ */
+export const FOLK_DEFINITIONS = {
+	version: 0,
+	/** Id of the first building in this list. */
+	first: 1,
+	count: 2,
+	moodBase: 3,
+	/** Below it people leave. */
+	leavingMood: 4,
+	/** From it on people come. */
+	arrivalMood: 5,
+	/** From the middle of a well to the middle of a home, fixed point. */
+	wellReach: 6,
+	buildings: 7,
+} as const;
+
+/** Header, then the sections people (one for each player), home and well in this order. */
+export const FOLK_HEADER = {
+	version: 0,
+	players: 1,
+	homes: 2,
+	wells: 3,
+	length: 4,
+} as const;
+
+export const FOLK = {
+	/** Present effect of each cause. `moodBase` and all of them give the mood. */
+	parts: 0,
+	/** Where the effects are heading. */
+	wanted: 8,
+	target: 16,
+	/** Food in the store by dish. */
+	larder: 17,
+	/** The rest of the food, of no particular kind. */
+	castleStock: 20,
+	/** 1 for each dish that counts for the variety. */
+	onTable: 21,
+	/** Hands wanted at work that nobody is free for. */
+	missingWorkers: 24,
+	/** Homes without water, empty ones included. */
+	dryHomes: 25,
+	movement: 26,
+	hasFoes: 27,
+	/** While `restless`: time until the first one leaves. */
+	unrestTicks: 28,
+	/** So long the last feast still has an effect. */
+	feastEffect: 29,
+	/** So long there is no other one. */
+	feastPause: 30,
+	/** Food for a feast. */
+	feastCost: 31,
+	/** Food that is still missing for a feast. */
+	feastMissing: 32,
+	stride: 33,
+} as const;
+
+/** The castle and finished houses. */
+export const HOME = { id: 0, residents: 1, hasWater: 2, stride: 3 } as const;
+
+/** Finished wells. */
+export const WELL = { id: 0, houses: 1, stride: 2 } as const;
+
 export interface GameMap {
 	width: number;
 	height: number;
@@ -560,6 +686,15 @@ export interface BuildingDefinition {
 	storage: number;
 	produces: Good | null;
 	perMinute: number;
+	/** Only where food is made. */
+	dish?: Dish;
+}
+
+export interface FolkDefinition {
+	moodBase: number;
+	leavingMood: number;
+	arrivalMood: number;
+	wellReachTiles: number;
 }
 
 export interface TroopDefinition {
@@ -575,6 +710,8 @@ export interface TroopDefinition {
 export interface Definitions {
 	buildings: readonly BuildingDefinition[];
 	troops: readonly TroopDefinition[];
+	/** From the real simulation always. */
+	folk?: FolkDefinition;
 }
 
 export interface PlayerState {
@@ -589,6 +726,45 @@ export interface PlayerState {
 	fallen: number;
 	coinsEarned: number;
 	foodUse: number;
+}
+
+export interface FolkState {
+	/** `moodBase` and these together are always `PlayerState.mood`. */
+	parts: Record<Cause, number>;
+	/** Where the parts are heading, one point every two seconds. */
+	wanted: Record<Cause, number>;
+	/** The mood they are heading for. */
+	target: number;
+	larder: Record<Dish, number>;
+	/** Food of no particular kind. */
+	castleStock: number;
+	/** Dishes that count for the variety. */
+	onTable: readonly Dish[];
+	missingWorkers: number;
+	dryHomes: number;
+	movement: Movement;
+	hasFoes: boolean;
+	unrestTicks: number;
+	feast: {
+		effectTicks: number;
+		pauseTicks: number;
+		cost: number;
+		missingFood: number;
+	};
+}
+
+export interface HomeState {
+	residents: number;
+	hasWater: boolean;
+}
+
+export interface Folk {
+	/** Index = player. */
+	players: readonly FolkState[];
+	/** By id of the building. */
+	homes: ReadonlyMap<number, HomeState>;
+	/** Houses that each well serves, by id of the building. */
+	wells: ReadonlyMap<number, number>;
 }
 
 export interface BuildingState {
@@ -665,6 +841,8 @@ export interface Snapshot {
 	projectiles: Int32Array;
 	projectileCount: number;
 	events: readonly GameEvent[];
+	/** From the real simulation always. */
+	folk?: Folk;
 }
 
 export interface TileSpot extends Tile {
@@ -771,7 +949,13 @@ export type FromWorker =
 	| { type: "notPreviewed"; request: number; message: string }
 	| { type: "planned"; request: number; data: Int32Array }
 	/** `ways` only in the first one and whenever a stretch was added or removed. */
-	| { type: "snapshot"; data: Int32Array; ways?: Int32Array }
+	| {
+			type: "snapshot";
+			data: Int32Array;
+			ways?: Int32Array;
+			/** Layout: FOLK. */
+			folk?: Int32Array;
+	  }
 	| { type: "answer"; request: number; reason: Reason }
 	| { type: "saved"; request: number; data: Int32Array }
 	/** No match has begun yet. */

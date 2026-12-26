@@ -66,6 +66,8 @@ interface Site {
 }
 
 export interface Structures {
+	/** Makes the models of these kinds in every state, so that none is made during play. */
+	prepare(kinds: readonly BuildingKind[]): void;
 	/** Returns true when buildings or ruins were added or removed. */
 	setBuildings(buildings: readonly BuildingState[], now: number): boolean;
 	/** Fallen buildings whose ruins still lie there. */
@@ -329,6 +331,14 @@ export function createStructures(
 	return {
 		heightOf: (kind) => modelOf(kind, 0).height,
 		baseOf,
+		prepare(kinds) {
+			for (const kind of kinds) {
+				const { mesh } = modelOf(kind, 0);
+				batchOf(`${kind} 0`, finished, () => mesh, true);
+				batchOf(`${kind} 0 rising`, rising, () => mesh, false);
+				batchOf(`${kind} ghost`, ghost, () => mesh, false);
+			}
+		},
 		setBuildings(buildings, now) {
 			let changed = false;
 			const present = new Set<number>();

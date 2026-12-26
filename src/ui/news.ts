@@ -28,6 +28,8 @@ const SHOWN_MS: Record<Tone, number> = {
 };
 /** A fight in the field is told at most this often. */
 const FIELD_PAUSE_MS = 60_000;
+/** The same goes for people who come and go one by one. */
+const FOLK_PAUSE_MS = 60_000;
 
 /** A message that waited longer than this is no news any more. */
 const WAIT_MS = 60_000;
@@ -101,7 +103,7 @@ function describe(
 		case "hungry":
 			return own ? { tone: "warning", text: t("news.hungry") } : null;
 		case "residentLeft":
-			return own ? { tone: "info", text: t("news.residentLeft") } : null;
+			return own ? { tone: "warning", text: t("folk.movement.leaving") } : null;
 		default:
 			return null;
 	}
@@ -121,6 +123,8 @@ export class News {
 	private message: Message | null = null;
 	private waiting: { message: Message; since: number }[] = [];
 	private lastFight = Number.NEGATIVE_INFINITY;
+	/** When each sentence about the people was told. */
+	private readonly told = new Map<string, number>();
 
 	constructor(private readonly frontAt: FrontAt = () => "town") {}
 
@@ -132,6 +136,11 @@ export class News {
 				if (now - this.lastFight < FIELD_PAUSE_MS) continue;
 				this.lastFight = now;
 			}
+			if (event.kind === "residentLeft") {
+				const { x, y } = event;
+				this.tellNowAndThen(news.tone, news.text, { place: { x, y }, now });
+				continue;
+			}
 			this.show(
 				{
 					...news,
@@ -142,6 +151,18 @@ export class News {
 				now,
 			);
 		}
+	}
+
+	/** News of the people, each at most once in a while. */
+	tellNowAndThen(
+		tone: Tone,
+		text: string,
+		{ place, now }: { place: Message["place"]; now: number },
+	): void {
+		const last = this.told.get(text) ?? Number.NEGATIVE_INFINITY;
+		if (now - last < FOLK_PAUSE_MS) return;
+		this.told.set(text, now);
+		this.show({ tone, text, place, until: now + SHOWN_MS[tone] }, now);
 	}
 
 	/** Tells why an order was not accepted. */

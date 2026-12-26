@@ -22,7 +22,10 @@ export function newsBar(match: Match, world: WorldView, now: number): VNode {
 	return h(
 		"div",
 		{
-			class: match.overlay === "map" ? "azs-dnews ui-beside-map" : "azs-dnews",
+			class:
+				match.overlay === "map" || match.overlay === "mood"
+					? `azs-dnews ui-beside-${match.overlay}`
+					: "azs-dnews",
 		},
 		seconds !== null &&
 			(isLetterOpen ? letter(match, seconds) : letterTab(match, seconds)),

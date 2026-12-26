@@ -95,6 +95,20 @@ Vom Agenten entschieden (Auftrag vom 2026-12-25). Alles gilt nur, wenn `GameMap`
 
 V8 13.6 (Chrome 136, Node 24) stürzte beim Optimieren einer Schleife ab, in der Rust `feld / breite` in einen Rückwärtszähler verwandelt hatte. Alle Felder deshalb mit zwei Schleifen für Zeile und Spalte durchlaufen und den Index mitzählen. `tests/unit/build-wasm-optimizer.test.ts` prüft das, aussagekräftig nur mit Node 24.
 
+## Simulation: Volk, Nahrung und Stimmung
+
+Vom Agenten entschieden (Auftrag vom 2026-12-25). Regeln und Werte: `docs/demo.md`, "Regeln".
+
+- **`folk.rs`** enthält nur reine Funktionen: `wanted` (Lage zu Zielwerten), `step` (ein Schritt dorthin), `mood_of`, `movement` (kommt oder geht jemand, und warum nicht), `feast_need` (Vorrat, ab dem gefeiert wird), `households`, `eat` und `fit` für die Vorräte. `economy.rs` sammelt die Lage (`Sim::care`) und wendet das Ergebnis an.
+- **Stimmung:** `Player::mood` ist immer `folk::BASE` plus die Summe von `mood_parts`. Nur `update_mood` ändert beides. Die Oberfläche rechnet nichts nach, sondern zeigt die Teile.
+- **Speisen:** `Player::larder` teilt `goods[FOOD]` nach `Dish` auf, der Rest ist der Vorrat der Burg. Wer Nahrung einlagert, nimmt `store_load`; jeder Träger merkt sich seine Speise, auch wenn sein Betrieb abgerissen ist. Brot (Task_10) braucht eine Zeile in `Dish`, einen Betrieb mit `dish` und einen Eintrag in `DISHES` (`protocol.ts`); die Wirkung der vierten Speise steht schon in `folk.rs`. Die Layouts `FOLK` und `FOLK_DEFINITIONS` wachsen dabei mit, ihre festen Stellen in `protocol.ts` also nachziehen.
+- **Schnittstelle:** `sim_definitions` nennt weiter die ersten elf Gebäude (`FIRST_KINDS`), spätere stehen in `sim_folk_definitions`. `engine.ts` hängt beide aneinander, `decodeDefinitions` macht daraus eine Liste. `sim_folk` reist mit jedem Schnappschuss und steht dort als `Snapshot.folk`: Gründe, Ziele, Speisen, fehlende Arbeiter, Wasser je Haus, Zuzug oder Wegzug mit Grund, Fest.
+- **Fristen:** `unrest_since` und `homeless_since` in `Player` merken sich, seit wann die Stimmung zu schlecht ist oder Betten fehlen. `step` räumt zuerst Gründe weg, die nicht mehr gelten, in beide Richtungen; die Stimmung ändert sich je Schritt trotzdem nur um einen Punkt.
+- **Spielstand:** `is_consistent` lehnt Stände ab, deren Gründe nicht zur Stimmung passen oder in denen ein Haus während der Partie keine oder zwei Burgen hat.
+- **Computergegner:** baut ab 60 Bewohnern eine Käserei, wenn ihm Nahrung fehlt, also nur auf "schwer", aber weder Brunnen noch Festwiese (Messung dazu in `docs/demo.md`).
+- **Oberfläche:** `src/ui/folk.ts` macht aus `Snapshot.folk` Zeilen, Bewertung und Rat des Stimmungsfensters (`parts/mood-panel.ts`). Angezeigt werden nur Teile aus der Simulation, "Übriges" fasst die kleineren zusammen.
+- **Anzeige in der Welt:** `water-reach.ts` nennt die Häuser in Reichweite eines Brunnens, `housesToServe` für einen geplanten auch die ohne Wasser; Karte und Band am Bauplatz nutzen dieselbe Funktion. Gemessen wird wie in der Simulation von Mitte zu Mitte. `visitors` in `bystanders.ts` stellt Leute an Brunnen und Festwiese. `WARM_BUILDINGS` in `warm-up.ts` nennt die Gebäude, mit denen keine Partie beginnt: Ihre Modelle entstehen beim Laden, neue gehören dort hinein.
+
 ## Simulation: Wege und andere Linien
 
 Vom Agenten entschieden (Auftrag vom 2026-12-25). Regeln und Preise: `docs/demo.md`, "Regeln".

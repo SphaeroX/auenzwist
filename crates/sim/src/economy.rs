@@ -1,14 +1,29 @@
 //! Workers, goods, residents and their mood.
 
 use crate::data::{
-    self, ARRIVAL_MOOD, CARRIER_ON_WAY, CASTLE_INCOME_TICKS, COINS, EventKind, FOOD, Goods, Kind,
-    LEAVING_MOOD, LEAVING_TICKS, LONG_WAR, LOSS_MEMORY_TICKS, MEAL_TICKS, MIN_RESIDENTS,
-    MOOD_STEP_TICKS, RESOURCE_REACH, SECOND, SHAKEN_ARRIVAL, SLOW_ARRIVAL, Site, Stall,
-    VARIETY_TICKS, WOOD, WORKER_SPEED, mood,
+    self, BED_GRACE, CARRIER_ON_WAY, CASTLE_INCOME_TICKS, COINS, DISHES, Dish, EventKind,
+    FEAST_MEMORY, FEAST_PAUSE, FOOD, Goods, Kind, LEAVING_MOOD, LEAVING_TICKS, LONG_WAR,
+    LOSS_MEMORY_TICKS, MEAL_TICKS, MOOD_STEP_TICKS, Movement, RESOURCE_REACH, SECOND,
+    SHAKEN_ARRIVAL, SLOW_ARRIVAL, Site, Stall, VARIETY_TICKS, WELL_REACH, WOOD, WORKER_SPEED, mood,
 };
+use crate::folk::{self, Care, Outlook};
 use crate::math::{Point, UNIT, heading};
 use crate::path::{self, FAR, FieldKey, STEP};
 use crate::sim::{Building, Sim, Task, Worker};
+
+/// A home with its household: the castle or a house.
+pub(crate) struct Home {
+    pub building: i32,
+    pub residents: i32,
+    pub has_water: bool,
+}
+
+impl Building {
+    /// Whether this well is near enough to that house.
+    pub(crate) fn serves(&self, house: &Building) -> bool {
+        self.center().within(house.center(), WELL_REACH)
+    }
+}
 
 impl Sim {
     pub(crate) fn step_economy(&mut self) {
@@ -21,8 +36,8 @@ impl Sim {
         self.step_workers();
     }
 
-    /// Residents take work by themselves: building sites first, then priority, then age.
-    /// Workplaces whose store is full come last.
+    /// Residents take work by themselves: building sites first, then priority, then food if it
+    /// is short, then age. Workplaces whose store is full come last.
     fn assign_workers(&mut self, player: usize) {
         self.clear_piles();
         let owner = &self.players[player];
@@ -38,6 +53,7 @@ impl Sim {
                 building.is_finished(),
                 self.works_in_vain(building),
                 !building.priority,
+                !(owner.is_food_short && building.kind.data().dish.is_some()),
                 building.id,
             )
         });
@@ -73,6 +89,20 @@ impl Sim {
         }
     }
 
+    /// Hands that are wanted somewhere and that nobody is free for. Workplaces with a full store
+    /// or without a way want none.
+    pub fn missing_workers(&self, player: usize) -> i32 {
+        let wanted: i32 = self
+            .buildings
+            .iter()
+            .filter(|building| building.owner == player)
+            .filter(|building| !building.is_piled && building.stall != Stall::NoPath)
+            .filter(|building| !self.works_in_vain(building))
+            .map(|building| building.max_workers() - self.workers_of(building.id).count() as i32)
+            .sum();
+        (wanted - self.free_residents(player).max(0)).max(0)
+    }
+
     pub(crate) fn workers_of(&self, building: i32) -> impl Iterator<Item = &Worker> {
         self.workers
             .iter()
@@ -94,9 +124,7 @@ impl Sim {
             if worker.waits {
                 // Nobody waits before a full store for the rest of his life. He puts his load
                 // down on top of the rest.
-                let mut goods: Goods = [0; 5];
-                goods[worker.good] = worker.load;
-                left_behind.push((worker.owner, goods));
+                left_behind.push((worker.owner, worker.good, worker.dish, worker.load));
                 return false;
             }
             worker.load > 0
@@ -104,10 +132,22 @@ impl Sim {
         if left_behind.is_empty() {
             return;
         }
-        for (owner, goods) in left_behind {
-            self.receive(owner, &goods);
+        for (owner, good, dish, load) in left_behind {
+            self.store_load(owner, good, dish, load);
         }
         self.pile_up(building);
+    }
+
+    fn store_load(&mut self, player: usize, good: usize, dish: Option<Dish>, amount: i32) {
+        let mut goods: Goods = [0; 5];
+        goods[good] = amount;
+        self.receive(player, &goods);
+        if let Some(dish) = dish {
+            let owner = &mut self.players[player];
+            owner.larder[dish as usize] += amount;
+            // Fresh food is on the table even if the store is full.
+            owner.last_dish[dish as usize] = Some(self.tick);
+        }
     }
 
     /// The store is full of what is made here, or almost.
@@ -202,6 +242,7 @@ impl Sim {
             // Straight on from the gate instead of to the middle of the first tile.
             step: usize::from(from_castle && route.len() > 1),
             route,
+            dish: None,
         });
     }
 
@@ -473,8 +514,10 @@ impl Sim {
         }
         let owner = self.workers[at].owner;
         let storages = self.field(FieldKey::Storages(owner));
+        let dish = self.buildings[index].kind.data().dish;
         let worker = &mut self.workers[at];
         worker.load = trade.load;
+        worker.dish = dish;
         worker.good = trade.good;
         worker.task = Task::Carrying;
         worker.step = 0;
@@ -545,21 +588,10 @@ impl Sim {
         worker.load -= amount;
         worker.waits = worker.load > 0;
         let (building, waits, leaving) = (worker.building, worker.waits, worker.leaving);
-        let mut goods: Goods = [0; 5];
-        goods[good] = amount;
-        self.receive(player, &goods);
+        let dish = worker.dish;
+        self.store_load(player, good, dish, amount);
         if amount > room {
             self.pile_up(building);
-        }
-        if good == FOOD {
-            // Fresh food is on the table even if the storage is full.
-            let origin = self.building(building).map(|building| building.kind);
-            let owner = &mut self.players[player];
-            match origin {
-                Some(Kind::Fisher) => owner.last_fish = Some(self.tick),
-                Some(Kind::Garden) => owner.last_vegetables = Some(self.tick),
-                _ => {}
-            }
         }
         if !waits && !leaving {
             self.go_to_work(at);
@@ -570,6 +602,7 @@ impl Sim {
         self.earn_castle_income(player);
         self.eat(player);
         self.pay_coins(player);
+        self.hold_feast(player);
         if self.tick % MOOD_STEP_TICKS == 0 {
             self.update_mood(player);
         }
@@ -589,16 +622,21 @@ impl Sim {
     }
 
     fn eat(&mut self, player: usize) {
+        let food_use = self.food_use(player);
         let owner = &mut self.players[player];
+        folk::fit(&mut owner.larder, owner.goods[FOOD]);
+        // Not at the first supplies again, so that nobody runs to and fro between two places.
+        let is_enough = folk::has_supplies(owner.goods[FOOD], food_use);
+        owner.is_food_short = !is_enough && (owner.is_food_short || owner.goods[FOOD] < food_use);
         owner.meal_fund += owner.residents;
         if owner.meal_fund < MEAL_TICKS {
             return;
         }
         owner.meal_fund -= MEAL_TICKS;
         if owner.goods[FOOD] > 0 {
-            owner.goods[FOOD] -= 1;
-            owner.spent[FOOD] += 1;
+            self.serve_meal(player);
             // A single fish does not end a famine.
+            let owner = &mut self.players[player];
             if owner.goods[FOOD] > 5 {
                 owner.is_hungry = false;
             }
@@ -607,6 +645,41 @@ impl Sim {
             let castle = self.castle_center(player);
             self.emit(EventKind::Hungry, player, castle, 0);
         }
+    }
+
+    fn serve_meal(&mut self, player: usize) {
+        let owner = &mut self.players[player];
+        folk::eat(&mut owner.larder, &mut owner.next_dish, owner.goods[FOOD]);
+        owner.goods[FOOD] -= 1;
+        owner.spent[FOOD] += 1;
+    }
+
+    /// People on a green celebrate by themselves whenever there is food to spare.
+    fn hold_feast(&mut self, player: usize) {
+        if self.tick % SECOND != 0 {
+            return;
+        }
+        let owner = &self.players[player];
+        let cost = folk::feast_cost(owner.residents);
+        let need = folk::feast_need(owner.residents, self.food_use(player));
+        let is_due = !self.is_recent(owner.last_feast, FEAST_PAUSE - 1);
+        let has_green = self
+            .finished(player)
+            .any(|building| building.kind == Kind::Green);
+        if !is_due || !has_green || owner.goods[FOOD] < need {
+            return;
+        }
+        if !self.intruders(player).is_empty() {
+            return;
+        }
+        for _ in 0..cost {
+            self.serve_meal(player);
+        }
+        self.players[player].last_feast = Some(self.tick);
+    }
+
+    fn is_recent(&self, last: Option<i32>, span: i32) -> bool {
+        last.is_some_and(|last| self.tick - last <= span)
     }
 
     pub(crate) fn food_use(&self, player: usize) -> i32 {
@@ -624,9 +697,44 @@ impl Sim {
         owner.coins_earned += coins;
     }
 
-    fn update_mood(&mut self, player: usize) {
-        let housing = self.housing(player);
-        let food_use = self.food_use(player);
+    /// By `Dish`: in the store, or brought not long ago.
+    pub fn dishes_on_the_table(&self, player: usize) -> [bool; DISHES] {
+        let owner = &self.players[player];
+        std::array::from_fn(|dish| {
+            owner.larder[dish] > 0 || self.is_recent(owner.last_dish[dish], VARIETY_TICKS)
+        })
+    }
+
+    /// Castle and houses by age, with the people in them. The castle has a well of its own.
+    pub(crate) fn homes(&self, player: usize) -> Vec<Home> {
+        let homes: Vec<&Building> = self
+            .finished(player)
+            .filter(|building| building.kind.data().housing > 0)
+            .collect();
+        let beds: Vec<i32> = homes.iter().map(|home| home.kind.data().housing).collect();
+        let households = folk::households(self.players[player].residents, &beds);
+        homes
+            .into_iter()
+            .zip(households)
+            .map(|(home, residents)| Home {
+                building: home.id,
+                residents,
+                has_water: home.kind == Kind::Castle
+                    || self
+                        .finished(player)
+                        .any(|well| well.kind == Kind::Well && well.serves(home)),
+            })
+            .collect()
+    }
+
+    pub fn people_with_water(&self, player: usize) -> i32 {
+        let homes = self.homes(player);
+        let served = homes.iter().filter(|home| home.has_water);
+        served.map(|home| home.residents).sum()
+    }
+
+    pub(crate) fn care(&self, player: usize) -> Care {
+        let owner = &self.players[player];
         let has_tavern = self
             .finished(player)
             .filter(|building| building.kind == Kind::Tavern)
@@ -634,52 +742,85 @@ impl Sim {
                 self.workers_of(building.id)
                     .any(|worker| matches!(worker.task, Task::Working(_)))
             });
-        let tick = self.tick;
-        let recent = |last: Option<i32>, span: i32| last.is_some_and(|last| tick - last <= span);
+        let dishes = self.dishes_on_the_table(player);
+        Care {
+            is_hungry: owner.is_hungry,
+            dishes: dishes.into_iter().filter(|is_there| *is_there).count(),
+            food: owner.goods[FOOD],
+            food_use: self.food_use(player),
+            residents: owner.residents,
+            homeless: (owner.residents - self.housing(player)).max(0),
+            with_water: self.people_with_water(player),
+            has_losses: self.is_recent(owner.last_loss, LOSS_MEMORY_TICKS),
+            has_tavern,
+            has_feast: self.is_recent(owner.last_feast, FEAST_MEMORY),
+        }
+    }
 
+    fn update_mood(&mut self, player: usize) {
+        let care = self.care(player);
+        let eats = !care.is_hungry;
+        let flags = [
+            (mood::HUNGRY, care.is_hungry),
+            (mood::ONE_SIDED_FOOD, care.dishes == 1),
+            (mood::VARIED_FOOD, care.dishes > 1 && eats),
+            (mood::TAVERN, care.has_tavern),
+            (mood::CROWDED, care.homeless > 0),
+            (mood::RECENT_LOSSES, care.has_losses),
+            (
+                mood::PLENTY_OF_FOOD,
+                eats && folk::has_supplies(care.food, care.food_use),
+            ),
+        ];
         let owner = &mut self.players[player];
-        let fish = recent(owner.last_fish, VARIETY_TICKS);
-        let vegetables = recent(owner.last_vegetables, VARIETY_TICKS);
-        let mut flags = 0;
-        let mut set = |flag: i32, active: bool| {
-            if active {
-                flags |= flag;
-            }
-        };
-        set(mood::HUNGRY, owner.is_hungry);
-        set(mood::ONE_SIDED_FOOD, fish != vegetables);
-        set(mood::VARIED_FOOD, fish && vegetables && !owner.is_hungry);
-        set(mood::TAVERN, has_tavern);
-        set(mood::CROWDED, owner.residents > housing);
-        set(
-            mood::RECENT_LOSSES,
-            recent(owner.last_loss, LOSS_MEMORY_TICKS),
-        );
-        set(
-            mood::PLENTY_OF_FOOD,
-            !owner.is_hungry && owner.goods[FOOD] >= 2 * food_use,
-        );
-        owner.mood_flags = flags;
-        let goal: i32 = mood::BASE
-            + mood::EFFECTS
-                .iter()
-                .filter(|(flag, _)| flags & flag != 0)
-                .map(|(_, effect)| effect)
-                .sum::<i32>();
-        owner.mood += (goal.clamp(0, 100) - owner.mood).signum();
+        owner.mood_flags = flags
+            .into_iter()
+            .filter(|(_, is_active)| *is_active)
+            .map(|(flag, _)| flag)
+            .sum();
+        owner.mood_parts = folk::step(owner.mood_parts, &folk::wanted(&care));
+        owner.mood = folk::mood_of(&owner.mood_parts);
+    }
+
+    /// Do people come or go at the moment, and if not, why?
+    pub fn movement(&self, player: usize) -> Movement {
+        let owner = &self.players[player];
+        // Soldiers stay. Without people who work nobody could ever feed them again.
+        let workers = self.workers.iter().filter(|w| w.owner == player).count() as i32;
+        folk::movement(&Outlook {
+            mood: owner.mood,
+            is_hungry: owner.is_hungry,
+            civilians: self.free_residents(player) + workers,
+            free_beds: self.housing(player) - owner.residents,
+            is_safe: self.intruders(player).is_empty(),
+            unrest: owner.unrest_since.map_or(0, |since| self.tick - since),
+        })
     }
 
     fn move_in_and_out(&mut self, player: usize) {
-        let housing = self.housing(player);
-        let castle = self.castle_center(player);
         let tick = self.tick;
-        // Soldiers stay. Without people who work nobody could ever feed them again.
-        let workers = self.workers.iter().filter(|w| w.owner == player).count() as i32;
-        let civilians = self.free_residents(player) + workers;
-        let is_safe = self.intruders(player).is_empty();
+        let has_homeless = self.players[player].residents > self.housing(player);
         let owner = &mut self.players[player];
-        if is_safe && owner.mood >= ARRIVAL_MOOD && !owner.is_hungry && owner.residents < housing {
-            if tick >= owner.next_arrival {
+        if owner.mood < LEAVING_MOOD {
+            owner.unrest_since.get_or_insert(tick);
+        } else {
+            owner.unrest_since = None;
+        }
+        if has_homeless {
+            owner.homeless_since.get_or_insert(tick);
+        } else {
+            owner.homeless_since = None;
+        }
+        let movement = self.movement(player);
+        let castle = self.castle_center(player);
+        let owner = &mut self.players[player];
+        let has_waited = owner
+            .homeless_since
+            .is_some_and(|since| tick - since >= BED_GRACE);
+        let is_leaving =
+            movement == Movement::Leaving || (movement == Movement::Homeless && has_waited);
+        match movement {
+            Movement::Arriving if tick >= owner.next_arrival => {
                 let is_shaken = owner.mood_flags & mood::RECENT_LOSSES != 0;
                 let pause = if tick >= LONG_WAR {
                     SLOW_ARRIVAL
@@ -692,13 +833,16 @@ impl Sim {
                 owner.residents += 1;
                 self.emit(EventKind::ResidentArrived, player, castle, 0);
             }
-        } else if owner.mood < LEAVING_MOOD
-            && civilians > MIN_RESIDENTS
-            && tick >= owner.next_leaving
-        {
-            owner.next_leaving = tick + LEAVING_TICKS;
-            owner.residents -= 1;
-            self.emit(EventKind::ResidentLeft, player, castle, 0);
+            _ if is_leaving && tick >= owner.next_leaving => {
+                owner.next_leaving = tick + LEAVING_TICKS;
+                owner.residents -= 1;
+                self.emit(EventKind::ResidentLeft, player, castle, 0);
+                // He may have worked: then his place is empty at once, not at the next second.
+                if self.free_residents(player) < 0 {
+                    self.assign_workers(player);
+                }
+            }
+            _ => {}
         }
     }
 }

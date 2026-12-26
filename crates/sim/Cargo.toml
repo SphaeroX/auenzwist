@@ -185,3 +185,27 @@ path = "../../tests/sim/full_store.rs"
 [[test]]
 name = "ways_recording"
 path = "../../tests/sim/ways_recording.rs"
+
+[[test]]
+name = "folk"
+path = "../../tests/sim/folk.rs"
+
+[[test]]
+name = "folk_save"
+path = "../../tests/sim/folk_save.rs"
+
+[[test]]
+name = "folk_balance"
+path = "../../tests/sim/folk_balance.rs"
+
+[[test]]
+name = "folk_recording"
+path = "../../tests/sim/folk_recording.rs"
+
+[[test]]
+name = "folk_rules"
+path = "../../tests/sim/folk_rules.rs"
+
+[[test]]
+name = "folk_styles"
+path = "../../tests/sim/folk_styles.rs"

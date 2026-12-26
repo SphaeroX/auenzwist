@@ -25,8 +25,8 @@ Alle Bilder sind für Auenzwist selbst gemacht. Es sind keine fremden Vorlagen, 
 
 | Ordner | Inhalt | Herkunft |
 |---|---|---|
-| `public/images/icons/` | Zeichen, Wappen, Schriftzug | Kopien aus `docs/design/`, eigene SVG-Zeichnungen |
-| `public/images/buildings/` | je ein Bild pro Gebäude, 480 x 360, auf Pergament | gerendert aus eigenen Modellen in `docs/design/render-source/world3`, `way.jpg` in `docs/design/screens/render-source/wege` |
+| `public/images/icons/` | Zeichen, Wappen, Schriftzug | Kopien aus `docs/design/`, eigene SVG-Zeichnungen; `folk-*.svg`, `fish.svg`, `cheese.svg` und `game-zeit.svg` stammen aus `docs/design/screens/` |
+| `public/images/buildings/` | je ein Bild pro Gebäude, 480 x 360, auf Pergament | gerendert aus eigenen Modellen in `docs/design/render-source/world3`, `way.jpg` in `docs/design/screens/render-source/wege`, `dairy.jpg`, `well.jpg` und `green.jpg` in `docs/design/screens/render-source/folk` |
 | `public/images/scenes/start.jpg` | Hintergrund der Startseite | gerendert aus derselben Quelle |
 | `public/images/menu-paper.svg` | Papier der Starttafel | Kopie aus `docs/design/screens/` |
 

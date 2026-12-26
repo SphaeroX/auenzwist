@@ -452,3 +452,87 @@ Zahlen sind Beispiele: 1 Holz je Feld von 4 m, höchstens 24 Felder auf einmal. 
 | Rückfrage | „Weg abreißen?“, „Träger und Trupps gehen hier dann wieder langsamer. Du erhältst 2 Holz zurück.“, „Weg abreißen“, „Weg behalten“ |
 
 Treffen mehrere Gründe zu, steht nur einer da: zuerst Gelände, dann Reichweite und Länge, zuletzt fehlende Ware.
+
+## 15. Volk, Nahrung und Stimmung
+
+**Vom Agenten entschieden (Auftrag vom 2026-12-25), nicht vom Nutzer abgenommen.** Entstanden in Task_09, nur für den Computer. Verhalten: `CONTROLS.md` 3.2, 3.3 und 3.6. Quelle: `panels/part-folk.cjs`.
+
+| Tafel | Zeigt |
+|---|---|
+| `DeskMood` | 92 % = 50 + Speisen 20 + Schenke 8 + Vorräte 6 + Übriges 8 (Fest 6, Wasser 2) |
+| `DeskMoodMedium` | 51 % = 50 + Schenke 8 − Gefallene 5 − ohne Bett 4 + Übriges 2 (Wasser) |
+| `DeskMoodBad` | 27 % = 50 − Hunger 27 + Schenke 8 − ohne Bett 6 + Übriges 2 (Wasser), sinkt auf 19 %, weil der Hunger noch auf 35 wächst |
+| `DeskFolkTiles` | alle 14 Kacheln |
+| `DeskFolkBuild` | Brunnen setzen, mit Reichweite und versorgten Häusern |
+| `DeskDairy`, `DeskWell`, `DeskGreen`, `DeskHouse` | Gebäude gewählt |
+| `FolkMarks` | alle Texte und Zustände |
+
+Die Tafeln haben einen eigenen Beispielstand und folgen der Kopfzeile des Spiels (Nahrung statt Brot, dazu Volk). 48 von 54 Bewohnern: 14 Plätze in der Burg, fünf Häuser mit je 8.
+
+### 15.1 Gründe
+
+| Grund | Text |
+|---|---|
+| Hunger | „Es fehlt an Nahrung“ |
+| Speisen | eine: „Immer dasselbe Essen“ (0); zwei: „Fisch und Gemüse“; drei: „Fisch, Gemüse und Käse“, immer nur die, die auf dem Tisch stehen |
+| Vorrat | „Volle Vorräte“ |
+| Betten | „4 Leute ohne Bett“, „1 Mensch ohne Bett“ |
+| Verluste | „Trauer um Gefallene“ |
+| Wasser | „Wasser für dein Volk“ |
+| Schenke | „Die Schenke ist offen“ |
+| Fest | „Das Fest wirkt nach“ |
+
+Bei gleichem Betrag gilt die Reihenfolge der Tabelle. Gründe mit 0 fallen weg, außer „Immer dasselbe Essen“: Das steht als letzter Grund mit 0 da, solange weniger als drei andere Gründe gelten und niemand hungert. „Übriges“ nennt seine Gründe kurz: „Übriges: Fest und Wasser“. Bleibt nur einer übrig, steht er trotzdem unter „Übriges“; bleibt keiner, fällt die Zeile weg.
+
+Urteil: „Dein Volk ist zufrieden.“ (ab 60 %) / „Dein Volk ist unentschlossen.“ (ab 40 %) / „Dein Volk ist unzufrieden.“ Weicht das Ziel ab, folgt „Die Stimmung sinkt auf 19 %.“ oder „Die Stimmung steigt auf 80 %.“
+
+### 15.2 Zuzug und Wegzug
+
+Es steht immer genau ein Satz da, der erste zutreffende:
+
+1. Unter 35 %: „Nur die Treuesten bleiben.“ (noch 6 Bewohner ohne Waffen), „Bewohner wollen fortziehen.“ (die ersten 20 Sekunden), danach „Bewohner ziehen fort.“
+2. Mehr Bewohner als Betten: „Wer kein Bett hat, zieht bald fort.“
+3. 35 bis 44 %: „Niemand zieht zu. Ab 45 % kommen wieder Leute.“
+4. „Niemand zieht zu, solange dein Volk hungert.“
+5. „Niemand zieht zu, solange Feinde im Land sind.“
+6. „Niemand zieht zu, alle Betten sind belegt.“
+7. „Neue Bewohner ziehen zu. 6 Betten sind frei.“ (bei einem: „1 Bett ist frei.“)
+
+### 15.3 Bedürfnisse
+
+| Bedürfnis | gut | mäßig | schlecht |
+|---|---|---|---|
+| Essen | „3 Speisen“, ab zwei | „nur Fisch“ | „Hunger“ |
+| Geborgenheit | „Bett und Wasser“ | „Wasser fehlt“ | „4 ohne Bett“ |
+| Geselligkeit | „Schenke, Fest“ | „nur Schenke“ oder „nur Fest“ | „kein Treffpunkt“ |
+
+### 15.4 Was hilft
+
+Ein Satz, der erste zutreffende. So steht das Dringendste immer vorn:
+
+1. Hunger: „Stille zuerst den Hunger. Baue einen Fischer oder einen Garten.“; fehlen dort nur Arbeiter: „Stille zuerst den Hunger. Gib Fischer und Garten Vorrang.“ Ist etwas dagegen schon getan, der erste zutreffende Satz:
+   - „Der Garten wird gebaut. Bald gibt es Gemüse.“ (ebenso Fischer und Fisch, Käserei und Käse)
+   - „Neue Nahrung ist unterwegs. Der Hunger lässt bald nach.“ (die Betriebe bringen so viel, wie das Volk verbraucht)
+   - „Führe einen Trupp zur Burg und entlasse ihn. Soldaten essen mit.“ (mehr als die Hälfte steht unter Waffen)
+   - „Es reicht noch nicht für alle. Baue dazu eine Käserei.“ (die Art, die fehlt; gibt es alle: „Baue noch einen Garten.“)
+2. Ohne Bett: „Baue ein Wohnhaus. 4 Leute haben kein Bett.“
+3. Eine Speise: „Baue einen Garten. Er bringt eine zweite Speise.“ (oder „einen Fischer“)
+4. „Baue eine Schenke.“
+5. Häuser ohne Wasser: „Baue noch einen Brunnen. 3 Häuser haben kein Wasser.“ (beim ersten: „Baue einen Brunnen.“)
+6. Zwei Speisen: „Baue eine Käserei. Sie bringt eine dritte Speise.“
+7. „Baue eine Festwiese.“; steht sie schon und reicht die Nahrung nicht: „Lege mehr Nahrung zurück, dann gibt es ein Fest.“
+8. Alle Betten belegt und kein Haus im Bau: „Baue ein Wohnhaus, dann ziehen neue Bewohner zu.“
+9. Sonst: „Für dein Volk ist gesorgt.“
+
+### 15.5 Gebäude und Band
+
+| Ort | Text |
+|---|---|
+| Kacheln | „Käserei“ 40 Holz, 15 Stein; „Brunnen“ 10 Holz, 20 Stein; „Festwiese“ 30 Holz, 10 Münzen |
+| Band | „Guter Platz.“; Brunnen „Guter Platz, Wasser für 2 Häuser.“ oder mit Warnzeichen „Guter Platz, aber kein Haus in der Nähe.“ und „Hier ist schon für Wasser gesorgt.“, gezählt werden nur Häuser ohne Wasser, auf einem Weg „Wasser für 2 Häuser, verbaut aber einen Weg.“; zweite Festwiese „Guter Platz. Eine Festwiese genügt für den Ort.“, auf einem Weg „Verbaut einen Weg. Eine Festwiese genügt für den Ort.“ |
+| Käserei | „Macht Käse aus Milch“; „Steht still: Lager voll“ |
+| Brunnen | „Wasser für Häuser in der Nähe“; „3 Häuser ohne Wasser“ / „alle Häuser haben Wasser“ / „kein Haus in der Nähe“ |
+| Festwiese | „Hier feiert dein Volk“; „+6 Stimmung“, „wirkt noch 3:10“, beim Anstieg „steigt nach dem Fest auf +6“; „Kein Fest“ mit „es fehlen 18 Nahrung“ oder „Feinde sind im Land“ |
+| Wohnhaus | „Hier wohnt dein Volk“; „5 von 8 Bewohnern“, „3 Betten sind frei“ / „voll belegt“; „Wasser“, „aus dem Brunnen“ / „Kein Wasser“, „Brunnen fehlt“ |
+| Hinweis „Nahrung“ | Vorrat je Speise (Fisch, Gemüse, Käse, Burgvorrat), „Dein Volk verbraucht 32 je Minute.“, „Verschiedene Speisen heben die Stimmung.“ |
+| Hinweis „Volk“ | bisheriger Text, dazu „3 Arbeiter fehlen im Ort.“ |

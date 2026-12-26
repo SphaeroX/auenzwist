@@ -45,6 +45,7 @@ const PLACES = {
 	ruts: [128, 896, 256, 128],
 	dash: [384, 896, 256, 64],
 	stroke: [384, 960, 256, 32],
+	signWater: [768, 896, 128, 128],
 } as const satisfies Record<string, readonly [number, number, number, number]>;
 export type SpriteName = keyof typeof PLACES;
 
@@ -214,8 +215,8 @@ function drawGrip(pen: Pen, { isActive, ring }: Grip): void {
 	);
 }
 
-/** Plate with a point below: may the line lie here? 54 CSS pixels wide with its border. */
-function drawVerdict(pen: Pen, isFree: boolean): void {
+/** Plate with a point below. The pen then stands where a sign of 32 by 32 begins. */
+function drawPlate(pen: Pen): void {
 	pen.scale(128 / 54, 128 / 54);
 	pen.translate(27, 66);
 	pen.fillStyle = CHALK;
@@ -231,6 +232,30 @@ function drawVerdict(pen: Pen, isFree: boolean): void {
 		pen.stroke(path);
 	}
 	pen.translate(-16, -59);
+}
+
+/** Pail of water: this house gets some. As `folk-water.svg` of the interface. */
+function drawWater(pen: Pen): void {
+	drawPlate(pen);
+	pen.strokeStyle = INK;
+	pen.lineJoin = "round";
+	pen.lineWidth = 1.7;
+	pen.stroke(new Path2D("M6.5 12.5C7 -.5 25 -.5 25.5 12.5"));
+	pen.lineWidth = 1.2;
+	for (const [color, path] of [
+		["#7A5736", "M6 13H26L23.8 29H8.2Z"],
+		["#4B5054", "M6.3 16.5H25.7L25.3 19.5H6.7ZM7.7 25H24.3L24 27.7H8Z"],
+		["#27496D", "M6 13C6 10.3 26 10.3 26 13C26 15.7 6 15.7 6 13Z"],
+	] as const) {
+		pen.fillStyle = color;
+		pen.fill(new Path2D(path));
+		pen.stroke(new Path2D(path));
+	}
+}
+
+/** May the line lie here? 54 CSS pixels wide with its border. */
+function drawVerdict(pen: Pen, isFree: boolean): void {
+	drawPlate(pen);
 	pen.fillStyle = isFree ? "#4a5c32" : MADDER;
 	pen.fill(
 		new Path2D(
@@ -467,6 +492,7 @@ function drawAll(
 		gripFocus: () => drawGrip(pen, { isActive: true, ring: "focus" }),
 		signFree: () => drawVerdict(pen, true),
 		signBlocked: () => drawVerdict(pen, false),
+		signWater: () => drawWater(pen),
 		hatched() {
 			pen.fillStyle = "rgba(142,42,35,0.2)";
 			pen.fillRect(0, 0, 128, 128);

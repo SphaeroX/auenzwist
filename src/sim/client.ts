@@ -1,5 +1,6 @@
 import {
 	decodeDefinitions,
+	decodeFolk,
 	decodeLinePlan,
 	decodeMap,
 	decodeSnapshot,
@@ -104,6 +105,7 @@ export function createSimClient(worker = startWorker()): WaySimClient {
 					for (const listener of wayListeners) listener(ways);
 				}
 				latest = decodeSnapshot(data.data);
+				if (data.folk) latest.folk = decodeFolk(data.folk);
 				for (const listener of snapshots) listener(latest);
 				break;
 			}

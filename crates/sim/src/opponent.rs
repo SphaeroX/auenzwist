@@ -107,7 +107,7 @@ impl Opponent {
             .iter()
             .filter(|building| {
                 building.owner == self.player
-                    && matches!(building.kind, Kind::Fisher | Kind::Garden)
+                    && building.kind.data().dish.is_some()
                     && building.priority != is_low
             })
             .map(|building| building.id)
@@ -119,6 +119,8 @@ impl Opponent {
 
     fn next_building(&self, sim: &mut Sim) -> Option<Kind> {
         const FOOD_PER_PLACE: i32 = 11;
+        /// Only a large town spares three people for cheese. With 36 the player won too seldom.
+        const DAIRY_TOWN: i32 = 60;
         let data = self.data(sim);
         let sites = sim
             .buildings
@@ -134,7 +136,8 @@ impl Opponent {
         let count = |kind| self.count(sim, kind);
         let residents = sim.players[self.player].residents;
         let (fishers, gardens) = (count(Kind::Fisher), count(Kind::Garden));
-        let food_places = fishers + gardens;
+        let dairies = count(Kind::Dairy);
+        let food_places = fishers + gardens + dairies;
         let lacks_food = food_places * FOOD_PER_PLACE < sim.food_use(self.player) + 6;
         let housing: i32 = sim
             .buildings
@@ -152,6 +155,10 @@ impl Opponent {
             (gardens < 1, Kind::Garden),
             (count(Kind::House) < 1, Kind::House),
             (count(Kind::Woodcutter) < 2, Kind::Woodcutter),
+            (
+                lacks_food && residents >= DAIRY_TOWN && dairies < 1,
+                Kind::Dairy,
+            ),
             (lacks_food && gardens <= fishers, Kind::Garden),
             (lacks_food, Kind::Fisher),
             (count(Kind::Quarry) < 1, Kind::Quarry),

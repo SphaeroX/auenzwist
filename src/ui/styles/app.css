@@ -70,6 +70,9 @@ body,
 .azs-desk .azs-dnews.ui-beside-map {
 	max-width: max(280px, calc(100% - 688px - 3 * var(--azs-edge)));
 }
+.azs-desk .azs-dnews.ui-beside-mood {
+	max-width: calc(100% - 432px - 3 * var(--azs-edge));
+}
 .azs-game-inline.azs-drest {
 	position: static;
 	margin-left: auto;
@@ -78,25 +81,25 @@ body,
 .ui-page :is(h1, h2)[tabindex]:focus {
 	outline: none;
 }
-.az-build-tiles.ui-tiles {
-	grid-template-columns: repeat(11, minmax(0, 1fr));
+/* Names keep their width; where 14 tiles find no room the row scrolls instead. */
+.azs-game-band .az-build-tiles.ui-tiles {
+	grid-template-columns: repeat(14, minmax(92px, 1fr));
 	margin-right: 0;
+	overflow-x: auto;
+	overscroll-behavior-x: contain;
+	scrollbar-width: thin;
 }
-/* Names keep their width beside the placing panel; the row scrolls instead. */
-@media (max-width: 1439px) {
-	.az-build-tiles.ui-tiles {
-		grid-template-columns: none;
-		grid-auto-flow: column;
-		grid-auto-columns: minmax(92px, 10%);
-		overflow-x: auto;
-		overscroll-behavior-x: contain;
-		scrollbar-width: thin;
-	}
+.ui-tiles .az-build-name {
+	font-size: 15px;
 }
-@media (max-width: 1599px) {
-	.ui-tiles .az-build-name {
-		font-size: 15px;
-	}
+.azs-game-band .ui-tiles .az-build-tile {
+	padding-inline: 0;
+}
+.azs-game-band .ui-tiles .az-build-art {
+	max-width: 90px;
+}
+.azs-game-band .ui-tiles .az-build-cost {
+	min-height: 36px;
 }
 .azs-switch__track {
 	flex: none;
@@ -401,6 +404,148 @@ body,
 .az-res-item:is(:hover, :focus-within) .az-res-tip {
 	display: grid;
 	gap: 6px;
+}
+
+.ui-larder {
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+.ui-larder li {
+	display: grid;
+	grid-template-columns: 24px 1fr auto;
+	align-items: center;
+	min-height: 26px;
+}
+
+/* Window of the mood, boards `DeskMood`, `DeskMoodMedium`, `DeskMoodBad`. */
+.az-res-btn[aria-expanded="true"] {
+	background: var(--woad-100);
+	box-shadow: var(--shadow-selected);
+}
+.ui-mood {
+	display: flex;
+	flex-direction: column;
+	gap: 10px;
+	width: 432px;
+	padding: 14px 20px 20px;
+}
+.ui-mood > header {
+	display: flex;
+	align-items: center;
+	gap: var(--space-3);
+	padding-right: 40px;
+}
+.ui-mood > header .body {
+	line-height: 1.25;
+}
+.ui-mood-move {
+	display: flex;
+	align-items: center;
+	gap: var(--space-2);
+}
+.ui-mood .ui-mood-move img {
+	flex: none;
+}
+.ui-mood-move[data-tone="warn"] {
+	color: var(--ochre-800);
+}
+.ui-mood-sum caption {
+	padding-bottom: 2px;
+	text-align: left;
+}
+.ui-mood-sum :is(th, td) {
+	height: 30px;
+}
+.ui-mood-sum tbody tr:first-child :is(th, td) {
+	border-top: 1px solid var(--limestone-400);
+}
+.ui-mood-sum .value {
+	font-size: 18px;
+}
+.ui-mood-sum [data-sign="1"] {
+	color: var(--green-600);
+}
+.ui-mood-sum [data-sign="-1"] {
+	color: var(--madder-600);
+}
+.ui-mood-rest th {
+	color: var(--iron-600);
+}
+.ui-mood-sum tfoot :is(th, td) {
+	border-top: 1px solid var(--ink);
+	border-bottom: 0;
+}
+.ui-mood-sum tfoot .value {
+	font-size: 20px;
+}
+.ui-mood-needs {
+	display: grid;
+	grid-template-columns: repeat(3, auto);
+	justify-content: space-between;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+.ui-mood-needs li {
+	display: flex;
+	align-items: flex-start;
+	gap: 6px;
+}
+.ui-mood-needs .label {
+	font-size: 16px;
+}
+.ui-mood-needs .azs-lines {
+	gap: 3px;
+}
+.ui-mood-rate {
+	display: flex;
+	align-items: center;
+	gap: 4px;
+	font-weight: 700;
+}
+.ui-mood-rate[data-rate="good"] {
+	color: var(--green-600);
+}
+.ui-mood-rate[data-rate="fair"] {
+	color: var(--ochre-800);
+}
+.ui-mood-rate[data-rate="poor"] {
+	color: var(--madder-600);
+}
+.ui-mood > .ui-mood-help {
+	margin-inline: -8px;
+	padding: 8px 12px 10px;
+	background: var(--parchment-300);
+	border-left: 4px solid var(--woad-600);
+	line-height: 1.3;
+}
+.ui-mood-help .label {
+	display: block;
+	color: var(--woad-600);
+}
+@media (max-height: 800px) {
+	.ui-mood {
+		gap: 8px;
+		padding-block: 8px 14px;
+	}
+	.ui-mood-sum :is(th, td) {
+		height: 27px;
+	}
+	.ui-mood--above .ui-mood-sum :is(th, td) {
+		height: 25px;
+	}
+}
+/* Over the open build bar only the reasons and the advice fit, with all rows and long words. */
+@media (max-height: 860px) {
+	.ui-mood--above .ui-mood-needs {
+		display: none;
+	}
+}
+@media (max-height: 719px) {
+	.ui-mood--above .ui-mood-sum {
+		display: none;
+	}
 }
 
 /* "Lager voll" stays on one line, or the header would grow over the news. */

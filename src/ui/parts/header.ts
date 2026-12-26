@@ -1,11 +1,12 @@
 import { t } from "../../i18n";
 import type { KeySign } from "../../input/key-names";
-import { GOODS, type Good } from "../../sim/protocol";
+import { DISHES, GOODS, type Good, HUMAN } from "../../sim/protocol";
+import { moodView } from "../folk";
 import { formatNumber, formatTicks } from "../format";
 import type { Match } from "../match";
 import { moodLevel, moodReasons } from "../rules";
 import { h, type VNode } from "../vdom";
-import { GOOD_ICONS, icon, keySign } from "./common";
+import { DISH_ICONS, GOOD_ICONS, icon, keySign } from "./common";
 
 type Level = "low" | "empty" | "full" | null;
 
@@ -16,10 +17,12 @@ interface Item {
 	change?: number;
 	level?: Level;
 	tip: (string | VNode)[];
+	/** The entry opens a window instead of only telling something. */
+	opens?: { label: string; isOpen: boolean; onClick(): void };
 }
 
 function resource(item: Item): VNode {
-	const { change = 0, level = null } = item;
+	const { change = 0, level = null, opens } = item;
 	const words = [t("good.label", { name: item.name, amount: item.value })];
 	if (level) words.push(t(`good.state.${level}`));
 	if (change !== 0) {
@@ -32,7 +35,14 @@ function resource(item: Item): VNode {
 		{ class: "az-res-item", "data-state": level },
 		h(
 			"button",
-			{ type: "button", class: "az-res-btn", "aria-label": words.join(", ") },
+			{
+				type: "button",
+				class: "az-res-btn",
+				"aria-label": opens?.label ?? words.join(", "),
+				"aria-expanded": opens && String(opens.isOpen),
+				"data-opens": opens && "mood",
+				onClick: opens?.onClick,
+			},
 			icon(item.icon, 34, "az-res-icon"),
 			h(
 				"span",
@@ -52,7 +62,8 @@ function resource(item: Item): VNode {
 				),
 			),
 		),
-		h("div", { class: "az-res-tip caption" }, item.tip),
+		// The open window says the same and lies in the same place.
+		!opens?.isOpen && h("div", { class: "az-res-tip caption" }, item.tip),
 	);
 }
 
@@ -82,10 +93,14 @@ function goodItem(match: Match, good: Good): Item {
 	const amount = player?.goods[good] ?? 0;
 	const change = match.income.perMinute[good];
 	const storage = player?.storage ?? 0;
-	const tip = [paragraph(t(`good.${good}.hint`))];
+	const tip: (string | VNode)[] = [];
 	if (good === "food") {
-		tip.push(paragraph(t("good.foodUse", { amount: player?.foodUse ?? 0 })));
+		tip.push(
+			larder(match) ?? "",
+			paragraph(t("good.foodUse", { amount: player?.foodUse ?? 0 })),
+		);
 	}
+	tip.push(paragraph(t(`good.${good}.hint`)));
 	if (good !== "coins") {
 		tip.push(paragraph(t("good.storage", { amount: storage })));
 	}
@@ -103,6 +118,28 @@ function goodItem(match: Match, good: Good): Item {
 	};
 }
 
+/** What of the food is which dish. */
+function larder({ snapshot }: Match): VNode | null {
+	const folk = snapshot?.folk?.players[HUMAN];
+	if (!folk) return null;
+	const row = (name: string, amount: number, sign?: VNode) =>
+		h(
+			"li",
+			{},
+			sign ?? h("span"),
+			h("span", {}, name),
+			h("b", {}, formatNumber(amount)),
+		);
+	return h(
+		"ul",
+		{ class: "ui-larder" },
+		...DISHES.map((dish) =>
+			row(t(`dish.${dish}`), folk.larder[dish], icon(DISH_ICONS[dish], 22)),
+		),
+		row(t("dish.castle"), folk.castleStock),
+	);
+}
+
 function peopleItem(match: Match): Item {
 	const {
 		residents = 0,
@@ -115,6 +152,14 @@ function peopleItem(match: Match): Item {
 			t("people.hint", { residents, housing, soldiers, free: freeWorkers }),
 		),
 	];
+	const missing = match.snapshot?.folk?.players[HUMAN]?.missingWorkers ?? 0;
+	if (missing > 0) {
+		const text =
+			missing === 1
+				? t("people.missingOne")
+				: t("people.missing", { amount: missing });
+		tip.push(h("p", { class: "azs-warn" }, icon("warning", 20), text));
+	}
 	if (residents >= housing) tip.push(paragraph(t("people.crowded")));
 	return {
 		icon: "population",
@@ -127,11 +172,24 @@ function peopleItem(match: Match): Item {
 function moodItem(match: Match): Item {
 	const { mood = 0, moodFlags = 0 } = match.player ?? {};
 	const level = moodLevel(mood);
-	const reasons = moodReasons(moodFlags);
+	const view = match.snapshot && moodView(match.snapshot, match.definitions);
+	// The same reasons as in the window; only without them the coarse flags have to do.
+	const reasons = view
+		? [...view.rows, ...(view.rest ? [view.rest] : [])].map(
+				({ text, amount }) => ({ text, good: amount > 0 }),
+			)
+		: moodReasons(moodFlags);
 	return {
 		icon: `mood-${level}`,
 		name: t("mood.name"),
 		value: t("mood.value", { amount: mood }),
+		...(match.snapshot?.folk && {
+			opens: {
+				label: t("mood.label", { amount: mood }),
+				isOpen: match.overlay === "mood",
+				onClick: () => match.toggleOverlay("mood"),
+			},
+		}),
 		tip: [
 			paragraph(t(`mood.${level}`)),
 			...(reasons.length > 0

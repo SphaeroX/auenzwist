@@ -18,6 +18,7 @@ const SOURCES: &[(&str, &[u8])] = sources![
     "data.rs",
     "economy.rs",
     "ffi.rs",
+    "folk.rs",
     "land.rs",
     "lib.rs",
     "lines.rs",

@@ -10,7 +10,7 @@ import type { WorldView } from "../world/view";
 import { Hud, landSteps } from "./hud";
 import { Match } from "./match";
 import { readPageOptions } from "./page-options";
-import { fetchPlaceSigns } from "./parts/build-bar";
+import { fetchFolkSigns, fetchPlaceSigns } from "./parts/build-bar";
 import {
 	failedScreen,
 	loadingScreen,
@@ -259,6 +259,7 @@ async function runMatch(
 	}
 
 	fetchPlaceSigns();
+	fetchFolkSigns();
 	const drawn = cancelled.aborted ? null : await finishSlowly(landSteps(map));
 	if (!drawn || cancelled.aborted) {
 		world.dispose();

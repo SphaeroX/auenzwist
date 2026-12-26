@@ -86,7 +86,7 @@ export class Guide {
 		const own = squads.filter((squad) => squad.owner === HUMAN);
 		switch (goal) {
 			case "food":
-				return has("fisher", "garden");
+				return has("fisher", "garden", "dairy");
 			case "squad":
 				return own.length > 0;
 			case "enemy": {

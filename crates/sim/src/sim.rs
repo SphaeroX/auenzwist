@@ -1,9 +1,10 @@
 //! State of a match, its step and its commands.
 
 use crate::data::{
-    self, Activity, Difficulty, EventKind, Formation, Goods, Kind, LineKind, Order, Reason, Stall,
-    Troop, command,
+    self, Activity, DISHES, Difficulty, Dish, EventKind, Formation, Goods, Kind, LineKind, Order,
+    Reason, Stall, Troop, command,
 };
+use crate::folk::{Larder, Parts};
 use crate::lines::Stretch;
 use crate::map::{Land, Map, castle_center, gate_row};
 use crate::math::{Point, UNIT};
@@ -22,8 +23,13 @@ pub struct Player {
     pub goods: Goods,
     /// Everybody including soldiers and those in training.
     pub residents: i32,
+    /// Always `folk::BASE` plus `mood_parts`.
     pub mood: i32,
     pub mood_flags: i32,
+    /// Present effect of each `Cause`.
+    pub mood_parts: Parts,
+    /// Food in the store by `Dish`, never more than `goods[FOOD]`.
+    pub larder: Larder,
     pub fallen: i32,
     pub coins_earned: i32,
     /// Damage done to hostile buildings.
@@ -35,8 +41,17 @@ pub struct Player {
     pub(crate) coin_fund: i32,
     pub(crate) next_arrival: i32,
     pub(crate) next_leaving: i32,
-    pub(crate) last_fish: Option<i32>,
-    pub(crate) last_vegetables: Option<i32>,
+    /// The dish that is eaten next.
+    pub(crate) next_dish: usize,
+    /// When a carrier brought or offered each `Dish` for the last time.
+    pub(crate) last_dish: [Option<i32>; DISHES],
+    pub(crate) last_feast: Option<i32>,
+    /// Since then the mood has been too bad to stay.
+    pub(crate) unrest_since: Option<i32>,
+    /// Since then somebody has had no bed.
+    pub(crate) homeless_since: Option<i32>,
+    /// Food places get their workers first, until there are supplies again.
+    pub(crate) is_food_short: bool,
     pub(crate) last_loss: Option<i32>,
     pub(crate) last_alert: Option<i32>,
     pub(crate) last_home_alert: Option<i32>,
@@ -48,6 +63,8 @@ stored!(Player {
     residents,
     mood,
     mood_flags,
+    mood_parts,
+    larder,
     fallen,
     coins_earned,
     harm_done,
@@ -57,8 +74,12 @@ stored!(Player {
     coin_fund,
     next_arrival,
     next_leaving,
-    last_fish,
-    last_vegetables,
+    next_dish,
+    last_dish,
+    last_feast,
+    unrest_since,
+    homeless_since,
+    is_food_short,
     last_loss,
     last_alert,
     last_home_alert,
@@ -193,6 +214,8 @@ pub struct Worker {
     pub(crate) trips: i32,
     pub(crate) route: Vec<u32>,
     pub(crate) step: usize,
+    /// Kind of food he carries.
+    pub(crate) dish: Option<Dish>,
 }
 
 stored!(Worker {
@@ -208,7 +231,8 @@ stored!(Worker {
     waits,
     trips,
     route,
-    step
+    step,
+    dish
 });
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -729,6 +753,8 @@ fn new_player() -> Player {
         residents: data::START_RESIDENTS,
         mood: data::START_MOOD,
         mood_flags: 0,
+        mood_parts: data::START_MOOD_PARTS,
+        larder: [0; DISHES],
         fallen: 0,
         coins_earned: 0,
         harm_done: 0,
@@ -738,8 +764,12 @@ fn new_player() -> Player {
         coin_fund: 0,
         next_arrival: 20 * data::SECOND,
         next_leaving: 0,
-        last_fish: None,
-        last_vegetables: None,
+        next_dish: 0,
+        last_dish: [None; DISHES],
+        last_feast: None,
+        unrest_since: None,
+        homeless_since: None,
+        is_food_short: false,
         last_loss: None,
         last_alert: None,
         last_home_alert: None,

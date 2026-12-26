@@ -15,6 +15,7 @@ import { type EndActions, endPanel } from "./parts/end-panel";
 import { guidePanel } from "./parts/guide-panel";
 import { header } from "./parts/header";
 import { type MapMarker, mapPanel } from "./parts/map-panel";
+import { moodPanel } from "./parts/mood-panel";
 import { newsBar } from "./parts/news";
 import { restBar, viewBar } from "./parts/rest-bar";
 import { squadPanel } from "./parts/squad-panel";
@@ -112,7 +113,8 @@ export class Hud {
 				!match.outcome && newsBar(match, world, now),
 				match.overlay === "map"
 					? mapPanel(match, world, this.keyboard)
-					: !match.outcome && guidePanel(match),
+					: !match.outcome &&
+							(match.overlay === "mood" ? moodPanel(match) : guidePanel(match)),
 				...this.lower(),
 				this.marquee(),
 				!fixed && match.explanation && this.explanation(match.explanation),
@@ -196,6 +198,10 @@ export class Hud {
 		if (zone.type === this.shownZone) return;
 		this.shownZone = zone.type;
 		this.leadsToPanel = zone.type !== "rest";
+		// The placing panel makes the row shorter; the chosen tile stays in sight.
+		this.root
+			.querySelector('.az-build-tile[aria-pressed="true"]')
+			?.scrollIntoView({ block: "nearest", inline: "nearest" });
 	}
 
 	/** Else header, news and map would lie between the world and every new building. */

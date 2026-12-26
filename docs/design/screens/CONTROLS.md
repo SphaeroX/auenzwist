@@ -317,6 +317,13 @@ Gründe für „bauen“: „Die Mühle braucht fließendes Wasser.“ / „Hier
 - **Nach dem Bauen:** Das fertige Stück steht zwischen Pflöcken und Schnur, das nächste 20 m lange Stück schließt am letzten Ende in gleicher Richtung an. Es kostet nichts, bis du baust.
 - **Gewählt:** Linksklick auf ein eigenes Stück öffnet die Tafel mit Länge und „Abreißen“ (Entf). Die Rückfrage hat den Fokus auf „Weg behalten“, Esc behält.
 
+**Bauleiste mit 14 Kacheln am Computer, vom Agenten entschieden (Auftrag vom 2026-12-25).** Tafeln `DeskFolkTiles` und `DeskFolkBuild`, Texte in `SCREENS.md` 15.
+
+- Reihenfolge: Weg, Wohnhaus, Holzfäller, Fischer, Garten, Käserei, Brunnen (Versorgung), Steinbruch, Eisengrube (Handwerk), Lagerhaus, Schenke, Festwiese (Handel), Waffenhaus, Wachturm (Verteidigung).
+- Eine Kachel ist mindestens 92 px breit. Passen nicht alle hinein, rollt die Reihe seitlich; die angeschnittene letzte Kachel zeigt, dass es weitergeht. Die gewählte und die mit Tab erreichte Kachel rollen ganz ins Bild.
+- Preise stehen als Zahl mit Warenzeichen, eine dritte Ware in der zweiten Zeile. Der volle Preis steht im `aria-label`.
+- **Reichweite des Brunnens:** Beim Setzen und bei gewähltem Brunnen zeigt eine helle Linie am Boden die Reichweite (36 m). Jedes versorgte Haus trägt ein Eimerschild. Das Band nennt die Zahl der Häuser.
+
 ### 3.3 Zone „Gebäude“ (Z4)
 
 | Nr. | Element | Gesperrt, Grund |
@@ -333,6 +340,17 @@ Vorrang hat bewusst nur zwei Stufen. Rückfrage nach „Abreißen“ (Z7): „Wa
 **Schreibstube (Tafel `PhoneScribe`):** An Stelle von Feld 2 steht der Hauptknopf „Forschung“. Unter dem Namen steht „Keine Forschung läuft“. Arbeiter „2 von 2“, „voll besetzt“ **[Annahme]**; der eine fehlende Arbeiter bleibt der in der Mühle.
 
 Zustände von Feld 2: „Im Bau, noch 0:40“ / „Steht still: kein Korn“ / „Steht still: Lager voll“ / „Beschädigt“.
+
+**Käserei, Brunnen, Festwiese und Wohnhaus, vom Agenten entschieden (Auftrag vom 2026-12-25).** Tafeln `DeskDairy`, `DeskWell`, `DeskGreen`, `DeskHouse`, weitere Zustände in `FolkMarks`. Aufbau, Tasten und Fokus wie oben, nur die Felder 2 und 3 ändern sich:
+
+| Gebäude | Feld 2 | Feld 3 | „Vorrang“ |
+|---|---|---|---|
+| Käserei | „14 Käse je Minute“, „bei voller Besetzung 21“ | Arbeiter „2 von 3“ | frei |
+| Brunnen | „2 Häuser versorgt“, darunter Häuser ohne Wasser | entfällt | „Hier arbeitet niemand.“ |
+| Festwiese | „+6 Stimmung“, „wirkt noch 3:10“ | „Nächstes Fest in 2:10“, „kostet 12 Nahrung“ | „Hier arbeitet niemand.“ |
+| Wohnhaus | „8 von 8 Bewohnern“, „voll belegt“ | „Wasser“, „aus dem Brunnen“ | „Hier arbeitet niemand.“ |
+
+Feste beginnen von selbst, es gibt keinen Knopf dafür.
 
 ### 3.4 Zone „Trupp“ (Z5)
 
@@ -371,6 +389,19 @@ Gleiche Zustände, gleiche Texte, andere Verteilung. Maße für 1440 x 900.
 - **In Ruhe unten links:** „Bauen“ B, „Forschung“ N, Gruppen mit Namen und Ziffer. **Unten rechts:** „Mehrere“ V, „Karte“ K, „Burg“ C.
 - **Tastenzeichen** stehen klein im Knopf und verschwinden auf Geräten, die nur Touch haben.
 - Auf dem Handy steht „Forschung“ im Menü und an der Schreibstube, nicht in der Knopfreihe.
+
+### 3.6 Stimmungsfenster am Computer
+
+**Vom Agenten entschieden (Auftrag vom 2026-12-25).** Tafeln `DeskMood`, `DeskMoodMedium`, `DeskMoodBad`, Texte in `SCREENS.md` 15.
+
+- **Öffnen:** Linksklick, Eingabe oder Leertaste auf „Stimmung“ in der Kopfzeile. Eine eigene Taste gibt es nicht. Beim Überfahren erscheint wie bei den anderen Einträgen nur ein kurzer Hinweis, mit denselben Gründen wie im Fenster.
+- **Schließen:** derselbe Eintrag, das Kreuz oder Esc. Esc schließt zuerst das Fenster und lässt Auswahl und Bauen stehen (Stelle 2 in 2.4).
+- **Fokus:** geht beim Öffnen auf die Überschrift und kehrt beim Schließen auf den Eintrag zurück. Das Fenster hält den Fokus nicht fest, die Partie läuft weiter. Der Eintrag trägt `aria-expanded`.
+- **Platz:** rechts oben, 432 px breit. Karte und Stimmungsfenster schließen sich gegenseitig, „Erste Schritte“ ist so lange verdeckt. Die Meldung bricht links daneben um. Ist unten die Bauleiste oder eine Auswahl offen, wird das Fenster in niedrigen Fenstern kürzer: bis 860 px Höhe ohne Bedürfnisse, bis 719 px auch ohne Rechnung.
+- **Inhalt von oben:** Wert und Urteil, Zuzug oder Wegzug, Rechnung, drei Bedürfnisse, ein Satz „Was hilft“.
+- **Rechnung:** Grundwert 50, die drei Gründe mit dem größten Betrag, dann „Übriges“ als Summe der anderen. Die letzte Zeile ist immer genau der Wert aus der Kopfzeile. Alle Zahlen kommen aus der Simulation, gezeigt wird ihr jetziger Stand, nicht das Ziel.
+- **Vorlesen:** nur die Zeile zu Zuzug und Wegzug meldet sich von selbst (`role="status"`), nicht jede Zahl.
+- Farbe steht nie allein: Vorzeichen, Zeichen und Wort sagen dasselbe.
 
 ## 4. Gemeinsamer Spielstand für alle Tafeln
 

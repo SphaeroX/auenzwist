@@ -1,6 +1,6 @@
 import { t } from "../../i18n";
 import type { KeySign } from "../../input/key-names";
-import type { Good, Goods } from "../../sim/protocol";
+import type { Dish, Good, Goods } from "../../sim/protocol";
 import { goodsList } from "../rules";
 import { type Attributes, h, type VNode } from "../vdom";
 
@@ -12,6 +12,13 @@ export const GOOD_ICONS: Record<Good, string> = {
 	iron: "iron",
 	food: "bread",
 	coins: "coin",
+};
+
+/** Kinds of food; the bread stands for all of it. */
+export const DISH_ICONS: Record<Dish, string> = {
+	fish: "fish",
+	vegetables: "folk-vegetables",
+	cheese: "cheese",
 };
 
 export function icon(name: string, size = 24, className?: string): VNode {

@@ -35,6 +35,7 @@ import {
 	type Ways,
 } from "../sim/protocol";
 import type { HoverTarget, Pick, WorldView } from "../world/view";
+import { housesToServe } from "../world/water-reach";
 import { BESIDE_END, castleZoom, END_RIDE_MS } from "./camera";
 import { Chronicle } from "./chronicle";
 import { formatSeconds } from "./format";
@@ -76,7 +77,7 @@ export type Dialog =
 	/** A building or a stretch. */
 	| { type: "demolish"; id: number }
 	| { type: "dismiss"; ids: readonly number[] };
-export type Overlay = "map" | "letter" | "groups";
+export type Overlay = "map" | "letter" | "groups" | "mood";
 
 /** What lies at a point of the world, in words. */
 export interface Explanation {
@@ -285,6 +286,28 @@ export class Match {
 		return [...ways.trails, ...laid].some((tiles) => tiles.some(isHere));
 	}
 
+	get ownBuildings(): BuildingState[] {
+		return (
+			this.snapshot?.buildings.filter(({ owner }) => owner === HUMAN) ?? []
+		);
+	}
+
+	/** Houses near a well at the preview, and those it helps, `null` if none is planned. */
+	get housesInReach(): { all: number; dry: number } | null {
+		const { zoneNow: zone, definitions, snapshot } = this;
+		if (zone.type !== "preview" || zone.building !== "well") return null;
+		if (!definitions.folk || !snapshot) return null;
+		const half = this.sizeOf("well") / 2;
+		const { near, dry } = housesToServe(
+			snapshot,
+			HUMAN,
+			this.sizeOf,
+			{ x: zone.x + half, y: zone.y + half },
+			definitions.folk.wellReachTiles,
+		);
+		return { all: near.length, dry: dry.length };
+	}
+
 	private ownStretchAt(x: number, y: number): Stretch | undefined {
 		const stretch = this.stretchAt(x, y);
 		return stretch?.owner === HUMAN ? stretch : undefined;
@@ -321,7 +344,7 @@ export class Match {
 	private frontAt(x: number, y: number): Front {
 		const distance = (building: BuildingState) =>
 			wallDistance(building, this.definition(building.kind).size, x, y);
-		const own = this.snapshot?.buildings.filter((b) => b.owner === HUMAN) ?? [];
+		const own = this.ownBuildings;
 		const castle = own.find(({ kind }) => kind === "castle");
 		const toCastle = castle ? distance(castle) : 0;
 		if (toCastle <= BEFORE_THE_WALL) return "castle";
@@ -380,6 +403,7 @@ export class Match {
 		this.news.add(snapshot.events, this.now());
 		this.tellComplete(before, snapshot);
 		this.tellWear(before, snapshot);
+		this.tellMovement(before, snapshot);
 		this.updateGuide(snapshot);
 		this.forgetLost();
 		if (this.overlay === "letter" && this.feudSeconds === null) {
@@ -422,6 +446,24 @@ export class Match {
 			before.tick < WALLS_WEAR_FROM_TICK &&
 			tick >= WALLS_WEAR_FROM_TICK;
 		if (isNow && winner === null) this.news.warn(t("news.wear"), this.now());
+	}
+
+	/** Beds that become free are no news; that people come at all again is. */
+	private tellMovement(before: Snapshot | null, next: Snapshot): void {
+		const movementOf = (snapshot: Snapshot | null) =>
+			snapshot?.folk?.players[HUMAN]?.movement;
+		const [was, is] = [movementOf(before), movementOf(next)];
+		if (!was || was === is) return;
+		const castle = this.map.castles[HUMAN];
+		const half = this.definition("castle").size / 2;
+		const place = castle && { x: castle.x + half, y: castle.y + half };
+		const told = { place: place ?? null, now: this.now() };
+		if (is === "restless" || is === "homeless") {
+			this.news.tellNowAndThen("warning", t(`folk.movement.${is}`), told);
+		}
+		if (is === "arriving" && was !== "full") {
+			this.news.tellNowAndThen("success", t("news.arriving"), told);
+		}
 	}
 
 	private updateGuide(snapshot: Snapshot): void {

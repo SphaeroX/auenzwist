@@ -23,7 +23,11 @@ function lists(message: FromWorker): Int32Array[] {
 		case "previewed":
 			return [message.map, message.places];
 		case "snapshot":
-			return message.ways ? [message.data, message.ways] : [message.data];
+			return [
+				message.data,
+				...(message.ways ? [message.ways] : []),
+				...(message.folk ? [message.folk] : []),
+			];
 		case "planned":
 		case "saved":
 			return [message.data];

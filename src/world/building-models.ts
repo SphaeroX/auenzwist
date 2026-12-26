@@ -1,4 +1,4 @@
-/** The eleven buildings. Each stands on a square plot, its front looks to +z (south). */
+/** The buildings. Each stands on a square plot, its front looks to +z (south). */
 
 import { type BuildingKind, METERS_PER_TILE } from "../sim/protocol";
 import * as part from "./building-parts";
@@ -890,6 +890,406 @@ const tower: Architect = (b, s, extras) => {
 	);
 };
 
+/** Rinds of cheese from young to ripe. */
+const RINDS: readonly Surface[] = [
+	{ layer: "plain", color: [0.86, 0.68, 0.4] },
+	{ layer: "plain", color: [0.76, 0.57, 0.31] },
+	{ layer: "plain", color: [0.92, 0.77, 0.5] },
+];
+
+function loaf(b: ModelBuilder, [x, y, z]: Vec3, r: number, age: number): void {
+	b.round([x, y, z], 0.17, r, r * 0.97, 9, RINDS[age % 3] as Surface);
+}
+
+const MILK: Surface = { layer: "plain", color: [0.88, 0.84, 0.74] };
+const WATER: Surface = { layer: "plain", color: [0.2, 0.27, 0.31] };
+
+function pail(b: ModelBuilder, [x, y, z]: Vec3, content: Surface): void {
+	b.round([x, y, z], 0.34, 0.17, 0.21, 8, PLANKS, content);
+	b.round([x, y + 0.2, z], 0.05, 0.2, 0.21, 8, part.IRON, null);
+}
+
+/** Board on two trestles with a bench on each side. */
+function tableAt(b: ModelBuilder, length: number, hasBenches = true): void {
+	b.box([0, 0.78, 0], [length, 0.1, 0.84], PLANKS);
+	for (const side of [-1, 1]) {
+		b.box([side * (length / 2 - 0.3), 0.3, 0], [0.12, 0.9, 0.62], OAK);
+		if (!hasBenches) continue;
+		b.box([0, 0.46, side * 0.78], [length - 0.1, 0.07, 0.3], PLANKS);
+		for (const end of [-1, 1]) {
+			const x = end * (length / 2 - 0.35);
+			b.box([x, 0.18, side * 0.78], [0.1, 0.54, 0.24], OAK);
+		}
+	}
+}
+
+/** Thatched milk house, beside it the open roof under which the cheese ripens. */
+const dairy: Architect = (b, s, extras) => {
+	const k = s / 12;
+	const [length, d] = [5.8 * k, 4.8 * k];
+	b.at(-2 * k, 0, -1.5 * k, 0, () => {
+		hall(b, {
+			width: length,
+			depth: d,
+			plinth: 0.9,
+			wall: 2.5,
+			rise: 3.2,
+			roof: part.THATCH,
+			walls: RUBBLE,
+			framed: false,
+			thickness: 0.3,
+		});
+		b.at(0, 0, d / 2, 0, () => {
+			doorAt(b, 0, 0, 1.1, 1.95);
+			windowAt(b, -1.9 * k, 1.5, 0.5, 0.5);
+			windowAt(b, 1.9 * k, 1.5, 0.5, 0.5);
+		});
+	});
+	burnRidge(extras, [-2 * k, 5.75, -1.5 * k], length);
+
+	b.at(3.1 * k, 0, -1.3 * k, 0, () => {
+		b.box([0, -0.4, 0], [4.3 * k, 1.1, 3.9 * k], part.COBBLE, { open: true });
+		const [x, front, back] = [1.85 * k, 1.75 * k, -1.7 * k];
+		for (const side of [-1, 1]) {
+			b.box([side * x, 1.2, front], [0.2, 2.2, 0.2], OAK);
+			b.box([side * x, 1.5, back], [0.2, 2.9, 0.2], OAK);
+			b.bar(
+				[side * x, 1.6, front],
+				[side * (x - 0.6), 2.25, front],
+				0.07,
+				4,
+				OAK,
+			);
+		}
+		b.box([0, 2.3, front], [2 * x + 0.3, 0.18, 0.18], OAK);
+		const [low, high] = [2.25 * k, -2.1 * k];
+		const slope = Math.atan2(1.15, low - high);
+		b.box(
+			[0, 2.88, (low + high) / 2],
+			[4.5 * k, 0.16, Math.hypot(1.15, low - high)],
+			part.SHINGLE,
+			{ turn: [slope, 0, 0] },
+		);
+		b.box([0, 1.5, back], [2 * x, 2.7, 0.1], PLANKS);
+		// Higher shelves stand further back, so every row can be seen.
+		for (const [row, [y, z]] of [
+			[0.62, 0.75],
+			[1.32, 0.25],
+		].entries() as ArrayIterator<[number, [number, number]]>) {
+			b.box([0, y, z * k], [3.5 * k, 0.07, 0.7], PLANKS);
+			for (const side of [-1, 1]) {
+				b.box([side * 1.6 * k, y / 2 + 0.05, z * k], [0.1, y, 0.6], OAK);
+			}
+			for (let i = 0; i < 6; i++) {
+				loaf(b, [(i - 2.5) * 0.57 * k, y + 0.035, z * k], 0.26, i + row);
+			}
+		}
+	});
+
+	b.at(1.7 * k, 0, 3 * k, -0.05, () => {
+		tableAt(b, 2.5, false);
+		for (let i = 0; i < 3; i++) loaf(b, [(i - 1.2) * 0.62, 0.83, 0], 0.28, 2);
+		loaf(b, [-0.45, 1, 0], 0.26, 0);
+		pail(b, [0.95, 0.83, 0.05], MILK);
+	});
+	// The churn with its staff.
+	b.round([-0.2 * k, 0, 2.6 * k], 0.85, 0.28, 0.2, 9, PLANKS);
+	for (const y of [0.12, 0.62]) {
+		b.round([-0.2 * k, y, 2.6 * k], 0.06, 0.28, 0.27, 9, part.IRON, null);
+	}
+	b.bar([-0.2 * k, 0.8, 2.6 * k], [-0.2 * k, 1.5, 2.6 * k], 0.03, 5, OAK);
+	pail(b, [-1.1 * k, 0, 3.2 * k], MILK);
+	pail(b, [-1.7 * k, 0, 2.9 * k], part.DARK);
+	part.barrel(b, -4.6 * k, 1.8 * k);
+	part.barrel(b, -3.8 * k, 2.1 * k);
+	const e = 5.6 * k;
+	part.fence(b, -e, 0.8 * k, -e, 4.6 * k);
+	part.fence(b, -e, 4.6 * k, -2.2 * k, 5.2 * k);
+};
+
+/** Ring of masonry between two radii: top, outside and inside. */
+function stoneRing(
+	b: ModelBuilder,
+	[inner, outer]: readonly [number, number],
+	[low, high]: readonly [number, number],
+	surface: Surface,
+): void {
+	const segments = 16;
+	const at = (i: number, r: number, y: number): Vec3 => {
+		const angle = (i / segments) * 2 * Math.PI;
+		return [Math.sin(angle) * r, y, Math.cos(angle) * r];
+	};
+	const wide = (2 * Math.PI * outer) / segments;
+	for (let i = 0; i < segments; i++) {
+		const [u0, u1] = [i * wide, (i + 1) * wide];
+		const face = (points: Vec3[], depth: number) =>
+			b.polygon(points, surface, [
+				[u0, 0],
+				[u1, 0],
+				[u1, depth],
+				[u0, depth],
+			]);
+		face(
+			[
+				at(i, outer, high),
+				at(i + 1, outer, high),
+				at(i + 1, inner, high),
+				at(i, inner, high),
+			],
+			outer - inner,
+		);
+		face(
+			[
+				at(i, outer, low),
+				at(i + 1, outer, low),
+				at(i + 1, outer, high),
+				at(i, outer, high),
+			],
+			high - low,
+		);
+		face(
+			[
+				at(i + 1, inner, low),
+				at(i, inner, low),
+				at(i, inner, high),
+				at(i + 1, inner, high),
+			],
+			high - low,
+		);
+	}
+}
+
+/** Walled ring under a shingle roof, with winch and pail, on a paved place. */
+const well: Architect = (b, s, extras) => {
+	const g = (1.5 * s) / 8;
+	const random = createRandom(9);
+	// Stones laid in circles, each a little different.
+	for (let row = 0; row < 4; row++) {
+		const radius = 1.32 + row * 0.38;
+		const count = Math.round((radius * 2 * Math.PI) / 0.5);
+		for (let i = 0; i < count; i++) {
+			const angle = ((i + (row % 2) / 2) / count) * 2 * Math.PI;
+			const tone = 0.8 + random() * 0.3;
+			b.box(
+				[Math.sin(angle) * radius * g, -0.12, Math.cos(angle) * radius * g],
+				[0.45 * g, 0.4 + random() * 0.05, 0.33 * g],
+				{ layer: "plain", color: [0.62 * tone, 0.59 * tone, 0.52 * tone] },
+				{ turn: [0, angle, 0], open: true },
+			);
+		}
+	}
+	const rim = 0.88 * g;
+	stoneRing(b, [0.74 * g, 1.1 * g], [-0.8, rim], RUBBLE);
+	stoneRing(b, [0.69 * g, 1.17 * g], [rim, rim + 0.14 * g], part.RUBBLE_DARK);
+	b.round([0, rim - 0.75 * g, 0], 0.05, 0.74 * g, 0.74 * g, 16, WATER);
+
+	const post = 1.3 * g;
+	for (const side of [-1, 1]) {
+		b.box([side * post, 1.2 * g, 0], [0.19 * g, 3 * g, 0.19 * g], OAK);
+		for (const z of [-0.7, 0.7]) {
+			b.bar(
+				[side * post, 2.05 * g, 0],
+				[side * post, 2.62 * g, z * g],
+				0.05 * g,
+				4,
+				OAK,
+			);
+		}
+	}
+	const axle = 1.65 * g;
+	b.bar([-post, axle, 0], [post + 0.25 * g, axle, 0], 0.11 * g, 8, OAK_DARK);
+	b.bar([-0.28 * g, axle, 0], [0.28 * g, axle, 0], 0.16 * g, 9, part.LINEN);
+	const crank = post + 0.25 * g;
+	b.bar([crank, axle, 0], [crank, axle - 0.4 * g, 0.2 * g], 0.04 * g, 5, OAK);
+	b.bar([0, 1.1 * g, 0.13 * g], [0, axle, 0.13 * g], 0.025 * g, 4, part.LINEN);
+	b.round([0, 0.82 * g, 0.13 * g], 0.32 * g, 0.15 * g, 0.19 * g, 9, PLANKS);
+	const roof = {
+		width: 2 * post + 0.3 * g,
+		depth: 1.9 * g,
+		eaves: 2.62 * g,
+		rise: 0.95 * g,
+		surface: part.SHINGLE_WARM,
+		overhang: 0.28 * g,
+	};
+	part.gableRoof(b, roof);
+	b.box([0, roof.eaves, 0], [roof.width, 0.14 * g, 0.14 * g], OAK);
+	burnRidge(extras, [0, roof.eaves + roof.rise, 0], roof.width);
+
+	// Trough for the cattle, pails that somebody has just set down.
+	b.at(1.95 * g, 0, 1.4 * g, -0.6, () => {
+		b.box([0, 0.2 * g, 0], [0.62 * g, 0.7 * g, 1.6 * g], RUBBLE);
+		b.box([0, 0.56 * g, 0], [0.74 * g, 0.1 * g, 1.7 * g], part.RUBBLE_DARK);
+		b.box([0, 0.6 * g, 0], [0.42 * g, 0.03 * g, 1.36 * g], WATER);
+	});
+	pail(b, [-1.25 * g, 0.08, 1.35 * g], WATER);
+	pail(b, [-0.9 * g, 0.08, 1.6 * g], part.DARK);
+};
+
+/** Dyed ribbons of the pole; none of them claims to be the cloth of a house. */
+const RIBBONS: readonly Surface[] = [
+	part.HOUSE_CLOTH,
+	{ layer: "cloth", color: [0.7, 0.58, 0.33] },
+	part.LINEN,
+	{ layer: "cloth", color: [0.42, 0.5, 0.3] },
+];
+const BREAD: Surface = { layer: "plain", color: [0.62, 0.42, 0.22] };
+const CLAY: Surface = { layer: "plain", color: [0.52, 0.38, 0.27] };
+
+/** A strip of cloth along points, seen from both sides. */
+function ribbon(b: ModelBuilder, line: readonly Vec3[], surface: Surface) {
+	const half = 0.1;
+	for (let i = 0; i < line.length - 1; i++) {
+		const [x0, y0, z0] = line[i] as Vec3;
+		const [x1, y1, z1] = line[i + 1] as Vec3;
+		const out = Math.atan2(x0, z0);
+		const [dx, dz] = [Math.cos(out) * half, -Math.sin(out) * half];
+		const corners: Vec3[] = [
+			[x1 - dx, y1, z1 - dz],
+			[x1 + dx, y1, z1 + dz],
+			[x0 + dx, y0, z0 + dz],
+			[x0 - dx, y0, z0 - dz],
+		];
+		const uv = [
+			[0, y1],
+			[0.2, y1],
+			[0.2, y0],
+			[0, y0],
+		] as const;
+		b.polygon(corners, surface, uv);
+		b.polygon([...corners].reverse(), surface, [...uv].reverse());
+	}
+}
+
+/** Pole with wreaths and ribbons, laid tables around it, banners of the house. */
+const green: Architect = (b, s, extras) => {
+	const k = s / 16;
+	const random = createRandom(27);
+	b.round([0, -0.6, 0], 8.2, 0.15, 0.09, 8, OAK);
+	for (let i = 0; i < 9; i++) {
+		const angle = i * 0.7;
+		const far = 0.34 + random() * 0.16;
+		b.box(
+			[Math.sin(angle) * far, 0.06, Math.cos(angle) * far],
+			[0.36, 0.34 + random() * 0.14, 0.3],
+			RUBBLE,
+			{ turn: [0, angle, 0], open: true },
+		);
+	}
+	const leaves = (x: number, y: number, z: number, r: number) => {
+		const tone = 0.8 + random() * 0.45;
+		const surface: Surface = {
+			layer: "earth",
+			color: [0.3 * tone, 0.38 * tone, 0.17 * tone],
+		};
+		const ring = (up: number, wide: number) => ({
+			y: y + up * r,
+			x,
+			z,
+			rx: wide * r,
+			rz: wide * r,
+			surface,
+		});
+		b.lathe([ring(-0.7, 0.5), ring(0, 1), ring(0.7, 0.5)], 5);
+	};
+	for (const [y, radius, count, size] of [
+		[6, 0.95, 22, 0.21],
+		[6.95, 0.5, 13, 0.17],
+	] as const) {
+		for (let i = 0; i < count; i++) {
+			const angle = (i / count) * 2 * Math.PI;
+			const far = radius + (random() - 0.5) * 0.14;
+			const up = y + (random() - 0.5) * 0.14;
+			leaves(Math.sin(angle) * far, up, Math.cos(angle) * far, size);
+		}
+		for (let i = 0; i < 4; i++) {
+			const angle = (i * Math.PI) / 2 + 0.4;
+			const [x, z] = [Math.sin(angle) * radius, Math.cos(angle) * radius];
+			b.bar([x, y, z], [0, y + 0.55, 0], 0.025, 3, part.LINEN);
+		}
+	}
+	for (const [x, y, z] of [
+		[0, 7.75, 0],
+		[0.13, 7.55, 0.05],
+		[-0.1, 7.55, -0.1],
+	] as const) {
+		leaves(x, y, z, 0.2);
+	}
+	// They hang from the lower wreath and swing out in the wind.
+	for (let i = 0; i < 8; i++) {
+		const angle = (i / 8) * 2 * Math.PI + 0.2;
+		const line = Array.from({ length: 7 }, (_, step): Vec3 => {
+			const down = step / 6;
+			const far =
+				0.95 + 0.95 * down ** 1.6 + 0.1 * Math.sin(down * 7 + i) * down;
+			const turn = angle + 0.1 * Math.sin(down * 5 + i * 2);
+			return [Math.sin(turn) * far, 5.95 - down * 3.7, Math.cos(turn) * far];
+		});
+		ribbon(b, line, RIBBONS[i % RIBBONS.length] as Surface);
+	}
+
+	const laid = (x: number, z: number, turn: number) => {
+		b.at(x * k, 0, z * k, turn, () => {
+			tableAt(b, 2.8);
+			for (const at of [-0.95, 0.12, 0.95]) {
+				b.round([at, 0.83, 0.14], 0.19, 0.08, 0.06, 7, CLAY);
+			}
+			b.lathe(
+				[
+					{ y: 0.84, x: -0.4, z: -0.06, rx: 0.2, rz: 0.13, surface: BREAD },
+					{ y: 0.94, x: -0.4, z: -0.06, rx: 0.22, rz: 0.14, surface: BREAD },
+					{ y: 1, x: -0.4, z: -0.06, rx: 0.1, rz: 0.06, surface: BREAD },
+				],
+				8,
+			);
+			loaf(b, [0.52, 0.83, -0.12], 0.21, 0);
+		});
+		extras.fires.push([x * k, 0.9, z * k]);
+	};
+	laid(-4.3, 1.4, 0.35);
+	laid(-2.2, 4.8, 0.12);
+	laid(3.3, 4, -0.25);
+	laid(-3.4, -3.4, 0.12);
+	// An awning of striped cloth over the last one.
+	b.at(-3.4 * k, 0, -3.4 * k, 0.12, () => {
+		const [half, front, back] = [2, 1.25, -1.25];
+		for (const side of [-1, 1]) {
+			b.bar(
+				[side * 1.85, -0.4, front],
+				[side * 1.85, 2.5, front],
+				0.07,
+				5,
+				OAK,
+			);
+			b.bar([side * 1.85, -0.4, back], [side * 1.85, 3, back], 0.07, 5, OAK);
+		}
+		const stripes = 6;
+		const wide = (2 * half) / stripes;
+		const slope = Math.atan2(0.5, front - back);
+		const depth = Math.hypot(0.5, front - back) + 0.2;
+		for (let i = 0; i < stripes; i++) {
+			const surface = i % 2 === 0 ? part.HOUSE_CLOTH : part.LINEN;
+			const x = -half + (i + 0.5) * wide;
+			b.box([x, 2.78, 0], [wide, 0.04, depth], surface, {
+				turn: [slope, 0, 0],
+			});
+			b.box([x, 2.38, front + 0.1], [wide, 0.3, 0.03], surface);
+		}
+	});
+
+	b.at(4.9 * k, 0, -0.8 * k, 0.5, () => {
+		for (const side of [-0.4, 0.4]) {
+			b.box([0, 0.16, side], [0.8, 0.36, 0.14], OAK);
+		}
+		b.bar([0, 0.68, -0.52], [0, 0.68, 0.52], 0.4, 10, PLANKS);
+		for (const z of [-0.36, 0.36]) {
+			b.bar([0, 0.68, z - 0.04], [0, 0.68, z + 0.04], 0.42, 10, part.IRON);
+		}
+	});
+	part.barrel(b, 5.9 * k, 0.5 * k);
+	flagPole(b, 0.6 * k, -0.4, -5.4 * k, 5.4, extras);
+	flagPole(b, 5.7 * k, -0.4, -4 * k, 5.4, extras);
+};
+
 const ARCHITECTS: Record<BuildingKind, Architect> = {
 	castle,
 	house,
@@ -902,6 +1302,9 @@ const ARCHITECTS: Record<BuildingKind, Architect> = {
 	tavern,
 	barracks,
 	tower,
+	dairy,
+	well,
+	green,
 };
 
 /** Kinds whose buildings differ by `variant`. */

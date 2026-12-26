@@ -86,6 +86,8 @@ Der Task gilt erst als fertig, wenn alle Punkte erfüllt und durch Tests oder ei
 
 - **Aus Task_08 (2026-12-26):** Siegquoten nach Einführung der Wege: mittel 79 %, schwer 39 % (vorher 42 %), je 1080 Partien, `docs/demo.md`. Schwer beim Abstimmen noch einmal ansehen. Wegpreis (1 Holz je Feld) ist ein Startwert.
 
+- **Aus Task_09 (2026-12-26):** Siegquoten auf 128 Feldern, je 1080 Partien: ohne die neuen Gebäude mittel 75 %, schwer 42 %; mit Brunnen, Käserei und Festwiese mittel 83 %, schwer 57 %. Beim Abstimmen berücksichtigen. Speisen liegen einzeln in `larder`; Brot ist als vierte Speise vorgesehen und bringt laut Plan insgesamt +24 statt +20. `leicht` sowie Länder mit 96 und 256 Feldern sind nach den letzten Änderungen nicht neu gemessen.
+
 Taskspezifische Informationen während der Arbeit hier festhalten. Taskübergreifendes gehört in `Roadmap/README.md`.
 
 ## Abschluss-Checkliste

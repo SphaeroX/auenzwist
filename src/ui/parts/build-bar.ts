@@ -32,10 +32,13 @@ const CATEGORIES: Record<
 	woodcutter: "supply",
 	fisher: "supply",
 	garden: "supply",
+	dairy: "supply",
+	well: "supply",
 	quarry: "craft",
 	ironMine: "craft",
 	storehouse: "trade",
 	tavern: "trade",
+	green: "trade",
 	barracks: "defence",
 	tower: "defence",
 };
@@ -201,7 +204,10 @@ function laying(match: Match, work: LineWork): VNode {
 				...asked.map((good) => icon(GOOD_ICONS[good], 22)),
 			),
 		),
-		status(block ?? praise, plan === null || block === null),
+		status(
+			block ?? praise,
+			plan === null || block === null ? "success" : "error",
+		),
 		h(
 			"div",
 			{ class: "azs-game-place__row" },
@@ -226,21 +232,32 @@ const placeSigns: HTMLImageElement[] = [];
 
 /** Both signs of a place alternate quickly: a first loading would be broken off half way. */
 export function fetchPlaceSigns(): void {
-	if (placeSigns.length > 0) return;
-	for (const name of ["success", "error"]) {
+	if (placeSigns.length === 0) fetchSigns("success", "error");
+}
+
+/** Signs of houses and food that a click would call for the first time. */
+export function fetchFolkSigns(): void {
+	fetchSigns("warning", "folk-water", "folk-house", "folk-company");
+}
+
+function fetchSigns(...names: string[]): void {
+	for (const name of names) {
 		const sign = new Image();
 		sign.src = `${IMAGES}/icons/${name}.svg`;
 		placeSigns.push(sign);
 	}
 }
 
+type Verdict = "success" | "warning" | "error";
+
 /** One sentence about the place, with a sign besides the colour. */
-function status(text: string, isGood: boolean): VNode {
+function status(text: string, verdict: Verdict): VNode {
+	const isBad = verdict === "error";
 	return h(
 		"p",
 		{ class: "azs-game-ok body", role: "status" },
-		icon(isGood ? "success" : "error"),
-		h("span", { class: isGood ? null : "azs-line-bad" }, text),
+		icon(verdict),
+		h("span", { class: isBad ? "azs-line-bad" : null }, text),
 	);
 }
 
@@ -256,11 +273,32 @@ function confirm(match: Match, name: string, blocked: boolean): VNode {
 	});
 }
 
+/** What a good place is good for. That a way is lost there only comes second. */
+function praiseOf(match: Match, kind: BuildingKind): [string, Verdict] {
+	const isOnWay = match.isPreviewOnWay;
+	const houses = match.housesInReach;
+	if (kind === "well" && houses) {
+		const { all, dry: amount } = houses;
+		if (all === 0) return [t("build.dryWell"), "warning"];
+		if (amount === 0) return [t("build.wetWell"), "warning"];
+		const one = isOnWay ? "build.wellOverWayOne" : "build.goodWellOne";
+		const several = isOnWay ? "build.wellOverWay" : "build.goodWell";
+		const text = amount === 1 ? t(one) : t(several, { amount });
+		return [text, "success"];
+	}
+	if (kind === "green" && match.ownBuildings.some((own) => own.kind === kind)) {
+		const words = isOnWay ? "build.secondGreenOverWay" : "build.secondGreen";
+		return [t(words), "success"];
+	}
+	return [t(isOnWay ? "build.overWay" : "build.good"), "success"];
+}
+
 function placing(match: Match, kind: BuildingKind): VNode {
 	const name = t(`building.${kind}.name`);
 	const block = match.previewBlock;
 	const isKnown = match.zone.type === "preview" && match.zone.reason !== null;
-	const praise = t(match.isPreviewOnWay ? "build.overWay" : "build.good");
+	const isBlocked = isKnown && block !== null;
+	const praise = praiseOf(match, kind);
 	return h(
 		"div",
 		{
@@ -278,10 +316,11 @@ function placing(match: Match, kind: BuildingKind): VNode {
 				price(match.definition(kind).cost, 22),
 			),
 		),
-		status(
-			isKnown ? (block ?? praise) : t("build.checking"),
-			!isKnown || block === null,
-		),
+		isBlocked
+			? status(block, "error")
+			: isKnown
+				? status(...praise)
+				: status(t("build.checking"), "success"),
 		h(
 			"div",
 			{ class: "azs-game-place__row" },

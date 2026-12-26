@@ -14,7 +14,7 @@ Auenzwist ist ein eigenständiges, kostenloses 3D-Aufbau- und Strategiespiel im 
 
 ## Aktueller Status
 
-Stand: 2026-12-26 – Task_01 bis Task_08 erledigt, Task_09 läuft. Der Quelltext liegt öffentlich unter https://github.com/SphaeroX/auenzwist, der Prüflauf dort ist grün; die Spielseite ist nicht freigegeben. Design-System und Kern-Screens sind abgenommen, die Engine ist Babylon.js. Eine vollständige kleine Partie gegen den Computer läuft lokal (`npm run dev`, Regeln in `docs/demo.md`). Task_04 wurde auf Wunsch des Nutzers ("und 4 abschließen") ohne Veröffentlichung abgeschlossen: Sie ist vorbereitet (`docs/deployment.md`) und liegt jetzt in Task_17, die Abnahme der vorläufigen Ansichten in Task_08, 09, 12 und 17.
+Stand: 2026-12-26 – Task_01 bis Task_09 erledigt, Task_10 läuft. Der Quelltext liegt öffentlich unter https://github.com/SphaeroX/auenzwist, der Prüflauf dort ist grün; die Spielseite ist nicht freigegeben. Design-System und Kern-Screens sind abgenommen, die Engine ist Babylon.js. Eine vollständige kleine Partie gegen den Computer läuft lokal (`npm run dev`, Regeln in `docs/demo.md`). Task_04 wurde auf Wunsch des Nutzers ("und 4 abschließen") ohne Veröffentlichung abgeschlossen: Sie ist vorbereitet (`docs/deployment.md`) und liegt jetzt in Task_17, die Abnahme der vorläufigen Ansichten in Task_08, 09, 12 und 17.
 
 **Auftrag des Nutzers vom 2026-12-24, im Wortlaut:** "Fahre selbständig immer weiter fort bis ich stop sage oder die erste brauche Demo zum spielen gibt" (mit "brauche" ist vermutlich "brauchbare" gemeint). Die Grenzen aus der Root-`AGENTS.md` gelten weiter, auch für Veröffentlichung und neue Laufzeit-Abhängigkeiten.
 
@@ -33,8 +33,8 @@ Stand: 2026-12-26 – Task_01 bis Task_08 erledigt, Task_09 läuft. Der Quelltex
 | 06 | Kamera und Steuerung für Maus, Tastatur und Touch | erledigt |
 | 07 | Flussland-Generator | erledigt |
 | 08 | Bauen und Rohstoffe | erledigt |
-| 09 | Volk, Nahrung und Stimmung | läuft |
-| 10 | Warenketten, Markt und Flöße (Research) | offen |
+| 09 | Volk, Nahrung und Stimmung | erledigt |
+| 10 | Warenketten, Markt und Flöße (Research) | läuft |
 | 11 | Wegfindung für große Trupps (Research) | offen |
 | 12 | Truppen und Kampf | offen |
 | 13 | Mauern, Tore und Türme | offen |
@@ -87,6 +87,7 @@ Globale Informationen, Architekturentscheidungen und Wissen, das für das gesamt
 - **Was die Demo schon mitbringt (Task_04):** einfache Fassungen von Kamera und Steuerung, Karte, Bauen, Volk, Trupps, Kampf, Computergegner und Auswertung. Die Tasks 06 bis 17 vertiefen oder ersetzen sie; je Task steht der Stand unter "Notizen". Bestehende Tests gelten weiter.
 - **Spielstand und Prüfsumme (Task_05):** Jedes Zustandsfeld steht einmal in einer Feldliste (`crates/sim/src/store.rs`); daraus entstehen Speichern, Laden und Prüfsumme. Aufbau und Format: `docs/research/Task_05-deterministic-core.md`.
 - **Tasten und Fenster (Task_06):** Jede Aktion mit Taste steht in `src/input/keys.ts`; sichtbare Tasten immer aus der Belegung lesen, nie fest in Texte schreiben. Aufbau: `docs/architecture.md`, Regeln: `CONTROLS.md` 2.7.
+- **Stimmung (Task_09):** Immer 50 plus die Summe benannter Gründe, geliefert von der Simulation (`crates/sim/src/folk.rs`). Ein neuer Einfluss auf das Volk wird ein eigener Grund; die Oberfläche rechnet nichts nach. Die Spanne 0 bis 100 muss ohne Begrenzen aufgehen.
 - **Wege (Task_08):** Jeder gezeichnete Weg wirkt auch. Wer neue Pfade malt, nimmt sie aus der Simulation (`crates/sim/src/lines.rs`, `trails.rs`). Neue Weltmodelle in `src/world/warm-up.ts` eintragen, sonst stockt das Bild beim ersten Anblick. Regeln: `docs/demo.md`.
 - **Länder (Task_07):** Die Kartengröße ist veränderlich (96, 128, 256). Nie eine feste Breite einsetzen, immer die der Karte lesen; neue Regeln auf 128 und 256 Feldern prüfen. Aufbau: `docs/architecture.md`, "Simulation: Länder". Balance zählt auf dem kleinen Land mit 128 Feldern.
 - **Ältere Browser (Task_05):** V8 13.6 (um Chrome 136, auch Node 24) stürzte beim Optimieren von `sim.wasm` ab, weil Rust aus `zelle / breite` in einer Schleife ein Rückwärtszählen machte. Zeilen und Spalten daher mit zwei Schleifen durchlaufen. `build-wasm-optimizer.test.ts` fängt das ab, aber nur mit Node 24 auf GitHub; deshalb dort nicht hochsetzen und nach Rust-Änderungen den Lauf ansehen.

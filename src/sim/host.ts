@@ -1,5 +1,11 @@
 import { SimClock } from "./clock";
-import type { Engine, LandAccess, StateAccess, WayAccess } from "./engine";
+import type {
+	Engine,
+	FolkAccess,
+	LandAccess,
+	StateAccess,
+	WayAccess,
+} from "./engine";
 import {
 	BUILDINGS,
 	COMMANDS,
@@ -31,7 +37,8 @@ export class SimHost {
 	constructor(
 		private readonly engine: Engine,
 		private readonly send: (message: FromWorker) => void,
-		private readonly state?: StateAccess & Partial<LandAccess & WayAccess>,
+		private readonly state?: StateAccess &
+			Partial<LandAccess & WayAccess & FolkAccess>,
 	) {
 		this.clock.speed = "paused";
 	}
@@ -170,9 +177,13 @@ export class SimHost {
 		const ways = this.changedWays();
 		const data = this.engine.snapshot();
 		if (data[SNAPSHOT_HEADER.winner] !== -1) this.running = false;
-		this.send(
-			ways ? { type: "snapshot", data, ways } : { type: "snapshot", data },
-		);
+		const folk = this.state?.folk?.();
+		this.send({
+			type: "snapshot",
+			data,
+			...(ways && { ways }),
+			...(folk && { folk }),
+		});
 	}
 
 	private guard(work: () => void): void {

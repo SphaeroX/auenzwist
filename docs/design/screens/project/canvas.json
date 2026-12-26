@@ -422,6 +422,76 @@
    "w": 1440,
    "h": 1490,
    "title": "Strecke ziehen: Zeichen und Zustände"
+  },
+  "DeskMood.dc.html": {
+   "x": 0,
+   "y": 24400,
+   "w": 1440,
+   "h": 900,
+   "title": "Stimmung gut"
+  },
+  "DeskMoodMedium.dc.html": {
+   "x": 1520,
+   "y": 24400,
+   "w": 1440,
+   "h": 900,
+   "title": "Stimmung mittel"
+  },
+  "DeskMoodBad.dc.html": {
+   "x": 3040,
+   "y": 24400,
+   "w": 1440,
+   "h": 900,
+   "title": "Stimmung schlecht"
+  },
+  "DeskFolkTiles.dc.html": {
+   "x": 0,
+   "y": 25440,
+   "w": 1440,
+   "h": 900,
+   "title": "Bauen, alle 14 Kacheln"
+  },
+  "DeskFolkBuild.dc.html": {
+   "x": 1520,
+   "y": 25440,
+   "w": 1440,
+   "h": 900,
+   "title": "Brunnen bauen"
+  },
+  "DeskDairy.dc.html": {
+   "x": 3040,
+   "y": 25440,
+   "w": 1440,
+   "h": 900,
+   "title": "Käserei"
+  },
+  "DeskWell.dc.html": {
+   "x": 0,
+   "y": 26480,
+   "w": 1440,
+   "h": 900,
+   "title": "Brunnen"
+  },
+  "DeskGreen.dc.html": {
+   "x": 1520,
+   "y": 26480,
+   "w": 1440,
+   "h": 900,
+   "title": "Festwiese"
+  },
+  "DeskHouse.dc.html": {
+   "x": 3040,
+   "y": 26480,
+   "w": 1440,
+   "h": 900,
+   "title": "Wohnhaus"
+  },
+  "FolkMarks.dc.html": {
+   "x": 0,
+   "y": 27520,
+   "w": 1440,
+   "h": 2000,
+   "title": "Volk und Stimmung: Texte und Zustände"
   }
  },
  "order": [
@@ -483,7 +553,17 @@
   "DeskWayNext.dc.html",
   "DeskWaySelected.dc.html",
   "DeskWayDemolish.dc.html",
-  "LineMarks.dc.html"
+  "LineMarks.dc.html",
+  "DeskMood.dc.html",
+  "DeskMoodMedium.dc.html",
+  "DeskMoodBad.dc.html",
+  "DeskFolkTiles.dc.html",
+  "DeskFolkBuild.dc.html",
+  "DeskDairy.dc.html",
+  "DeskWell.dc.html",
+  "DeskGreen.dc.html",
+  "DeskHouse.dc.html",
+  "FolkMarks.dc.html"
  ],
  "notes": {
   "t1": {
@@ -559,6 +639,13 @@
    "x": 0,
    "y": 21070,
    "text": "Weg, Palisade und Mauer ziehen (vom Agenten entschieden, Auftrag vom 2026-12-25)",
+   "kind": "title1",
+   "maxW": 3440
+  },
+  "t11": {
+   "x": 0,
+   "y": 24100,
+   "text": "Volk, Nahrung und Stimmung (vom Agenten entschieden (Auftrag vom 2026-12-25))",
    "kind": "title1",
    "maxW": 3440
   }

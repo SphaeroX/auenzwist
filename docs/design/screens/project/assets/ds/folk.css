@@ -1,0 +1,73 @@
+/* Volk und Stimmung (part-folk.cjs, Task_09). Vom Agenten entschieden (Auftrag vom 2026-12-25). */
+/* Kopfzeile: offener Eintrag wie jeder offene Knopf */
+.azs-folk-open[aria-expanded="true"] { background: var(--woad-100); box-shadow: var(--shadow-selected); }
+
+/* Stimmungsfenster */
+.azs-folk-beside { flex-wrap: wrap; max-width: calc(100% - 432px - 3 * var(--azs-edge)); }
+.azs-folk-mood { display: flex; flex-direction: column; gap: 10px; width: 432px; padding: 14px 20px 20px; }
+.azs-folk-mood header { display: flex; align-items: center; gap: var(--space-3); padding-right: 40px; }
+.azs-folk-mood header .body { line-height: 1.25; }
+.azs-folk-move { display: flex; align-items: center; gap: var(--space-2); }
+.azs-folk-move img { flex: none; }
+.azs-folk-move[data-tone="warn"] { color: var(--ochre-800); }
+.azs-folk-sum caption { padding-bottom: 2px; text-align: left; }
+.azs-folk-sum :is(th, td) { height: 30px; }
+.azs-folk-sum tbody tr:first-child :is(th, td) { border-top: 1px solid var(--limestone-400); }
+.azs-folk-sum .value { font-size: 18px; }
+.azs-folk-sum [data-sign="1"] { color: var(--green-600); }
+.azs-folk-sum [data-sign="-1"] { color: var(--madder-600); }
+.azs-folk-rest th { color: var(--iron-600); }
+.azs-folk-sum tfoot :is(th, td) { border-top: 1px solid var(--ink); border-bottom: 0; }
+.azs-folk-sum tfoot .value { font-size: 20px; }
+.azs-folk-needs { display: grid; grid-template-columns: repeat(3, auto); justify-content: space-between; margin: 0; padding: 0; list-style: none; }
+.azs-folk-needs li { display: flex; align-items: flex-start; gap: 6px; }
+.azs-folk-needs .label { font-size: 16px; }
+.azs-folk-needs .azs-lines { gap: 3px; }
+.azs-folk-rate { display: flex; align-items: center; gap: 4px; font-weight: 700; }
+.azs-folk-rate[data-rate="good"] { color: var(--green-600); }
+.azs-folk-rate[data-rate="fair"] { color: var(--ochre-800); }
+.azs-folk-rate[data-rate="poor"] { color: var(--madder-600); }
+.azs-desk .azs-folk-help { margin-inline: -8px; padding: 8px 12px 10px; background: var(--parchment-300); border-left: 4px solid var(--woad-600); line-height: 1.3; }
+.azs-folk-help .label { display: block; color: var(--woad-600); }
+
+/* Bauleiste: 14 Kacheln, seitlich rollen statt Namen abschneiden */
+.azs-game-band .azs-folk-tiles { grid-template-columns: repeat(14, minmax(92px, 1fr)); margin-right: 0; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: thin; }
+.azs-folk-tiles .az-build-name { font-size: 15px; }
+.azs-game-band .azs-folk-tiles .az-build-tile { padding-inline: 0; }
+.azs-game-band .azs-folk-tiles .az-build-art { width: 90px; height: 84px; }
+.azs-folk-price { display: inline-flex; flex-wrap: wrap; justify-content: center; gap: 0 5px; }
+.azs-folk-price > span { display: inline-flex; align-items: center; gap: 3px; }
+.azs-game-band .azs-folk-place { width: 344px; }
+.azs-game-band .azs-folk-tiles .az-build-cost { min-height: 36px; }
+
+/* Zeichen über der Welt liegen deckungsgleich über dem Weltbild */
+.azs-folk-marks { position: absolute; inset: 0; display: block; width: 100%; height: 100%; overflow: visible; }
+.azs-game-bau .azs-folk-marks { transform: translateY(-76px); }
+.azs-game-switch[aria-disabled="true"] .azs-switch__track { border-color: var(--edge); opacity: .6; }
+
+/* Übersicht */
+.azs-folk-page { height: 100%; padding: 32px 48px 40px; background: var(--parchment-100); }
+.azs-folk-page :is(h2, h3, ul, ol) { margin: 0; padding: 0; list-style: none; }
+.azs-folk-page section { margin-top: 18px; padding-top: 10px; border-top: 1px solid var(--ink); }
+.azs-folk-grid { display: grid; gap: 14px 24px; margin-top: 10px !important; }
+.azs-folk-grid--2 { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 24px; }
+.azs-folk-grid--3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.azs-folk-grid--4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.azs-folk-page .azs-folk-list { padding-left: 26px; list-style: decimal; }
+.azs-folk-needs--all { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px 24px; margin-top: 10px !important; }
+.azs-folk-facts { display: flex; margin-top: 4px; }
+.azs-folk-facts .azs-game-fact { padding-left: 0; border: 0; }
+.azs-folk-bands .azs-game-place { width: auto; height: 100%; margin: 0; padding: 10px 12px 12px; border: 1px solid var(--limestone-400); }
+.azs-folk-bands .azs-dbtn { padding-inline: 8px; }
+.azs-folk-tips { display: flex; align-items: flex-start; gap: 24px; margin-top: 10px; }
+.azs-folk-tip { width: 290px; padding: var(--space-3); border: 1px solid var(--ink); border-radius: var(--radius-sm); box-shadow: var(--shadow-panel); }
+.azs-folk-tip > * + * { margin-top: 6px !important; }
+.azs-folk-tip li { display: grid; grid-template-columns: 24px 1fr auto; align-items: center; min-height: 26px; }
+.azs-folk-icons { display: flex; gap: 20px; }
+.azs-folk-icons li { display: grid; justify-items: center; gap: 4px; }
+
+/* Kleiner Laptop */
+@media (max-height: 800px) {
+  .azs-folk-mood { gap: 8px; padding-block: 8px 14px; }
+  .azs-folk-sum :is(th, td) { height: 27px; }
+}

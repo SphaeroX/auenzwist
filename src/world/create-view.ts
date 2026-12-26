@@ -6,7 +6,7 @@ import { Matrix, Vector3 } from "@babylonjs/core/Maths/math.vector";
 import { Mesh } from "@babylonjs/core/Meshes/mesh";
 import { Scene } from "@babylonjs/core/scene";
 import type { BuildingKind, Snapshot } from "../sim/protocol";
-import { bystanders, hasResidents, undisturbed } from "./bystanders";
+import { bystanders, hasResidents, undisturbed, visitors } from "./bystanders";
 import { CameraRig, FIELD_OF_VIEW } from "./camera-rig";
 import { createCrowd } from "./crowd";
 import { isLate } from "./draw-order";
@@ -36,7 +36,7 @@ import {
 } from "./surface-material";
 import { layerSteps } from "./surface-textures";
 import type { CreateWorldView, WorldView } from "./view";
-import { drawHidden } from "./warm-up";
+import { drawHidden, WARM_BUILDINGS } from "./warm-up";
 import { adoptTrails } from "./ways";
 
 /** Camera with a view matrix from outside instead of position and target. */
@@ -158,6 +158,7 @@ export const createWorldView: CreateWorldView = async ({
 		lighting.shadows,
 		sizeOf,
 	);
+	structures.prepare(WARM_BUILDINGS);
 	await breathe();
 	const scenery = createScenery(
 		scene,
@@ -184,7 +185,14 @@ export const createWorldView: CreateWorldView = async ({
 		size: sizeOf(kind),
 		height: structures.heightOf(kind),
 	});
-	const marks = createMarks(scene, ground, matt, shapeOf, structures.baseOf);
+	const marks = createMarks(
+		scene,
+		ground,
+		matt,
+		shapeOf,
+		structures.baseOf,
+		definitions.folk?.wellReachTiles ?? 0,
+	);
 
 	const lines = createLineView(scene, ground, matt, lighting.shadows, land);
 
@@ -268,7 +276,8 @@ export const createWorldView: CreateWorldView = async ({
 					);
 				}
 			}
-			crowd.bystanders = undisturbed(people, next);
+			const guests = visitors(ground, next, ({ kind }) => sizeOf(kind));
+			crowd.bystanders = undisturbed([...people, ...guests], next);
 			scenery.watch(next);
 			land.watch(next);
 			lines.watch(next.tick);

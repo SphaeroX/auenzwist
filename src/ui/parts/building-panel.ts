@@ -1,12 +1,19 @@
 import { t } from "../../i18n";
-import type { BuildingState, TroopDefinition } from "../../sim/protocol";
-import { formatSeconds } from "../format";
+import {
+	type BuildingState,
+	type FolkState,
+	type HomeState,
+	HUMAN,
+	type TroopDefinition,
+} from "../../sim/protocol";
+import { formatSeconds, formatTicks } from "../format";
 import type { Match } from "../match";
 import { costText, trainBlock } from "../rules";
 import { h, type VNode } from "../vdom";
 import {
 	button,
 	closeButton,
+	DISH_ICONS,
 	GOOD_ICONS,
 	icon,
 	nameField,
@@ -45,6 +52,7 @@ export function buildingPanel(match: Match, building: BuildingState): VNode {
 			}),
 			!isFinished && construction(match, building),
 			isFinished && output(match, building),
+			...(isFinished ? folkFacts(match, building) : []),
 			isFinished && building.maxWorkers > 0 && crew(building),
 			h(
 				"div",
@@ -126,12 +134,13 @@ function construction(match: Match, building: BuildingState): VNode {
 }
 
 function output(match: Match, building: BuildingState): VNode | null {
-	const { produces, perMinute } = match.definition(building.kind);
+	const { produces, perMinute, dish } = match.definition(building.kind);
 	if (!produces) return null;
+	const good = dish ? t(`dish.${dish}`) : t(`good.${produces}`);
 	return h(
 		"div",
 		{ class: "azs-game-fact" },
-		icon(GOOD_ICONS[produces], 40),
+		icon(dish ? DISH_ICONS[dish] : GOOD_ICONS[produces], 40),
 		h(
 			"span",
 			{ class: "azs-lines" },
@@ -139,7 +148,7 @@ function output(match: Match, building: BuildingState): VNode | null {
 				"span",
 				{ class: "label" },
 				h("span", { class: "value" }, String(building.output)),
-				` ${t("building.output", { good: t(`good.${produces}`) })}`,
+				` ${t("building.output", { good })}`,
 			),
 			building.workers < building.maxWorkers &&
 				h(
@@ -149,6 +158,123 @@ function output(match: Match, building: BuildingState): VNode | null {
 				),
 		),
 	);
+}
+
+/** One line of a panel: a picture, what is so, and a remark below. */
+function fact(
+	image: VNode,
+	label: (string | VNode)[],
+	note?: string,
+	isBad = false,
+): VNode {
+	return h(
+		"div",
+		{ class: "azs-game-fact" },
+		image,
+		h(
+			"span",
+			{ class: "azs-lines" },
+			h("span", { class: "label" }, ...label),
+			note &&
+				(isBad ? warning(note) : h("span", { class: "caption azs-dim" }, note)),
+		),
+	);
+}
+
+const value = (text: string | number) =>
+	h("span", { class: "value" }, String(text));
+
+/** What house, well and green mean for the people. Boards: `DeskHouse`, `DeskWell`, `DeskGreen`. */
+function folkFacts(match: Match, building: BuildingState): VNode[] {
+	const all = match.snapshot?.folk;
+	const folk = all?.players[HUMAN];
+	if (!all || !folk) return [];
+	switch (building.kind) {
+		case "house":
+			return homeFacts(match, all.homes.get(building.id));
+		case "well":
+			return [wellFact(folk, all.wells.get(building.id) ?? 0)];
+		case "green":
+			return feastFacts(folk);
+		default:
+			return [];
+	}
+}
+
+function homeFacts(match: Match, home: HomeState | undefined): VNode[] {
+	if (!home) return [];
+	const { housing: places } = match.definition("house");
+	const free = places - home.residents;
+	const beds =
+		free <= 0
+			? t("building.homesFull")
+			: free === 1
+				? t("building.homesFreeOne")
+				: t("building.homesFree", { amount: free });
+	return [
+		fact(
+			icon("population", 40),
+			[value(home.residents), ` ${t("building.homes", { places })}`],
+			beds,
+		),
+		home.hasWater
+			? fact(
+					icon("folk-water", 40),
+					[t("building.water")],
+					t("building.water.from"),
+				)
+			: fact(
+					icon("folk-water", 40),
+					[t("building.water.none")],
+					t("building.water.missing"),
+					true,
+				),
+	];
+}
+
+function wellFact({ dryHomes }: FolkState, served: number): VNode {
+	const words =
+		served === 1 ? t("building.well.servesOne") : t("building.well.serves");
+	const label = [value(served), ` ${words}`];
+	const sign = icon("folk-water", 40);
+	if (served === 0) {
+		return fact(sign, label, t("building.well.nobody"), true);
+	}
+	if (dryHomes === 0) return fact(sign, label, t("building.well.all"));
+	const dry =
+		dryHomes === 1
+			? t("building.well.dryOne")
+			: t("building.well.dry", { amount: dryHomes });
+	return fact(sign, label, dry, true);
+}
+
+function feastFacts({ feast, parts, wanted, hasFoes }: FolkState): VNode[] {
+	const { effectTicks, pauseTicks, cost, missingFood } = feast;
+	const sign = icon("folk-feast", 40);
+	const next = fact(
+		icon("game-zeit", 32),
+		[
+			pauseTicks > 0
+				? t("building.green.next", { time: formatTicks(pauseTicks) })
+				: t("building.green.soon"),
+		],
+		t("building.green.cost", { amount: cost }),
+	);
+	if (effectTicks > 0) {
+		const isRising = parts.feast < wanted.feast;
+		const note = isRising
+			? t("building.green.rises", { amount: wanted.feast })
+			: t("building.green.lasts", { time: formatTicks(effectTicks) });
+		const label = [value(`+${parts.feast}`), ` ${t("mood.name")}`];
+		return [fact(sign, label, note), next];
+	}
+	const none = [t("building.green.none")];
+	if (hasFoes) return [fact(sign, none, t("building.green.foes"), true)];
+	if (missingFood > 0) {
+		const food = t("building.green.food", { amount: missingFood });
+		return [fact(sign, none, food, true)];
+	}
+	return [fact(sign, none), next];
 }
 
 function crew(building: BuildingState): VNode {

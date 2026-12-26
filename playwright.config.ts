@@ -5,11 +5,14 @@ const BENCHMARKS = "**/benchmark-*.spec.ts";
 /** Play the finished build, with software graphics too slow for every browser. */
 const DEMO = [
 	"**/demo.spec.ts",
+	"**/folk-determinism.spec.ts",
+	"**/folk.spec.ts",
 	"**/graphics.spec.ts",
 	"**/keyboard-way.spec.ts",
 	"**/land.spec.ts",
 	"**/loading.spec.ts",
 	"**/memory.spec.ts",
+	"**/mood-window.spec.ts",
 	"**/pages.spec.ts",
 	"**/settings.spec.ts",
 	"**/ways-determinism.spec.ts",

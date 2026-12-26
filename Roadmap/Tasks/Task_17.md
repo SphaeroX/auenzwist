@@ -81,6 +81,8 @@ Der Task gilt erst als fertig, wenn alle Punkte erfüllt und durch Tests oder ei
 
 - **Aus Task_08 (2026-12-26):** Bei der ersten Hausvorschau und beim Setzen eines Hauses stockt das Bild 0,2 bis 0,4 s (schon vor Task_08). Vermutlich hilft es, `src/world/warm-up.ts` auf Vorschau und Baugerüst auszudehnen; nicht untersucht.
 
+- **Aus Task_09 (2026-12-26):** Der Rat, bei Hunger einen Trupp zu entlassen, ist nur durch einen Oberflächentest geprüft. In einer echten Partie ansehen.
+
 Taskspezifische Informationen während der Arbeit hier festhalten. Taskübergreifendes gehört in `Roadmap/README.md`.
 
 ## Abschluss-Checkliste

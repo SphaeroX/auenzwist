@@ -11,7 +11,7 @@ use crate::map::{Land, Map};
 use crate::orders::{Receipt, TimedCommand};
 use crate::save::SaveProblem;
 use crate::sim::Sim;
-use crate::snapshot::{definition_words, map_words, places_words};
+use crate::snapshot::{definition_words, folk_definition_words, map_words, places_words};
 use std::cell::RefCell;
 
 #[derive(Default)]
@@ -29,6 +29,8 @@ struct Session {
     checksums: Vec<i32>,
     line_plan: Vec<i32>,
     ways: Vec<i32>,
+    folk_definitions: Vec<i32>,
+    folk: Vec<i32>,
 }
 
 impl Session {
@@ -36,6 +38,7 @@ impl Session {
         self.map = sim.map_words();
         self.places = sim.places_words();
         self.definitions = definition_words();
+        self.folk_definitions = folk_definition_words();
         self.snapshot.clear();
         self.sim = Some(sim);
     }
@@ -207,6 +210,35 @@ pub extern "C" fn sim_ways_len() -> u32 {
 #[unsafe(no_mangle)]
 pub extern "C" fn sim_ways_revision() -> u32 {
     with(|session| session.sim.as_ref().map_or(0, Sim::lines_revision))
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn sim_folk_definitions() -> *const i32 {
+    with(|session| session.folk_definitions.as_ptr())
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn sim_folk_definitions_len() -> u32 {
+    with(|session| session.folk_definitions.len() as u32)
+}
+
+/// Layout: `Sim::folk_words`.
+#[unsafe(no_mangle)]
+pub extern "C" fn sim_folk() -> *const i32 {
+    with(|session| {
+        session.folk = session
+            .sim
+            .as_ref()
+            .map(Sim::folk_words)
+            .unwrap_or_default();
+        session.folk.as_ptr()
+    })
+}
+
+/// Length of the last list of people.
+#[unsafe(no_mangle)]
+pub extern "C" fn sim_folk_len() -> u32 {
+    with(|session| session.folk.len() as u32)
 }
 
 #[unsafe(no_mangle)]

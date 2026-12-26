@@ -69,7 +69,62 @@ ids!(Kind {
     Tavern,
     Barracks,
     Tower,
+    Dairy,
+    Well,
+    Green,
 });
+
+/// Kinds in `definition_words`. Later ones are in `folk_definition_words`.
+pub const FIRST_KINDS: usize = 11;
+
+ids!(
+    /// Kinds of food. Bread (Task_10) only needs a line here and a trade.
+    Dish {
+        Fish,
+        Vegetables,
+        Cheese,
+    }
+);
+pub const DISHES: usize = Dish::ALL.len();
+
+ids!(Need {
+    Food,
+    Safety,
+    Company
+});
+
+ids!(
+    /// Why the mood is as it is.
+    Cause {
+        Hunger,
+        Variety,
+        Supplies,
+        Beds,
+        Losses,
+        Water,
+        Tavern,
+        Feast,
+    }
+);
+
+ids!(
+    /// Do people come or go, and why not?
+    Movement {
+        /// The mood is bad, but only the last few are left.
+        Loyal,
+        /// They will leave soon if nothing changes.
+        Restless,
+        Leaving,
+        /// Nobody comes and nobody goes.
+        Wavering,
+        Hungry,
+        Threatened,
+        Full,
+        Arriving,
+        /// Who has no bed will leave soon, however good the mood is.
+        Homeless,
+    }
+);
 
 ids!(Troop {
     Spearman,
@@ -346,7 +401,9 @@ const WEDGE_ON_SHIELDS: i32 = 97;
 
 pub const START_GOODS: Goods = [130, 30, 0, 60, 40];
 pub const START_RESIDENTS: i32 = 12;
-pub const START_MOOD: i32 = 60;
+pub const START_MOOD: i32 = 62;
+/// Supplies in the store and the well of the castle. Index = `Cause`.
+pub const START_MOOD_PARTS: [i32; Cause::ALL.len()] = [0, 0, 6, 0, 0, 6, 0, 0];
 /// Nobody leaves when only so many besides the soldiers are left, so a match can always go on.
 pub const MIN_RESIDENTS: i32 = 6;
 
@@ -374,7 +431,7 @@ pub const WORKER_SPEED: i32 = 128;
 /// One resident eats one food in this time.
 pub const MEAL_TICKS: i32 = 100 * SECOND;
 /// Residents times mood times ticks for one coin.
-pub const COIN_FUND: i32 = 60_000;
+pub const COIN_FUND: i32 = 53_000;
 pub const MOOD_STEP_TICKS: i32 = 2 * SECOND;
 /// Food of one kind counts as eaten recently for this long.
 pub const VARIETY_TICKS: i32 = 2 * MINUTE;
@@ -384,12 +441,24 @@ pub const ARRIVAL_MOOD: i32 = 45;
 pub const SHAKEN_ARRIVAL: i32 = 2;
 /// In a long war hardly anybody does.
 pub const SLOW_ARRIVAL: i32 = 4;
-pub const LEAVING_MOOD: i32 = 25;
+pub const LEAVING_MOOD: i32 = 35;
+/// People put up with a bad mood for so long before the first one leaves.
+pub const LEAVING_GRACE: i32 = 20 * SECOND;
 pub const LEAVING_TICKS: i32 = 15 * SECOND;
+/// So long people without a bed wait for a new house.
+pub const BED_GRACE: i32 = 2 * MINUTE;
 
+/// From the middle of a well to the middle of a house, fixed point.
+pub const WELL_REACH: i32 = 9 * UNIT;
+/// Time between two feasts, and how long people talk about one.
+pub const FEAST_PAUSE: i32 = 4 * MINUTE;
+pub const FEAST_MEMORY: i32 = 5 * MINUTE;
+/// One food for so many residents. At least so much food has to be left after a feast.
+pub const PEOPLE_PER_FEAST_MEAL: i32 = 4;
+pub const GREEN_RESERVE: i32 = 40;
+
+/// Bits of `Player::mood_flags`. Their effects are in `folk.rs`.
 pub mod mood {
-    pub const BASE: i32 = 50;
-
     pub const HUNGRY: i32 = 1;
     pub const ONE_SIDED_FOOD: i32 = 2;
     pub const VARIED_FOOD: i32 = 4;
@@ -397,17 +466,6 @@ pub mod mood {
     pub const CROWDED: i32 = 16;
     pub const RECENT_LOSSES: i32 = 32;
     pub const PLENTY_OF_FOOD: i32 = 64;
-
-    /// Flag and its effect on the mood.
-    pub const EFFECTS: [(i32, i32); 7] = [
-        (HUNGRY, -40),
-        (ONE_SIDED_FOOD, -5),
-        (VARIED_FOOD, 15),
-        (TAVERN, 15),
-        (CROWDED, -10),
-        (RECENT_LOSSES, -8),
-        (PLENTY_OF_FOOD, 10),
-    ];
 }
 
 /// The war has exhausted the land: hardly anybody moves in.

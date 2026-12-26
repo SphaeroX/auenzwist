@@ -2,7 +2,7 @@
 //! trade. Only numbers live here, the rules are in `construction.rs`, `lines.rs` and
 //! `economy.rs`. Everything is available through `data` as well.
 
-use crate::data::{FOOD, Goods, IRON, SECOND, STONE, WOOD};
+use crate::data::{Dish, FOOD, Goods, IRON, SECOND, STONE, WOOD};
 use crate::map::Terrain;
 use crate::math::UNIT;
 
@@ -43,6 +43,8 @@ pub struct BuildingData {
     pub storage: i32,
     pub site: Site,
     pub trade: Option<Trade>,
+    /// What kind of food the trade brings.
+    pub dish: Option<Dish>,
     pub shooter: Option<Shooter>,
 }
 
@@ -56,6 +58,7 @@ const PLAIN: BuildingData = BuildingData {
     storage: 0,
     site: Site::Anywhere,
     trade: None,
+    dish: None,
     shooter: None,
 };
 
@@ -73,7 +76,7 @@ pub const CASTLE_SIZE: i32 = 8;
 pub const CASTLE_EXTRA: i32 = (CASTLE_SIZE - 4) * UNIT / 2;
 
 /// Index = `Kind`.
-pub(crate) const BUILDINGS: [BuildingData; 11] = [
+pub(crate) const BUILDINGS: [BuildingData; 14] = [
     // Castle
     BuildingData {
         size: CASTLE_SIZE,
@@ -127,6 +130,7 @@ pub(crate) const BUILDINGS: [BuildingData; 11] = [
         workers: 2,
         site: Site::Shore,
         trade: trade(FOOD, 5, 160),
+        dish: Some(Dish::Fish),
         ..PLAIN
     },
     // Garden
@@ -137,6 +141,7 @@ pub(crate) const BUILDINGS: [BuildingData; 11] = [
         workers: 2,
         hp: 350,
         trade: trade(FOOD, 3, 180),
+        dish: Some(Dish::Vegetables),
         ..PLAIN
     },
     // Storehouse
@@ -174,6 +179,29 @@ pub(crate) const BUILDINGS: [BuildingData; 11] = [
             cooldown: 14,
             range: 7 * UNIT,
         }),
+        ..PLAIN
+    },
+    // Dairy
+    BuildingData {
+        size: 3,
+        cost: [40, 15, 0, 0, 0],
+        build_ticks: 18 * SECOND,
+        workers: 3,
+        hp: 450,
+        trade: trade(FOOD, 4, 200),
+        dish: Some(Dish::Cheese),
+        ..PLAIN
+    },
+    // Well
+    BuildingData {
+        cost: [10, 20, 0, 0, 0],
+        ..PLAIN
+    },
+    // Green
+    BuildingData {
+        size: 4,
+        cost: [30, 0, 0, 0, 10],
+        hp: 300,
         ..PLAIN
     },
 ];

@@ -1,9 +1,14 @@
 //! Writes the state as integers. Layout: `src/sim/protocol.ts`.
 
 use crate::construction::per_mille;
-use crate::data::{Activity, Kind, PROTOCOL_VERSION, Troop};
+use crate::data::{
+    ARRIVAL_MOOD, Activity, Dish, FEAST_MEMORY, FEAST_PAUSE, FIRST_KINDS, FOOD, Kind,
+    LEAVING_GRACE, LEAVING_MOOD, PROTOCOL_VERSION, Troop, WELL_REACH,
+};
+use crate::economy::Home;
+use crate::folk;
 use crate::map::Map;
-use crate::sim::{Sim, Task};
+use crate::sim::{Building, Sim, Task};
 
 impl Sim {
     /// Clears the events.
@@ -168,6 +173,65 @@ impl Sim {
         }
     }
 
+    /// The people of both players, their homes and wells. Layout: `FOLK_HEADER`.
+    pub fn folk_words(&self) -> Vec<i32> {
+        let homes = [0, 1].map(|player| self.homes(player));
+        let wells: Vec<&Building> = [0, 1]
+            .into_iter()
+            .flat_map(|player| self.finished(player))
+            .filter(|building| building.kind == Kind::Well)
+            .collect();
+        let mut out = vec![
+            PROTOCOL_VERSION,
+            self.players.len() as i32,
+            homes.iter().map(Vec::len).sum::<usize>() as i32,
+            wells.len() as i32,
+        ];
+        for (player, homes) in homes.iter().enumerate() {
+            self.write_folk(player, homes, &mut out);
+        }
+        for home in homes.iter().flatten() {
+            out.extend([home.building, home.residents, i32::from(home.has_water)]);
+        }
+        for well in wells {
+            let served = self
+                .finished(well.owner)
+                .filter(|house| house.kind == Kind::House && well.serves(house));
+            out.extend([well.id, served.count() as i32]);
+        }
+        out
+    }
+
+    fn write_folk(&self, player: usize, homes: &[Home], out: &mut Vec<i32>) {
+        let owner = &self.players[player];
+        let wanted = folk::wanted(&self.care(player));
+        let food = owner.goods[FOOD];
+        let left = |span: i32| {
+            let since = owner.last_feast.map_or(span, |last| self.tick - last);
+            (span - since).max(0)
+        };
+        let need = folk::feast_need(owner.residents, self.food_use(player));
+        out.extend(owner.mood_parts);
+        out.extend(wanted);
+        out.push(folk::mood_of(&wanted));
+        out.extend(owner.larder);
+        out.push(food - owner.larder.iter().sum::<i32>());
+        out.extend(self.dishes_on_the_table(player).map(i32::from));
+        out.extend([
+            self.missing_workers(player),
+            homes.iter().filter(|home| !home.has_water).count() as i32,
+            self.movement(player).id(),
+            i32::from(!self.intruders(player).is_empty()),
+            owner
+                .unrest_since
+                .map_or(0, |since| (since + LEAVING_GRACE - self.tick).max(0)),
+            left(FEAST_MEMORY),
+            left(FEAST_PAUSE),
+            folk::feast_cost(owner.residents),
+            (need - food).max(0),
+        ]);
+    }
+
     pub fn map_words(&self) -> Vec<i32> {
         map_words(&self.map)
     }
@@ -204,25 +268,48 @@ pub fn places_words(seed: u32, map: &Map) -> Vec<i32> {
     out
 }
 
+fn write_kind(kind: Kind, out: &mut Vec<i32>) {
+    let data = kind.data();
+    out.push(data.size);
+    out.extend(data.cost);
+    out.extend([
+        data.build_ticks,
+        data.workers,
+        data.hp,
+        data.housing,
+        data.storage,
+        data.trade.map_or(-1, |trade| trade.good as i32),
+        kind.per_minute(),
+    ]);
+}
+
+/// Layout: `FOLK_DEFINITIONS`.
+pub fn folk_definition_words() -> Vec<i32> {
+    let mut out = vec![
+        PROTOCOL_VERSION,
+        FIRST_KINDS as i32,
+        (Kind::ALL.len() - FIRST_KINDS) as i32,
+        folk::BASE,
+        LEAVING_MOOD,
+        ARRIVAL_MOOD,
+        WELL_REACH,
+    ];
+    for &kind in &Kind::ALL[FIRST_KINDS..] {
+        write_kind(kind, &mut out);
+    }
+    let dishes = Kind::ALL.iter().map(|kind| kind.data().dish);
+    out.extend(dishes.map(|dish| dish.map_or(-1, Dish::id)));
+    out
+}
+
 pub fn definition_words() -> Vec<i32> {
     let mut out = vec![
         PROTOCOL_VERSION,
-        Kind::ALL.len() as i32,
+        FIRST_KINDS as i32,
         Troop::ALL.len() as i32,
     ];
-    for kind in Kind::ALL {
-        let data = kind.data();
-        out.push(data.size);
-        out.extend(data.cost);
-        out.extend([
-            data.build_ticks,
-            data.workers,
-            data.hp,
-            data.housing,
-            data.storage,
-            data.trade.map_or(-1, |trade| trade.good as i32),
-            kind.per_minute(),
-        ]);
+    for &kind in &Kind::ALL[..FIRST_KINDS] {
+        write_kind(kind, &mut out);
     }
     for troop in Troop::ALL {
         let data = troop.data();

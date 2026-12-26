@@ -1,9 +1,10 @@
 //! Building, demolishing and training.
 
 use crate::data::{
-    CASTLE_EXTRA, CASTLE_REACH, CASTLE_SIZE, DEMOLISH_REFUND_PERCENT, EventKind, Goods, Kind,
+    CASTLE_EXTRA, CASTLE_REACH, CASTLE_SIZE, DEMOLISH_REFUND_PERCENT, EventKind, FOOD, Goods, Kind,
     MAX_SLOPE_PER_TILE, QUEUE_LIMIT, Reason, STOREHOUSE_REACH, Site, Stall, Troop,
 };
+use crate::folk;
 use crate::map::Terrain;
 use crate::math::{Point, UNIT};
 use crate::path::{self, FAR, FieldKey};
@@ -149,6 +150,7 @@ impl Sim {
             owner.goods[good] -= amount;
             owner.spent[good] += amount;
         }
+        folk::fit(&mut owner.larder, owner.goods[FOOD]);
     }
 
     pub(crate) fn receive(&mut self, player: usize, goods: &Goods) {

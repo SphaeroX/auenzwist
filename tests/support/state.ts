@@ -36,6 +36,9 @@ const COSTS: Record<BuildingKind, Partial<Goods>> = {
 	tavern: { wood: 70, stone: 20 },
 	barracks: { wood: 80, stone: 60 },
 	tower: { wood: 30, stone: 90 },
+	dairy: { wood: 40, stone: 15 },
+	well: { wood: 10, stone: 20 },
+	green: { wood: 30, coins: 10 },
 };
 
 const PRODUCES: Partial<Record<BuildingKind, Good>> = {

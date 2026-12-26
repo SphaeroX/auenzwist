@@ -5,6 +5,7 @@ import type { Scene } from "@babylonjs/core/scene";
 import {
 	type BuildingKind,
 	type BuildingState,
+	HUMAN,
 	METERS_PER_TILE,
 	PROJECTILE,
 	type Snapshot,
@@ -21,6 +22,7 @@ import { arrowModel } from "./site-models";
 import type { SpriteName } from "./sprite-atlas";
 import type { SpriteLayers } from "./sprites";
 import type { Preview, Selection } from "./view";
+import { housesToServe, reachRing } from "./water-reach";
 
 type Tail<Parts extends unknown[]> = Parts extends [unknown, ...infer Rest]
 	? Rest
@@ -73,6 +75,8 @@ export function createMarks(
 	material: StandardMaterial,
 	shapeOf: (kind: BuildingKind) => Shape,
 	baseOf: (x: number, y: number, size: number) => number,
+	/** How far a well reaches, in tiles from middle to middle. */
+	wellReach: number,
 ): Marks {
 	const arrows = new Batch(
 		createMesh("arrow", arrowModel(), material, scene),
@@ -80,7 +84,7 @@ export function createMarks(
 		32,
 	);
 	let orders: OrderMark[] = [];
-	const { lay: layOn } = createGroundSigns(ground);
+	const { lay: layOn, stroke } = createGroundSigns(ground);
 	const lay = (
 		{ ground: layer }: SpriteLayers,
 		...sign: Tail<Parameters<typeof layOn>>
@@ -199,6 +203,44 @@ export function createMarks(
 		healthBar(input, px, top, pz, 8 + shown - roof, hp / maxHp, scale);
 	};
 
+	/**
+	 * How far the water of a well comes, and a bucket over each house that gets it. A planned
+	 * well shows only those that it would help, the same that the build bar counts.
+	 */
+	const waterReach = (
+		input: MarkInput,
+		{ x, y, owner }: Pick<BuildingState, "x" | "y" | "owner">,
+		isPlanned = false,
+	): void => {
+		const half = shapeOf("well").size / 2;
+		const middle = { x: x + half, y: y + half };
+		const width = Math.max(0.2, input.eye.distance * 0.0026);
+		const ring = reachRing(middle, wellReach);
+		for (const [i, to] of ring.entries()) {
+			const from = ring[i - 1];
+			if (!from) continue;
+			stroke(input.sprites.ground, "line", from, to, width, WHITE, 1);
+		}
+		const { near, dry } = housesToServe(
+			input.snapshot ?? { buildings: [] },
+			owner,
+			(kind) => shapeOf(kind).size,
+			middle,
+			wellReach,
+		);
+		const houses = isPlanned ? dry : near;
+		const { size, height } = shapeOf("house");
+		for (const house of houses) {
+			const at = [
+				(house.x + size / 2) * METERS_PER_TILE,
+				baseOf(house.x, house.y, size) + height,
+				(house.y + size / 2) * METERS_PER_TILE,
+			] as const;
+			const pixel = pixelAt(input, ...at);
+			plate(input, "signWater", ...at, pixel, 0, 32, 54, 54, WHITE);
+		}
+	};
+
 	const marks: Marks = {
 		selection: { buildings: [], squads: [] },
 		hovered: null,
@@ -219,6 +261,9 @@ export function createMarks(
 					const { size } = shapeOf(kind);
 					const sprite = selected ? "line" : "dash";
 					outline(sprites, x, y, size, eye.distance, sprite);
+				}
+				if (kind === "well" && selected && progress >= 1) {
+					waterReach(input, building);
 				}
 				if (progress < 1 || (!selected && hp >= maxHp)) continue;
 				buildingBar(input, building);
@@ -325,12 +370,16 @@ export function createMarks(
 					lay(sprites, "plate", tx + 0.5, ty + 0.5, 1, 1, 0, STEEP, 0.3);
 				}
 				outline(sprites, preview.x, preview.y, size, eye.distance);
+				if (preview.building === "well") {
+					waterReach(input, { ...preview, owner: HUMAN }, true);
+				}
 				// The preview hides most of its plot, so the sign floats above it as well.
 				const x = (preview.x + size / 2) * METERS_PER_TILE;
 				const y = baseOf(preview.x, preview.y, size) + height + 1;
 				const z = (preview.y + size / 2) * METERS_PER_TILE;
 				const pixel = pixelAt(input, x, y, z);
-				plate(input, sprite, x, y, z, pixel, 0, 20, 34, 34, WHITE);
+				const verdict = preview.allowed ? "signFree" : "signBlocked";
+				plate(input, verdict, x, y, z, pixel, 0, 32, 54, 54, WHITE);
 			}
 
 			orders = orders.filter(({ since }) => now - since < ORDER_MS);

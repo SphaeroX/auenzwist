@@ -4,6 +4,7 @@
  */
 
 import {
+	type BuildingKind,
 	type BuildingState,
 	type GameMap,
 	METERS_PER_TILE,
@@ -32,12 +33,14 @@ const GRAIN = 0.704;
 const HALO = 0.85;
 /** Tiles that the trodden place reaches out from the gate of a castle. */
 const FORECOURT = 2;
+/** Radius of the dance around the pole of a green, in tiles. */
+const DANCE = 1.1;
 
 interface Plot {
 	x: number;
 	y: number;
 	size: number;
-	isCastle: boolean;
+	kind: BuildingKind;
 }
 
 /** Edge length of a building in tiles. */
@@ -86,9 +89,22 @@ export function paintWear(
 	const plots = buildings.map((building): Plot => {
 		const size = sizeOf(building);
 		const { x, y, kind } = building;
-		return { x, y, size, isCastle: kind === "castle" };
+		return { x, y, size, kind };
 	});
-	for (const { x, y, size } of plots) {
+	for (const { x, y, size, kind } of plots) {
+		if (kind === "green") {
+			// A meadow: only the round where people dance is trodden.
+			const [middleX, middleY] = [x + size / 2, y + size / 2];
+			paint(
+				middleX - DANCE,
+				middleY - DANCE,
+				middleX + DANCE,
+				middleY + DANCE,
+				(px, py) =>
+					0.7 * smoothstep(DANCE, 0.4, Math.hypot(px - middleX, py - middleY)),
+			);
+			continue;
+		}
 		const reach = HALO + 0.6;
 		paint(
 			x - reach,
@@ -106,8 +122,8 @@ export function paintWear(
 	}
 
 	// Before the gate people and carts come together.
-	for (const { x, y, size, isCastle } of plots) {
-		if (!isCastle) continue;
+	for (const { x, y, size, kind } of plots) {
+		if (kind !== "castle") continue;
 		const wide = size * 0.42 + 0.9;
 		const middleX = x + size / 2;
 		const middleY = y + size + 0.6;

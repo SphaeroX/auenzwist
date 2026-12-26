@@ -10,6 +10,7 @@ export interface Engine {
 	/** Without a land on the first one. Throws if there is no such land. */
 	create(seed: number, difficulty: number, land?: Land): void;
 	map(): Int32Array;
+	/** DEFINITIONS with FOLK_DEFINITIONS behind them. */
 	definitions(): Int32Array;
 	command(
 		player: number,
@@ -56,6 +57,11 @@ export interface WayAccess {
 	planLine(player: number, line: number, from: number, to: number): Int32Array;
 }
 
+/** What the display has to know about the people. */
+export interface FolkAccess {
+	folk(): Int32Array;
+}
+
 interface SimExports {
 	memory: WebAssembly.Memory;
 	sim_new(seed: number, difficulty: number): void;
@@ -83,6 +89,10 @@ interface SimExports {
 	sim_ways(): number;
 	sim_ways_len(): number;
 	sim_ways_revision(): number;
+	sim_folk_definitions(): number;
+	sim_folk_definitions_len(): number;
+	sim_folk(): number;
+	sim_folk_len(): number;
 	sim_tick(): void;
 	sim_snapshot(): number;
 	sim_snapshot_len(): number;
@@ -106,7 +116,7 @@ interface SimExports {
 
 export async function loadEngine(
 	wasm: BufferSource,
-): Promise<Engine & StateAccess & LandAccess & WayAccess> {
+): Promise<Engine & StateAccess & LandAccess & WayAccess & FolkAccess> {
 	const { instance } = await WebAssembly.instantiate(wasm);
 	const sim = instance.exports as unknown as SimExports;
 	// The view is made anew each time, because the memory may have grown.
@@ -133,7 +143,11 @@ export async function loadEngine(
 			};
 		},
 		map: () => copy(sim.sim_map(), sim.sim_map_len()),
-		definitions: () => copy(sim.sim_definitions(), sim.sim_definitions_len()),
+		definitions: () =>
+			Int32Array.of(
+				...copy(sim.sim_definitions(), sim.sim_definitions_len()),
+				...copy(sim.sim_folk_definitions(), sim.sim_folk_definitions_len()),
+			),
 		command: (...args) => sim.sim_command(...args),
 		canPlace: (...args) => sim.sim_can_place(...args),
 		planLine: (...args) => {
@@ -142,6 +156,10 @@ export async function loadEngine(
 		},
 		ways: () => copy(sim.sim_ways(), sim.sim_ways_len()),
 		waysRevision: () => sim.sim_ways_revision(),
+		folk: () => {
+			const pointer = sim.sim_folk();
+			return copy(pointer, sim.sim_folk_len());
+		},
 		tick: () => sim.sim_tick(),
 		snapshot: () => copy(sim.sim_snapshot(), sim.sim_snapshot_len()),
 		save: () => copy(sim.sim_save(), sim.sim_save_len()),

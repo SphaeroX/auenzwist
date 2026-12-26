@@ -1,7 +1,8 @@
 //! Saves, checksums and the search for differences.
 //! Format: `docs/research/Task_05-deterministic-core.md`, section 7.4.
 
-use crate::data::Difficulty;
+use crate::data::{DISHES, Difficulty, FOOD, Kind};
+use crate::folk;
 use crate::map::{Land, Map};
 use crate::orders::{Pending, TimedCommand, Waiting};
 use crate::path::Fields;
@@ -335,6 +336,17 @@ impl Sim {
         };
 
         let is_core_sound = self.tick >= 0 && self.next_id >= 1 && self.winner.is_none_or(is_owner);
+        let are_players_sound = self.players.iter().all(|player| {
+            let food = player.goods[FOOD];
+            folk::is_sound(player.mood, &player.mood_parts, &player.larder, food)
+                && player.next_dish < DISHES
+        });
+        // Whoever has lost his castle has lost the match.
+        let have_castles = (0..2).all(|player| {
+            let is_castle = |b: &&Building| b.owner == player && b.kind == Kind::Castle;
+            let castles = self.buildings.iter().filter(is_castle).count();
+            castles == 1 || (castles == 0 && self.winner.is_some())
+        });
         let are_buildings_sound = ascend(self.buildings.iter().map(|b| b.id).collect())
             && self
                 .buildings
@@ -385,6 +397,8 @@ impl Sim {
             });
 
         is_core_sound
+            && are_players_sound
+            && have_castles
             && are_buildings_sound
             && are_lines_sound
             && are_workers_sound

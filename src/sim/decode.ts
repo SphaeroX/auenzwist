@@ -6,20 +6,29 @@ import {
 	BUILDINGS,
 	type BuildingDefinition,
 	type BuildingState,
+	CAUSES,
 	DEFINITION_HEADER,
 	type Definitions,
+	DISHES,
 	EVENT,
 	EVENTS,
 	FIGURE,
+	FOLK,
+	FOLK_DEFINITIONS,
+	FOLK_HEADER,
 	FORMATIONS,
+	type Folk,
+	type FolkState,
 	type GameEvent,
 	type GameMap,
 	GOODS,
 	type Goods,
+	HOME,
 	LINE_PLAN,
 	LINES,
 	type LinePlan,
 	MAP_HEADER,
+	MOVEMENTS,
 	ORDERS,
 	PLACES_HEADER,
 	PLAYER,
@@ -45,6 +54,7 @@ import {
 	UNITS_PER_TILE,
 	WAYS,
 	type Ways,
+	WELL,
 } from "./protocol";
 
 type Read = (field: number) => number;
@@ -79,12 +89,21 @@ function namedOrNull<T>(list: readonly T[], id: number): T | null {
 	return id === -1 ? null : named(list, id);
 }
 
-function goodsAt(read: Read, start: number): Goods {
-	const goods: Partial<Goods> = {};
-	GOODS.forEach((good, i) => {
-		goods[good] = read(start + i);
+/** One value for each name, from `start` on. */
+function valuesAt<T extends string>(
+	names: readonly T[],
+	read: Read,
+	start: number,
+): Record<T, number> {
+	const values: Partial<Record<T, number>> = {};
+	names.forEach((name, i) => {
+		values[name] = read(start + i);
 	});
-	return goods as Goods;
+	return values as Record<T, number>;
+}
+
+function goodsAt(read: Read, start: number): Goods {
+	return valuesAt(GOODS, read, start);
 }
 
 /** What new lands have in addition. */
@@ -167,14 +186,46 @@ function troopDefinition(id: number, read: Read): TroopDefinition {
 	};
 }
 
+/** The later buildings and what is made where. */
+function withFolk(definitions: Definitions, data: Int32Array): Definitions {
+	checkVersion(data, "folk definitions");
+	const read = reader(data, 0);
+	const first = read(FOLK_DEFINITIONS.first);
+	const count = read(FOLK_DEFINITIONS.count);
+	const dishes =
+		FOLK_DEFINITIONS.buildings + count * BUILDING_DEFINITION_STRIDE;
+	check(data, dishes + first + count, "folk definitions");
+	const later = Array.from({ length: count }, (_, i) =>
+		buildingDefinition(
+			first + i,
+			reader(data, FOLK_DEFINITIONS.buildings + i * BUILDING_DEFINITION_STRIDE),
+		),
+	);
+	return {
+		...definitions,
+		buildings: [...definitions.buildings, ...later].map((building, id) => {
+			const dish = namedOrNull(DISHES, read(dishes + id));
+			return dish ? { ...building, dish } : building;
+		}),
+		folk: {
+			moodBase: read(FOLK_DEFINITIONS.moodBase),
+			leavingMood: read(FOLK_DEFINITIONS.leavingMood),
+			arrivalMood: read(FOLK_DEFINITIONS.arrivalMood),
+			wellReachTiles: read(FOLK_DEFINITIONS.wellReach) / UNITS_PER_TILE,
+		},
+	};
+}
+
 export function decodeDefinitions(data: Int32Array): Definitions {
 	checkVersion(data, "definitions");
 	const read = reader(data, 0);
 	const buildings = read(1);
 	const troops = read(2);
 	const troopStart = DEFINITION_HEADER + buildings * BUILDING_DEFINITION_STRIDE;
-	check(data, troopStart + troops * TROOP_DEFINITION_STRIDE, "definitions");
-	return {
+	const end = troopStart + troops * TROOP_DEFINITION_STRIDE;
+	const folk = data.subarray(end);
+	if (folk.length === 0) check(data, end, "definitions");
+	const definitions: Definitions = {
 		buildings: Array.from({ length: buildings }, (_, id) =>
 			buildingDefinition(
 				id,
@@ -188,6 +239,7 @@ export function decodeDefinitions(data: Int32Array): Definitions {
 			),
 		),
 	};
+	return folk.length > 0 ? withFolk(definitions, folk) : definitions;
 }
 
 function player(read: Read): PlayerState {
@@ -312,6 +364,57 @@ export function decodeSnapshot(data: Int32Array): Snapshot {
 		projectileCount: projectiles.count,
 		events: all(events, event),
 	};
+}
+
+function people(read: Read): FolkState {
+	return {
+		parts: valuesAt(CAUSES, read, FOLK.parts),
+		wanted: valuesAt(CAUSES, read, FOLK.wanted),
+		target: read(FOLK.target),
+		larder: valuesAt(DISHES, read, FOLK.larder),
+		castleStock: read(FOLK.castleStock),
+		onTable: DISHES.filter((_, i) => read(FOLK.onTable + i) !== 0),
+		missingWorkers: read(FOLK.missingWorkers),
+		dryHomes: read(FOLK.dryHomes),
+		movement: named(MOVEMENTS, read(FOLK.movement)),
+		hasFoes: read(FOLK.hasFoes) !== 0,
+		unrestTicks: read(FOLK.unrestTicks),
+		feast: {
+			effectTicks: read(FOLK.feastEffect),
+			pauseTicks: read(FOLK.feastPause),
+			cost: read(FOLK.feastCost),
+			missingFood: read(FOLK.feastMissing),
+		},
+	};
+}
+
+export function decodeFolk(data: Int32Array): Folk {
+	checkVersion(data, "folk");
+	const head = reader(data, 0);
+	let at: number = FOLK_HEADER.length;
+	const section = <T>(
+		field: number,
+		stride: number,
+		decode: (read: Read) => T,
+	) =>
+		Array.from({ length: head(field) }, () => {
+			const entry = decode(reader(data, at));
+			at += stride;
+			return entry;
+		});
+	const players = section(FOLK_HEADER.players, FOLK.stride, people);
+	const homes = section(FOLK_HEADER.homes, HOME.stride, (read) => {
+		const residents = read(HOME.residents);
+		const hasWater = read(HOME.hasWater) !== 0;
+		return [read(HOME.id), { residents, hasWater }] as const;
+	});
+	const wells = section(
+		FOLK_HEADER.wells,
+		WELL.stride,
+		(read) => [read(WELL.id), read(WELL.houses)] as const,
+	);
+	check(data, at, "folk");
+	return { players, homes: new Map(homes), wells: new Map(wells) };
 }
 
 function tileAt(tile: number, size: number): Tile {

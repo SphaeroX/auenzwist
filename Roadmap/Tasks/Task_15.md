@@ -80,6 +80,8 @@ Der Task gilt erst als fertig, wenn alle Punkte erfüllt und durch Tests oder ei
 
 - **Aus Task_08 (2026-12-26):** Der Computergegner baut keine Wege. Ein Spielprogramm mit eigenen Wegen gewann kaum öfter, der Nutzen zeigt sich vor allem in der Ausbeute der Träger.
 
+- **Aus Task_09 (2026-12-26):** Der Computergegner baut nur die Käserei, weder Brunnen noch Festwiese. Wer für sein Volk sorgt, gewinnt deshalb auf "schwer" 57 % (als Aufbauer 70 %) statt rund 40 %. Beides einfach zuzuschalten machte "schwer" zu hart; seine Volkspflege muss zusammen mit der Wirtschaft abgestimmt werden (`docs/demo.md`).
+
 Taskspezifische Informationen während der Arbeit hier festhalten. Taskübergreifendes gehört in `Roadmap/README.md`.
 
 ## Abschluss-Checkliste
