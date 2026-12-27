@@ -82,6 +82,8 @@ Der Task gilt erst als fertig, wenn alle Punkte erfüllt und durch Tests oder ei
 
 - **Aus Task_09 (2026-12-26):** Der Computergegner baut nur die Käserei, weder Brunnen noch Festwiese. Wer für sein Volk sorgt, gewinnt deshalb auf "schwer" 57 % (als Aufbauer 70 %) statt rund 40 %. Beides einfach zuzuschalten machte "schwer" zu hart; seine Volkspflege muss zusammen mit der Wirtschaft abgestimmt werden (`docs/demo.md`).
 
+- **Aus Task_10 (2026-12-27):** Der Computer baut keine Ketten und handelt nur auf "schwer" als Antwort auf den Spieler. Siegquoten "schwer" (Startwerte 5000 bis 5119): ohne Zusatz 41 %, Markt 51 %, Volkssorge 54 %, beides 57 %; Ziel rund 40 %. Anfänger verlieren auf "mittel" durch den Markt (69 statt 82 von 120). Einfaches Verkaufen von Überschuss machte den Computer im Versuch schwächer. Auf 256 Feldern nicht neu gemessen. Tabelle: `docs/demo.md`.
+
 Taskspezifische Informationen während der Arbeit hier festhalten. Taskübergreifendes gehört in `Roadmap/README.md`.
 
 ## Abschluss-Checkliste

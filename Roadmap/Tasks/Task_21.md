@@ -65,6 +65,8 @@ Der Task gilt erst als fertig, wenn alle Punkte erfüllt und durch Tests oder ei
 
 - **Aus Task_07 (2026-12-25):** Wasser liegt überall auf Höhe 0. Die Fließrichtung je Feld führt ohne Kreis zum Rand oder in einen See (`crates/sim/src/river_net.rs`).
 
+- **Aus Task_10 (2026-12-27):** Mühle und Anlegestelle stehen am Ufer (`workshops.rs`, `trade.rs`). Die Wirkung des Wasserstands auf beide fehlt. Manche Burgen haben nur einen See ohne Strömung; dort bleibt das Floß liegen und wird gleich bezahlt.
+
 Taskspezifische Informationen während der Arbeit hier festhalten. Taskübergreifendes gehört in `Roadmap/README.md`.
 
 ## Abschluss-Checkliste

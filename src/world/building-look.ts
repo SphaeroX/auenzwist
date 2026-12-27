@@ -23,6 +23,20 @@ export function damageOf(hp: number, maxHp: number): Damage {
 	return STAGES.find(([limit]) => share <= limit)?.[1] ?? INTACT;
 }
 
+/** Flat beds: on the mean height they would sink into the upper side of a slope. */
+const BEDS: ReadonlySet<BuildingKind | null> = new Set([
+	"garden",
+	"grainField",
+	"flaxField",
+]);
+
+/** Their jetty, wheel or pier has to reach the water, whatever the order said. */
+const TO_WATER: ReadonlySet<BuildingKind> = new Set([
+	"fisher",
+	"mill",
+	"landing",
+]);
+
 /** Metres at which a building stands on uneven ground. */
 export function baseHeight(
 	ground: Ground,
@@ -38,11 +52,9 @@ export function baseHeight(
 		[0, 1],
 		[1, 1],
 	].map(([u = 0, v = 0]) => ground.bedAt(x + size * u, y + size * v));
-	// Beds are flat: on the mean they would sink into the upper side of the slope.
-	const height =
-		kind === "garden"
-			? Math.max(...heights)
-			: heights.reduce((a, b) => a + b) / heights.length;
+	const height = BEDS.has(kind)
+		? Math.max(...heights)
+		: heights.reduce((a, b) => a + b) / heights.length;
 	return Math.max(0.35, height);
 }
 
@@ -54,6 +66,9 @@ const SIDES = [
 	[-1, 0],
 ] as const;
 
+/** Tiles that a building looks out for water. */
+const REACH = 3;
+
 /** Angle of the front in radians, 0 is south, a quarter turn is east. */
 export function facing(
 	ground: Ground,
@@ -64,17 +79,21 @@ export function facing(
 	rotation: number,
 ): number {
 	let side = rotation;
-	if (kind === "fisher") {
-		// The jetty has to reach the water, whatever the order said.
+	if (TO_WATER.has(kind)) {
 		let most = 0;
 		for (let i = 0; i < SIDES.length; i++) {
 			const [dx, dy] = SIDES[(rotation + i) % 4] as (typeof SIDES)[number];
 			let water = 0;
-			for (let step = 0; step < size; step++) {
-				const along = step + 0.5;
-				const px = dx === 0 ? x + along : x + (dx > 0 ? size + 0.5 : -0.5);
-				const py = dy === 0 ? y + along : y + (dy > 0 ? size + 0.5 : -0.5);
-				if (ground.terrainAt(px, py) === "water") water++;
+			for (let out = 0; out < REACH; out++) {
+				// Right at the plot counts most, open water behind it decides a draw.
+				const weight = out === 0 ? size * REACH : 1;
+				const far = out + 0.5;
+				for (let step = 0; step < size; step++) {
+					const along = step + 0.5;
+					const px = dx === 0 ? x + along : x + (dx > 0 ? size + far : -far);
+					const py = dy === 0 ? y + along : y + (dy > 0 ? size + far : -far);
+					if (ground.terrainAt(px, py) === "water") water += weight;
+				}
 			}
 			if (water > most) {
 				most = water;

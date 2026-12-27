@@ -7,14 +7,16 @@ import { PICTURE_SIDE, planSteps } from "./land-picture";
 import type { LineWork } from "./line-work";
 import type { Explanation, Match, Overlay } from "./match";
 import { drawMap, type MapMarks } from "./minimap";
-import { buildBand } from "./parts/build-bar";
+import { buildBand, markTurners } from "./parts/build-bar";
 import { buildingPanel } from "./parts/building-panel";
 import { IMAGES } from "./parts/common";
 import { dialog } from "./parts/dialogs";
 import { type EndActions, endPanel } from "./parts/end-panel";
+import { goodsPanel } from "./parts/goods-panel";
 import { guidePanel } from "./parts/guide-panel";
 import { header } from "./parts/header";
 import { type MapMarker, mapPanel } from "./parts/map-panel";
+import { marketPanel } from "./parts/market-panel";
 import { moodPanel } from "./parts/mood-panel";
 import { newsBar } from "./parts/news";
 import { restBar, viewBar } from "./parts/rest-bar";
@@ -113,8 +115,7 @@ export class Hud {
 				!match.outcome && newsBar(match, world, now),
 				match.overlay === "map"
 					? mapPanel(match, world, this.keyboard)
-					: !match.outcome &&
-							(match.overlay === "mood" ? moodPanel(match) : guidePanel(match)),
+					: !match.outcome && this.side(),
 				...this.lower(),
 				this.marquee(),
 				!fixed && match.explanation && this.explanation(match.explanation),
@@ -125,8 +126,24 @@ export class Hud {
 		this.canvas.inert = fixed !== null;
 		this.followFocus(fixed);
 		this.followZone();
+		if (this.shownZone !== "rest") markTurners(this.root);
 		if (!fixed) this.followOverlay(focused);
 		this.drawMap();
+	}
+
+	/** The window at the right edge, and the introduction while none is open. */
+	private side(): VNode | null {
+		const { match } = this;
+		switch (match.overlay) {
+			case "mood":
+				return moodPanel(match);
+			case "goods":
+				return goodsPanel(match);
+			case "market":
+				return marketPanel(match);
+			default:
+				return guidePanel(match) || null;
+		}
 	}
 
 	private lower(): (VNode | null)[] {
@@ -199,9 +216,11 @@ export class Hud {
 		this.shownZone = zone.type;
 		this.leadsToPanel = zone.type !== "rest";
 		// The placing panel makes the row shorter; the chosen tile stays in sight.
-		this.root
-			.querySelector('.az-build-tile[aria-pressed="true"]')
-			?.scrollIntoView({ block: "nearest", inline: "nearest" });
+		// At first the one the introduction asks for.
+		const tile =
+			this.root.querySelector('.az-build-tile[aria-pressed="true"]') ??
+			this.root.querySelector(".az-build-tile[data-wanted]");
+		tile?.scrollIntoView({ block: "nearest", inline: "nearest" });
 	}
 
 	/** Else header, news and map would lie between the world and every new building. */

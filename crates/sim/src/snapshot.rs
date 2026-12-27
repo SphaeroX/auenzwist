@@ -3,12 +3,14 @@
 use crate::construction::per_mille;
 use crate::data::{
     ARRIVAL_MOOD, Activity, Dish, FEAST_MEMORY, FEAST_PAUSE, FIRST_KINDS, FOOD, Kind,
-    LEAVING_GRACE, LEAVING_MOOD, PROTOCOL_VERSION, Troop, WELL_REACH,
+    LEAVING_GRACE, LEAVING_MOOD, PROTOCOL_VERSION, Troop, WELL_REACH, WORKS_FROM, Ware,
 };
 use crate::economy::Home;
 use crate::folk;
 use crate::map::Map;
+use crate::shortage::Lack;
 use crate::sim::{Building, Sim, Task};
+use crate::trade;
 
 impl Sim {
     /// Clears the events.
@@ -151,11 +153,11 @@ impl Sim {
         for worker in &self.workers {
             let activity = match worker.task {
                 Task::Working(_) => Activity::Work,
-                _ if worker.waits => Activity::Stand,
+                _ if worker.waits || worker.is_idle() => Activity::Stand,
                 _ => Activity::Walk,
             };
             let carries = if worker.load > 0 {
-                worker.good as i32
+                worker.cargo().id()
             } else {
                 -1
             };
@@ -278,7 +280,10 @@ fn write_kind(kind: Kind, out: &mut Vec<i32>) {
         data.hp,
         data.housing,
         data.storage,
-        data.trade.map_or(-1, |trade| trade.good as i32),
+        data.trade
+            .map(|trade| trade.good as i32)
+            .or(data.recipe.map(|recipe| recipe.output.id()))
+            .unwrap_or(-1),
         kind.per_minute(),
     ]);
 }
@@ -288,16 +293,16 @@ pub fn folk_definition_words() -> Vec<i32> {
     let mut out = vec![
         PROTOCOL_VERSION,
         FIRST_KINDS as i32,
-        (Kind::ALL.len() - FIRST_KINDS) as i32,
+        (WORKS_FROM - FIRST_KINDS) as i32,
         folk::BASE,
         LEAVING_MOOD,
         ARRIVAL_MOOD,
         WELL_REACH,
     ];
-    for &kind in &Kind::ALL[FIRST_KINDS..] {
+    for &kind in &Kind::ALL[FIRST_KINDS..WORKS_FROM] {
         write_kind(kind, &mut out);
     }
-    let dishes = Kind::ALL.iter().map(|kind| kind.data().dish);
+    let dishes = Kind::ALL[..WORKS_FROM].iter().map(|kind| kind.data().dish);
     out.extend(dishes.map(|dish| dish.map_or(-1, Dish::id)));
     out
 }
@@ -323,4 +328,127 @@ pub fn definition_words() -> Vec<i32> {
         ]);
     }
     out
+}
+
+/// Everything about fields, workshops, market and rafts. Layout: `WORKS`.
+pub fn works_definition_words() -> Vec<i32> {
+    let kinds = &Kind::ALL[WORKS_FROM..];
+    let mut out = vec![
+        PROTOCOL_VERSION,
+        WORKS_FROM as i32,
+        kinds.len() as i32,
+        Ware::ALL.len() as i32,
+        trade::PRICE_STEPS,
+        trade::LOT,
+        trade::LARGEST_RAFT,
+        trade::RAFT_JOURNEY,
+        trade::RAFT_PAUSE,
+        trade::TOOL_TICKS,
+        trade::ARMED_PERCENT,
+    ];
+    for &kind in kinds {
+        write_kind(kind, &mut out);
+        let recipe = kind.data().recipe;
+        let input = recipe.and_then(|recipe| recipe.input);
+        out.extend([
+            input.map_or(-1, |(ware, _)| ware.id()),
+            input.map_or(0, |(_, needed)| needed),
+            recipe.map_or(0, |recipe| recipe.load),
+        ]);
+    }
+    for &ware in Ware::ALL {
+        out.push(trade::raft_price(ware));
+        out.extend((0..=trade::PRICE_STEPS).map(|steps| trade::buy_price(ware, steps)));
+        out.extend((0..=trade::PRICE_STEPS).map(|steps| trade::sell_price(ware, -steps)));
+    }
+    out
+}
+
+impl Sim {
+    /// Wares, prices, workshops, rafts and bottlenecks of both players. Layout: `TRADE_HEADER`.
+    pub fn trade_words(&mut self) -> Vec<i32> {
+        let lacks: Vec<(usize, Lack)> = [0, 1]
+            .into_iter()
+            .flat_map(|player| {
+                self.lacks(player)
+                    .into_iter()
+                    .map(move |lack| (player, lack))
+            })
+            .collect();
+        let shops: Vec<&Building> = self
+            .buildings
+            .iter()
+            .filter(|building| building.is_finished())
+            .filter(|building| {
+                building.recipe().is_some()
+                    || building.wears_tools()
+                    || building.kind == Kind::Landing
+            })
+            .collect();
+        let mut out = vec![
+            PROTOCOL_VERSION,
+            self.players.len() as i32,
+            shops.len() as i32,
+            self.trade.rafts.len() as i32,
+            lacks.len() as i32,
+        ];
+        out.extend(self.trade.prices);
+        for player in 0..2 {
+            out.extend(Ware::ALL.iter().map(|&ware| self.stock(player, ware)));
+            let armed = self
+                .soldiers
+                .iter()
+                .filter(|soldier| soldier.owner == player);
+            out.push(armed.filter(|soldier| self.is_armed(soldier.id)).count() as i32);
+            out.push(i32::from(self.has_bread(player)));
+        }
+        for shop in shops {
+            let is_landing = shop.kind == Kind::Landing;
+            out.extend([
+                shop.id,
+                shop.supply,
+                shop.ready,
+                shop.output_ware().map_or(-1, Ware::id),
+                (shop.tools_until - self.tick).max(0),
+                shop.cargo.map_or(-1, Ware::id),
+                shop.reserve,
+                if is_landing {
+                    self.raft_progress(shop)
+                } else {
+                    0
+                },
+                if is_landing {
+                    self.river_before(shop)
+                } else {
+                    0
+                },
+            ]);
+        }
+        for raft in &self.trade.rafts {
+            let (place, heading) = self.raft_place(raft);
+            out.extend([
+                raft.id,
+                raft.owner as i32,
+                raft.ware.id(),
+                raft.amount,
+                place.x,
+                place.y,
+                heading,
+                raft.due - self.tick,
+            ]);
+        }
+        for (player, lack) in lacks {
+            out.extend([
+                player as i32,
+                lack.stalled,
+                lack.ware.id(),
+                lack.cause.id(),
+                lack.kind.id(),
+                lack.building.unwrap_or(-1),
+                lack.need,
+                lack.supply,
+            ]);
+        }
+        out
+    }
 }

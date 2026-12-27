@@ -324,6 +324,12 @@ Gründe für „bauen“: „Die Mühle braucht fließendes Wasser.“ / „Hier
 - Preise stehen als Zahl mit Warenzeichen, eine dritte Ware in der zweiten Zeile. Der volle Preis steht im `aria-label`.
 - **Reichweite des Brunnens:** Beim Setzen und bei gewähltem Brunnen zeigt eine helle Linie am Boden die Reichweite (36 m). Jedes versorgte Haus trägt ein Eimerschild. Das Band nennt die Zahl der Häuser.
 
+**Bauleiste mit 22 Kacheln am Computer, vom Agenten entschieden (Auftrag vom 2026-12-25).** Tafeln `DeskTradeTiles` und `DeskTradeBuild`, Texte in `SCREENS.md` 16. Kachelbreite, Rollen und Preise wie bei 14 Kacheln.
+
+- Reihenfolge: Weg, Wohnhaus, Holzfäller, Fischer, Garten, Käserei, Kornfeld, Wassermühle, Backhaus, Brunnen (Versorgung), Steinbruch, Eisengrube, Flachsfeld, Weberei, Schmiede (Handwerk), Lagerhaus, Markt, Anlegestelle, Schenke, Festwiese (Handel), Waffenhaus, Wachturm (Verteidigung).
+- „Alle“ rollt seitlich. Eine Rubrik zeigt nur ihre Gebäude, linksbündig, je 128 px breit.
+- **Anlegestelle:** Beim Setzen zeigen helle Winkel auf dem Wasser, wohin das Floß fährt.
+
 ### 3.3 Zone „Gebäude“ (Z4)
 
 | Nr. | Element | Gesperrt, Grund |
@@ -351,6 +357,15 @@ Zustände von Feld 2: „Im Bau, noch 0:40“ / „Steht still: kein Korn“ / �
 | Wohnhaus | „8 von 8 Bewohnern“, „voll belegt“ | „Wasser“, „aus dem Brunnen“ | „Hier arbeitet niemand.“ |
 
 Feste beginnen von selbst, es gibt keinen Knopf dafür.
+
+**Kettenbetriebe, Markt und Anlegestelle am Computer, vom Agenten entschieden (Auftrag vom 2026-12-25).** Tafeln `DeskMill`, `DeskSmithy`, `DeskLanding`, `DeskMarket`, weitere Zustände in `TradeMarks`. Das Fenster hat zwei Zeilen:
+
+- **Oben:** Name und Aufgabe, Arbeiter, „Vorrang“, „Abreißen“, Kreuz. Steht der Betrieb still, ersetzt der Grund „voll besetzt“.
+- **Unten:** Eingang, Pfeil, Ausgang, je mit „4 von 12 Mehl“. Fehlt das Vorprodukt, nennt der Eingang die Ursache („Es fehlt ein Kornfeld“). Der Ausgang nennt die Leistung je Minute. Felder haben keinen Eingang und behalten die eine Zeile der Käserei.
+- **Schmiede:** zwei verbundene Knöpfe „Werkzeug“ und „Waffen“, genau einer gewählt. Der Wechsel gilt ab dem nächsten Stück. Am Ziel (20 Werkzeug, 24 Waffen im Lager) steht sie still: „genug Waffen“.
+- **Anlegestelle:** neun Warenknöpfe (Nahrung fährt nicht mit), der Name der gewählten steht darüber. „Bleibt im Lager“ ändert sich in Zehnerschritten. Daneben Ladung mit Abfahrt und der Erlös.
+- **Markt:** Ein Klick auf das Gebäude wählt es und öffnet das Marktfenster (3.8). Es hat keine Arbeiter und keinen „Vorrang“.
+- **Fokus:** Name, „Vorrang“, „Abreißen“, Kreuz, dann die untere Zeile von links nach rechts. Verbundene Knöpfe sind einzeln mit Tab erreichbar und tragen `aria-pressed`. Neue Tasten gibt es nicht.
 
 ### 3.4 Zone „Trupp“ (Z5)
 
@@ -402,6 +417,26 @@ Gleiche Zustände, gleiche Texte, andere Verteilung. Maße für 1440 x 900.
 - **Rechnung:** Grundwert 50, die drei Gründe mit dem größten Betrag, dann „Übriges“ als Summe der anderen. Die letzte Zeile ist immer genau der Wert aus der Kopfzeile. Alle Zahlen kommen aus der Simulation, gezeigt wird ihr jetziger Stand, nicht das Ziel.
 - **Vorlesen:** nur die Zeile zu Zuzug und Wegzug meldet sich von selbst (`role="status"`), nicht jede Zahl.
 - Farbe steht nie allein: Vorzeichen, Zeichen und Wort sagen dasselbe.
+
+### 3.7 Warenübersicht am Computer
+
+**Vom Agenten entschieden (Auftrag vom 2026-12-25).** Tafel `DeskGoods`, Zustände in `TradeMarks`, Texte in `SCREENS.md` 16.
+
+- **Öffnen:** Knopf „Waren“ in der Kopfzeile, zwischen „Stimmung“ und der Zeit. Keine eigene Taste. Bei einem Engpass trägt er ein Warnzeichen, das `aria-label` nennt ihn („Waren, Brot stockt“).
+- **Schließen, Fokus und Platz** wie das Stimmungsfenster (3.6), 480 px breit. Karte, Stimmung, Waren und Markt schließen sich gegenseitig.
+- **Inhalt von oben:** ein Satz zum Engpass, dann je Kette eine Zeile mit Zeichen, Vorrat und Änderung je Minute, unten „Markt öffnen“. Ohne eigenen Markt steht dort statt des Knopfs „Baue einen Markt, dann kannst du handeln.“
+- **Vorlesen:** nur der Satz zum Engpass meldet sich von selbst (`role="status"`).
+
+### 3.8 Marktfenster am Computer
+
+**Vom Agenten entschieden (Auftrag vom 2026-12-25).** Tafel `DeskMarket`, Zustände in `TradeMarks`, Texte in `SCREENS.md` 16.
+
+- **Öffnen:** Klick auf einen eigenen Markt oder „Markt öffnen“ in der Warenübersicht. **Schließen:** Kreuz oder Esc; der Markt bleibt gewählt, ein zweites Esc hebt die Auswahl auf.
+- **Platz:** rechts oben, 600 px breit, passt bei 1280 x 720 ohne Rollen über „Karte“ und „Burg“.
+- **Zeile:** Ware, Vorrat, Preis, „10 kaufen“, „10 verkaufen“. Der Knopf zeigt, was der Handel kostet oder bringt. Ein Klick handelt sofort, ohne Rückfrage; danach zeigt der Knopf den neuen Preis.
+- **Preis und Richtung:** „hoch, fällt“ (nach Käufen), „niedrig, steigt“ (nach Verkäufen), sonst „üblich“. Pfeil und Wort sagen dasselbe, ohne Farbe.
+- **Gesperrt:** Der Knopf bleibt mit Tab erreichbar (`aria-disabled`), zeigt den Preis und darunter den Grund. Der Grund steht auch im `aria-label`.
+- **Fokus:** Überschrift, dann Zeile für Zeile erst Kaufen, dann Verkaufen, zuletzt das Kreuz. Nach dem Handel bleibt er auf dem Knopf, auch wenn dieser gesperrt wird. Beim Schließen geht er dorthin zurück, wo geöffnet wurde.
 
 ## 4. Gemeinsamer Spielstand für alle Tafeln
 

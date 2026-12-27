@@ -49,7 +49,7 @@ pub enum Part {
     /// Step, winner, chance and next id.
     Core,
     Players,
-    /// With the lines players laid out.
+    /// With the lines players laid out, then wares, market and rafts.
     Buildings,
     Workers,
     /// With their soldiers.
@@ -119,7 +119,8 @@ impl Checksums {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Difference {
     pub part: Part,
-    /// Place in the list of the part. Soldiers come after the squads, lines after the buildings.
+    /// Place in the list of the part. Soldiers come after the squads, lines after the buildings,
+    /// wares, market and rafts as one entry after the lines.
     pub entry: usize,
     /// The entry in both matches, `None` if the list is shorter there.
     pub first: Option<String>,
@@ -189,6 +190,7 @@ impl Sim {
         self.soldiers.write(&mut squads);
         let mut buildings = self.buildings.words();
         self.stretches.write(&mut buildings);
+        self.trade.write(&mut buildings);
         [
             self.core().words(),
             self.players.words(),
@@ -283,7 +285,7 @@ impl Sim {
             .ok_or(SaveProblem::OtherMap)?;
 
         let core = Core::from_words(core)?;
-        let (buildings, stretches) = Stored::from_words(buildings)?;
+        let (buildings, (stretches, trade)) = Stored::from_words(buildings)?;
         let (squads, soldiers) = Stored::from_words(squads)?;
         let (waiting, log): (Vec<Waiting>, Vec<TimedCommand>) = Stored::from_words(orders)?;
         if !waiting.is_sorted_by(|a, b| a.key() < b.key()) {
@@ -300,6 +302,7 @@ impl Sim {
             players: Stored::from_words(players)?,
             buildings,
             stretches,
+            trade,
             workers: Stored::from_words(workers)?,
             squads,
             soldiers,
@@ -401,6 +404,7 @@ impl Sim {
             && have_castles
             && are_buildings_sound
             && are_lines_sound
+            && self.is_trade_sound()
             && are_workers_sound
             && are_squads_sound
             && are_soldiers_sound
@@ -435,6 +439,15 @@ pub fn differences(a: &Sim, b: &Sim) -> Vec<Difference> {
     let buildings = first_difference(Part::Buildings, &a.buildings, &b.buildings).or_else(|| {
         let mut found = first_difference(Part::Buildings, &a.stretches, &b.stretches)?;
         found.entry += a.buildings.len();
+        Some(found)
+    });
+    let buildings = buildings.or_else(|| {
+        let mut found = first_difference(
+            Part::Buildings,
+            std::slice::from_ref(&a.trade),
+            std::slice::from_ref(&b.trade),
+        )?;
+        found.entry += a.buildings.len() + a.stretches.len();
         Some(found)
     });
     let map = |sim: &Sim| [((sim.seed, sim.land), sim.map_sum)];

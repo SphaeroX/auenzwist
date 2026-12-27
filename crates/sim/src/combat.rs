@@ -655,7 +655,8 @@ impl Sim {
         if shoots {
             let owner = self.squads[squad].owner;
             let mark = Mark::Soldier(self.soldiers[enemy].id);
-            self.shoot(owner, id, pos, goal, mark, data.damage);
+            let damage = self.with_arms(soldier, data.damage);
+            self.shoot(owner, id, pos, goal, mark, damage);
             return;
         }
         let (Some(other), defender) = (
@@ -669,7 +670,7 @@ impl Sim {
             ours.data().attack * theirs.data().close_harm * data::formation_matchup(ours, theirs)
                 / 10_000;
         let damage = data.close_damage * data::close_matchup(kind, defender) * formations / 10_000;
-        self.hurt(enemy, damage);
+        self.hurt(enemy, self.with_arms(soldier, damage));
     }
 
     fn attack_building(&mut self, squad: usize, soldier: usize, building: i32, wall: Point) {

@@ -75,7 +75,7 @@ export function goodsInWords(goods: Goods): string {
 
 /** Why a building cannot be chosen, or `null`. */
 export function buildBlock(
-	building: BuildingDefinition,
+	building: Pick<BuildingDefinition, "cost">,
 	player: PlayerState,
 ): string | null {
 	return goodsBlock(player.goods, building.cost);

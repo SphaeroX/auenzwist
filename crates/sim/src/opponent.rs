@@ -2,12 +2,13 @@
 
 use crate::data::{
     COINS, Difficulty, EventKind, FEUD_NOTICE, FOOD, Formation, IRON, Kind, LATE_MATCH, MINUTE,
-    OpponentData, Order, Reason, SECOND, Troop, command,
+    OpponentData, Order, Reason, SECOND, Troop, Ware, command,
 };
 use crate::math::{Point, UNIT};
 use crate::path::{FAR, FieldKey, STEP};
 use crate::sim::{Foe, Sim, Squad};
 use crate::store::stored;
+use crate::trade::{LOT, buy_price};
 
 #[derive(Clone, Debug)]
 pub struct Opponent {
@@ -35,6 +36,9 @@ stored!(Opponent {
     rally,
     trained,
 });
+
+/// From so much bought iron on there is one more squad of knights among four.
+const IRON_ANSWERS: [i32; 2] = [40, 120];
 
 impl Opponent {
     pub(crate) fn player(&self) -> usize {
@@ -68,6 +72,7 @@ impl Opponent {
                 .is_some_and(|squad| squad.order != Order::Retreat)
         });
         self.prefer_food(sim);
+        self.trade(sim);
         self.join_remnants(sim);
         self.fill_up(sim);
         if self.needs_army(sim) {
@@ -117,6 +122,45 @@ impl Opponent {
         }
     }
 
+    /// Against somebody without a market it would only grow too strong.
+    fn wants_trade(&self, sim: &Sim) -> bool {
+        let mut hostile = sim.finished(1 - self.player);
+        self.data(sim).trades && hostile.any(|building| building.kind == Kind::Market)
+    }
+
+    /// Turns what is left over into iron. Refused as long as its own market is not finished.
+    /// Iron that the other side bought so far.
+    fn hostile_iron(&self, sim: &Sim) -> i32 {
+        sim.trade.stores[1 - self.player].bought[IRON]
+    }
+
+    fn trade(&self, sim: &mut Sim) {
+        const KEPT: i32 = 200;
+        const LOWEST_PRICE: i32 = -5;
+        const ENOUGH_IRON: i32 = 80;
+        /// Against somebody who only owns a market.
+        const FIRST_IRON: i32 = 40;
+        const DEAREST: i32 = 5;
+        /// For a squad of knights.
+        const COINS_LEFT: i32 = 60;
+        if !self.wants_trade(sim) {
+            return;
+        }
+        for ware in [Ware::Wood, Ware::Stone] {
+            let is_spare = sim.stock(self.player, ware) >= KEPT + LOT;
+            if is_spare && sim.trade.prices[ware as usize] >= LOWEST_PRICE {
+                self.order(sim, command::SELL, ware.id(), 1, 0);
+            }
+        }
+        let enough = ENOUGH_IRON.min(FIRST_IRON + self.hostile_iron(sim));
+        let goods = &sim.players[self.player].goods;
+        let steps = sim.trade.prices[IRON];
+        let can_spare = goods[COINS] >= buy_price(Ware::Iron, steps) + COINS_LEFT;
+        if goods[IRON] < enough && steps <= DEAREST && can_spare {
+            self.order(sim, command::BUY, Ware::Iron.id(), 1, 0);
+        }
+    }
+
     fn next_building(&self, sim: &mut Sim) -> Option<Kind> {
         const FOOD_PER_PLACE: i32 = 11;
         /// Only a large town spares three people for cheese. With 36 the player won too seldom.
@@ -149,6 +193,12 @@ impl Opponent {
         let residents_goal = data.residents + late_minutes * data.late_growth;
         let is_full = housing < residents_goal && residents + 5 > housing;
 
+        // Whoever trades and feasts would leave a town without either far behind.
+        let feasts = residents >= DAIRY_TOWN
+            && self.wants_trade(sim)
+            && sim
+                .finished(1 - self.player)
+                .any(|building| building.kind == Kind::Green);
         let plan = [
             (count(Kind::Woodcutter) < 1, Kind::Woodcutter),
             (fishers < 1 && has_shore, Kind::Fisher),
@@ -171,6 +221,11 @@ impl Opponent {
             ),
             (count(Kind::Storehouse) < 1, Kind::Storehouse),
             (count(Kind::IronMine) < data.iron_mines, Kind::IronMine),
+            (
+                self.wants_trade(sim) && count(Kind::Market) < 1,
+                Kind::Market,
+            ),
+            (feasts && count(Kind::Green) < 1, Kind::Green),
             (count(Kind::Tower) < data.towers, Kind::Tower),
             (count(Kind::Woodcutter) < 3, Kind::Woodcutter),
             (count(Kind::Barracks) < data.barracks, Kind::Barracks),
@@ -304,10 +359,17 @@ impl Opponent {
         let goods = &sim.players[self.player].goods;
         let knight = Troop::FootKnight.data().cost;
         let has_iron = goods[IRON] >= knight[IRON] && goods[COINS] >= knight[COINS];
+        let answers = if self.wants_trade(sim) {
+            let bought = self.hostile_iron(sim);
+            IRON_ANSWERS.iter().filter(|iron| bought >= **iron).count() as i32
+        } else {
+            0
+        };
+        let knights = self.data(sim).knights + answers;
         match self.trained % 4 {
             1 => Troop::Archer,
             // The third, the fourth and the first squad, in this order.
-            turn if has_iron && (turn + 2) % 4 < self.data(sim).knights => Troop::FootKnight,
+            turn if has_iron && (turn + 2) % 4 < knights => Troop::FootKnight,
             _ => Troop::Spearman,
         }
     }

@@ -2,7 +2,7 @@ import { t } from "../../i18n";
 import { COMPUTER } from "../../sim/protocol";
 import type { WorldView } from "../../world/view";
 import { formatSeconds } from "../format";
-import type { Match } from "../match";
+import type { Match, Overlay } from "../match";
 import type { Message, Tone } from "../news";
 import { h, type VNode } from "../vdom";
 import { button, closeButton, crest, keySign, line } from "./common";
@@ -14,18 +14,19 @@ const SIGNS: Record<Tone, VNode> = {
 	error: line("close"),
 };
 
+/** Windows at the right edge, beside which the news keep their place. */
+const WIDE: readonly Overlay[] = ["map", "mood", "goods", "market"];
+
 export function newsBar(match: Match, world: WorldView, now: number): VNode {
 	const message = match.news.current(now);
 	const seconds = match.feudSeconds;
 	const isLetterOpen = match.overlay === "letter";
 	const decay = match.decayingCastles;
+	const isBeside = match.overlay !== null && WIDE.includes(match.overlay);
 	return h(
 		"div",
 		{
-			class:
-				match.overlay === "map" || match.overlay === "mood"
-					? `azs-dnews ui-beside-${match.overlay}`
-					: "azs-dnews",
+			class: isBeside ? `azs-dnews ui-beside-${match.overlay}` : "azs-dnews",
 		},
 		seconds !== null &&
 			(isLetterOpen ? letter(match, seconds) : letterTab(match, seconds)),

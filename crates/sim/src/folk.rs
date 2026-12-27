@@ -220,6 +220,42 @@ pub fn eat(larder: &mut Larder, turn: &mut usize, food: i32) {
     }
 }
 
+/// As `fit`, but bread gives way as well.
+pub fn fit_table(larder: &mut Larder, bread: &mut i32, food: i32) {
+    let food = food.max(0);
+    while larder.iter().sum::<i32>() + *bread > food {
+        let most = larder.iter().max().copied().unwrap_or(0);
+        if *bread > most {
+            *bread -= 1;
+        } else {
+            fit(larder, larder.iter().sum::<i32>() - 1);
+        }
+    }
+}
+
+/// As `eat`, but bread has its turn after the last dish.
+pub fn eat_at_table(
+    larder: &mut Larder,
+    bread: &mut i32,
+    turn: &mut usize,
+    is_bread_next: &mut bool,
+    food: i32,
+) {
+    let dishes = larder.iter().sum::<i32>();
+    if dishes + *bread < food {
+        return;
+    }
+    if *bread > 0 && (*is_bread_next || dishes == 0) {
+        *bread -= 1;
+        *is_bread_next = false;
+        return;
+    }
+    let before = *turn;
+    eat(larder, turn, dishes);
+    // Once around the table.
+    *is_bread_next = *turn <= before;
+}
+
 /// Food for one feast.
 pub fn feast_cost(residents: i32) -> i32 {
     residents / PEOPLE_PER_FEAST_MEAL

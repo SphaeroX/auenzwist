@@ -82,6 +82,16 @@ interface Meeting {
 }
 
 const MEETINGS: Partial<Record<BuildingKind, Meeting>> = {
+	market: {
+		places: [
+			[-1.6, -1.1, 2.6],
+			[1.5, -2.1, 3.1],
+			[2.2, 0.7, 1.9],
+			[-1.7, 1.5, -1.1],
+			[0.7, 2.7, 0.4],
+		],
+		daily: 4,
+	},
 	well: {
 		places: [
 			[-2.9, 2.3, 1.2],

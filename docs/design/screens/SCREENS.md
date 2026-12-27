@@ -536,3 +536,58 @@ Ein Satz, der erste zutreffende. So steht das Dringendste immer vorn:
 | Wohnhaus | „Hier wohnt dein Volk“; „5 von 8 Bewohnern“, „3 Betten sind frei“ / „voll belegt“; „Wasser“, „aus dem Brunnen“ / „Kein Wasser“, „Brunnen fehlt“ |
 | Hinweis „Nahrung“ | Vorrat je Speise (Fisch, Gemüse, Käse, Burgvorrat), „Dein Volk verbraucht 32 je Minute.“, „Verschiedene Speisen heben die Stimmung.“ |
 | Hinweis „Volk“ | bisheriger Text, dazu „3 Arbeiter fehlen im Ort.“ |
+
+## 16. Waren, Markt und Flöße
+
+**Vom Agenten entschieden (Auftrag vom 2026-12-25), nicht vom Nutzer abgenommen.** Entstanden in Task_10, nur für den Computer. Verhalten: `CONTROLS.md` 3.2, 3.3, 3.7 und 3.8. Quelle: `panels/part-trade.cjs`.
+
+| Tafel | Zeigt |
+|---|---|
+| `DeskMarket` | Markt gewählt, Marktfenster offen; Eisen teuer, Nahrung und Tuch gedrückt, vier Knöpfe gesperrt |
+| `DeskGoods` | Warenübersicht, Brot stockt |
+| `DeskTradeTiles` | alle 22 Kacheln |
+| `DeskTradeBuild` | Rubrik „Handel“, Anlegestelle setzen, Winkel zeigen die Fahrtrichtung |
+| `DeskMill` | Wassermühle steht still |
+| `DeskSmithy` | Schmiede macht Werkzeug |
+| `DeskLanding` | Anlegestelle mit beladenem Floß |
+| `TradeMarks` | Texte, Zustände, Kachelbilder und Zeichen |
+
+Kopfzeile wie in Abschnitt 15, dazu „Waren“. Preise folgen der Formel des Plans; `part-trade.cjs` rechnet sie nach. Mengen in Eingang und Ausgang sind Beispiele.
+
+### 16.1 Engpass
+
+Es steht genau ein Satz da: die erste Ursache, wenn man vom stillstehenden Betrieb die Kette zurückgeht. Stocken mehrere Ketten, gilt Brot vor Tuch vor Schmiede.
+
+- „Brot stockt: Es fehlt ein Kornfeld.“ / „Es fehlt eine Mühle.“
+- „Brot stockt: Im Kornfeld fehlen Leute.“
+- „Tuch stockt: Die Weberei hat keinen Weg zum Lager.“
+- „Tuch stockt: Das Lager ist voll.“
+- „Die Schmiede stockt: Es kommt zu wenig Eisen.“
+- Sonst: „Alle Ketten laufen.“
+
+Zustand je Kette: „läuft“, „stockt“, „noch nicht gebaut“. Eine Kette ohne eigenes Gebäude gilt nie als Engpass.
+
+### 16.2 Markt
+
+| Stelle | Text |
+|---|---|
+| Unter der Überschrift | „Kaufen macht teurer, Verkaufen drückt den Preis. Beides legt sich.“ |
+| Preis | „üblich“, „hoch, fällt“, „niedrig, steigt“ |
+| Kaufen gesperrt | „Lager voll“, „zu wenig Münzen“ |
+| Verkaufen gesperrt | „nichts da“, „nur 4 da“ |
+| `aria-label` | „10 Tuch kaufen, kostet 840 Münzen, gesperrt: zu wenig Münzen“ |
+
+### 16.3 Gebäude
+
+- Stillstand: „Steht still: kein Korn“ (Mehl, Flachs, Eisen), „Lager voll“, „keine Leute“, „kein Weg zum Lager“, „genug Waffen“ (Werkzeug)
+- Aufgabe: „Mahlt 4 Korn zu 4 Mehl“, „Macht aus 2 Eisen 2 Werkzeug oder Waffen“, „Schickt Waren flussabwärts zum Verkauf“, „Kauft und verkauft Waren“
+- Floß: „16 von 20 an Bord“ mit „fährt in 1:20“ oder „fährt ab 10“; „Floß unterwegs“, „nächstes in 1:45“; „kein Tuch über 10“ (nichts über der Reserve). Erlös: „+952 Münzen“, „30 Sekunden nach der Abfahrt“
+- Bauplatz: „Guter Platz, der Fluss trägt ein Floß.“, „Hier trägt das Wasser kein Floß.“, „Die Mühle braucht fließendes Wasser.“, „Guter Platz. Ein Markt genügt.“
+- Meldungen: „Dein Floß ist abgefahren.“, „Das Floß brachte 1.190 Münzen.“
+
+### 16.4 Bilder und Zeichen
+
+- Kacheln: `grainField`, `flaxField`, `bakery`, `weaver`, `forge`, `market`, `landing`. Die Mühle behält `mill.jpg`. Die Schmiede heißt `forge.jpg`, weil `smithy.jpg` dasselbe Bild wie das Waffenhaus ist.
+- Die sechs Warenzeichen (Korn, Mehl, Flachs, Tuch, Werkzeug, Waffen) lagen schon in `assets/Icons/`. Neu sind `trade-goods`, `trade-market` und `trade-raft`.
+- Alle Bilder sind selbst gerendert, die Zeichen selbst gezeichnet.
+- Für den Spielbau: Das Mühlrad ragt im Bild über den Sockel; im Spiel muss es in den 3 x 3 Feldern bleiben.

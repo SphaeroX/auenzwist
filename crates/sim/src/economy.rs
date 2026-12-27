@@ -4,12 +4,17 @@ use crate::data::{
     self, BED_GRACE, CARRIER_ON_WAY, CASTLE_INCOME_TICKS, COINS, DISHES, Dish, EventKind,
     FEAST_MEMORY, FEAST_PAUSE, FOOD, Goods, Kind, LEAVING_MOOD, LEAVING_TICKS, LONG_WAR,
     LOSS_MEMORY_TICKS, MEAL_TICKS, MOOD_STEP_TICKS, Movement, RESOURCE_REACH, SECOND,
-    SHAKEN_ARRIVAL, SLOW_ARRIVAL, Site, Stall, VARIETY_TICKS, WELL_REACH, WOOD, WORKER_SPEED, mood,
+    SHAKEN_ARRIVAL, SLOW_ARRIVAL, Site, Stall, VARIETY_TICKS, WELL_REACH, WOOD, WORKER_SPEED, Ware,
+    mood,
 };
 use crate::folk::{self, Care, Outlook};
 use crate::math::{Point, UNIT, heading};
 use crate::path::{self, FAR, FieldKey, STEP};
 use crate::sim::{Building, Sim, Task, Worker};
+use crate::trade;
+
+/// Bread feeds for half a meal longer than anything else: a chain needs three workplaces.
+const BREAD_LASTS: i32 = 2;
 
 /// A home with its household: the castle or a house.
 pub(crate) struct Home {
@@ -37,7 +42,7 @@ impl Sim {
     }
 
     /// Residents take work by themselves: building sites first, then priority, then food if it
-    /// is short, then age. Workplaces whose store is full come last.
+    /// is short, then age. Workplaces whose store is full or that have no material come last.
     fn assign_workers(&mut self, player: usize) {
         self.clear_piles();
         let owner = &self.players[player];
@@ -53,7 +58,7 @@ impl Sim {
                 building.is_finished(),
                 self.works_in_vain(building),
                 !building.priority,
-                !(owner.is_food_short && building.kind.data().dish.is_some()),
+                !(owner.is_food_short && building.makes_food()),
                 building.id,
             )
         });
@@ -89,8 +94,8 @@ impl Sim {
         }
     }
 
-    /// Hands that are wanted somewhere and that nobody is free for. Workplaces with a full store
-    /// or without a way want none.
+    /// Hands that are wanted somewhere and that nobody is free for. Workplaces with a full store,
+    /// without material or without a way want none.
     pub fn missing_workers(&self, player: usize) -> i32 {
         let wanted: i32 = self
             .buildings
@@ -124,24 +129,29 @@ impl Sim {
             if worker.waits {
                 // Nobody waits before a full store for the rest of his life. He puts his load
                 // down on top of the rest.
-                left_behind.push((worker.owner, worker.good, worker.dish, worker.load));
+                left_behind.push((worker.owner, worker.cargo(), worker.dish, worker.load));
                 return false;
             }
             worker.load > 0
         });
+        // Whoever was bringing material takes it back.
+        for at in 0..self.workers.len() {
+            let worker = &self.workers[at];
+            if worker.building == building && worker.leaving && worker.task == Task::Going {
+                self.go_to_store(at);
+            }
+        }
         if left_behind.is_empty() {
             return;
         }
-        for (owner, good, dish, load) in left_behind {
-            self.store_load(owner, good, dish, load);
+        for (owner, ware, dish, load) in left_behind {
+            self.store_load(owner, ware, dish, load);
         }
         self.pile_up(building);
     }
 
-    fn store_load(&mut self, player: usize, good: usize, dish: Option<Dish>, amount: i32) {
-        let mut goods: Goods = [0; 5];
-        goods[good] = amount;
-        self.receive(player, &goods);
+    fn store_load(&mut self, player: usize, ware: Ware, dish: Option<Dish>, amount: i32) {
+        self.put_in(player, ware, amount);
         if let Some(dish) = dish {
             let owner = &mut self.players[player];
             owner.larder[dish as usize] += amount;
@@ -150,18 +160,15 @@ impl Sim {
         }
     }
 
-    /// The store is full of what is made here, or almost.
+    /// The store is full of what is made here, or almost, or material has been missing for long.
     fn works_in_vain(&self, building: &Building) -> bool {
-        let Some(trade) = building
-            .kind
-            .data()
-            .trade
-            .filter(|_| building.is_finished())
-        else {
+        let made = building.output_ware().filter(|_| building.is_finished());
+        let Some(ware) = made else {
             return false;
         };
-        let limit = self.storage_limit(building.owner);
-        self.players[building.owner].goods[trade.good] >= limit - limit / 20
+        let owner = building.owner;
+        let limit = trade::most(ware, self.storage_limit(owner));
+        self.room(owner, ware, limit) <= limit / 20 || self.is_starving(building)
     }
 
     /// A last load of this workplace lies on top of a full store. Until there is room again
@@ -178,9 +185,9 @@ impl Sim {
         for at in 0..self.buildings.len() {
             let building = &self.buildings[at];
             let limit = self.storage_limit(building.owner);
-            let trade = building.kind.data().trade;
-            let goods = &self.players[building.owner].goods;
-            let is_overfull = trade.is_some_and(|trade| goods[trade.good] > limit);
+            let is_overfull = building
+                .output_ware()
+                .is_some_and(|ware| self.stored(building.owner, ware) > trade::most(ware, limit));
             self.buildings[at].is_piled &= is_overfull;
         }
     }
@@ -243,7 +250,9 @@ impl Sim {
             step: usize::from(from_castle && route.len() > 1),
             route,
             dish: None,
+            ware: None,
         });
+        self.fetch(self.workers.len() - 1);
     }
 
     /// Reachable tiles where the building's work happens, nearest to the building first.
@@ -304,12 +313,17 @@ impl Sim {
         };
         let building = &self.buildings[at];
         let present = self.workers_of(id).count();
-        self.buildings[at].stall = if !reachable {
+        let lacks_input = self.lacks_input(building);
+        let since = building.starving_since.unwrap_or(self.tick);
+        let is_clogged = self.is_clogged(building);
+        let stall = if !reachable {
             Stall::NoPath
         } else if !building.is_finished() {
             Stall::UnderConstruction
-        } else if present == 0 && building.is_piled {
+        } else if is_clogged || present == 0 && building.is_piled {
             Stall::StorageFull
+        } else if lacks_input {
+            Stall::NoMaterial
         } else if building.max_workers() > 0 && present == 0 {
             Stall::NoWorkers
         } else if self.workers_of(id).any(|worker| worker.waits) {
@@ -317,6 +331,8 @@ impl Sim {
         } else {
             Stall::None
         };
+        self.buildings[at].stall = stall;
+        self.buildings[at].starving_since = lacks_input.then_some(since);
     }
 
     /// Present output per minute with the real way to the storage.
@@ -325,9 +341,12 @@ impl Sim {
             return 0;
         };
         let (finished, stall, owner) = (building.is_finished(), building.stall, building.owner);
-        let Some(trade) = building.kind.data().trade.filter(|_| finished) else {
+        let data = building.kind.data();
+        let made = data.trade.or(data.recipe.map(|recipe| recipe.as_trade()));
+        let Some(mut trade) = made.filter(|_| finished) else {
             return 0;
         };
+        trade.work_ticks = self.work_ticks(building);
         if stall != Stall::None {
             return 0;
         }
@@ -395,7 +414,7 @@ impl Sim {
     }
 
     /// Between threshold and yard. Buildings elsewhere are never entered.
-    fn is_in_gate(&self, worker: &Worker) -> bool {
+    pub(crate) fn is_in_gate(&self, worker: &Worker) -> bool {
         let gate = self.gate(worker.owner);
         worker.pos.x == gate.yard.x && (gate.yard.y..gate.threshold.y).contains(&worker.pos.y)
     }
@@ -476,19 +495,24 @@ impl Sim {
 
     fn start_work(&mut self, at: usize) {
         let id = self.workers[at].building;
-        let Some(building) = self.building(id) else {
+        let Some(index) = self.building_index(id) else {
             return;
         };
-        let ticks = building
-            .kind
-            .data()
-            .trade
-            .filter(|_| building.is_finished())
-            .map_or(0, |trade| trade.work_ticks);
+        let building = &self.buildings[index];
+        let is_finished = building.is_finished();
+        let recipe = building.recipe().filter(|_| is_finished);
+        let ticks = if is_finished {
+            self.work_ticks(building)
+        } else {
+            0
+        };
         let center = building.center();
         let worker = &mut self.workers[at];
         worker.heading = heading(center.x - worker.pos.x, center.y - worker.pos.y);
         worker.task = Task::Working(ticks);
+        if let Some(recipe) = recipe {
+            self.begin_turn(at, index, &recipe);
+        }
     }
 
     fn work(&mut self, at: usize, left: i32) {
@@ -500,11 +524,13 @@ impl Sim {
             self.build_on(index);
             return;
         }
-        let Some(trade) = self.buildings[index].kind.data().trade else {
+        let data = self.buildings[index].kind.data();
+        let recipe = self.buildings[index].recipe();
+        if data.trade.is_none() && recipe.is_none() {
             return;
-        };
-        if left > 1 {
-            self.workers[at].task = Task::Working(left - 1);
+        }
+        if !(-1..=1).contains(&left) {
+            self.workers[at].task = Task::Working(left - left.signum());
             return;
         }
         if left == 0 {
@@ -512,17 +538,17 @@ impl Sim {
             self.go_to_work(at);
             return;
         }
-        let owner = self.workers[at].owner;
-        let storages = self.field(FieldKey::Storages(owner));
-        let dish = self.buildings[index].kind.data().dish;
-        let worker = &mut self.workers[at];
-        worker.load = trade.load;
-        worker.dish = dish;
-        worker.good = trade.good;
-        worker.task = Task::Carrying;
-        worker.step = 0;
-        if let Some(here) = self.walk.tile_of(worker.pos) {
-            worker.route = path::route(&self.walk, &storages, here);
+        if let Some(recipe) = recipe {
+            if left < 0 {
+                self.look_around(at, index, &recipe);
+            } else {
+                self.finish_turn(at, index, &recipe);
+            }
+        } else if let Some(trade) = data.trade {
+            let worker = &mut self.workers[at];
+            worker.load_up(Ware::ALL[trade.good], trade.load);
+            worker.dish = data.dish;
+            self.go_to_store(at);
         }
     }
 
@@ -576,9 +602,10 @@ impl Sim {
     }
 
     fn deliver(&mut self, at: usize, limits: &[i32; 2]) {
+        let worker = &self.workers[at];
+        let (player, ware) = (worker.owner, worker.cargo());
+        let room = self.room(player, ware, limits[player]);
         let worker = &mut self.workers[at];
-        let (player, good) = (worker.owner, worker.good);
-        let room = (limits[player] - self.players[player].goods[good]).max(0);
         // The last load is taken even by a full store, like a refund. No good ever vanishes.
         let amount = if worker.leaving {
             worker.load
@@ -589,11 +616,12 @@ impl Sim {
         worker.waits = worker.load > 0;
         let (building, waits, leaving) = (worker.building, worker.waits, worker.leaving);
         let dish = worker.dish;
-        self.store_load(player, good, dish, amount);
+        self.store_load(player, ware, dish, amount);
         if amount > room {
             self.pile_up(building);
         }
         if !waits && !leaving {
+            self.fetch(at);
             self.go_to_work(at);
         }
     }
@@ -623,8 +651,8 @@ impl Sim {
 
     fn eat(&mut self, player: usize) {
         let food_use = self.food_use(player);
+        self.fit_table(player);
         let owner = &mut self.players[player];
-        folk::fit(&mut owner.larder, owner.goods[FOOD]);
         // Not at the first supplies again, so that nobody runs to and fro between two places.
         let is_enough = folk::has_supplies(owner.goods[FOOD], food_use);
         owner.is_food_short = !is_enough && (owner.is_food_short || owner.goods[FOOD] < food_use);
@@ -634,7 +662,9 @@ impl Sim {
         }
         owner.meal_fund -= MEAL_TICKS;
         if owner.goods[FOOD] > 0 {
-            self.serve_meal(player);
+            if self.serve_meal(player) {
+                self.players[player].meal_fund -= MEAL_TICKS / BREAD_LASTS;
+            }
             // A single fish does not end a famine.
             let owner = &mut self.players[player];
             if owner.goods[FOOD] > 5 {
@@ -647,11 +677,21 @@ impl Sim {
         }
     }
 
-    fn serve_meal(&mut self, player: usize) {
+    /// True if it was bread.
+    fn serve_meal(&mut self, player: usize) -> bool {
         let owner = &mut self.players[player];
-        folk::eat(&mut owner.larder, &mut owner.next_dish, owner.goods[FOOD]);
+        let stores = &mut self.trade.stores[player];
+        let bread = stores.bread;
+        folk::eat_at_table(
+            &mut owner.larder,
+            &mut stores.bread,
+            &mut owner.next_dish,
+            &mut stores.is_bread_next,
+            owner.goods[FOOD],
+        );
         owner.goods[FOOD] -= 1;
         owner.spent[FOOD] += 1;
+        stores.bread < bread
     }
 
     /// People on a green celebrate by themselves whenever there is food to spare.
@@ -682,8 +722,19 @@ impl Sim {
         last.is_some_and(|last| self.tick - last <= span)
     }
 
-    pub(crate) fn food_use(&self, player: usize) -> i32 {
-        (self.players[player].residents * data::MINUTE + MEAL_TICKS / 2) / MEAL_TICKS
+    /// Food per minute with what is on the table now: all kinds take turns, bread lasts longer.
+    pub fn food_use(&self, player: usize) -> i32 {
+        let owner = &self.players[player];
+        let bread = self.trade.stores[player].bread;
+        let dishes = owner.larder.iter().sum::<i32>();
+        let (mut eaten, mut lasting) = (1, 1);
+        if bread > 0 && dishes + bread >= owner.goods[FOOD] {
+            let kinds = 1 + owner.larder.iter().filter(|dish| **dish > 0).count() as i32;
+            eaten = BREAD_LASTS * kinds;
+            lasting = eaten + 1;
+        }
+        let span = MEAL_TICKS * lasting;
+        (owner.residents * data::MINUTE * eaten + span / 2) / span
     }
 
     fn pay_coins(&mut self, player: usize) {
@@ -703,6 +754,12 @@ impl Sim {
         std::array::from_fn(|dish| {
             owner.larder[dish] > 0 || self.is_recent(owner.last_dish[dish], VARIETY_TICKS)
         })
+    }
+
+    /// The fourth dish, by the same rule.
+    pub fn has_bread(&self, player: usize) -> bool {
+        let stores = &self.trade.stores[player];
+        stores.bread > 0 || self.is_recent(stores.last_bread, VARIETY_TICKS)
     }
 
     /// Castle and houses by age, with the people in them. The castle has a well of its own.
@@ -743,9 +800,11 @@ impl Sim {
                     .any(|worker| matches!(worker.task, Task::Working(_)))
             });
         let dishes = self.dishes_on_the_table(player);
+        let has_bread = self.has_bread(player);
         Care {
             is_hungry: owner.is_hungry,
-            dishes: dishes.into_iter().filter(|is_there| *is_there).count(),
+            dishes: dishes.into_iter().filter(|is_there| *is_there).count()
+                + usize::from(has_bread),
             food: owner.goods[FOOD],
             food_use: self.food_use(player),
             residents: owner.residents,

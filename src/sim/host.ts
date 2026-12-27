@@ -4,10 +4,11 @@ import type {
 	FolkAccess,
 	LandAccess,
 	StateAccess,
+	TradeAccess,
 	WayAccess,
 } from "./engine";
 import {
-	BUILDINGS,
+	ALL_BUILDINGS,
 	COMMANDS,
 	DIFFICULTIES,
 	type FromWorker,
@@ -38,7 +39,7 @@ export class SimHost {
 		private readonly engine: Engine,
 		private readonly send: (message: FromWorker) => void,
 		private readonly state?: StateAccess &
-			Partial<LandAccess & WayAccess & FolkAccess>,
+			Partial<LandAccess & WayAccess & FolkAccess & TradeAccess>,
 	) {
 		this.clock.speed = "paused";
 	}
@@ -108,7 +109,7 @@ export class SimHost {
 					message.request,
 					this.engine.canPlace(
 						HUMAN,
-						BUILDINGS.indexOf(message.building),
+						ALL_BUILDINGS.indexOf(message.building),
 						message.x,
 						message.y,
 						message.rotation,
@@ -178,11 +179,13 @@ export class SimHost {
 		const data = this.engine.snapshot();
 		if (data[SNAPSHOT_HEADER.winner] !== -1) this.running = false;
 		const folk = this.state?.folk?.();
+		const trade = this.state?.trade?.();
 		this.send({
 			type: "snapshot",
 			data,
 			...(ways && { ways }),
 			...(folk && { folk }),
+			...(trade && { trade }),
 		});
 	}
 

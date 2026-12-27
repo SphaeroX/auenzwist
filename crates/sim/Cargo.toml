@@ -209,3 +209,63 @@ path = "../../tests/sim/folk_rules.rs"
 [[test]]
 name = "folk_styles"
 path = "../../tests/sim/folk_styles.rs"
+
+[[test]]
+name = "trade_chains"
+path = "../../tests/sim/trade_chains.rs"
+
+[[test]]
+name = "trade_market"
+path = "../../tests/sim/trade_market.rs"
+
+[[test]]
+name = "trade_rafts"
+path = "../../tests/sim/trade_rafts.rs"
+
+[[test]]
+name = "trade_lack"
+path = "../../tests/sim/trade_lack.rs"
+
+[[test]]
+name = "trade_effects"
+path = "../../tests/sim/trade_effects.rs"
+
+[[test]]
+name = "trade_books"
+path = "../../tests/sim/trade_books.rs"
+
+[[test]]
+name = "trade_save"
+path = "../../tests/sim/trade_save.rs"
+
+[[test]]
+name = "trade_strength"
+path = "../../tests/sim/trade_strength.rs"
+
+[[test]]
+name = "trade_styles"
+path = "../../tests/sim/trade_styles.rs"
+
+[[test]]
+name = "trade_layout"
+path = "../../tests/sim/trade_layout.rs"
+
+[[test]]
+name = "trade_recording"
+path = "../../tests/sim/trade_recording.rs"
+
+[[test]]
+name = "trade_opponent"
+path = "../../tests/sim/trade_opponent.rs"
+
+[[test]]
+name = "trade_details"
+path = "../../tests/sim/trade_details.rs"
+
+[[test]]
+name = "trade_answer"
+path = "../../tests/sim/trade_answer.rs"
+
+[[test]]
+name = "trade_mix"
+path = "../../tests/sim/trade_mix.rs"

@@ -8,7 +8,7 @@ import type { ShadowGenerator } from "@babylonjs/core/Lights/Shadows/shadowGener
 import type { StandardMaterial } from "@babylonjs/core/Materials/standardMaterial";
 import { RawTexture } from "@babylonjs/core/Materials/Textures/rawTexture";
 import type { Scene } from "@babylonjs/core/scene";
-import { ACTIVITIES, GOODS, METERS_PER_TILE } from "../sim/protocol";
+import { ACTIVITIES, METERS_PER_TILE, WARES } from "../sim/protocol";
 import { Batch, createMesh } from "./batch";
 import type { Bystander } from "./bystanders";
 import { type Eye, sphereInView } from "./camera-rig";
@@ -103,7 +103,7 @@ export function createCrowd(
 			return level < settings.shadowLevels ? batch.castShadows(shadows) : batch;
 		});
 	}
-	const loads = GOODS.map((good) => {
+	const loads = WARES.map((good) => {
 		const mesh = createMesh(`load ${good}`, loadModel(good), material, scene);
 		mesh.receiveShadows = true;
 		return new Batch(mesh, { tint: 4 }, 32);

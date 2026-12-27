@@ -1,6 +1,6 @@
 import { t } from "../../i18n";
 import type { KeySign } from "../../input/key-names";
-import type { Dish, Good, Goods } from "../../sim/protocol";
+import type { Dish, Good, Goods, Ware } from "../../sim/protocol";
 import { goodsList } from "../rules";
 import { type Attributes, h, type VNode } from "../vdom";
 
@@ -12,6 +12,17 @@ export const GOOD_ICONS: Record<Good, string> = {
 	iron: "iron",
 	food: "bread",
 	coins: "coin",
+};
+
+export const WARE_ICONS: Record<Ware, string> = {
+	...GOOD_ICONS,
+	grain: "grain",
+	flour: "flour",
+	flax: "flax",
+	cloth: "cloth",
+	tools: "tools",
+	arms: "weapons",
+	bread: "bread",
 };
 
 /** Kinds of food; the bread stands for all of it. */
@@ -66,6 +77,51 @@ export function line(name: keyof typeof PATHS, small = false): VNode {
 			"aria-hidden": "true",
 		},
 		h("path", { d: PATHS[name] }),
+	);
+}
+
+/** Points up; the styles turn it where something falls. */
+export function arrow(): VNode {
+	return h(
+		"svg",
+		{ viewBox: "0 0 12 14", "aria-hidden": "true" },
+		h("path", {
+			d: "M6 1 11 7H7.500V13H4.500V7H1Z",
+			fill: "currentColor",
+		}),
+	);
+}
+
+export function warning(text: string): VNode {
+	return h(
+		"span",
+		{ class: "caption azs-warn" },
+		icon("warning", 20),
+		h("span", {}, text),
+	);
+}
+
+export const value = (text: string | number): VNode =>
+	h("span", { class: "value" }, String(text));
+
+/** One line of a panel: a picture, what is so, and a remark below. */
+export function fact(
+	image: VNode,
+	label: (string | VNode)[],
+	note?: string,
+	isBad = false,
+): VNode {
+	return h(
+		"div",
+		{ class: "azs-game-fact" },
+		image,
+		h(
+			"span",
+			{ class: "azs-lines" },
+			h("span", { class: "label" }, ...label),
+			note &&
+				(isBad ? warning(note) : h("span", { class: "caption azs-dim" }, note)),
+		),
 	);
 }
 

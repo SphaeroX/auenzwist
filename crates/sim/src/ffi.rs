@@ -11,7 +11,9 @@ use crate::map::{Land, Map};
 use crate::orders::{Receipt, TimedCommand};
 use crate::save::SaveProblem;
 use crate::sim::Sim;
-use crate::snapshot::{definition_words, folk_definition_words, map_words, places_words};
+use crate::snapshot::{
+    definition_words, folk_definition_words, map_words, places_words, works_definition_words,
+};
 use std::cell::RefCell;
 
 #[derive(Default)]
@@ -31,6 +33,8 @@ struct Session {
     ways: Vec<i32>,
     folk_definitions: Vec<i32>,
     folk: Vec<i32>,
+    trade_definitions: Vec<i32>,
+    trade: Vec<i32>,
 }
 
 impl Session {
@@ -39,6 +43,7 @@ impl Session {
         self.places = sim.places_words();
         self.definitions = definition_words();
         self.folk_definitions = folk_definition_words();
+        self.trade_definitions = works_definition_words();
         self.snapshot.clear();
         self.sim = Some(sim);
     }
@@ -239,6 +244,35 @@ pub extern "C" fn sim_folk() -> *const i32 {
 #[unsafe(no_mangle)]
 pub extern "C" fn sim_folk_len() -> u32 {
     with(|session| session.folk.len() as u32)
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn sim_trade_definitions() -> *const i32 {
+    with(|session| session.trade_definitions.as_ptr())
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn sim_trade_definitions_len() -> u32 {
+    with(|session| session.trade_definitions.len() as u32)
+}
+
+/// Layout: `Sim::trade_words`.
+#[unsafe(no_mangle)]
+pub extern "C" fn sim_trade() -> *const i32 {
+    with(|session| {
+        session.trade = session
+            .sim
+            .as_mut()
+            .map(Sim::trade_words)
+            .unwrap_or_default();
+        session.trade.as_ptr()
+    })
+}
+
+/// Length of the last list of wares and rafts.
+#[unsafe(no_mangle)]
+pub extern "C" fn sim_trade_len() -> u32 {
+    with(|session| session.trade.len() as u32)
 }
 
 #[unsafe(no_mangle)]

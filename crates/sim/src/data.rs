@@ -6,8 +6,8 @@ use crate::map::Land;
 use crate::math::UNIT;
 
 pub use crate::buildings::{
-    BuildingData, CARRIER_ON_WAY, CASTLE_EXTRA, CASTLE_SIZE, LONGEST_LINE, LineData, Shooter, Site,
-    Trade,
+    BuildingData, CARRIER_ON_WAY, CASTLE_EXTRA, CASTLE_SIZE, LONGEST_LINE, LineData, Recipe,
+    Shooter, Site, Trade,
 };
 
 pub const PROTOCOL_VERSION: i32 = 1;
@@ -72,13 +72,58 @@ ids!(Kind {
     Dairy,
     Well,
     Green,
+    GrainField,
+    FlaxField,
+    Mill,
+    Bakery,
+    Weaver,
+    Smithy,
+    Market,
+    Landing,
 });
 
 /// Kinds in `definition_words`. Later ones are in `folk_definition_words`.
 pub const FIRST_KINDS: usize = 11;
+/// From here on in `works_definition_words`.
+pub const WORKS_FROM: usize = 14;
 
 ids!(
-    /// Kinds of food. Bread (Task_10) only needs a line here and a trade.
+    /// Everything that is stored, carried or traded. The first five are the goods of `Goods` in
+    /// the same order. Bread is part of the food, see `trade::Stores`.
+    Ware {
+        Wood,
+        Stone,
+        Iron,
+        Food,
+        Coins,
+        Grain,
+        Flour,
+        Flax,
+        Cloth,
+        Tools,
+        Arms,
+        Bread,
+    }
+);
+
+ids!(
+    /// The first cause why a ware does not come.
+    Shortage {
+        None,
+        /// Nobody makes it: `Lack::kind` is missing.
+        NoBuilding,
+        UnderConstruction,
+        NoWorkers,
+        NoWay,
+        StoreFull,
+        /// Less is made than is needed.
+        TooLittle,
+    }
+);
+
+ids!(
+    /// Kinds of food that somebody gathers. Bread is the fourth one: it comes out of a chain
+    /// and lies in `trade::Stores`.
     Dish {
         Fish,
         Vegetables,
@@ -160,6 +205,9 @@ ids!(Reason {
     DifferentTroops,
     LineTooLong,
     NothingToBuild,
+    /// Buying and selling need a finished market.
+    NeedsMarket,
+    StoreFull,
 });
 
 ids!(
@@ -206,7 +254,9 @@ ids!(Stall {
     NoWorkers,
     StorageFull,
     NoPath,
-    UnderConstruction
+    UnderConstruction,
+    /// What is worked up here has run out.
+    NoMaterial,
 });
 
 ids!(EventKind {
@@ -240,6 +290,10 @@ pub mod command {
     pub const MERGE: i32 = 14;
     pub const DISMISS: i32 = 15;
     pub const BUILD_LINE: i32 = 16;
+    pub const BUY: i32 = 17;
+    pub const SELL: i32 = 18;
+    pub const CARGO: i32 = 19;
+    pub const MAKE: i32 = 20;
 }
 
 impl Kind {
@@ -249,8 +303,10 @@ impl Kind {
 
     /// Goods per minute with all workers and an average way.
     pub fn per_minute(self) -> i32 {
-        self.data().trade.map_or(0, |trade| {
-            output_per_minute(&trade, self.data().workers, AVERAGE_WAY)
+        let data = self.data();
+        let trade = data.trade.or(data.recipe.map(|recipe| recipe.as_trade()));
+        trade.map_or(0, |trade| {
+            output_per_minute(&trade, data.workers, AVERAGE_WAY)
         })
     }
 }
@@ -267,7 +323,7 @@ pub fn output_per_minute(trade: &Trade, workers: i32, way: i32) -> i32 {
 }
 
 /// About eight tiles.
-const AVERAGE_WAY: i32 = 64;
+pub(crate) const AVERAGE_WAY: i32 = 64;
 
 #[derive(Clone, Copy, Debug)]
 pub struct TroopData {
@@ -522,6 +578,9 @@ pub struct OpponentData {
     pub iron_mines: i32,
     /// Squads of knights among four new ones at most, one is always archers.
     pub knights: i32,
+    /// Answers a market of the other side with one of its own, and iron
+    /// bought there with more knights.
+    pub trades: bool,
     /// The army should grow by one squad in this time.
     pub squad_pace: i32,
     /// More residents per minute in long matches, so that they come to an end.
@@ -548,6 +607,7 @@ const OPPONENTS: [OpponentData; 3] = [
         barracks: 1,
         iron_mines: 0,
         knights: 3,
+        trades: false,
         squad_pace: 5 * MINUTE,
         late_growth: 0,
     },
@@ -565,6 +625,7 @@ const OPPONENTS: [OpponentData; 3] = [
         barracks: 1,
         iron_mines: 1,
         knights: 3,
+        trades: false,
         squad_pace: 2 * MINUTE + 50 * SECOND,
         late_growth: 2,
     },
@@ -582,6 +643,7 @@ const OPPONENTS: [OpponentData; 3] = [
         barracks: 1,
         iron_mines: 2,
         knights: 2,
+        trades: true,
         squad_pace: 2 * MINUTE + 30 * SECOND,
         late_growth: 4,
     },

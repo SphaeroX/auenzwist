@@ -2,7 +2,7 @@
 
 use crate::data::{
     self, Activity, DISHES, Difficulty, Dish, EventKind, Formation, Goods, Kind, LineKind, Order,
-    Reason, Stall, Troop, command,
+    Reason, Stall, Troop, Ware, command,
 };
 use crate::folk::{Larder, Parts};
 use crate::lines::Stretch;
@@ -15,6 +15,7 @@ use crate::reinforce::Refill;
 use crate::rng::Rng;
 use crate::save;
 use crate::store::{Damaged, Reader, Stored, stored, stored_choice};
+use crate::trade::Trade;
 use crate::trails;
 use std::rc::Rc;
 
@@ -105,6 +106,21 @@ pub struct Building {
     pub(crate) cooldown: i32,
     /// Its last loads lie on top of a full store, see `pile_up`.
     pub(crate) is_piled: bool,
+    /// Input of the recipe that lies here.
+    pub supply: i32,
+    /// Finished pieces that wait for a carrier.
+    pub ready: i32,
+    /// Only for smithies, which else make tools.
+    pub makes_arms: bool,
+    /// Until then the tool of this workplace holds.
+    pub tools_until: i32,
+    /// Since then nobody has found anything to work up.
+    pub(crate) starving_since: Option<i32>,
+    /// Only for landings: what the rafts load and how much of it stays in the store.
+    pub cargo: Option<Ware>,
+    pub reserve: i32,
+    /// Then the next raft lies ready.
+    pub next_raft: i32,
 }
 
 stored!(Building {
@@ -121,7 +137,15 @@ stored!(Building {
     training_ticks,
     stall,
     cooldown,
-    is_piled
+    is_piled,
+    supply,
+    ready,
+    makes_arms,
+    tools_until,
+    starving_since,
+    cargo,
+    reserve,
+    next_raft
 });
 
 impl Building {
@@ -216,6 +240,8 @@ pub struct Worker {
     pub(crate) step: usize,
     /// Kind of food he carries.
     pub(crate) dish: Option<Dish>,
+    /// Set if he carries something that `good` has no number for.
+    pub(crate) ware: Option<Ware>,
 }
 
 stored!(Worker {
@@ -232,7 +258,8 @@ stored!(Worker {
     trips,
     route,
     step,
-    dish
+    dish,
+    ware
 });
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -386,6 +413,8 @@ pub struct Sim {
     pub buildings: Vec<Building>,
     /// Ways that players laid out. Their ids ascend and are shared with everything else.
     pub stretches: Vec<Stretch>,
+    /// Wares, market and rafts.
+    pub trade: Trade,
     pub workers: Vec<Worker>,
     pub squads: Vec<Squad>,
     /// Sorted by squad.
@@ -477,6 +506,7 @@ impl Sim {
             players: [new_player(), new_player()],
             buildings: Vec::new(),
             stretches: Vec::new(),
+            trade: Trade::default(),
             workers: Vec::new(),
             squads: Vec::new(),
             soldiers: Vec::new(),
@@ -516,6 +546,7 @@ impl Sim {
             self.opponent = Some(opponent);
         }
         self.step_economy();
+        self.step_trade();
         self.step_training();
         self.step_refill();
         self.step_combat();
@@ -557,6 +588,10 @@ impl Sim {
             command::REFILL => self.order_refill(player, a, b != 0),
             command::MERGE => self.order_merge(player, a, b),
             command::DISMISS => self.order_dismiss(player, a),
+            command::BUY => self.buy(player, a, b),
+            command::SELL => self.sell(player, a, b),
+            command::CARGO => self.order_cargo(player, a, b, c),
+            command::MAKE => self.order_make(player, a, b),
             command::SURRENDER => {
                 self.winner = Some(1 - player);
                 Ok(())
@@ -742,6 +777,7 @@ impl Sim {
                 self.winner.get_or_insert(1 - building.owner);
             }
             self.refund_queue(building.owner, &building.queue);
+            self.write_off(&building);
             self.remove_building(id);
         }
     }

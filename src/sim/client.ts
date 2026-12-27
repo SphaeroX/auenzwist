@@ -4,6 +4,7 @@ import {
 	decodeLinePlan,
 	decodeMap,
 	decodeSnapshot,
+	decodeTrade,
 	decodeWays,
 } from "./decode";
 import type {
@@ -106,6 +107,7 @@ export function createSimClient(worker = startWorker()): WaySimClient {
 				}
 				latest = decodeSnapshot(data.data);
 				if (data.folk) latest.folk = decodeFolk(data.folk);
+				if (data.trade) latest.trade = decodeTrade(data.trade);
 				for (const listener of snapshots) listener(latest);
 				break;
 			}

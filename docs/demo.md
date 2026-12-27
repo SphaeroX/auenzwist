@@ -55,6 +55,32 @@ Auftrag des Nutzers vom 24.12.2026: selbständig weiterarbeiten, bis es eine ers
 
   Bekannte Abweichung: Wer für sein Volk sorgt, liegt damit auf "schwer" über dem Ziel von rund 40 %. Vom Agenten entschieden (Auftrag vom 2026-12-25): Das bleibt bis zur Wirtschaft des Computers in Task_15. Zwei Versuche mit den Startwerten 2000 bis 2119 halfen nicht. Baut der Computer ab 60 Bewohnern Brunnen und Festwiese, gewinnt der Spieler ohne die drei Gebäude nur noch 74 statt 141 von 360 Partien, mit ihnen 123 statt 187. Baut er nur den Brunnen, sind es 124 und 184.
 
+  Mit Ketten und Markt (27.12.2026, `trade_styles.rs` und `trade_mix.rs`, Startwerte 5000 bis 5119, mit denen nichts eingestellt wurde; Siege von je 120: Aufbauer, wer auffüllt, Anfänger; in Klammern die mittlere Dauer beim Aufbauer):
+
+  | Zusätzlich gebaut | mittel | schwer |
+  |---|---|---|
+  | nichts | 106, 103, 82 = 81 % (24 min) | 72, 49, 25 = 41 % (33 min) |
+  | Markt | 108, 104, 69 = 78 % (22 min) | 82, 68, 32 = 51 % (27 min) |
+  | Markt, Schmiede | 107, 102, 51 = 72 % (*) | 66, 58, 24 = 41 % (28 min) |
+  | Markt, Tuch, Anlegestelle | 95, 95, 52 = 67 % (*) | 75, 65, 27 = 46 % (27 min) |
+  | Brot von Anfang an | 92, 83, 51 = 63 % (28 min) | 52, 34, 12 = 27 % (31 min) |
+  | Brot aus dem Überschuss | nicht gemessen | 78, 61, 27 = 46 % (32 min) |
+  | zwei Käsereien aus dem Überschuss | nicht gemessen | 69, 60, 27 = 43 % (31 min) |
+  | alles | 72, 70, 25 = 46 % (24 min) | 52, 46, 16 = 32 % (26 min) |
+  | Sorge um das Volk | nicht gemessen | 82, 67, 46 = 54 % (31 min) |
+  | Sorge um das Volk und Markt | nicht gemessen | 83, 79, 44 = 57 % (26 min) |
+
+  (*) gemessen vor der letzten Änderung an Floß und Computer. Der Computer handelt auf "mittel" nicht. Auf "leicht" gewinnt der Spieler mit Markt alle 360 Partien, mit allem 357.
+
+  Vom Agenten entschieden (Auftrag vom 2026-12-25): Nur auf "schwer" antwortet der Computer auf einen Markt mit einem eigenen. Mehr Ritter bildet er erst aus, wenn der Spieler Eisen gekauft hat: ab 40 und ab 120 Stück je ein Trupp mehr unter vieren. Stehen beim Spieler Markt und Festwiese, baut auch er ab 60 Bewohnern eine Festwiese; ohne das gewänne der Spieler mit beidem 72 %.
+
+  Bekannte Abweichungen, für die Wirtschaft des Computers in Task_15:
+  - Das Ziel auf "schwer" sind rund 40 %. Der Markt allein liegt darüber, Sorge um das Volk mit Markt deutlich, und diese Partien dauern 26 statt 33 Minuten. Mit den Startwerten 2000 bis 2119, auf die der Computer eingestellt ist, sind es 40 und 54 %, mit 7000 bis 7119 41 und 51 %.
+  - Der Anfänger ohne Ritter verliert auf "mittel" durch den Markt, obwohl der Computer dort nicht antwortet: Steinbruch und Markt kosten ihn früh Holz und Leute. Auf "schwer" schadet ihm der Markt nicht mehr.
+  - Wer nach festem Plan alles oder früh Brot baut, dem fehlen Leute für das Heer.
+
+  Nach 15 Minuten ohne Kampf liegen alle sechs Bauweisen im Gesamtwert höchstens 5 % auseinander (1809 bis 1902 Münzen). Das sagt wenig über die Stärke im Kampf: Der Wert der Truppen allein reicht von 190 bis 314 Münzen. Nach 35 friedlichen Minuten liegt vorn, wer handelt: alles 5512, Tuch 5396, Schmiede 4936, Markt 4909, Brot 4572, nichts davon 4514; die Truppen allein 1765 (Brot) bis 2704 (alles).
+
   Vom Agenten entschieden (Auftrag vom 2026-12-25): Der Computer baut eine Käserei erst ab 60 Bewohnern, also nur auf "schwer". Ab 36 Bewohnern gewann der Anfänger auf "mittel" nur 55 von 120 Partien statt 75.
 
   Auf dem Land mit 96 Feldern, das nur noch Tests nutzen (je 120 Partien, Startwerte 2000 bis 2119):
@@ -105,6 +131,21 @@ Auftrag des Nutzers vom 24.12.2026: selbständig weiterarbeiten, bis es eine ers
 
 - **Speisen:** Fisch, Gemüse und Käse liegen getrennt im Lager und zählen zusammen als Nahrung. Gegessen wird zuerst der Vorrat der Burg, der keine Speise ist, dann reihum. Auf dem Tisch steht, was im Lager liegt oder in den letzten 2 Minuten gebracht wurde.
 - **Käserei** (3 x 3 Felder, 40 Holz, 15 Stein, 3 Leute) bringt Käse und braucht weder Ufer noch Wald. **Brunnen** (2 x 2, 10 Holz, 20 Stein) versorgt Wohnhäuser bis 9 Felder von Mitte zu Mitte; die Burg hat eigenes Wasser. **Festwiese** (4 x 4, 30 Holz, 10 Münzen): höchstens alle 4 Minuten feiert das Volk von selbst, wenn nach dem Fest (1 Nahrung je 4 Bewohner) noch Vorrat für 2 Minuten bleibt, mindestens aber 40 Nahrung, und kein Feind nahe ist.
+- **Warenketten, Markt und Flöße** (vom Agenten entschieden, Auftrag vom 2026-12-25). Alles ist eine Zugabe, die ersten Minuten kommen ohne aus. Mengen je Gang, Holz und Stein als Baukosten:
+
+  | Betrieb | Kosten, Leute | Gang | Zweck |
+  |---|---|---|---|
+  | Kornfeld, Flachsfeld (3 x 3) | 20 / 0, je 2 | 3 Korn oder 3 Flachs, 27 s | Vorprodukt |
+  | Mühle (3 x 3, nur am Ufer) | 80 / 40, 3 | 4 Korn zu 4 Mehl, 67 s | Vorprodukt |
+  | Backhaus | 40 / 20, 2 | 3 Mehl zu 18 Brot, 27 s | Nahrung und vierte Speise |
+  | Weberei | 40 / 20, 2 | 4 Flachs zu 2 Tuch, 35 s | Handelsware |
+  | Schmiede | 40 / 30, 2 | 2 Eisen zu 2 Werkzeug oder 2 Waffen, 27 s | siehe unten |
+  | Markt (3 x 3) | 30 / 20, 0 | | kaufen und verkaufen |
+  | Anlegestelle (Ufer) | 30 / 10, 1 | alle 2 Minuten ein Floß mit 10 oder 20 Stück | verkaufen ohne Preisverfall |
+
+  Ein Werkzeug verkürzt die Arbeit bei Holzfäller, Steinbruch oder Eisengrube 4 Minuten lang um ein Viertel. Waffen bekommt jeder neue Mann, solange welche da sind: 10 % mehr Schaden gegen Soldaten. Die Schmiede hört bei 20 Werkzeugen oder 24 Waffen auf. Brot macht länger satt: Zwei Brote reichen wie drei andere Speisen, nur bei Festen zählt es wie jede.
+- **Marktpreise** gelten für beide Seiten gemeinsam, je Los von 10. Jeder Kauf verteuert das nächste Los, jeder Verkauf verbilligt es, höchstens 10 Stufen weit; jede Minute erholt sich der Preis um ein Viertel des Abstands. Kaufen und gleich verkaufen bringt immer Verlust. Eisen kostet in Ruhe 36 Münzen und bringt 24, Tuch 96 und 64, auf dem Floß 88.
+- **Flöße** fahren nur beladen und nur mit der Strömung. Nach jedem Wechsel der Ware dauert das Beladen mindestens 15 Sekunden. Der Erlös kommt 30 Sekunden nach der Abfahrt, auch wenn die Anlegestelle inzwischen fort ist. Nahrung verlädt niemand. **Wann es lohnt:** Das Floß zahlt 110 % des Grundwerts, der Markt höchstens 80 %, und der Marktpreis bleibt. Das trägt den Mann an der Anlegestelle bei Tuch und wenn das Lager voll ist; die Erklärung der Anlegestelle sagt es so.
 - **Zuzug und Wegzug:** Ab Stimmung 45 ziehen Leute zu, wenn Betten frei sind. Von 35 bis 44 kommt und geht niemand. Unter 35 zieht nach 20 Sekunden der erste fort, dann alle 15 Sekunden einer, aber nie einer der letzten 6, die nicht Soldat sind. Steigt die Stimmung vorher auf 35, beginnt die Frist neu. Leben 2 Minuten lang mehr Leute im Ort, als Betten da sind, zieht auch bei guter Stimmung alle 15 Sekunden einer fort, bis jeder ein Bett hat. Auch dann bleiben die letzten 6, und Soldaten gehen nie.
 - **Burgtor:** Die Marktburg ist nur durch das Tor in der Südmauer erreichbar. Träger gehen hinein, laden im Torgang ab und kommen wieder heraus; neue Arbeiter kommen aus dem Hof. Der Computer lässt den Platz davor (6 x 4 Felder) frei, solange er anderswo bauen kann. Ist das Tor verbaut, zählt jedes freie Feld an der Burg, damit keine Ware liegen bleibt.
 - **Rohstoffe** versiegen in der Demo nicht.
@@ -146,7 +187,7 @@ Vom 25.12.2026, Grafikstufe "high": [Start](demo/1-start.jpg), [Siedlung](demo/2
 
 ## Noch nicht enthalten
 
-Speichern, Online, Forschung, Jahreszeiten, Mauern, Belagerungsgerät, Marktrechte, Warenketten, Ton. Nicht zeigen, auch nicht gesperrt.
+Speichern, Online, Forschung, Jahreszeiten, Mauern, Belagerungsgerät, Marktrechte, Ton. Nicht zeigen, auch nicht gesperrt.
 
 ## Vorläufige Ansichten
 
@@ -168,8 +209,8 @@ Bauleiste (Tafeln `DeskBuild`, `DeskWay`, `DeskFolkTiles`, `DeskFolkBuild`):
 |---|---|
 | Hauptknopf | wie die Tafel: Hammer und "Holzfäller bauen", gesperrt pergamentgrau |
 | Kachel "Weg", Band mit Länge, Preis, Grund, "Ende wechseln", "Fertig" | wie die Tafel |
-| Preise als Zahl mit Bild statt "20 Holz", fehlende Ware als rote Zahl | bleibt. Bei vierzehn Kacheln nebeneinander hat "35 Holz, 20 Stein, 20 Münzen" keinen Platz; die Beschriftung für Vorleseprogramme nennt alles in Worten |
-| schmalere Kacheln, kein Blätterpfeil | bleibt. Ab 1440 Pixel sind alle auf einen Blick zu sehen; darunter und neben dem Band für den Bauplatz läuft die Reihe seitlich; die gewählte Kachel rückt von selbst ins Bild |
+| Preise als Zahl mit Bild statt "20 Holz", fehlende Ware als rote Zahl | bleibt. Bei 22 Kacheln nebeneinander hat "35 Holz, 20 Stein, 20 Münzen" keinen Platz; die Beschriftung für Vorleseprogramme nennt alles in Worten |
+| schmalere Kacheln, kein Blätterpfeil | bleibt. Unter "Alle" und neben dem Band für den Bauplatz läuft die Reihe seitlich; die gewählte Kachel rückt von selbst ins Bild |
 | Tönung für steilen Boden | bleibt, bei Gebäuden wie bisher. Sie zeigt vorher, wo es nicht geht; ein Weg färbt stattdessen nur seine eigenen gesperrten Felder |
 | Band 344 statt 372 Pixel breit | bleibt. Neben den Kacheln ist bei 1440 Pixel nicht mehr Platz, alle Texte und Knöpfe passen hinein |
 | Gründe "Zu nah am Gegner." und "Das Gebäude brennt." | fehlen, weil die Simulation diese Regeln nicht hat |
@@ -191,6 +232,24 @@ Volk und Stimmung (Tafeln `DeskMood`, `DeskMoodMedium`, `DeskMoodBad`, `DeskDair
 | Reichweite des Brunnens | Kreis am Boden und Eimer: beim gewählten Brunnen über jedem versorgten Haus, beim Bauen nur über denen, die noch kein Wasser haben |
 | Leute an Brunnen und Festwiese | Je zwei stehen immer dort, nach einem Fest sieben auf der Wiese. Reine Anzeige, sie zählen nicht als Bewohner |
 | Festwiese | Bänder in Hausfarbe, Ocker, Leinen und Grün, ohne Rot: Rot ist die Farbe von Sturmhut |
+
+Waren, Markt und Flöße (Tafeln `DeskGoods`, `DeskMarket`, `DeskMill`, `DeskSmithy`, `DeskLanding`, `DeskTradeBuild`, `DeskTradeTiles`, `TradeMarks`), vom Agenten entschieden (Auftrag vom 2026-12-25), vom Nutzer noch nicht abgenommen:
+
+| Punkt | Stand |
+|---|---|
+| "Waren" in der Kopfleiste | wie die Tafel. Ein Warnzeichen am Knopf heißt: Eine Kette stockt. Keine eigene Taste, mit Tab und Eingabe erreichbar |
+| Warenübersicht | je Kette Vorrat, Änderung je Minute und Zustand, oben die erste Ursache ("Brot stockt: Im Kornfeld fehlen Leute."). Zusätzlich gibt es "unvollständig" mit dem Satz, welcher Betrieb noch fehlt, und "Noch arbeitet keine Kette.", beides ohne Warnzeichen. Unter der Ursache steht, was hilft ("Baue noch ein Flachsfeld oder kaufe am Markt.") |
+| Warnung "zu wenig" | erscheint sofort, wenn weniger als 60 % des Bedarfs kommen, sonst erst nach 3 Minuten Warten, und bleibt 90 Sekunden nach dem letzten schlechten Augenblick. Darum kann sie kurz auch bei fast genug Nachschub stehen |
+| Wozu eine Ware dient | steht in der Erklärung der Betriebe, an der Kachel, an der Ware in der Übersicht und unter der Wahl der Schmiede |
+| Marktfenster | wie die Tafel. Es öffnet beim Anklicken des Marktes. Zusatz: "Handeln" im Gebäudefenster öffnet es wieder; "Vorrang" fehlt dort, weil am Markt niemand arbeitet |
+| Betriebe | Eingang, Ausgang und Menge je Minute wie auf den Tafeln, die Schmiede mit der Wahl Werkzeug oder Waffen |
+| Anlegestelle | Ware, was im Lager bleibt, Ladung, Abfahrt und Erlös. Unter 10 Stück steht "4 von 20 bereit" statt "an Bord", weil nur ganze Zehner fahren. Ist nichts da, steht dort "kein Tuch im Lager", ohne Warnzeichen |
+| Bauplatz der Anlegestelle | Winkel auf dem Wasser zeigen den Weg des Floßes. Wo es kaum fährt, sagt das Band es vorher, gebaut werden darf trotzdem |
+| Kacheln | 22 unter "Alle", die Reihe läuft seitlich: mit Mausrad, Pfeilknöpfen oder Tab, am Rand läuft sie weich aus. Das Gebäude der Einführung ist umrandet und rückt ins Bild. Auf einen Blick stehen sie in "Versorgung", "Handwerk" und "Handel" |
+| Rat zur Schmiede | einmal nach dem ersten Trupp, kein gezählter Schritt der Einführung |
+| Mühle und Anlegestelle | drehen sich selbst zum Wasser. Das Mühlrad steht, wenn niemand mahlt oder der Spieler weniger Bewegung wünscht |
+| Boote im Weg der Flöße | Lastkahn, Ruderboote, Schiffsmühle und Fischer verschwinden, sobald eine Anlegestelle steht, deren Flöße dort vorbeikommen |
+| Leute am Markt, Felder ohne ausgetretenen Rand | reine Anzeige |
 
 ## Große Marktburg
 

@@ -10,7 +10,7 @@ export interface Engine {
 	/** Without a land on the first one. Throws if there is no such land. */
 	create(seed: number, difficulty: number, land?: Land): void;
 	map(): Int32Array;
-	/** DEFINITIONS with FOLK_DEFINITIONS behind them. */
+	/** DEFINITIONS with FOLK_DEFINITIONS and WORKS_DEFINITIONS behind them. */
 	definitions(): Int32Array;
 	command(
 		player: number,
@@ -62,6 +62,11 @@ export interface FolkAccess {
 	folk(): Int32Array;
 }
 
+/** What the display has to know about wares, market and rafts. */
+export interface TradeAccess {
+	trade(): Int32Array;
+}
+
 interface SimExports {
 	memory: WebAssembly.Memory;
 	sim_new(seed: number, difficulty: number): void;
@@ -93,6 +98,10 @@ interface SimExports {
 	sim_folk_definitions_len(): number;
 	sim_folk(): number;
 	sim_folk_len(): number;
+	sim_trade_definitions(): number;
+	sim_trade_definitions_len(): number;
+	sim_trade(): number;
+	sim_trade_len(): number;
 	sim_tick(): void;
 	sim_snapshot(): number;
 	sim_snapshot_len(): number;
@@ -116,7 +125,9 @@ interface SimExports {
 
 export async function loadEngine(
 	wasm: BufferSource,
-): Promise<Engine & StateAccess & LandAccess & WayAccess & FolkAccess> {
+): Promise<
+	Engine & StateAccess & LandAccess & WayAccess & FolkAccess & TradeAccess
+> {
 	const { instance } = await WebAssembly.instantiate(wasm);
 	const sim = instance.exports as unknown as SimExports;
 	// The view is made anew each time, because the memory may have grown.
@@ -147,6 +158,7 @@ export async function loadEngine(
 			Int32Array.of(
 				...copy(sim.sim_definitions(), sim.sim_definitions_len()),
 				...copy(sim.sim_folk_definitions(), sim.sim_folk_definitions_len()),
+				...copy(sim.sim_trade_definitions(), sim.sim_trade_definitions_len()),
 			),
 		command: (...args) => sim.sim_command(...args),
 		canPlace: (...args) => sim.sim_can_place(...args),
@@ -159,6 +171,10 @@ export async function loadEngine(
 		folk: () => {
 			const pointer = sim.sim_folk();
 			return copy(pointer, sim.sim_folk_len());
+		},
+		trade: () => {
+			const pointer = sim.sim_trade();
+			return copy(pointer, sim.sim_trade_len());
 		},
 		tick: () => sim.sim_tick(),
 		snapshot: () => copy(sim.sim_snapshot(), sim.sim_snapshot_len()),

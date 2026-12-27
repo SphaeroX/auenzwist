@@ -35,10 +35,13 @@ const SOURCES: &[(&str, &[u8])] = sources![
     "rng.rs",
     "rules.rs",
     "save.rs",
+    "shortage.rs",
     "sim.rs",
     "snapshot.rs",
     "store.rs",
+    "trade.rs",
     "trails.rs",
+    "workshops.rs",
 ];
 
 #[allow(

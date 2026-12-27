@@ -13,6 +13,7 @@ import {
 	type Vec3,
 } from "./model-builder";
 import { createRandom } from "./noise";
+import { WORK_ARCHITECTS } from "./work-models";
 
 const {
 	hall,
@@ -38,17 +39,28 @@ export interface BuildingModel {
 	smoke: readonly Vec3[];
 	/** Where it burns when damaged, in the order in which that begins. At least three. */
 	fires: readonly Vec3[];
+	/** Water wheel that turns while people work. */
+	wheel?: Wheel;
 }
 
-interface Extras {
+/** Turns around z, its middle at `at`. */
+export interface Wheel {
+	at: Vec3;
+	radius: number;
+	width: number;
+}
+
+export interface Extras {
 	flags: Vec3[];
 	crests: Crest[];
 	smoke: Vec3[];
 	fires: Vec3[];
+	/** Water wheel that turns while people work. */
+	wheel?: Wheel;
 }
 
 /** Draws into the builder. `s` is the edge length of the plot in metres. */
-type Architect = (
+export type Architect = (
 	b: ModelBuilder,
 	s: number,
 	extras: Extras,
@@ -909,20 +921,6 @@ function pail(b: ModelBuilder, [x, y, z]: Vec3, content: Surface): void {
 	b.round([x, y + 0.2, z], 0.05, 0.2, 0.21, 8, part.IRON, null);
 }
 
-/** Board on two trestles with a bench on each side. */
-function tableAt(b: ModelBuilder, length: number, hasBenches = true): void {
-	b.box([0, 0.78, 0], [length, 0.1, 0.84], PLANKS);
-	for (const side of [-1, 1]) {
-		b.box([side * (length / 2 - 0.3), 0.3, 0], [0.12, 0.9, 0.62], OAK);
-		if (!hasBenches) continue;
-		b.box([0, 0.46, side * 0.78], [length - 0.1, 0.07, 0.3], PLANKS);
-		for (const end of [-1, 1]) {
-			const x = end * (length / 2 - 0.35);
-			b.box([x, 0.18, side * 0.78], [0.1, 0.54, 0.24], OAK);
-		}
-	}
-}
-
 /** Thatched milk house, beside it the open roof under which the cheese ripens. */
 const dairy: Architect = (b, s, extras) => {
 	const k = s / 12;
@@ -987,7 +985,7 @@ const dairy: Architect = (b, s, extras) => {
 	});
 
 	b.at(1.7 * k, 0, 3 * k, -0.05, () => {
-		tableAt(b, 2.5, false);
+		part.tableAt(b, 2.5, false);
 		for (let i = 0; i < 3; i++) loaf(b, [(i - 1.2) * 0.62, 0.83, 0], 0.28, 2);
 		loaf(b, [-0.45, 1, 0], 0.26, 0);
 		pail(b, [0.95, 0.83, 0.05], MILK);
@@ -1229,7 +1227,7 @@ const green: Architect = (b, s, extras) => {
 
 	const laid = (x: number, z: number, turn: number) => {
 		b.at(x * k, 0, z * k, turn, () => {
-			tableAt(b, 2.8);
+			part.tableAt(b, 2.8);
 			for (const at of [-0.95, 0.12, 0.95]) {
 				b.round([at, 0.83, 0.14], 0.19, 0.08, 0.06, 7, CLAY);
 			}
@@ -1305,6 +1303,7 @@ const ARCHITECTS: Record<BuildingKind, Architect> = {
 	dairy,
 	well,
 	green,
+	...WORK_ARCHITECTS,
 };
 
 /** Kinds whose buildings differ by `variant`. */

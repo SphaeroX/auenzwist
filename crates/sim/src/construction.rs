@@ -1,10 +1,9 @@
 //! Building, demolishing and training.
 
 use crate::data::{
-    CASTLE_EXTRA, CASTLE_REACH, CASTLE_SIZE, DEMOLISH_REFUND_PERCENT, EventKind, FOOD, Goods, Kind,
-    MAX_SLOPE_PER_TILE, QUEUE_LIMIT, Reason, STOREHOUSE_REACH, Site, Stall, Troop,
+    CASTLE_EXTRA, CASTLE_REACH, CASTLE_SIZE, DEMOLISH_REFUND_PERCENT, EventKind, Goods, Kind,
+    MAX_SLOPE_PER_TILE, QUEUE_LIMIT, Reason, STOREHOUSE_REACH, Site, Stall, Troop, Ware,
 };
-use crate::folk;
 use crate::map::Terrain;
 use crate::math::{Point, UNIT};
 use crate::path::{self, FAR, FieldKey};
@@ -13,6 +12,8 @@ use std::ops::RangeInclusive;
 
 /// Tiles before the gate, across and along the road, where the computer builds only in need.
 const GATE_SQUARE: (i32, i32) = (6, 4);
+/// Worse than any way to a landing with a current.
+const STILL_WATER: i32 = 100_000;
 /// Worse than any score of a place that is not in the way.
 const FAR_OFF: i32 = 1_000_000;
 
@@ -150,7 +151,7 @@ impl Sim {
             owner.goods[good] -= amount;
             owner.spent[good] += amount;
         }
-        folk::fit(&mut owner.larder, owner.goods[FOOD]);
+        self.fit_table(player);
     }
 
     pub(crate) fn receive(&mut self, player: usize, goods: &Goods) {
@@ -201,6 +202,14 @@ impl Sim {
             stall: Stall::UnderConstruction,
             cooldown: 0,
             is_piled: false,
+            supply: 0,
+            ready: 0,
+            makes_arms: false,
+            tools_until: 0,
+            starving_since: None,
+            cargo: (kind == Kind::Landing).then_some(Ware::Cloth),
+            reserve: 0,
+            next_raft: 0,
         };
         if finished {
             building.built = building.work_needed();
@@ -241,6 +250,7 @@ impl Sim {
                 .map(|amount| amount * percent / 100),
         );
         self.refund_queue(player, &building.queue);
+        self.clear_out(&building);
         self.remove_building(id);
         Ok(())
     }
@@ -341,6 +351,10 @@ impl Sim {
                     Site::Anywhere if kind == Kind::Tower => center.dist(outpost),
                     // Leaves a square in front of the castle.
                     Site::Anywhere => (from_home - 6 * UNIT - CASTLE_EXTRA).abs(),
+                    Site::Shore if kind == Kind::Landing => {
+                        let way = ways[(y * self.map.size + x) as usize].min(9_999) as i32;
+                        way + i32::from(!self.has_good_current(x, y)) * STILL_WATER
+                    }
                     _ => ways[(y * self.map.size + x) as usize].min(9_999) as i32,
                 };
                 let is_in_the_way = self.is_before_gate(player, x, y, size);

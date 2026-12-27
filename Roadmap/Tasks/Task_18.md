@@ -69,6 +69,8 @@ Der Task gilt erst als fertig, wenn alle Punkte erfüllt und durch Tests oder ei
 
 ## Notizen zu diesem Task
 
+- **Aus Task_10 (2026-12-27):** Spielraum für Boni am Handel: Floßpreis höchstens +9 %, Kaufnachlass höchstens 8 %. Darüber entsteht Gewinn aus bloßem Handel (`docs/research/Task_10-economy.md`).
+
 Taskspezifische Informationen während der Arbeit hier festhalten. Taskübergreifendes gehört in `Roadmap/README.md`.
 
 ## Abschluss-Checkliste

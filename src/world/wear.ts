@@ -92,6 +92,8 @@ export function paintWear(
 		return { x, y, size, kind };
 	});
 	for (const { x, y, size, kind } of plots) {
+		// Meadow up to the fence; the soil belongs to the model.
+		if (kind === "grainField" || kind === "flaxField") continue;
 		if (kind === "green") {
 			// A meadow: only the round where people dance is trodden.
 			const [middleX, middleY] = [x + size / 2, y + size / 2];

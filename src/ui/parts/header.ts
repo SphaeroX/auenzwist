@@ -5,8 +5,9 @@ import { moodView } from "../folk";
 import { formatNumber, formatTicks } from "../format";
 import type { Match } from "../match";
 import { moodLevel, moodReasons } from "../rules";
+import { goodsView } from "../trade";
 import { h, type VNode } from "../vdom";
-import { DISH_ICONS, GOOD_ICONS, icon, keySign } from "./common";
+import { arrow, DISH_ICONS, GOOD_ICONS, icon, keySign } from "./common";
 
 type Level = "low" | "empty" | "full" | null;
 
@@ -74,14 +75,7 @@ function trend(change: number): VNode {
 			class: "az-res-trend caption",
 			"data-dir": change > 0 ? "up" : "down",
 		},
-		h(
-			"svg",
-			{ viewBox: "0 0 12 14", "aria-hidden": "true" },
-			h("path", {
-				d: "M6 1 11 7H7.500V13H4.500V7H1Z",
-				fill: "currentColor",
-			}),
-		),
+		arrow(),
 		`${change > 0 ? "+" : "\u2212"}${Math.abs(change)}`,
 	);
 }
@@ -122,6 +116,7 @@ function goodItem(match: Match, good: Good): Item {
 function larder({ snapshot }: Match): VNode | null {
 	const folk = snapshot?.folk?.players[HUMAN];
 	if (!folk) return null;
+	const bread = snapshot?.trade?.players[HUMAN]?.stock.bread;
 	const row = (name: string, amount: number, sign?: VNode) =>
 		h(
 			"li",
@@ -136,7 +131,9 @@ function larder({ snapshot }: Match): VNode | null {
 		...DISHES.map((dish) =>
 			row(t(`dish.${dish}`), folk.larder[dish], icon(DISH_ICONS[dish], 22)),
 		),
-		row(t("dish.castle"), folk.castleStock),
+		bread !== undefined &&
+			row(t("good.bread"), bread, icon(GOOD_ICONS.food, 22)),
+		row(t("dish.castle"), Math.max(0, folk.castleStock - (bread ?? 0))),
 	);
 }
 
@@ -226,6 +223,7 @@ export function header(match: Match): VNode {
 				items.map(resource),
 			),
 		),
+		goodsButton(match),
 		h(
 			"p",
 			{ class: "azs-dtime caption" },
@@ -241,6 +239,28 @@ export function header(match: Match): VNode {
 		headButton(t("head.menu"), icon("menu"), match.keys.sign("openMenu"), () =>
 			match.act("openMenu"),
 		),
+	);
+}
+
+/** One button for all wares of the chains; a sign tells that something is missing. */
+function goodsButton(match: Match): VNode | null {
+	const view = goodsView(match.snapshot);
+	if (!view) return null;
+	const { stalled } = view;
+	const chain = stalled && t(`chain.${stalled.id}`);
+	return h(
+		"button",
+		{
+			type: "button",
+			class: "azs-dhead__btn ui-head-goods label",
+			"aria-expanded": String(match.overlay === "goods"),
+			"aria-label": chain ? t("goods.stalled", { chain }) : t("goods.title"),
+			"data-opens": "goods",
+			onClick: () => match.toggleOverlay("goods"),
+		},
+		icon("trade-goods", 30),
+		stalled && icon("warning", 20, "ui-head-sign"),
+		h("span", {}, t("goods.title")),
 	);
 }
 

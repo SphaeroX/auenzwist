@@ -17,6 +17,7 @@ import type { FigureTracker } from "./figure-tracker";
 import type { Ground } from "./ground";
 import { barHeight, placeSigns, SIGN, SIGN_GAP, SIGN_LIFT } from "./labels";
 import { clamp, smoothstep } from "./noise";
+import { raftCourse } from "./raft-course";
 import { createGroundSigns, pixelAt, plate } from "./sign-tools";
 import { arrowModel } from "./site-models";
 import type { SpriteName } from "./sprite-atlas";
@@ -241,6 +242,32 @@ export function createMarks(
 		}
 	};
 
+	/** Arrowheads on the water: this way the rafts of a planned landing will go. */
+	const raftWay = (
+		sprites: SpriteLayers,
+		{ x, y }: { x: number; y: number },
+		distance: number,
+	): void => {
+		const { size } = shapeOf("landing");
+		const course = raftCourse(ground.map, { x, y }, size) ?? [];
+		const width = Math.max(0.16, distance * 0.0024);
+		for (let i = 1; i < course.length; i += 2) {
+			const [from, to] = [course[i - 1], course[i]];
+			if (!from || !to) continue;
+			const [dx, dy] = [to.x - from.x, to.y - from.y];
+			const far = Math.hypot(dx, dy) || 1;
+			const [fx, fy] = [dx / far, dy / far];
+			const tip = { x: to.x + 0.5 + fx * 0.3, y: to.y + 0.5 + fy * 0.3 };
+			for (const side of [-0.5, 0.5]) {
+				const end = {
+					x: tip.x - fx * 0.55 - fy * side,
+					y: tip.y - fy * 0.55 + fx * side,
+				};
+				stroke(sprites.ground, "line", end, tip, width, WHITE, 0.95);
+			}
+		}
+	};
+
 	const marks: Marks = {
 		selection: { buildings: [], squads: [] },
 		hovered: null,
@@ -372,6 +399,9 @@ export function createMarks(
 				outline(sprites, preview.x, preview.y, size, eye.distance);
 				if (preview.building === "well") {
 					waterReach(input, { ...preview, owner: HUMAN }, true);
+				}
+				if (preview.building === "landing") {
+					raftWay(sprites, preview, eye.distance);
 				}
 				// The preview hides most of its plot, so the sign floats above it as well.
 				const x = (preview.x + size / 2) * METERS_PER_TILE;

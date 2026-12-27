@@ -277,7 +277,7 @@ export function rowboatModel(manned = false): ModelMesh {
 
 /** Height of the wheel's axle above the water and radius of the wheel. */
 export const MILL_AXLE = 1.85;
-const WHEEL = 2.4;
+export const WHEEL = 2.4;
 /** Middle of the wheel beside the middle of the mill. */
 export const MILL_WHEEL_X = 0.95;
 
@@ -349,7 +349,7 @@ export function millModel(): ModelMesh {
 	return b.build();
 }
 
-/** Undershot wheel around the x axis, its middle in the origin. */
+/** Undershot wheel around the x axis, its middle in the origin. Also turns at the built mill. */
 export function waterWheelModel(): ModelMesh {
 	const b = new ModelBuilder(false);
 	const spokes = 10;

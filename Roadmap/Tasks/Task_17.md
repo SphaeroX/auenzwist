@@ -83,6 +83,8 @@ Der Task gilt erst als fertig, wenn alle Punkte erfüllt und durch Tests oder ei
 
 - **Aus Task_09 (2026-12-26):** Der Rat, bei Hunger einen Trupp zu entlassen, ist nur durch einen Oberflächentest geprüft. In einer echten Partie ansehen.
 
+- **Aus Task_10 (2026-12-27):** Beim Skriptspiel stürzte die Seite einmal ab ("Target crashed", 1280x720, Klick auf die Schmiede nach etwa 8 Minuten), danach in vier Läufen nicht mehr; Ursache unbekannt. Bildzeit mit den neuen Modellen auf einfacher Grafik ungemessen. Der Satz "Die Mühle braucht fließendes Wasser." stimmt nicht ganz, jedes Ufer genügt; ein bestehender Test legt ihn fest, Änderung nur mit Freigabe des Nutzers.
+
 Taskspezifische Informationen während der Arbeit hier festhalten. Taskübergreifendes gehört in `Roadmap/README.md`.
 
 ## Abschluss-Checkliste

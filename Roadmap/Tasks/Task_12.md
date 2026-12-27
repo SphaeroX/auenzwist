@@ -67,6 +67,8 @@ Der Task gilt erst als fertig, wenn alle Punkte erfüllt und durch Tests oder ei
 
 - **Aus Task_04 (2026-12-25):** Drei Truppenarten, Formationen, Moral, Auffüllen, Zusammenlegen und Entlassen laufen in der Demo. Vom Nutzer hier abzunehmen: Ausbildung im Waffenhaus, Mannstärke und Rückfragen; danach U, J und Entf in `CONTROLS.md` und im Artefakt ergänzen. Männer im dichten Wald sind noch dunkel.
 
+- **Aus Task_10 (2026-12-27):** Waffen aus der Schmiede geben neuen Männern 10 % mehr Schaden gegen Soldaten, nicht gegen Gebäude. Beim Abstimmen der Truppenarten mitrechnen.
+
 Taskspezifische Informationen während der Arbeit hier festhalten. Taskübergreifendes gehört in `Roadmap/README.md`.
 
 ## Abschluss-Checkliste

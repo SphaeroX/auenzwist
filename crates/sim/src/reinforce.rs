@@ -269,6 +269,7 @@ impl Sim {
             cooldown: 0,
             blocked: 0,
         };
+        self.arm(owner, soldier.id);
         self.soldiers.insert(members.end, soldier);
         self.assign_slots(at);
         true

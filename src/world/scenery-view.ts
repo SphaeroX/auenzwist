@@ -13,6 +13,7 @@ import { type Eye, sphereInView } from "./camera-rig";
 import type { Ground } from "./ground";
 import type { ModelMesh } from "./model-builder";
 import type { QualitySettings } from "./quality";
+import { isInFairway } from "./rafts";
 import { createRiver } from "./river";
 import {
 	Carter,
@@ -45,7 +46,7 @@ import type { SizeOf } from "./wear";
 type TintBatch = Batch<"tint">;
 
 /** Radians per second: about four turns of the mill wheel in a minute. */
-const MILL_TURN = 0.42;
+export const MILL_TURN = 0.42;
 /** Tiles per second. */
 const ROW_SPEED = 0.16;
 /** Metres that the ox walks in one swing of its legs, and how far they swing. */
@@ -149,6 +150,7 @@ export function createScenery(
 	};
 
 	const hidden = new Set<Vessel>();
+	let isFishing = true;
 	const carters = ground.map.castles.map(() => new Carter(null));
 	let last: number | null = null;
 	let isSettled = false;
@@ -189,9 +191,26 @@ export function createScenery(
 		);
 	};
 
+	/** The fisherman stays at home when rafts would meet him anywhere on his round. */
+	const crossesFairway = (buildings: readonly BuildingState[]): boolean => {
+		const { course } = boats;
+		if (!course) return false;
+		for (let at = 0; at < course.length; at++) {
+			const boat = {
+				...course.at(at),
+				sin: 0,
+				cos: 1,
+				halfLength: 0.5,
+				halfWidth: 0.5,
+			};
+			if (isInFairway(boat, buildings, ground.map, sizeOf)) return true;
+		}
+		return false;
+	};
+
 	const drawFisherman = (eye: Eye, seconds: number): void => {
 		const { course } = boats;
-		if (!course || !fisherman) return;
+		if (!course || !fisherman || !isFishing) return;
 		const at = seconds * ROW_SPEED;
 		const here = course.at(at);
 		const x = here.x * METERS_PER_TILE;
@@ -252,8 +271,14 @@ export function createScenery(
 		settle(buildings) {
 			hidden.clear();
 			for (const vessel of [boats.mill, boats.barge, ...boats.rowboats]) {
-				if (vessel && isBuiltUp(vessel, buildings, sizeOf)) hidden.add(vessel);
+				if (
+					vessel &&
+					(isBuiltUp(vessel, buildings, sizeOf) ||
+						isInFairway(vessel, buildings, ground.map, sizeOf))
+				)
+					hidden.add(vessel);
 			}
+			isFishing = !crossesFairway(buildings);
 			for (const [owner, carter] of carters.entries()) {
 				carter.reroute(cartRoute(ground, ways, buildings, sizeOf, owner));
 				// At the start of a match the carts are on their way already.

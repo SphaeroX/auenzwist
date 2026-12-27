@@ -1,6 +1,7 @@
 /** Turns the integer buffers of the simulation into objects. Layouts: `protocol.ts`. */
 
 import {
+	ALL_BUILDINGS,
 	BUILDING,
 	BUILDING_DEFINITION_STRIDE,
 	BUILDINGS,
@@ -24,6 +25,8 @@ import {
 	GOODS,
 	type Goods,
 	HOME,
+	LACK,
+	type LackState,
 	LINE_PLAN,
 	LINES,
 	type LinePlan,
@@ -35,9 +38,14 @@ import {
 	type PlayerState,
 	PROJECTILE,
 	PROTOCOL_VERSION,
+	RAFT,
+	type RaftState,
 	REASONS,
 	REFILL,
 	type RefillState,
+	SHORTAGES,
+	SITE,
+	type SiteState,
 	SNAPSHOT_HEADER,
 	type Snapshot,
 	SPOTS,
@@ -48,13 +56,22 @@ import {
 	type Stretch,
 	TICKS_PER_SECOND,
 	type Tile,
+	TRADE_HEADER,
+	TRADER,
 	TROOP_DEFINITION_STRIDE,
 	TROOPS,
+	type Trade,
 	type TroopDefinition,
 	UNITS_PER_TILE,
+	WARES,
 	WAYS,
 	type Ways,
 	WELL,
+	WORK_DEFINITION_STRIDE,
+	WORKS,
+	WORKS_DEFINITIONS,
+	type WorkDefinition,
+	type WorksDefinition,
 } from "./protocol";
 
 type Read = (field: number) => number;
@@ -159,9 +176,11 @@ export function decodeMap(data: Int32Array, places?: Int32Array): GameMap {
 	};
 }
 
-function buildingDefinition(id: number, read: Read): BuildingDefinition {
+/** What all buildings have in common, whatever they produce. */
+function plainDefinition(
+	read: Read,
+): Omit<BuildingDefinition, "kind" | "produces"> {
 	return {
-		kind: named(BUILDINGS, id),
 		size: read(0),
 		cost: goodsAt(read, 1),
 		buildSeconds: read(6) / TICKS_PER_SECOND,
@@ -169,8 +188,64 @@ function buildingDefinition(id: number, read: Read): BuildingDefinition {
 		hp: read(8),
 		housing: read(9),
 		storage: read(10),
-		produces: namedOrNull(GOODS, read(11)),
 		perMinute: read(12),
+	};
+}
+
+function buildingDefinition(id: number, read: Read): BuildingDefinition {
+	return {
+		kind: named(BUILDINGS, id),
+		...plainDefinition(read),
+		produces: namedOrNull(GOODS, read(11)),
+	};
+}
+
+function workDefinition(id: number, read: Read): WorkDefinition {
+	const more = BUILDING_DEFINITION_STRIDE;
+	const ware = namedOrNull(WARES, read(more));
+	return {
+		kind: named(WORKS, id),
+		...plainDefinition(read),
+		produces: namedOrNull(WARES, read(11)),
+		input: ware && { ware, amount: read(more + 1) },
+		load: read(more + 2),
+	};
+}
+
+function worksDefinition(data: Int32Array): WorksDefinition {
+	checkVersion(data, "works definitions");
+	const read = reader(data, 0);
+	const count = read(WORKS_DEFINITIONS.count);
+	const wares = read(WORKS_DEFINITIONS.wares);
+	const ladder = read(WORKS_DEFINITIONS.steps) + 1;
+	const stride = 1 + 2 * ladder;
+	const first = WORKS_DEFINITIONS.buildings + count * WORK_DEFINITION_STRIDE;
+	check(data, first + wares * stride, "works definitions");
+	const prices: WorksDefinition["prices"] = Object.fromEntries(
+		WARES.flatMap((ware, id) => {
+			const at = first + id * stride;
+			const raft = read(at);
+			if (raft === 0) return [];
+			const from = (start: number) =>
+				Array.from(data.subarray(start, start + ladder));
+			const sell = from(at + 1 + ladder);
+			return [[ware, { raft, buy: from(at + 1), sell }]];
+		}),
+	);
+	return {
+		buildings: Array.from({ length: count }, (_, id) =>
+			workDefinition(
+				id,
+				reader(data, WORKS_DEFINITIONS.buildings + id * WORK_DEFINITION_STRIDE),
+			),
+		),
+		prices,
+		lot: read(WORKS_DEFINITIONS.lot),
+		largestRaft: read(WORKS_DEFINITIONS.largestRaft),
+		raftJourneyTicks: read(WORKS_DEFINITIONS.raftJourney),
+		raftPauseTicks: read(WORKS_DEFINITIONS.raftPause),
+		toolTicks: read(WORKS_DEFINITIONS.toolTicks),
+		armedPercent: read(WORKS_DEFINITIONS.armedPercent),
 	};
 }
 
@@ -194,7 +269,9 @@ function withFolk(definitions: Definitions, data: Int32Array): Definitions {
 	const count = read(FOLK_DEFINITIONS.count);
 	const dishes =
 		FOLK_DEFINITIONS.buildings + count * BUILDING_DEFINITION_STRIDE;
-	check(data, dishes + first + count, "folk definitions");
+	const end = dishes + first + count;
+	const works = data.subarray(end);
+	if (works.length === 0) check(data, end, "folk definitions");
 	const later = Array.from({ length: count }, (_, i) =>
 		buildingDefinition(
 			first + i,
@@ -213,6 +290,7 @@ function withFolk(definitions: Definitions, data: Int32Array): Definitions {
 			arrivalMood: read(FOLK_DEFINITIONS.arrivalMood),
 			wellReachTiles: read(FOLK_DEFINITIONS.wellReach) / UNITS_PER_TILE,
 		},
+		...(works.length > 0 && { works: worksDefinition(works) }),
 	};
 }
 
@@ -261,7 +339,7 @@ function player(read: Read): PlayerState {
 function building(read: Read): BuildingState {
 	return {
 		id: read(BUILDING.id),
-		kind: named(BUILDINGS, read(BUILDING.kind)),
+		kind: named(ALL_BUILDINGS, read(BUILDING.kind)),
 		owner: read(BUILDING.owner),
 		x: read(BUILDING.x),
 		y: read(BUILDING.y),
@@ -415,6 +493,87 @@ export function decodeFolk(data: Int32Array): Folk {
 	);
 	check(data, at, "folk");
 	return { players, homes: new Map(homes), wells: new Map(wells) };
+}
+
+function site(read: Read): SiteState {
+	return {
+		supply: read(SITE.supply),
+		ready: read(SITE.ready),
+		makes: namedOrNull(WARES, read(SITE.makes)),
+		toolTicks: read(SITE.toolTicks),
+		cargo: namedOrNull(WARES, read(SITE.cargo)),
+		reserve: read(SITE.reserve),
+		raftProgress: read(SITE.raftProgress) / 1000,
+		riverTiles: read(SITE.river),
+	};
+}
+
+function raft(read: Read): RaftState {
+	return {
+		id: read(RAFT.id),
+		owner: read(RAFT.owner),
+		ware: named(WARES, read(RAFT.ware)),
+		amount: read(RAFT.amount),
+		x: read(RAFT.x) / UNITS_PER_TILE,
+		y: read(RAFT.y) / UNITS_PER_TILE,
+		heading: read(RAFT.heading),
+		ticksLeft: read(RAFT.ticksLeft),
+	};
+}
+
+function lack(read: Read): LackState {
+	const id = read(LACK.building);
+	return {
+		stalled: read(LACK.stalled),
+		ware: named(WARES, read(LACK.ware)),
+		cause: named(SHORTAGES, read(LACK.cause)),
+		kind: named(ALL_BUILDINGS, read(LACK.kind)),
+		building: id === -1 ? null : id,
+		need: read(LACK.need),
+		supply: read(LACK.supply),
+	};
+}
+
+export function decodeTrade(data: Int32Array): Trade {
+	checkVersion(data, "trade");
+	const head = reader(data, 0);
+	let at: number = TRADE_HEADER.length;
+	const section = <T>(
+		field: number,
+		stride: number,
+		decode: (read: Read) => T,
+	) =>
+		Array.from({ length: head(field) }, () => {
+			const entry = decode(reader(data, at));
+			at += stride;
+			return entry;
+		});
+	const traders = section(TRADE_HEADER.players, TRADER.stride, (read) => ({
+		stock: valuesAt(WARES, read, TRADER.stock),
+		armed: read(TRADER.armed),
+		hasBread: read(TRADER.hasBread) !== 0,
+	}));
+	const sites = section(
+		TRADE_HEADER.sites,
+		SITE.stride,
+		(read) => [read(SITE.id), site(read)] as const,
+	);
+	const rafts = section(TRADE_HEADER.rafts, RAFT.stride, raft);
+	const lacks = section(
+		TRADE_HEADER.lacks,
+		LACK.stride,
+		(read) => [read(LACK.player), lack(read)] as const,
+	);
+	check(data, at, "trade");
+	return {
+		priceSteps: valuesAt(WARES, head, TRADE_HEADER.prices),
+		players: traders.map((trader, player) => ({
+			...trader,
+			lacks: lacks.filter(([owner]) => owner === player).map(([, one]) => one),
+		})),
+		sites: new Map(sites),
+		rafts,
+	};
 }
 
 function tileAt(tile: number, size: number): Tile {

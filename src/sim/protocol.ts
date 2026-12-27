@@ -25,6 +25,8 @@
  *   sim_folk_definitions(), sim_folk_definitions_len()   layout: FOLK_DEFINITIONS
  *   sim_folk() -> ptr, sim_folk_len() -> u32             layout: FOLK. The length holds for the
  *                                                        last list, so ask for it afterwards
+ *   sim_trade_definitions(), sim_trade_definitions_len() layout: WORKS_DEFINITIONS
+ *   sim_trade() -> ptr, sim_trade_len() -> u32           layout: TRADE_HEADER, length as for sim_folk
  *   sim_tick()                                           one step, 1/10 s
  *   sim_snapshot() -> ptr, sim_snapshot_len() -> u32     layout: SNAPSHOT, clears the events
  *   sim_checksum() -> u32                                one sum over all parts except the map
@@ -91,7 +93,23 @@ export const BUILDINGS = [
 	"well",
 	"green",
 ] as const;
-export type BuildingKind = (typeof BUILDINGS)[number];
+
+/** Fields, workshops and places of trade. Their ids follow those of `BUILDINGS`. */
+export const WORKS = [
+	"grainField",
+	"flaxField",
+	"mill",
+	"bakery",
+	"weaver",
+	"smithy",
+	"market",
+	"landing",
+] as const;
+export type WorkKind = (typeof WORKS)[number];
+
+/** Index = id. */
+export const ALL_BUILDINGS = [...BUILDINGS, ...WORKS] as const;
+export type BuildingKind = (typeof ALL_BUILDINGS)[number];
 
 /** Index = id. */
 export const TROOPS = ["spearman", "archer", "footKnight"] as const;
@@ -100,6 +118,34 @@ export type TroopKind = (typeof TROOPS)[number];
 /** Order of the goods in every layout. */
 export const GOODS = ["wood", "stone", "iron", "food", "coins"] as const;
 export type Good = (typeof GOODS)[number];
+
+/** Everything that lies in a store. The first five are `GOODS`. Index = id. */
+export const WARES = [
+	...GOODS,
+	"grain",
+	"flour",
+	"flax",
+	"cloth",
+	"tools",
+	"arms",
+	/** Part of the food, like the dishes. Only the bakery makes it, nobody trades it. */
+	"bread",
+] as const;
+export type Ware = (typeof WARES)[number];
+
+/** Why a ware does not come. Index = id. */
+export const SHORTAGES = [
+	"none",
+	/** Nobody makes it here. */
+	"noBuilding",
+	"underConstruction",
+	"noWorkers",
+	"noWay",
+	"storeFull",
+	/** It is made, but less than is needed. */
+	"tooLittle",
+] as const;
+export type Shortage = (typeof SHORTAGES)[number];
 
 /** Kinds of food. Index = id. */
 export const DISHES = ["fish", "vegetables", "cheese"] as const;
@@ -190,6 +236,10 @@ export const REASONS = [
 	"lineTooLong",
 	/** Every tile of the line is there already or a crossing. */
 	"nothingToBuild",
+	/** Buying and selling need a finished market. */
+	"needsMarket",
+	/** Not everything that was ordered fits into the store. */
+	"storeFull",
 ] as const;
 export type Reason = (typeof REASONS)[number];
 
@@ -230,6 +280,14 @@ export const COMMANDS = {
 	dismiss: 15,
 	/** a line id, b first tile, c last tile, both as `tileOperand` */
 	buildLine: 16,
+	/** a ware id, b lots of `works.lot` pieces. All of them or none. */
+	buy: 17,
+	/** as `buy` */
+	sell: 18,
+	/** a landing, b ware id or -1 for no rafts, c pieces that always stay in the store */
+	loadRafts: 19,
+	/** a smithy, b 0 tools or 1 arms */
+	forge: 20,
 } as const;
 export type CommandKind = keyof typeof COMMANDS;
 
@@ -329,6 +387,8 @@ export const STALLS = [
 	"storageFull",
 	"noPath",
 	"underConstruction",
+	/** The ware that is worked up here is missing. `Trade` tells why. */
+	"noMaterial",
 ] as const;
 export type Stall = (typeof STALLS)[number];
 
@@ -516,7 +576,7 @@ export const FIGURE = {
 	/** 0..1023 for a full turn, 0 looks south (+y), 256 looks east (+x) */
 	heading: 5,
 	activity: 6,
-	/** Carried good or -1. */
+	/** Carried ware or -1. */
 	carries: 7,
 	/** Squad or -1. */
 	squad: 8,
@@ -653,6 +713,97 @@ export const HOME = { id: 0, residents: 1, hasWater: 2, stride: 3 } as const;
 /** Finished wells. */
 export const WELL = { id: 0, houses: 1, stride: 2 } as const;
 
+/**
+ * Behind FOLK_DEFINITIONS in the same message: header, `count` buildings as in DEFINITIONS, but
+ * each with three more numbers: ware it needs or -1, pieces of it for a turn, pieces a turn
+ * gives. What it produces is a ware. Then for each ware the coins for a lot by raft, for buying
+ * at 0 to `steps` steps above rest and for selling at 0 to `steps` steps below, 0 for wares that
+ * nobody trades.
+ */
+export const WORKS_DEFINITIONS = {
+	version: 0,
+	/** Id of the first building in this list. */
+	first: 1,
+	count: 2,
+	wares: 3,
+	/** Farthest a price gets from rest. */
+	steps: 4,
+	lot: 5,
+	largestRaft: 6,
+	raftJourney: 7,
+	raftPause: 8,
+	toolTicks: 9,
+	armedPercent: 10,
+	buildings: 11,
+} as const;
+export const WORK_DEFINITION_STRIDE = BUILDING_DEFINITION_STRIDE + 3;
+
+/**
+ * Header with the steps of all prices, then the sections trader (one for each player), site,
+ * raft and lack in this order.
+ */
+export const TRADE_HEADER = {
+	version: 0,
+	players: 1,
+	sites: 2,
+	rafts: 3,
+	lacks: 4,
+	/** One for each ware. */
+	prices: 5,
+	length: 17,
+} as const;
+
+export const TRADER = {
+	stock: 0,
+	armed: 12,
+	hasBread: 13,
+	stride: 14,
+} as const;
+
+/** Finished workplaces that make a ware or wear out tools, and landings. */
+export const SITE = {
+	id: 0,
+	supply: 1,
+	ready: 2,
+	/** Ware or -1. */
+	makes: 3,
+	toolTicks: 4,
+	/** Ware or -1. */
+	cargo: 5,
+	reserve: 6,
+	/** 0..1000 */
+	raftProgress: 7,
+	river: 8,
+	stride: 9,
+} as const;
+
+export const RAFT = {
+	id: 0,
+	owner: 1,
+	ware: 2,
+	amount: 3,
+	/** Fixed point. */
+	x: 4,
+	y: 5,
+	/** As for figures. */
+	heading: 6,
+	ticksLeft: 7,
+	stride: 8,
+} as const;
+
+export const LACK = {
+	player: 0,
+	stalled: 1,
+	ware: 2,
+	cause: 3,
+	kind: 4,
+	/** Or -1. */
+	building: 5,
+	need: 6,
+	supply: 7,
+	stride: 8,
+} as const;
+
 export interface GameMap {
 	width: number;
 	height: number;
@@ -690,6 +841,43 @@ export interface BuildingDefinition {
 	dish?: Dish;
 }
 
+export interface WorkDefinition
+	extends Omit<BuildingDefinition, "kind" | "produces" | "dish"> {
+	kind: WorkKind;
+	/** The smithy makes tools or, if told so, arms. */
+	produces: Ware | null;
+	/** Taken from the store for one turn. */
+	input: { ware: Ware; amount: number } | null;
+	/** Pieces from one turn. */
+	load: number;
+}
+
+/** Coins for one lot. */
+export interface WarePrices {
+	/** Index = steps above rest; below rest the first one holds. */
+	buy: readonly number[];
+	/** Index = steps below rest; above rest the first one holds. */
+	sell: readonly number[];
+	/** Always the same, however much goes down the river. */
+	raft: number;
+}
+
+export interface WorksDefinition {
+	buildings: readonly WorkDefinition[];
+	/** Without coins and bread, which nobody trades. Food does not go by raft. */
+	prices: Readonly<Partial<Record<Ware, WarePrices>>>;
+	/** Pieces that change hands at once. */
+	lot: number;
+	largestRaft: number;
+	raftJourneyTicks: number;
+	/** From one raft of a landing to the next. */
+	raftPauseTicks: number;
+	/** So long a workplace works faster with one tool. */
+	toolTicks: number;
+	/** Damage of a soldier with arms from the smithy, 100 without them. */
+	armedPercent: number;
+}
+
 export interface FolkDefinition {
 	moodBase: number;
 	leavingMood: number;
@@ -712,6 +900,8 @@ export interface Definitions {
 	troops: readonly TroopDefinition[];
 	/** From the real simulation always. */
 	folk?: FolkDefinition;
+	/** From the real simulation always. */
+	works?: WorksDefinition;
 }
 
 export interface PlayerState {
@@ -736,7 +926,7 @@ export interface FolkState {
 	/** The mood they are heading for. */
 	target: number;
 	larder: Record<Dish, number>;
-	/** Food of no particular kind. */
+	/** Food of no particular kind, and the bread. */
 	castleStock: number;
 	/** Dishes that count for the variety. */
 	onTable: readonly Dish[];
@@ -765,6 +955,73 @@ export interface Folk {
 	homes: ReadonlyMap<number, HomeState>;
 	/** Houses that each well serves, by id of the building. */
 	wells: ReadonlyMap<number, number>;
+}
+
+/** Why a workshop stands still: the first cause, however far back in the chain it is. */
+export interface LackState {
+	/** The workshop. */
+	stalled: number;
+	ware: Ware;
+	cause: Shortage;
+	/** Where the ware comes from. */
+	kind: BuildingKind;
+	/** Building with the cause, `null` if there is none yet. */
+	building: number | null;
+	/** Per minute, for all workshops together. */
+	need: number;
+	/** Per minute, at present. */
+	supply: number;
+}
+
+export interface TraderState {
+	/** Food includes the bread. */
+	stock: Record<Ware, number>;
+	/** Soldiers with arms from the smithy. */
+	armed: number;
+	/** Bread counts for the variety on the table. */
+	hasBread: boolean;
+	lacks: readonly LackState[];
+}
+
+export interface SiteState {
+	/** Pieces that wait here to be worked up. */
+	supply: number;
+	/** Pieces that wait here to be carried off. */
+	ready: number;
+	makes: Ware | null;
+	/** So long the present tool still holds, 0 without one. */
+	toolTicks: number;
+	/** What the rafts of a landing load. */
+	cargo: Ware | null;
+	reserve: number;
+	/** 0..1 until the next raft lies ready. */
+	raftProgress: number;
+	/** River before a landing, 0 on a lake, -1 where no raft ever starts. */
+	riverTiles: number;
+}
+
+/** Always runs with the water. Paid when `ticksLeft` is over, then it is gone. */
+export interface RaftState {
+	id: number;
+	owner: number;
+	ware: Ware;
+	amount: number;
+	/** Tiles. */
+	x: number;
+	y: number;
+	/** 0..1023 as for figures. */
+	heading: number;
+	ticksLeft: number;
+}
+
+export interface Trade {
+	/** Steps from rest, shared by both players: above 0 is dear, below cheap. */
+	priceSteps: Record<Ware, number>;
+	/** Index = player. */
+	players: readonly TraderState[];
+	/** By id of the building. */
+	sites: ReadonlyMap<number, SiteState>;
+	rafts: readonly RaftState[];
 }
 
 export interface BuildingState {
@@ -843,6 +1100,8 @@ export interface Snapshot {
 	events: readonly GameEvent[];
 	/** From the real simulation always. */
 	folk?: Folk;
+	/** From the real simulation always. */
+	trade?: Trade;
 }
 
 export interface TileSpot extends Tile {
@@ -955,6 +1214,8 @@ export type FromWorker =
 			ways?: Int32Array;
 			/** Layout: FOLK. */
 			folk?: Int32Array;
+			/** Layout: TRADE_HEADER. */
+			trade?: Int32Array;
 	  }
 	| { type: "answer"; request: number; reason: Reason }
 	| { type: "saved"; request: number; data: Int32Array }

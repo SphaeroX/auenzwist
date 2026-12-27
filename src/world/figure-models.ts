@@ -1,6 +1,6 @@
 /** Men on foot in three levels of detail, and the goods that carriers bear. */
 
-import type { Good } from "../sim/protocol";
+import type { Ware } from "../sim/protocol";
 import {
 	type LatheRing,
 	ModelBuilder,
@@ -516,11 +516,30 @@ export function figureModel(
 	return body.build();
 }
 
+/** Bundle of stalks that lies along the way of its carrier. */
+function sheafOn(b: ModelBuilder, [x, y, z]: Vec3, surface: Surface): void {
+	b.bar([x, y, z - 0.55], [x, y, z + 0.55], 0.13, 7, surface);
+	b.bar([x, y, z + 0.4], [x, y, z + 0.62], 0.19, 7, surface);
+	b.bar([x, y, z - 0.03], [x, y, z + 0.03], 0.15, 7, WOOD);
+}
+
+function sackOn(b: ModelBuilder, at: Vec3, color: Vec3): void {
+	b.box(
+		at,
+		[0.34, 0.26, 0.62],
+		{ layer: "cloth", color },
+		{
+			taper: 0.8,
+			turn: [0, 0.12, 0],
+		},
+	);
+}
+
 /** Goods on the right shoulder of a carrier, in the frame of the figure. */
-export function loadModel(good: Good): ModelMesh {
+export function loadModel(good: Ware): ModelMesh {
 	const b = new ModelBuilder(false);
 	const [x, y, z] = [-0.2, 1.58, -0.02];
-	const builders: Record<Good, () => void> = {
+	const builders: Record<Ware, () => void> = {
 		wood() {
 			for (const [dx, dy] of [
 				[0, 0],
@@ -579,6 +598,79 @@ export function loadModel(good: Good): ModelMesh {
 				layer: "plain",
 				color: [0.72, 0.55, 0.24],
 			});
+		},
+		grain() {
+			sheafOn(b, [x, y + 0.1, 0], {
+				layer: "thatch",
+				color: [1.2, 1.04, 0.62],
+			});
+		},
+		flour() {
+			sackOn(b, [x, y + 0.12, z], [0.86, 0.83, 0.76]);
+			b.box([x, y + 0.13, z], [0.35, 0.04, 0.2], WOOD);
+		},
+		flax() {
+			sheafOn(b, [x, y + 0.08, 0], {
+				layer: "thatch",
+				color: [0.86, 0.94, 0.7],
+			});
+			b.bar([x, y + 0.08, -0.05], [x, y + 0.08, 0.07], 0.14, 7, {
+				layer: "cloth",
+				color: [0.3, 0.4, 0.62],
+			});
+		},
+		cloth() {
+			for (const [dx, dy, color] of [
+				[-0.1, 0, [0.5, 0.19, 0.15]],
+				[0.11, 0, [0.24, 0.33, 0.47]],
+				[0, 0.16, [0.66, 0.5, 0.24]],
+			] as const) {
+				const dye: Surface = { layer: "cloth", color };
+				b.bar(
+					[x + dx, y + 0.06 + dy, -0.45],
+					[x + dx, y + 0.06 + dy, 0.45],
+					0.1,
+					7,
+					dye,
+				);
+			}
+		},
+		tools() {
+			for (const [dx, tilt] of [
+				[-0.08, 0.06],
+				[0.08, -0.04],
+			] as const) {
+				b.bar(
+					[x + dx, y + 0.04, -0.6],
+					[x + dx + tilt, y + 0.08, 0.6],
+					0.03,
+					5,
+					WOOD,
+				);
+				b.box([x + dx + tilt, y + 0.08, 0.58], [0.34, 0.07, 0.12], STEEL);
+			}
+		},
+		arms() {
+			for (const dx of [-0.1, 0, 0.1]) {
+				b.bar([x + dx, y + 0.04, -1], [x + dx, y + 0.06, 0.95], 0.02, 5, WOOD);
+				b.box([x + dx, y + 0.06, 1.05], [0.07, 0.03, 0.26], STEEL);
+			}
+			b.round([x, y + 0.1, z - 0.1], 0.06, 0.26, 0.22, 10, STEEL);
+		},
+		bread() {
+			b.round([x, y - 0.02, z], 0.16, 0.2, 0.27, 9, { layer: "thatch" });
+			for (const [dx, dz] of [
+				[-0.1, 0.08],
+				[0.1, 0.06],
+				[0, -0.12],
+			] as const) {
+				b.box(
+					[x + dx, y + 0.19, z + dz],
+					[0.18, 0.12, 0.24],
+					{ layer: "plain", color: [0.66, 0.44, 0.22] },
+					{ taper: 0.6 },
+				);
+			}
 		},
 	};
 	builders[good]();

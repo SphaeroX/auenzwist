@@ -1,18 +1,21 @@
 import { t } from "../../i18n";
 import { enterSign, escapeSign } from "../../input/key-names";
 import {
-	type BuildingDefinition,
 	type BuildingKind,
 	GOODS,
 	type Goods,
 	type LineKind,
 	METERS_PER_TILE,
+	WORKS,
 } from "../../sim/protocol";
+import { GOOD_CURRENT } from "../../world/raft-course";
 import type { LineWork } from "../line-work";
-import type { Category, Match } from "../match";
+import type { Category, Match, Plan } from "../match";
 import { buildBlock, costText, goodsBlock } from "../rules";
+import { purposeOf } from "../trade";
 import { h, type VNode } from "../vdom";
 import {
+	arrow,
 	button,
 	closeButton,
 	GOOD_ICONS,
@@ -33,10 +36,18 @@ const CATEGORIES: Record<
 	fisher: "supply",
 	garden: "supply",
 	dairy: "supply",
+	grainField: "supply",
+	mill: "supply",
+	bakery: "supply",
 	well: "supply",
 	quarry: "craft",
 	ironMine: "craft",
+	flaxField: "craft",
+	weaver: "craft",
+	smithy: "craft",
 	storehouse: "trade",
+	market: "trade",
+	landing: "trade",
 	tavern: "trade",
 	green: "trade",
 	barracks: "defence",
@@ -46,7 +57,12 @@ const ORDER = Object.keys(CATEGORIES) as (keyof typeof CATEGORIES)[];
 const FILTERS: Category[] = ["all", "supply", "craft", "trade", "defence"];
 
 export function buildBand(match: Match): VNode {
-	const { zone } = match;
+	const { zone, category } = match;
+	const kinds = match.definitions.works
+		? ORDER
+		: ORDER.filter((kind) => !(WORKS as readonly string[]).includes(kind));
+	const isShown = (kind: (typeof ORDER)[number]) =>
+		category === "all" || category === CATEGORIES[kind];
 	return h(
 		"section",
 		{ class: "azs-game-band", "aria-label": t("build.open") },
@@ -63,36 +79,41 @@ export function buildBand(match: Match): VNode {
 						role: "group",
 						"aria-label": t("build.category"),
 					},
-					FILTERS.map((category) =>
+					FILTERS.map((filter) =>
 						h(
 							"button",
 							{
 								type: "button",
 								class: "az-build-cat label",
-								"aria-pressed": String(match.category === category),
+								"aria-pressed": String(category === filter),
 								onClick: () => {
-									match.category = category;
+									match.category = filter;
 								},
 							},
-							t(`build.category.${category}`),
+							t(`build.category.${filter}`),
 						),
 					),
 				),
 				h(
 					"ul",
-					{ class: "az-build-tiles ui-tiles" },
-					ORDER.map((kind) => {
-						const shown =
-							match.category === "all" || match.category === CATEGORIES[kind];
-						return h(
+					{
+						class: "az-build-tiles ui-tiles",
+						"data-few": category !== "all",
+						onWheel: rollSideways,
+						style: `--n:${kinds.filter(isShown).length}`,
+					},
+					kinds.map((kind) =>
+						h(
 							"li",
-							{ key: kind, hidden: !shown },
+							{ key: kind, hidden: !isShown(kind) },
 							kind === "way"
 								? lineTile(match, kind)
 								: tile(match, match.definition(kind)),
-						);
-					}),
+						),
+					),
 				),
+				turner(-1),
+				turner(1),
 				closeButton(t("build.close"), () => match.act("closeBuild")),
 			),
 		),
@@ -101,7 +122,50 @@ export function buildBand(match: Match): VNode {
 	);
 }
 
-function tile(match: Match, building: BuildingDefinition): VNode {
+/** An ordinary mouse wheel only turns up and down, the row only lies sideways. */
+function rollSideways(event: Event): void {
+	const { currentTarget: row, deltaX, deltaY, deltaMode } = event as WheelEvent;
+	if (!(row instanceof HTMLElement) || Math.abs(deltaX) > Math.abs(deltaY)) {
+		return;
+	}
+	if (row.scrollWidth <= row.clientWidth) return;
+	event.preventDefault();
+	row.scrollLeft += deltaY * (deltaMode === 0 ? 1 : 30);
+}
+
+/** Turns the row by most of its width. Keys do not need it: the row follows the focus. */
+function turner(direction: -1 | 1): VNode {
+	const side = direction < 0 ? "before" : "after";
+	return h(
+		"button",
+		{
+			type: "button",
+			class: "ui-turner",
+			"data-side": side,
+			tabindex: -1,
+			"aria-hidden": "true",
+			title: t(`build.${side}`),
+			onClick: (event) => {
+				const panel = (event.currentTarget as HTMLElement).parentElement;
+				const row = panel?.querySelector(".ui-tiles");
+				row?.scrollBy({ left: direction * row.clientWidth * 0.8 });
+			},
+		},
+		arrow(),
+	);
+}
+
+/** Tells the style sheet on which sides the row goes on. */
+export function markTurners(root: Element): void {
+	const row = root.querySelector(".ui-tiles");
+	if (!row) return;
+	const { scrollLeft, scrollWidth, clientWidth } = row;
+	row.toggleAttribute("data-before", scrollLeft > 1);
+	const left = scrollWidth - clientWidth - scrollLeft;
+	row.toggleAttribute("data-after", left > 1);
+}
+
+function tile(match: Match, building: Plan): VNode {
 	const { kind, cost } = building;
 	const { player, zone } = match;
 	const block = player && buildBlock(building, player);
@@ -110,6 +174,8 @@ function tile(match: Match, building: BuildingDefinition): VNode {
 		t("build.tile", { name, cost: costText(cost) }),
 		match.describeBuilding(kind),
 	];
+	const purpose = purposeOf(kind)?.replace(/\.$/, "");
+	const tip = [words[1], purpose, block].filter(Boolean).join(". ");
 	if (block) words.push(block);
 	return h(
 		"button",
@@ -117,11 +183,12 @@ function tile(match: Match, building: BuildingDefinition): VNode {
 			type: "button",
 			class: "az-build-tile",
 			"data-kind": kind,
-			title: words.slice(1).join(". "),
+			title: tip,
 			"aria-label": words.join(". "),
 			"aria-pressed": String(zone.type === "preview" && zone.building === kind),
 			"aria-disabled": block ? "true" : null,
 			"data-state": block ? "poor" : null,
+			"data-wanted": match.wantedBuildings.includes(kind) || null,
 			onClick: () => match.chooseBuilding(kind),
 		},
 		h("span", { class: "az-build-art" }, picture(`buildings/${kind}.jpg`)),
@@ -290,7 +357,21 @@ function praiseOf(match: Match, kind: BuildingKind): [string, Verdict] {
 		const words = isOnWay ? "build.secondGreenOverWay" : "build.secondGreen";
 		return [t(words), "success"];
 	}
+	if (kind === "landing") return praiseOfLanding(match.raftRun);
+	if (kind === "market" && !isOnWay) {
+		return match.ownBuildings.some((own) => own.kind === kind)
+			? [t("build.secondMarket"), "warning"]
+			: [t("build.goodMarket"), "success"];
+	}
 	return [t(isOnWay ? "build.overWay" : "build.good"), "success"];
+}
+
+/** It may stand at any shore, but not every water leads somewhere. */
+function praiseOfLanding(run: number | null): [string, Verdict] {
+	if (run === 0) return [t("build.lakeSale"), "success"];
+	return run !== null && run >= GOOD_CURRENT
+		? [t("build.goodCurrent"), "success"]
+		: [t("build.noCurrent"), "warning"];
 }
 
 function placing(match: Match, kind: BuildingKind): VNode {

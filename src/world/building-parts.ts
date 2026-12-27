@@ -783,3 +783,21 @@ export function yard(
 ): void {
 	b.box([x, -0.45, z], [w, 1, d], surface, { open: true });
 }
+
+/** Board on two trestles with a bench on each side. */
+export function tableAt(
+	b: ModelBuilder,
+	length: number,
+	hasBenches = true,
+): void {
+	b.box([0, 0.78, 0], [length, 0.1, 0.84], PLANKS);
+	for (const side of [-1, 1]) {
+		b.box([side * (length / 2 - 0.3), 0.3, 0], [0.12, 0.9, 0.62], OAK);
+		if (!hasBenches) continue;
+		b.box([0, 0.46, side * 0.78], [length - 0.1, 0.07, 0.3], PLANKS);
+		for (const end of [-1, 1]) {
+			const x = end * (length / 2 - 0.35);
+			b.box([x, 0.18, side * 0.78], [0.1, 0.54, 0.24], OAK);
+		}
+	}
+}

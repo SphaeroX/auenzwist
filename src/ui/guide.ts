@@ -18,6 +18,13 @@ const GOALS = [
 ] as const;
 export type Goal = (typeof GOALS)[number];
 
+const BUILDINGS: Partial<Record<Goal, readonly BuildingKind[]>> = {
+	woodcutter: ["woodcutter"],
+	food: ["fisher", "garden"],
+	house: ["house"],
+	barracks: ["barracks"],
+};
+
 /** Squads that should march together, and the number that sends them home again. */
 export const ARMY = 5;
 const BEATEN = 2;
@@ -45,6 +52,11 @@ export class Guide {
 
 	get current(): Goal | null {
 		return GOALS.find((goal) => !this.reached.has(goal)) ?? null;
+	}
+
+	/** Buildings that reach the current goal. */
+	get buildings(): readonly BuildingKind[] {
+		return BUILDINGS[this.current ?? "enemy"] ?? [];
 	}
 
 	/** What to tell: before the attack on the opponent stand food and the defence. */

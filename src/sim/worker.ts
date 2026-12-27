@@ -27,6 +27,7 @@ function lists(message: FromWorker): Int32Array[] {
 				message.data,
 				...(message.ways ? [message.ways] : []),
 				...(message.folk ? [message.folk] : []),
+				...(message.trade ? [message.trade] : []),
 			];
 		case "planned":
 		case "saved":

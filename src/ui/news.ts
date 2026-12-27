@@ -1,6 +1,6 @@
 import { t } from "../i18n";
 import {
-	BUILDINGS,
+	ALL_BUILDINGS,
 	type EventKind,
 	type GameEvent,
 	HUMAN,
@@ -54,7 +54,7 @@ function describe(
 	event: GameEvent,
 	frontAt: FrontAt,
 ): { tone: Tone; text: string } | null {
-	const building = BUILDINGS[event.a];
+	const building = ALL_BUILDINGS[event.a];
 	const troop = TROOPS[event.a];
 	const own = event.owner === HUMAN;
 	switch (event.kind) {
@@ -178,6 +178,14 @@ export class News {
 			{ tone: "info", text, place: null, until: now + SHOWN_MS.info },
 			now,
 		);
+	}
+
+	/** Advice that waits until nothing else is shown. */
+	advise(text: string, now: number): void {
+		const until = now + SHOWN_MS.warning;
+		const message: Message = { tone: "info", text, place: null, until };
+		if (this.current(now)) this.waiting.push({ message, since: now });
+		else this.message = message;
 	}
 
 	/** A warning that comes only once. */

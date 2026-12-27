@@ -52,6 +52,8 @@ interface Settlement {
 	buildings: readonly BuildingState[];
 	definitions: Definitions;
 	homeless: number;
+	/** Everything on the table, by name. */
+	dishes: string[];
 }
 
 export function moodView(
@@ -67,7 +69,11 @@ export function moodView(
 		buildings: snapshot.buildings.filter(({ owner }) => owner === HUMAN),
 		definitions,
 		homeless: Math.max(0, player.residents - player.housing),
+		dishes: folk.onTable.map((dish) => t(`dish.${dish}`)),
 	};
+	if (snapshot.trade?.players[HUMAN]?.hasBread) {
+		place.dishes.push(t("good.bread"));
+	}
 	const level = moodLevel(player.mood);
 	const { target } = folk;
 	const way = target < player.mood ? "falls" : "rises";
@@ -85,7 +91,7 @@ export function moodView(
 }
 
 function reasons(place: Settlement): Pick<MoodView, "rows" | "rest"> {
-	const { parts, onTable } = place.folk;
+	const { parts } = place.folk;
 	// The sort keeps the order of `CAUSES` where two reasons weigh the same.
 	const causes = CAUSES.filter((cause) => parts[cause] !== 0).sort(
 		(a, b) => Math.abs(parts[b]) - Math.abs(parts[a]),
@@ -94,7 +100,7 @@ function reasons(place: Settlement): Pick<MoodView, "rows" | "rest"> {
 		.slice(0, SHOWN_REASONS)
 		.map((cause) => ({ text: reason(cause, place), amount: parts[cause] }));
 	const others = causes.slice(SHOWN_REASONS);
-	const isDull = onTable.length === 1 && parts.variety === 0;
+	const isDull = place.dishes.length === 1 && parts.variety === 0;
 	if (isDull && !isHungry(place) && rows.length < SHOWN_REASONS) {
 		rows.push({ text: t("folk.reason.sameFood"), amount: 0 });
 	}
@@ -110,9 +116,9 @@ function reasons(place: Settlement): Pick<MoodView, "rows" | "rest"> {
 }
 
 /** A reason that is over fades point by point; then its words claim nothing about now. */
-function reason(cause: Cause, { folk, homeless }: Settlement): string {
-	if (cause === "variety" && folk.onTable.length > 1) {
-		return inWords(folk.onTable.map((dish) => t(`dish.${dish}`)));
+function reason(cause: Cause, { homeless, dishes }: Settlement): string {
+	if (cause === "variety" && dishes.length > 1) {
+		return inWords(dishes);
 	}
 	if (cause === "beds" && homeless > 0) {
 		return homeless === 1
@@ -151,16 +157,15 @@ const RATINGS: Record<
 	(place: Settlement) => { rate: Rate; note: string }
 > = {
 	food(place) {
-		const { onTable } = place.folk;
+		const { dishes } = place;
 		if (isHungry(place)) return { rate: "poor", note: t("folk.need.hunger") };
-		if (onTable.length > 1) {
+		if (dishes.length > 1) {
 			return {
 				rate: "good",
-				note: t("folk.need.dishes", { amount: onTable.length }),
+				note: t("folk.need.dishes", { amount: dishes.length }),
 			};
 		}
-		const [dish] = onTable;
-		const name = dish ? t(`dish.${dish}`) : t("dish.castle");
+		const name = dishes[0] ?? t("dish.castle");
 		return { rate: "fair", note: t("folk.need.only", { name }) };
 	},
 	safety({ folk, homeless }) {
@@ -210,7 +215,11 @@ function helpHungry({ buildings, player }: Settlement): string {
 	if (made.length === 0) return t("folk.help.hunger");
 	const site = places.find(({ own }) => own.some((one) => one.progress < 1));
 	if (site) return t(site.soon);
-	const perMinute = made.reduce((sum, { output }) => sum + output, 0);
+	const baked = buildings.filter(({ kind }) => kind === "bakery");
+	const perMinute = [...made, ...baked].reduce(
+		(sum, { output }) => sum + output,
+		0,
+	);
 	if (perMinute >= player.foodUse) return t("folk.help.fed");
 	if (player.soldiers * 2 > player.residents) return t("folk.help.army");
 	const missing = places.find(({ own }) => own.length === 0);
@@ -243,7 +252,7 @@ function help(place: Settlement): string {
 			? t("folk.help.bedOne")
 			: t("folk.help.beds", { amount: homeless });
 	}
-	if (folk.onTable.length < 2) {
+	if (place.dishes.length < 2) {
 		const makers = definitions.buildings
 			.filter(({ kind, dish }) => dish && has(kind))
 			.map(({ kind }) => kind);

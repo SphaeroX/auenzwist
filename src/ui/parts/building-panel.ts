@@ -14,60 +14,87 @@ import {
 	button,
 	closeButton,
 	DISH_ICONS,
-	GOOD_ICONS,
+	fact,
 	icon,
 	nameField,
 	price,
 	prioritySwitch,
+	value,
+	WARE_ICONS,
+	warning,
 	withTip,
 } from "./common";
+import { workLine } from "./work-panel";
+
+export { warning } from "./common";
 
 export const percent = (share: number) => Math.floor(share * 100);
 
 export function buildingPanel(match: Match, building: BuildingState): VNode {
 	const { kind } = building;
 	const isFinished = building.progress >= 1;
+	const label = t(`building.${kind}.name`);
+	const more = isFinished ? workLine(match, building) : null;
+	const line = [
+		nameField({
+			label: t("building.explain", { name: label }),
+			picture: `buildings/${kind}.jpg`,
+			lines: [
+				h("span", { class: "title-sm" }, label),
+				h("span", { class: "body azs-dim" }, match.describeBuilding(kind)),
+				isFinished &&
+					building.hp < building.maxHp &&
+					warning(
+						t("building.damaged", {
+							amount: percent(building.hp / building.maxHp),
+						}),
+					),
+			],
+			onExplain: (x, y) => match.explainBuilding(kind, x, y),
+		}),
+		!isFinished && construction(match, building),
+		isFinished && !more && output(match, building),
+		...(isFinished ? folkFacts(match, building) : []),
+		isFinished && building.maxWorkers > 0 && crew(match, building),
+		h(
+			"div",
+			{ class: "azs-row azs-end" },
+			kind === "market"
+				? isFinished && tradeButton(match)
+				: prioritySwitch({
+						isOn: building.priority,
+						isBlocked: building.maxWorkers === 0,
+						key: match.keys.sign("togglePriority"),
+						onClick: () => match.act("togglePriority"),
+					}),
+			demolishButton(match, kind === "castle"),
+			closeButton(t("deselect"), () => match.act("cancel")),
+		),
+	];
 	return h(
 		"div",
 		{ class: "azs-game-stack" },
 		kind === "barracks" && isFinished && training(match, building),
 		h(
 			"section",
-			{ class: "azs-game-tafel", "aria-label": t(`building.${kind}.name`) },
-			nameField({
-				label: t("building.explain", { name: t(`building.${kind}.name`) }),
-				picture: `buildings/${kind}.jpg`,
-				lines: [
-					h("span", { class: "title-sm" }, t(`building.${kind}.name`)),
-					h("span", { class: "body azs-dim" }, match.describeBuilding(kind)),
-					isFinished &&
-						building.hp < building.maxHp &&
-						warning(
-							t("building.damaged", {
-								amount: percent(building.hp / building.maxHp),
-							}),
-						),
-				],
-				onExplain: (x, y) => match.explainBuilding(kind, x, y),
-			}),
-			!isFinished && construction(match, building),
-			isFinished && output(match, building),
-			...(isFinished ? folkFacts(match, building) : []),
-			isFinished && building.maxWorkers > 0 && crew(building),
-			h(
-				"div",
-				{ class: "azs-row azs-end" },
-				prioritySwitch({
-					isOn: building.priority,
-					isBlocked: building.maxWorkers === 0,
-					key: match.keys.sign("togglePriority"),
-					onClick: () => match.act("togglePriority"),
-				}),
-				demolishButton(match, kind === "castle"),
-				closeButton(t("deselect"), () => match.act("cancel")),
-			),
+			{
+				class: more ? "azs-game-tafel ui-work" : "azs-game-tafel",
+				"aria-label": label,
+			},
+			...(more ? [h("div", { class: "ui-work-line" }, ...line), more] : line),
 		),
 	);
+}
+
+/** Opens the window again after it was closed over the chosen market. */
+function tradeButton(match: Match): VNode {
+	return button({
+		label: t("market.open"),
+		icon: icon("trade-market"),
+		expanded: match.overlay === "market",
+		onClick: () => match.toggleOverlay("market"),
+		extra: { "data-opens": "market" },
+	});
 }
 
 /** Tears down what is chosen. Only the castle stays, and says so. */
@@ -82,15 +109,6 @@ export function demolishButton(match: Match, isKept = false): VNode {
 	return isKept
 		? withTip(control, t("building.demolish"), t("building.castleStays"))
 		: control;
-}
-
-export function warning(text: string): VNode {
-	return h(
-		"span",
-		{ class: "caption azs-warn" },
-		icon("warning", 20),
-		h("span", {}, text),
-	);
 }
 
 export function bar(share: number, label: string): VNode {
@@ -140,7 +158,7 @@ function output(match: Match, building: BuildingState): VNode | null {
 	return h(
 		"div",
 		{ class: "azs-game-fact" },
-		icon(dish ? DISH_ICONS[dish] : GOOD_ICONS[produces], 40),
+		icon(dish ? DISH_ICONS[dish] : WARE_ICONS[produces], 40),
 		h(
 			"span",
 			{ class: "azs-lines" },
@@ -159,30 +177,6 @@ function output(match: Match, building: BuildingState): VNode | null {
 		),
 	);
 }
-
-/** One line of a panel: a picture, what is so, and a remark below. */
-function fact(
-	image: VNode,
-	label: (string | VNode)[],
-	note?: string,
-	isBad = false,
-): VNode {
-	return h(
-		"div",
-		{ class: "azs-game-fact" },
-		image,
-		h(
-			"span",
-			{ class: "azs-lines" },
-			h("span", { class: "label" }, ...label),
-			note &&
-				(isBad ? warning(note) : h("span", { class: "caption azs-dim" }, note)),
-		),
-	);
-}
-
-const value = (text: string | number) =>
-	h("span", { class: "value" }, String(text));
 
 /** What house, well and green mean for the people. Boards: `DeskHouse`, `DeskWell`, `DeskGreen`. */
 function folkFacts(match: Match, building: BuildingState): VNode[] {
@@ -277,12 +271,32 @@ function feastFacts({ feast, parts, wanted, hasFoes }: FolkState): VNode[] {
 	return [fact(sign, none), next];
 }
 
-function crew(building: BuildingState): VNode {
-	const { workers, maxWorkers, stall } = building;
+/** Why nobody works although people are there; workshops name the ware. */
+function stallText(
+	match: Match,
+	{ id, kind }: BuildingState,
+	stall: Exclude<BuildingState["stall"], "none">,
+): string {
+	const { input, produces } = match.definition(kind);
+	if (stall === "noMaterial" && input) {
+		return t("building.stall.noWare", { good: t(`good.${input.ware}`) });
+	}
+	if (stall === "storageFull" && kind === "smithy") {
+		const makes = match.snapshot?.trade?.sites.get(id)?.makes ?? produces;
+		const good = t(`good.${makes ?? "tools"}`);
+		return t("building.stall.enough", { good });
+	}
+	return t(`building.stall.${stall}`);
+}
+
+function crew(match: Match, building: BuildingState): VNode {
+	const { maxWorkers, stall } = building;
+	// Right after the topping-out the builders still count for a moment.
+	const workers = Math.min(building.workers, maxWorkers);
 	const missing = maxWorkers - workers;
 	const note =
 		stall !== "none" && stall !== "underConstruction"
-			? t(`building.stall.${stall}`)
+			? stallText(match, building, stall)
 			: missing === 1
 				? t("building.crewMissingOne")
 				: missing > 1

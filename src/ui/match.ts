@@ -4,7 +4,8 @@ import { KeyBindings } from "../input/bindings";
 import type { MatchAction, MatchState } from "../input/keys";
 import type { Frame } from "../input/pointer";
 import {
-	BUILDINGS,
+	ALL_BUILDINGS,
+	type BuildingDefinition,
 	type BuildingKind,
 	type BuildingState,
 	COMPUTER,
@@ -31,9 +32,13 @@ import {
 	tileOperand,
 	UNITS_PER_TILE,
 	WALLS_WEAR_FROM_TICK,
+	WARES,
+	type Ware,
 	type WaySimClient,
 	type Ways,
+	type WorkDefinition,
 } from "../sim/protocol";
+import { raftCourse } from "../world/raft-course";
 import type { HoverTarget, Pick, WorldView } from "../world/view";
 import { housesToServe } from "../world/water-reach";
 import { BESIDE_END, castleZoom, END_RIDE_MS } from "./camera";
@@ -41,11 +46,14 @@ import { Chronicle } from "./chronicle";
 import { formatSeconds } from "./format";
 import { Guide } from "./guide";
 import { Income } from "./income";
+import { LackMemory } from "./lack-memory";
 import { LineWork } from "./line-work";
 import { type Front, News } from "./news";
 import { dismissBlock, isThin, mergeSteps, refillBlock } from "./reinforce";
 import { buildBlock, formationBlock, goodsBlock, trainBlock } from "./rules";
 import { type SiteTrouble, siteTrouble, steepGround, steepTiles } from "./site";
+import { finishedMarket, isOpenMarket, offers, purposeOf } from "./trade";
+import { TradeNews } from "./trade-news";
 import { wallDistance } from "./wall";
 
 type Zone =
@@ -77,7 +85,14 @@ export type Dialog =
 	/** A building or a stretch. */
 	| { type: "demolish"; id: number }
 	| { type: "dismiss"; ids: readonly number[] };
-export type Overlay = "map" | "letter" | "groups" | "mood";
+export type Overlay = "map" | "letter" | "groups" | "mood" | "goods" | "market";
+
+/** Everything a building can do, with or without a trade of its own. */
+export interface Plan extends Omit<BuildingDefinition, "produces"> {
+	produces: Ware | null;
+	input?: WorkDefinition["input"];
+	load?: number;
+}
 
 /** What lies at a point of the world, in words. */
 export interface Explanation {
@@ -162,6 +177,8 @@ export class Match {
 	private readonly sim: MatchSim;
 	private readonly world: WorldView;
 	private readonly now: () => number;
+	private readonly tradeNews: TradeNews;
+	private readonly lackMemory = new LackMemory();
 	private readonly unsubscribe: () => void;
 	private readonly unsubscribeWays: (() => void) | undefined;
 
@@ -174,6 +191,7 @@ export class Match {
 		this.keys = options.keys ?? new KeyBindings();
 		this.guide = options.guide ? this.newGuide() : null;
 		this.income = new Income(options.definitions);
+		this.tradeNews = new TradeNews(this.news, options.definitions);
 		this.unsubscribe = this.sim.onSnapshot((snapshot) =>
 			this.receive(snapshot),
 		);
@@ -308,6 +326,14 @@ export class Match {
 		return { all: near.length, dry: dry.length };
 	}
 
+	/** Tiles that a raft drifts from the planned landing, `null` where none can start. */
+	get raftRun(): number | null {
+		const { zoneNow: zone } = this;
+		if (zone.type !== "preview") return null;
+		const course = raftCourse(this.map, zone, this.sizeOf(zone.building));
+		return course && course.length - 1;
+	}
+
 	private ownStretchAt(x: number, y: number): Stretch | undefined {
 		const stretch = this.stretchAt(x, y);
 		return stretch?.owner === HUMAN ? stretch : undefined;
@@ -331,7 +357,13 @@ export class Match {
 		if (zone.type !== "preview" || !player) return null;
 		if (zone.reason === null) return t("build.checking");
 		if (zone.reason === "ok") return null;
-		const definition = this.definition(zone.building);
+		const { building: kind } = zone;
+		const definition = this.definition(kind);
+		if (zone.reason === "needsShore") {
+			return kind === "mill" || kind === "landing"
+				? t(`reason.needsShore.${kind}`)
+				: t("reason.needsShore");
+		}
 		if (zone.reason === "blocked" && zone.trouble) {
 			return t(`site.${zone.trouble.reason}`);
 		}
@@ -381,8 +413,10 @@ export class Match {
 		return { own: percent(true), other: percent(false) };
 	}
 
-	definition(kind: BuildingKind) {
-		const definition = this.definitions.buildings[BUILDINGS.indexOf(kind)];
+	definition(kind: BuildingKind): Plan {
+		const { buildings, works } = this.definitions;
+		const all: readonly Plan[] = [...buildings, ...(works?.buildings ?? [])];
+		const definition = all[ALL_BUILDINGS.indexOf(kind)];
 		if (!definition) throw new Error(`no definition of ${kind}`);
 		return definition;
 	}
@@ -395,8 +429,9 @@ export class Match {
 		return this.snapshot?.squads.find((squad) => squad.id === id);
 	}
 
-	private receive(snapshot: Snapshot): void {
+	private receive(sent: Snapshot): void {
 		const before = this.snapshot;
+		const snapshot = this.lackMemory.settle(sent);
 		this.snapshot = snapshot;
 		this.income.add(snapshot);
 		this.chronicle.add(snapshot);
@@ -404,6 +439,7 @@ export class Match {
 		this.tellComplete(before, snapshot);
 		this.tellWear(before, snapshot);
 		this.tellMovement(before, snapshot);
+		if (snapshot.winner === null) this.tradeNews.add(snapshot, this.now());
 		this.updateGuide(snapshot);
 		this.forgetLost();
 		if (this.overlay === "letter" && this.feudSeconds === null) {
@@ -466,8 +502,21 @@ export class Match {
 		}
 	}
 
+	/** What the introduction asks for, until it is ordered. */
+	get wantedBuildings(): readonly BuildingKind[] {
+		const wanted = this.guide?.buildings ?? [];
+		const has = this.ownBuildings.some(({ kind }) => wanted.includes(kind));
+		return has ? [] : wanted;
+	}
+
 	private updateGuide(snapshot: Snapshot): void {
+		const before = this.guide?.current;
 		this.guide?.update(snapshot);
+		const isArmed = before === "squad" && this.guide?.current !== "squad";
+		const hasSmithy = this.ownBuildings.some(({ kind }) => kind === "smithy");
+		if (isArmed && snapshot.trade && !hasSmithy) {
+			this.news.advise(t("guide.smithy"), this.now());
+		}
 		if (this.guide?.current !== null) return;
 		this.guide = null;
 		this.hint(t("guide.done"));
@@ -529,6 +578,9 @@ export class Match {
 		this.placeRequest += 1;
 		if (zone.type !== "squads" && this.overlay === "groups")
 			this.overlay = null;
+		const isMarket =
+			zone.type === "building" && this.building(zone.id)?.kind === "market";
+		if (this.overlay === "market" && !isMarket) this.overlay = null;
 		if (zone.type !== "squads" && zone.type !== "rest") this.several = false;
 		if (zone.type !== "preview") this.world.setPreview(null);
 		if (zone.type !== "line") {
@@ -591,6 +643,8 @@ export class Match {
 			return;
 		} else if (pick?.type === "building" && own) {
 			this.setZone({ type: "building", id: pick.id });
+			const chosen = this.building(pick.id);
+			if (chosen && isOpenMarket(chosen)) this.overlay = "market";
 		} else if (stretch) {
 			this.setZone({ type: "stretch", id: stretch.id });
 		} else if (pick && pick.type !== "ground") {
@@ -701,6 +755,8 @@ export class Match {
 		const { workers, produces, perMinute, buildSeconds } =
 			this.definition(kind);
 		const words = [`${this.describeBuilding(kind)}.`];
+		const purpose = purposeOf(kind);
+		if (purpose) words.push(purpose);
 		if (workers > 0) words.push(t("building.places", { places: workers }));
 		if (produces) {
 			const good = t(`good.${produces}`);
@@ -717,8 +773,9 @@ export class Match {
 	}
 
 	describeBuilding(kind: BuildingKind): string {
-		const { housing, storage } = this.definition(kind);
-		return t(`building.${kind}.does`, { housing, storage });
+		const { housing, storage, input, load = 0 } = this.definition(kind);
+		const amounts = { housing, storage, load, input: input?.amount ?? 0 };
+		return t(`building.${kind}.does`, amounts);
 	}
 
 	private hint(text: string): void {
@@ -1176,7 +1233,7 @@ export class Match {
 		}
 		const reason = await this.send({
 			kind: "build",
-			a: BUILDINGS.indexOf(zone.building),
+			a: ALL_BUILDINGS.indexOf(zone.building),
 			b: zone.x,
 			c: zone.y,
 			d: zone.rotation,
@@ -1215,6 +1272,56 @@ export class Match {
 		void this.send({ kind: "demolish", a: this.dialog.id });
 		this.setDialog(null);
 		this.setZone({ type: "rest" });
+	}
+
+	// ---------- Wares ----------
+
+	/** Chooses the own market and opens its window. */
+	openMarket(): void {
+		const market = finishedMarket(this.ownBuildings);
+		if (!market) return;
+		this.setZone({ type: "building", id: market.id });
+		this.overlay = "market";
+	}
+
+	/** Buys ten, or tells what is missing. */
+	buy(ware: Ware): void {
+		const deal = this.offer(ware)?.buy;
+		if (!deal || !this.player) return;
+		if (!deal.block) {
+			void this.sendAndClear({ kind: "buy", a: WARES.indexOf(ware), b: 1 });
+			return;
+		}
+		const cost = { wood: 0, stone: 0, iron: 0, food: 0, coins: deal.coins };
+		const isPoor = deal.block === t("market.poor");
+		const missing = isPoor && goodsBlock(this.player.goods, cost);
+		this.refuse(missing || t("reason.storeFull"));
+	}
+
+	sell(ware: Ware): void {
+		const deal = this.offer(ware)?.sell;
+		if (!deal) return;
+		if (deal.block) this.refuse(t("reason.notEnoughGoods"));
+		else void this.sendAndClear({ kind: "sell", a: WARES.indexOf(ware), b: 1 });
+	}
+
+	private offer(wanted: Ware) {
+		const all = offers(this.snapshot, this.definitions);
+		return all.find(({ ware }) => ware === wanted);
+	}
+
+	/** What the rafts of a landing carry, and how much of it stays at home. */
+	loadRafts(landing: number, ware: Ware | null, reserve: number): void {
+		if (reserve < 0) return;
+		const b = ware ? WARES.indexOf(ware) : -1;
+		void this.sendAndClear({ kind: "loadRafts", a: landing, b, c: reserve });
+	}
+
+	forge(smithy: number, ware: "tools" | "arms"): void {
+		const site = this.snapshot?.trade?.sites.get(smithy);
+		if (site?.makes === ware) return;
+		const b = ware === "arms" ? 1 : 0;
+		void this.sendAndClear({ kind: "forge", a: smithy, b });
 	}
 
 	train(kind: TroopKind): void {

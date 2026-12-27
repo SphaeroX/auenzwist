@@ -26,6 +26,7 @@ import {
 	renderSize,
 	startQuality,
 } from "./quality";
+import { createRafts, raftPlaces } from "./rafts";
 import { createScenery } from "./scenery-view";
 import { createSprites } from "./sprites";
 import { breathe, finishSlowly } from "./steps";
@@ -117,7 +118,9 @@ export const createWorldView: CreateWorldView = async ({
 	camera.fov = FIELD_OF_VIEW;
 
 	const sizes = new Map(
-		definitions.buildings.map(({ kind, size }) => [kind, size]),
+		[...definitions.buildings, ...(definitions.works?.buildings ?? [])].map(
+			({ kind, size }) => [kind, size],
+		),
 	);
 	const sizeOf = (kind: BuildingKind): number => sizes.get(kind) ?? 2;
 	const ground = groundOf(map, sizeOf("castle"));
@@ -169,6 +172,7 @@ export const createWorldView: CreateWorldView = async ({
 		castleSize,
 		settings(),
 	);
+	const rafts = createRafts(scene, matt, lighting.shadows);
 	const lessMotion = matchMedia("(prefers-reduced-motion: reduce)");
 	await breathe();
 	const crowd = createCrowd(
@@ -230,7 +234,14 @@ export const createWorldView: CreateWorldView = async ({
 		for (const layer of Object.values(sprites)) layer.begin(seconds);
 		land.update(eye, seconds, settings());
 		scenery.update(eye, seconds, settings(), lessMotion.matches);
-		structures.update(eye, now, seconds, sprites);
+		structures.update(eye, now, seconds, sprites, lessMotion.matches);
+		const share = Math.min(1, Math.max(0, (now - receivedAt) / interval));
+		rafts.update(
+			eye,
+			seconds,
+			raftPlaces(snapshot, previous, share, sizeOf),
+			lessMotion.matches,
+		);
 		const viewHeight = canvas.clientHeight || 1;
 		// Lines lie below all other signs.
 		lines.update({ eye, viewHeight, sprites });
@@ -238,7 +249,7 @@ export const createWorldView: CreateWorldView = async ({
 			eye,
 			now,
 			viewHeight,
-			share: Math.min(1, Math.max(0, (now - receivedAt) / interval)),
+			share,
 			snapshot,
 			previous,
 			figures,

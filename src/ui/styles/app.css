@@ -73,6 +73,12 @@ body,
 .azs-desk .azs-dnews.ui-beside-mood {
 	max-width: calc(100% - 432px - 3 * var(--azs-edge));
 }
+.azs-desk .azs-dnews.ui-beside-market {
+	max-width: calc(100% - 600px - 3 * var(--azs-edge));
+}
+.azs-desk .azs-dnews.ui-beside-goods {
+	max-width: calc(100% - 480px - 3 * var(--azs-edge));
+}
 .azs-game-inline.azs-drest {
 	position: static;
 	margin-left: auto;
@@ -81,13 +87,69 @@ body,
 .ui-page :is(h1, h2)[tabindex]:focus {
 	outline: none;
 }
-/* Names keep their width; where 14 tiles find no room the row scrolls instead. */
+/* Names keep their width; where the tiles find no room the row scrolls instead. */
 .azs-game-band .az-build-tiles.ui-tiles {
-	grid-template-columns: repeat(14, minmax(92px, 1fr));
+	grid-template-columns: repeat(var(--n), minmax(92px, 1fr));
 	margin-right: 0;
 	overflow-x: auto;
 	overscroll-behavior-x: contain;
 	scrollbar-width: thin;
+	--before: 0px;
+	--after: 0px;
+	mask-image: linear-gradient(
+		90deg,
+		transparent,
+		#000 var(--before),
+		#000 calc(100% - var(--after)),
+		transparent
+	);
+}
+/* The row goes on there: it fades out below a button that turns it. */
+.ui-tiles[data-before] {
+	--before: 72px;
+}
+.ui-tiles[data-after] {
+	--after: 72px;
+}
+.ui-turner {
+	position: absolute;
+	top: 50%;
+	display: none;
+	place-items: center;
+	width: 40px;
+	height: 56px;
+	padding: 0;
+	color: var(--ink);
+	background: var(--parchment-100);
+	border: 1px solid var(--ink);
+	border-radius: var(--radius-sm);
+	cursor: pointer;
+}
+.ui-turner svg {
+	width: 18px;
+	height: 21px;
+	transform: rotate(var(--turn));
+}
+.ui-turner[data-side="before"] {
+	left: 0;
+	--turn: -90deg;
+}
+.ui-turner[data-side="after"] {
+	right: 0;
+	--turn: 90deg;
+}
+.ui-tiles[data-before] ~ .ui-turner[data-side="before"],
+.ui-tiles[data-after] ~ .ui-turner[data-side="after"] {
+	display: grid;
+}
+/* The introduction means this tile. */
+.az-build-tile[data-wanted]:not([aria-pressed="true"]) {
+	border-color: var(--ochre-800);
+}
+/* A single category shows few tiles, no wider than among all. */
+.azs-game-band .az-build-tiles.ui-tiles[data-few] {
+	grid-template-columns: repeat(var(--n), 128px);
+	justify-content: start;
 }
 .ui-tiles .az-build-name {
 	font-size: 15px;
@@ -606,4 +668,292 @@ body,
 	display: flex;
 	flex-direction: column;
 	overflow: visible;
+}
+
+/* Wares, market and workshops. One button in the header stands for all wares. */
+.ui-head-goods {
+	position: relative;
+	gap: 12px;
+}
+.ui-head-goods[aria-expanded="true"] {
+	background: var(--woad-100);
+	box-shadow: var(--shadow-selected);
+}
+.ui-head-goods > .ui-head-sign {
+	position: absolute;
+	top: 5px;
+	left: 30px;
+}
+.ui-trade {
+	display: flex;
+	flex-direction: column;
+	gap: 10px;
+	padding: 14px 20px 18px;
+}
+.ui-trade > header {
+	display: flex;
+	align-items: center;
+	gap: var(--space-3);
+	padding-right: 40px;
+}
+.ui-trade > header .body,
+.ui-trade > .ui-mood-move {
+	line-height: 1.25;
+}
+.ui-trade > .ui-mood-move img {
+	flex: none;
+}
+.ui-market {
+	width: 600px;
+}
+.ui-goods {
+	width: 480px;
+}
+/* Begins below the words of the sentence and not below its sign. */
+.ui-goods > .ui-goods-help {
+	margin: -6px 0 0 36px;
+	line-height: 1.25;
+}
+/* The window reaches down to the buttons at the lower edge; side by side they leave it room. */
+.ui-market ~ .azs-drest .azs-drow {
+	flex-direction: row;
+}
+/* The price stands on the button that costs it. */
+.ui-market-tab :is(th, td) {
+	height: 47px;
+}
+.ui-market-tab thead :is(th, td) {
+	width: auto;
+	height: 28px;
+}
+.ui-market-tab thead th:first-child {
+	text-align: left;
+}
+.ui-market-tab :is(th, td):nth-child(3) {
+	padding-left: 22px;
+	text-align: left;
+}
+.ui-market-tab :is(th, td):nth-child(n + 4) {
+	width: 132px;
+	padding-left: 8px;
+}
+.ui-market-tab thead :is(th, td):nth-child(n + 4) {
+	text-align: center;
+}
+.ui-market-tab td.value {
+	font-size: 18px;
+}
+.ui-ware {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+}
+.ui-market-trend {
+	display: inline-flex;
+	align-items: center;
+	gap: 5px;
+	white-space: nowrap;
+}
+.ui-market-trend svg {
+	flex: none;
+	width: 11px;
+	height: 13px;
+}
+.ui-market-trend[data-dir="down"] svg {
+	transform: rotate(180deg);
+}
+.ui-market-trend:not([data-dir]) {
+	color: var(--iron-600);
+}
+.azs-desk .ui-market .ui-market-tab .az-btn {
+	flex-direction: column;
+	justify-content: center;
+	gap: 1px;
+	width: 100%;
+	height: 44px;
+	min-height: 44px;
+	padding: 0 4px;
+	line-height: 1;
+	white-space: nowrap;
+}
+.ui-market-cost {
+	display: inline-flex;
+	align-items: center;
+	gap: 5px;
+	font-size: 17px;
+	font-weight: 800;
+}
+.ui-market-why {
+	font: var(--compact-min);
+}
+/* One chain each, from what grows to what is made of it. */
+.ui-chain {
+	padding-top: 8px;
+	border-top: 1px solid var(--limestone-400);
+}
+.ui-chain > div {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	min-height: 22px;
+}
+.ui-chain h3.label {
+	margin: 0;
+}
+.ui-chain-state {
+	display: inline-flex;
+	align-items: center;
+	gap: 4px;
+	font-weight: 700;
+}
+.ui-chain-state[data-state="runs"] {
+	color: var(--green-600);
+}
+.ui-chain-state[data-state="stalls"] {
+	color: var(--ochre-800);
+}
+.ui-chain-state:is([data-state="unfinished"], [data-state="none"]) {
+	color: var(--iron-600);
+}
+.ui-chain-steps {
+	display: flex;
+	align-items: center;
+	margin: 6px 0 0;
+	padding: 0;
+	list-style: none;
+}
+.ui-chain-steps li {
+	display: flex;
+	flex: 0 0 33.333%;
+	align-items: center;
+	gap: 8px;
+}
+.ui-chain-steps li[data-from]::before,
+.ui-work-arrow {
+	flex: none;
+	width: 9px;
+	height: 9px;
+	margin: 0 6px 0 -12px;
+	border: solid var(--edge);
+	border-width: 2px 2px 0 0;
+	content: "";
+	transform: rotate(45deg);
+}
+.ui-chain-steps .azs-lines {
+	gap: 2px;
+}
+.ui-chain-steps span.value {
+	font-size: 18px;
+}
+.ui-chain-steps [data-empty] {
+	color: var(--madder-600);
+}
+.ui-trade-foot {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: var(--space-3);
+	padding-top: 10px;
+	border-top: 1px solid var(--limestone-400);
+}
+/* Name and people above, what goes in and what comes out below. */
+.azs-game-tafel.ui-work {
+	flex-direction: column;
+	align-items: stretch;
+	gap: 10px;
+}
+.ui-work-line {
+	display: flex;
+	align-items: center;
+	gap: var(--space-4);
+}
+.ui-work-line + .ui-work-line {
+	padding-top: 10px;
+	border-top: 1px solid var(--limestone-400);
+}
+.ui-work-line + .ui-work-line > :first-child {
+	padding-left: 0;
+	border-left: 0;
+}
+.ui-work-line .azs-game-fact {
+	min-height: 56px;
+}
+.ui-work-arrow {
+	width: 13px;
+	height: 13px;
+	margin: 0;
+}
+.ui-work-arrow + .azs-game-fact {
+	padding-left: 0;
+	border-left: 0;
+}
+.ui-pick {
+	display: flex;
+	flex-direction: column;
+	gap: 6px;
+	padding-left: var(--space-4);
+	border-left: 1px solid var(--limestone-400);
+}
+.ui-pick .azs-join {
+	margin: 0;
+}
+.azs-desk .ui-work .ui-pick .az-btn {
+	height: 44px;
+	min-height: 44px;
+}
+.azs-desk .ui-work .ui-pick--wares .az-btn {
+	width: 46px;
+	min-width: 46px;
+	padding: 0;
+}
+.ui-pick-stock {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+}
+.azs-desk .ui-work .ui-pick-stock .az-btn {
+	width: 44px;
+	padding: 0;
+	font-size: 20px;
+}
+.ui-pick-stock span.value {
+	min-width: 34px;
+	font-size: 20px;
+	text-align: center;
+}
+@media (max-width: 1360px) {
+	.ui-work-line {
+		gap: 12px;
+	}
+	.ui-pick {
+		padding-left: 12px;
+	}
+	/* Leaves a gap between the panel and the window of the market. */
+	.azs-game-tafel [data-opens="market"] img {
+		display: none;
+	}
+}
+@media (max-height: 800px) {
+	.ui-trade {
+		gap: 5px;
+		padding-block: 8px 10px;
+	}
+	.ui-trade > header img {
+		width: 36px;
+		height: 36px;
+	}
+	.ui-trade > header .title-md {
+		font-size: 22px;
+		line-height: 1.1;
+	}
+	.ui-market-tab :is(th, td) {
+		height: 45px;
+	}
+	.ui-market-tab thead :is(th, td) {
+		height: 22px;
+	}
+	.ui-goods {
+		gap: 10px;
+		padding-block: 12px 14px;
+	}
 }

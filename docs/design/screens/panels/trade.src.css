@@ -1,0 +1,97 @@
+/* Warenketten, Markt und Flöße (part-trade.cjs, Task_10). Vom Agenten entschieden (Auftrag vom 2026-12-25). Baut auf folk.css auf. */
+/* Kopfzeile: ein Knopf für alle Waren, bei einem Engpass mit Warnzeichen */
+.azs-trade-goods { position: relative; gap: 12px; }
+.azs-trade-goods > .azs-trade-sign { position: absolute; top: 5px; left: 30px; }
+
+/* Fenster rechts oben, gleiche Stelle wie die Stimmung */
+.azs-trade-win { display: flex; flex-direction: column; gap: 10px; padding: 14px 20px 18px; }
+.azs-trade-win > header { display: flex; align-items: center; gap: var(--space-3); padding-right: 40px; }
+.azs-trade-win > header .body { line-height: 1.25; }
+.azs-trade-win > .azs-folk-move { line-height: 1.25; }
+.azs-trade-market { width: 600px; }
+.azs-trade-list { width: 480px; }
+.azs-trade-beside--market { flex-wrap: wrap; max-width: calc(100% - 600px - 3 * var(--azs-edge)); }
+.azs-trade-beside--list { flex-wrap: wrap; max-width: calc(100% - 480px - 3 * var(--azs-edge)); }
+
+.azs-trade-market ~ .azs-drest .azs-drow { flex-direction: row; }
+
+/* Markttabelle: je Ware eine Zeile, der Preis steht im Knopf */
+.azs-trade-tab :is(th, td) { height: 47px; }
+.azs-trade-tab thead :is(th, td) { width: auto; height: 28px; }
+.azs-trade-tab thead th:first-child { text-align: left; }
+.azs-trade-tab :is(th, td):nth-child(3) { padding-left: 22px; text-align: left; }
+.azs-trade-tab :is(th, td):nth-child(n+4) { width: 132px; padding-left: 8px; }
+.azs-trade-tab thead :is(th, td):nth-child(n+4) { text-align: center; }
+.azs-trade-tab .value { font-size: 18px; }
+.azs-trade-ware { display: flex; align-items: center; gap: 10px; }
+.azs-trade-trend { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
+.azs-trade-trend svg { flex: none; width: 11px; height: 13px; }
+.azs-trade-trend[data-dir="down"] svg { transform: rotate(180deg); }
+.azs-trade-trend:not([data-dir]) { color: var(--iron-600); }
+.azs-desk .azs-trade-tab .az-btn { flex-direction: column; justify-content: center; gap: 1px; width: 100%; height: 44px; min-height: 44px; padding: 0 4px; line-height: 1; white-space: nowrap; }
+.azs-trade-cost { display: inline-flex; align-items: center; gap: 5px; font-size: 17px; font-weight: 800; }
+.azs-trade-why { font: var(--compact-min); }
+
+/* Warenübersicht: je Kette eine Zeile von links nach rechts */
+.azs-trade-chain { padding-top: 8px; border-top: 1px solid var(--limestone-400); }
+.azs-trade-chain > div { display: flex; align-items: center; justify-content: space-between; min-height: 22px; }
+.azs-trade-chain h2.label { margin: 0; }
+.azs-trade-state { display: inline-flex; align-items: center; gap: 4px; font-weight: 700; }
+.azs-trade-state[data-rate="good"] { color: var(--green-600); }
+.azs-trade-state[data-rate="fair"] { color: var(--ochre-800); }
+.azs-trade-state[data-rate="none"] { color: var(--iron-600); }
+.azs-trade-steps { display: flex; align-items: center; margin: 6px 0 0; padding: 0; list-style: none; }
+.azs-trade-steps li { display: flex; flex: 0 0 33.333%; align-items: center; gap: 8px; }
+.azs-trade-steps li[data-from]::before { content: ""; flex: none; width: 9px; height: 9px; margin: 0 6px 0 -12px; border: solid var(--edge); border-width: 2px 2px 0 0; transform: rotate(45deg); }
+.azs-trade-steps .azs-lines { gap: 2px; }
+.azs-trade-steps .value { font-size: 18px; }
+.azs-trade-steps [data-empty] { color: var(--madder-600); }
+.azs-trade-foot { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); padding-top: 10px; border-top: 1px solid var(--limestone-400); }
+
+/* Bauleiste: 22 Kacheln, dieselbe Kachel wie in folk.css; eine Rubrik zeigt nur ihre eigenen */
+.azs-game-band .azs-trade-tiles { grid-template-columns: repeat(var(--n), minmax(92px, 1fr)); }
+.azs-game-band .azs-trade-tiles[data-few] { grid-template-columns: repeat(var(--n), 128px); justify-content: start; }
+
+/* Gebäudefenster der Ketten: oben Name und Leute, darunter Eingang und Ausgang */
+.azs-game-tafel.azs-trade-panel { flex-direction: column; align-items: stretch; gap: 10px; }
+.azs-trade-line { display: flex; align-items: center; gap: var(--space-4); }
+.azs-trade-line + .azs-trade-line { padding-top: 10px; border-top: 1px solid var(--limestone-400); }
+.azs-trade-line + .azs-trade-line > :first-child { padding-left: 0; border-left: 0; }
+.azs-trade-line .azs-game-fact { min-height: 56px; }
+.azs-trade-line .azs-game-fact.azs-trade-out { border-left: 0; padding-left: 0; }
+.azs-trade-out::before { content: ""; flex: none; width: 13px; height: 13px; margin: 0 10px 0 0; border: solid var(--edge); border-width: 2px 2px 0 0; transform: rotate(45deg); }
+.azs-trade-pick { display: flex; flex-direction: column; gap: 6px; padding-left: var(--space-4); border-left: 1px solid var(--limestone-400); }
+.azs-trade-pick .azs-join { margin: 0; }
+.azs-desk .azs-trade-pick .az-btn { min-height: 44px; height: 44px; }
+.azs-trade-pick--goods .azs-join .az-btn { min-width: 46px; width: 46px; padding: 0; }
+.azs-trade-stock { display: flex; align-items: center; gap: 8px; }
+.azs-trade-stock .az-btn { width: 44px; padding: 0; font-size: 20px; }
+.azs-trade-stock .value { min-width: 34px; font-size: 20px; text-align: center; }
+
+/* Übersicht */
+.azs-trade-page .azs-folk-facts { min-height: 60px; }
+.azs-trade-page .azs-trade-cell { display: flex; align-items: center; gap: 14px; margin-top: 4px; }
+.azs-trade-page .azs-trade-cell .az-btn { flex-direction: column; justify-content: center; gap: 1px; width: 132px; min-height: 44px; height: 44px; padding: 0 4px; line-height: 1; }
+.azs-trade-chains { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px 36px; margin-top: 10px; }
+.azs-trade-chains .azs-trade-chain { margin: 0; padding: 0; border: 0; }
+.azs-trade-page .azs-trade-steps { margin-top: 6px; }
+.azs-trade-page .azs-trade-pic { display: grid; grid-template-columns: repeat(8, 1fr); gap: 12px; margin-top: 10px; }
+.azs-trade-pic li { display: grid; justify-items: center; }
+.azs-trade-pic img { width: 100%; height: auto; }
+.azs-trade-page .azs-trade-signs { display: flex; justify-content: space-between; margin-top: 10px; }
+.azs-trade-signs li { display: grid; grid-template-columns: auto auto; align-items: end; justify-items: center; gap: 4px 6px; }
+.azs-trade-signs .caption { grid-column: 1 / -1; }
+
+/* Kleiner Laptop */
+@media (max-width: 1360px) {
+  .azs-trade-line { gap: 12px; }
+  .azs-trade-pick { padding-left: 12px; }
+}
+@media (max-height: 800px) {
+  .azs-trade-win { gap: 5px; padding-block: 8px 10px; }
+  .azs-trade-win > header img { width: 36px; height: 36px; }
+  .azs-trade-win > header .title-md { font-size: 22px; line-height: 1.1; }
+  .azs-trade-tab :is(th, td) { height: 45px; }
+  .azs-trade-tab thead :is(th, td) { height: 22px; }
+  .azs-trade-list { gap: 10px; padding-block: 12px 14px; }
+}

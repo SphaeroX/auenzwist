@@ -22,6 +22,8 @@ import { writePlacement } from "./instance-list";
 import type { ModelMesh } from "./model-builder";
 import { mix } from "./noise";
 import { RUIN_MS, Ruins } from "./ruins";
+import { WHEEL, waterWheelModel } from "./scenery-models";
+import { MILL_TURN, writePitched } from "./scenery-view";
 import { rubbleModel, scaffoldModel } from "./site-models";
 import { plumeOf, puffOf } from "./smoke";
 import type { SpriteLayers } from "./sprites";
@@ -63,6 +65,8 @@ interface Site {
 	sin: number;
 	cos: number;
 	damage: Damage;
+	/** Angle of the water wheel in radians. */
+	turned: number;
 }
 
 export interface Structures {
@@ -75,7 +79,14 @@ export interface Structures {
 	/** What the eye must not enter. */
 	obstacles(): Obstacle[];
 	setPreview(preview: Preview | null): void;
-	update(eye: Eye, now: number, seconds: number, sprites: SpriteLayers): void;
+	/** `isStill`: no wheel turns, for players who want less motion. */
+	update(
+		eye: Eye,
+		now: number,
+		seconds: number,
+		sprites: SpriteLayers,
+		isStill: boolean,
+	): void;
 	heightOf(kind: BuildingKind): number;
 	/** Ground under a building in metres. */
 	baseOf(x: number, y: number, size: number): number;
@@ -144,12 +155,38 @@ export function createStructures(
 		tint[slot * 4 + 3] = w;
 	};
 
+	const wheels = () => batchOf("mill wheel", finished, waterWheelModel, true);
+	/** The wheel stands where nobody grinds. */
+	const drawWheel = (
+		{ model, sin, cos, turned, damage, ...site }: Omit<Site, "key" | "state">,
+		{ list }: TintBatch,
+		tint: readonly [number, number, number],
+		w = damage.burnt,
+	): void => {
+		if (!model.wheel) return;
+		const { at, radius } = model.wheel;
+		const slot = list.add();
+		writePitched(
+			list.data.matrix,
+			slot * 16,
+			// Its axle runs from the wall to the water.
+			[cos, -sin],
+			turned,
+			radius / WHEEL,
+			site.x + cos * at[0] + sin * at[2],
+			site.y + at[1],
+			site.z - sin * at[0] + cos * at[2],
+		);
+		list.data.tint.set([...tint, w], slot * 4);
+	};
+
 	const baseOf = (x: number, y: number, size: number): number =>
 		baseHeight(ground, null, x, y, size);
 
 	const sites = new Map<number, Site>();
 	const ruins = new Ruins(sizeOf);
 	let preview: Preview | null = null;
+	let drawnAt = 0;
 
 	/** Point of the model in world metres. */
 	const toWorld = (
@@ -325,6 +362,7 @@ export function createStructures(
 			sin: Math.sin(angle),
 			cos: Math.cos(angle),
 			damage: damageOf(state.hp, state.maxHp),
+			turned: 0,
 		};
 	};
 
@@ -333,7 +371,11 @@ export function createStructures(
 		baseOf,
 		prepare(kinds) {
 			for (const kind of kinds) {
-				const { mesh } = modelOf(kind, 0);
+				const { mesh, wheel } = modelOf(kind, 0);
+				if (wheel) {
+					wheels();
+					batchOf("mill wheel ghost", ghost, waterWheelModel, false);
+				}
 				batchOf(`${kind} 0`, finished, () => mesh, true);
 				batchOf(`${kind} 0 rising`, rising, () => mesh, false);
 				batchOf(`${kind} ghost`, ghost, () => mesh, false);
@@ -379,7 +421,9 @@ export function createStructures(
 		setPreview(next) {
 			preview = next;
 		},
-		update(eye, now, seconds, sprites) {
+		update(eye, now, seconds, sprites, isStill) {
+			const passed = Math.min(0.2, Math.max(0, seconds - drawnAt));
+			drawnAt = seconds;
 			for (const batch of batches.values()) batch.list.begin();
 			for (const site of sites.values()) {
 				const { x, y, z, size, model, key, state } = site;
@@ -398,6 +442,11 @@ export function createStructures(
 						// Stone blackens less than timber and reed.
 						site.damage.burnt * (state.kind === "castle" ? 0.55 : 1),
 					);
+					if (model.wheel) {
+						const grinds = state.workers > 0 && state.stall === "none";
+						if (grinds && !isStill) site.turned += passed * MILL_TURN;
+						drawWheel(site, wheels(), cloth);
+					}
 					drawExtras(site, eye, seconds, sprites);
 					continue;
 				}
@@ -460,18 +509,35 @@ export function createStructures(
 				const size = sizeOf(kind);
 				const model = modelOf(kind, 0);
 				const angle = facing(ground, kind, x, y, size, rotation);
+				const tint = allowed
+					? ([0.72, 0.86, 0.5] as const)
+					: ([0.85, 0.2, 0.15] as const);
+				const planned = {
+					model,
+					size,
+					x: (x + size / 2) * METERS_PER_TILE,
+					y: baseHeight(ground, kind, x, y, size),
+					z: (y + size / 2) * METERS_PER_TILE,
+					sin: Math.sin(angle),
+					cos: Math.cos(angle),
+					damage: damageOf(1, 1),
+					turned: 0,
+				};
 				place(
 					batchOf(`${kind} ghost`, ghost, () => model.mesh, false),
-					{
-						x: (x + size / 2) * METERS_PER_TILE,
-						y: baseHeight(ground, kind, x, y, size),
-						z: (y + size / 2) * METERS_PER_TILE,
-						sin: Math.sin(angle),
-						cos: Math.cos(angle),
-					},
-					allowed ? [0.72, 0.86, 0.5] : [0.85, 0.2, 0.15],
+					planned,
+					tint,
 					1,
 				);
+				if (model.wheel) {
+					const batch = batchOf(
+						"mill wheel ghost",
+						ghost,
+						waterWheelModel,
+						false,
+					);
+					drawWheel(planned, batch, tint, 1);
+				}
 			}
 			for (const batch of batches.values()) batch.upload();
 		},

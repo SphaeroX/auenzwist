@@ -591,6 +591,7 @@ impl Sim {
                     cooldown: 0,
                     blocked: 0,
                 };
+                self.arm(owner, soldier.id);
                 self.soldiers.push(soldier);
                 crowd.next.push(NOBODY);
                 crowd.insert(self.soldiers.len() - 1, pos);
