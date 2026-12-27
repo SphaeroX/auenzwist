@@ -60,6 +60,41 @@ Herleitung und Dateiformat: [research/Task_05-deterministic-core.md](research/Ta
 - **Ausfall des Workers:** Offene und spätere Aufrufe von `start`, `save` und `load` werden abgelehnt, `onFailure` meldet den Grund, nur ein neuer Worker hilft. Antworten auf `command` und `canPlace` bleiben dann absichtlich aus: Die App ersetzt die Partie durch die Fehlermeldung.
 - **`divergence.ts`:** `firstDivergence` vergleicht zwei Listen aus `sim_checksums` und nennt den ersten gemeinsamen Takt mit einem Unterschied und die Teilsysteme (`PARTS`). Der Worker verschickt noch keine Summen (Task_23).
 
+## Simulation: Wegfindung
+
+Vom Agenten entschieden (Auftrag vom 2026-12-25). Herleitung, verglichene Verfahren und Messwerte: [research/Task_11-pathfinding.md](research/Task_11-pathfinding.md).
+
+- **`field.rs`:** Je Ziel ein Entfernungsfeld, das vom Ziel aus nur so weit wächst, wie jemand fragt. Ein fertiger Wert ist endgültig. Wie weit ein Feld gerechnet ist, ändert deshalb nur die Kosten, nie das Ergebnis, und steht weder im Spielstand noch in der Prüfsumme. Werte nur über `way`, `way_within` und `next` lesen, denn sie rechnen bei Bedarf weiter.
+- **Bau und Abriss** verwerfen kein Feld: `mend` rechnet nur nach, was über geänderte Felder führte. Ein Feld fällt weg, wenn 50 Takte lang niemand fragte; mehr als 256 gibt es nie.
+- **`ground.rs`:** Laufkosten mit gesperrtem Rand und einer Inselnummer je Feld. Ob ein Weg hinführt, ist ein Vergleich zweier Nummern. Ein Ort ist Ebene und Feld; `add_layer` und `link` sind für Mauern und Treppen vorbereitet (Task_13), die Partie nutzt bisher nur Ebene 0.
+- **Kein Weg:** Märsche und Angriffe dorthin lehnt die Simulation mit `Unreachable` ab. Schließt sich der Weg unterwegs, nimmt der Trupp einen Umweg; gibt es keinen, sucht er sich einen freien Platz, bleibt stehen, und `EventKind::NoWay` meldet es dem Spieler. Wird nur das Ziel selbst zugebaut, geht er bis an dessen Rand weiter, wie bei einem neuen Befehl.
+- **Mehrere Trupps:** Jeder bekommt einen Platz neben dem angeklickten Punkt. `move` nennt dazu als `d` das gemeinte Feld (`tileOperand`, 0 = keines). Führt dorthin kein Weg, bleiben alle stehen.
+- **Keine Obergrenze je Takt:** Sie müsste in den Spielstand und ließe Trupps warten. Der Preis sind Spitzen auf dem großen Land. Nie nach der Uhr begrenzen, sonst laufen Partien auseinander.
+- **Anzeige für die Fehlersuche:** `?wayfield=1` zeichnet das Feld des ersten gewählten Trupps (`src/world/way-field.ts`), sonst wird nichts davon berechnet oder verschickt. Sie liest nur und lässt kein Feld wachsen.
+- **Zeit je Takt** mit 800 Mann, 200 Takte, i9-13900HX, Chrome 159, Mittel / 99 % / Höchstwert in ms, Startwert 7:
+
+  | Land, Szene | vorher, Chrome | jetzt, Chrome | jetzt, nativ |
+  | --- | --- | --- | --- |
+  | 128, Gedränge | 5,0 / 60 / 72 | 3,2 / 12 / 31 | 2,1 / 8 / 22 |
+  | 128, Marsch | 45,1 / 81 / 113 | 3,0 / 14 / 26 | 2,1 / 11 / 20 |
+  | 128, Gedränge und Hausbau | 8,3 / 82 / 82 | 3,3 / 15 / 30 | 2,3 / 8 / 23 |
+  | 256, Gedränge | 52,7 / 101 / 295 | 4,2 / 14 / 78 | 2,9 / 9 / 61 |
+  | 256, Marsch | 194,1 / 258 / 390 | 4,2 / 31 / 86 | 3,0 / 22 / 63 |
+  | 256, Gedränge und Hausbau | 66,6 / 359 / 362 | 4,9 / 77 / 86 | 3,5 / 59 / 61 |
+
+  Startwert 7 ist auf dem großen Land der günstigere Fall. Mit anderen Startwerten, 256 Felder:
+
+  | Startwert, Szene | jetzt, Chrome | jetzt, nativ |
+  | --- | --- | --- |
+  | 8, Gedränge | 4,5 / 26 / 125 | 3,3 / 20 / 95 |
+  | 8, Marsch | 4,4 / 60 / 132 | 3,4 / 45 / 100 |
+  | 8, Gedränge und Hausbau | 4,8 / 27 / 125 | 3,5 / 20 / 95 |
+  | 21, Gedränge | 4,0 / 23 / 127 | 3,1 / 18 / 94 |
+  | 21, Marsch | 4,0 / 34 / 83 | 3,0 / 23 / 66 |
+  | 21, Gedränge und Hausbau | 4,5 / 45 / 124 | 3,4 / 17 / 98 |
+
+  Offen: Ziehen alle Trupps zugleich los, dauert der erste Takt in Chrome je nach Karte und Lauf 75 bis 151 ms (am Endstand höchstens 132). Ein Takt hat 100 ms, das Spiel stockt dann einmal kurz. Beim Gedränge mit Startwert 21 sind Mittel und Höchstwert besser als vor dem Umbau (5,2 und 238 ms), der 99-%-Wert ist schlechter (vorher 15 ms).
+
 ## Simulation: Länder
 
 Vom Agenten entschieden (Auftrag vom 2026-12-25): Größen, Zahl der Sitze, Lage der Märkte und alle Grenzwerte.
@@ -75,7 +110,7 @@ Vom Agenten entschieden (Auftrag vom 2026-12-25): Größen, Zahl der Sitze, Lage
 - **Größe:** Nie `map::SIZE` für eine Partie verwenden, sondern `sim.map.size` oder `sim.walk.size()`.
 - **Schnittstelle:** `start({ …, land })` beginnt auf einem neuen Land, `preview({ seed, land })` zeichnet es ohne Partie (`LandSimClient`). Nur bei neuen Ländern hat `GameMap` zusätzlich `seed`, `starts`, `markets` und `flow`. `isLand` prüft Werte von außen.
 - **Dauer** als WebAssembly in Node auf dem Entwicklungsrechner: klein unter 0,1 s, groß 0,25 bis 0,35 s, mit 9 verworfenen Entwürfen 1,4 s. `land_tempo.rs` misst die langsamsten bekannten Startwerte mit. Auf einem Laptop noch nicht gemessen (Ziel unter 3 s).
-- **Schrittzeit** nativ mit 444 Soldaten: klein 1,0 ms im Mittel, 99 % unter 5 ms; groß 1,5 ms, 99 % unter 13 ms, einzelne Schritte bis 75 ms, wenn viele Trupps zugleich neue Wege brauchen. Ein Schritt hat 100 ms.
+- **Schrittzeit:** siehe "Simulation: Wegfindung".
 - **Computergegner:** `Difficulty::data_on` gibt ihm auf neuen Ländern eigene Werte (mittel: weniger Bewohner, schwer: weniger Ritter), weil er dort sonst zu oft gewinnt. Messung in `docs/demo.md`.
 
 ### Anzeige neuer Länder

@@ -4,7 +4,7 @@
 
 use crate::buildings::Recipe;
 use crate::data::{FOOD, Kind, Reason, SECOND, Ware};
-use crate::path::{self, FieldKey};
+use crate::field::FieldKey;
 use crate::sim::{Building, Sim, Task, Worker};
 
 /// Turns with input, and loads of the product, that fit into a workshop.
@@ -223,10 +223,11 @@ impl Sim {
         let is_inside = self.is_in_gate(worker);
         let storages = self.field(FieldKey::Storages(owner));
         let here = self.walk.tile_of(pos).filter(|_| !is_inside);
+        let route = here.map_or(Vec::new(), |here| self.route(&storages, here));
         let worker = &mut self.workers[at];
         worker.task = Task::Carrying;
         worker.step = 0;
-        worker.route = here.map_or(Vec::new(), |here| path::route(&self.walk, &storages, here));
+        worker.route = route;
     }
 
     /// What lies in a workshop goes back to the store before it is torn down.

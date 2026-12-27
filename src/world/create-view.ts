@@ -38,6 +38,7 @@ import {
 import { layerSteps } from "./surface-textures";
 import type { CreateWorldView, WorldView } from "./view";
 import { drawHidden, WARM_BUILDINGS } from "./warm-up";
+import { createWayFieldView } from "./way-field";
 import { adoptTrails } from "./ways";
 
 /** Camera with a view matrix from outside instead of position and target. */
@@ -200,6 +201,8 @@ export const createWorldView: CreateWorldView = async ({
 
 	const lines = createLineView(scene, ground, matt, lighting.shadows, land);
 
+	const wayField = createWayFieldView(ground);
+
 	let people: ReturnType<typeof bystanders> = [];
 	let needsPeople = true;
 	let snapshot: Snapshot | null = null;
@@ -243,6 +246,7 @@ export const createWorldView: CreateWorldView = async ({
 			lessMotion.matches,
 		);
 		const viewHeight = canvas.clientHeight || 1;
+		wayField.update(eye, rig.pose(), snapshot?.wayField, sprites.ground);
 		// Lines lie below all other signs.
 		lines.update({ eye, viewHeight, sprites });
 		marks.update({

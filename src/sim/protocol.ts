@@ -255,7 +255,10 @@ export const COMMANDS = {
 	train: 4,
 	/** a barracks. Removes the last waiting order and refunds it. */
 	cancelTraining: 5,
-	/** a squad, b x, c y (fixed point) */
+	/**
+	 * a squad, b x, c y (fixed point), d the tile the player chose as `tileOperand`, if the squad
+	 * gets a place beside it. No way to that tile means no march at all. 0 is none.
+	 */
 	move: 6,
 	/** a squad, b squad to attack */
 	attackSquad: 7,
@@ -410,6 +413,8 @@ export const EVENTS = [
 	"residentArrived",
 	/** both castles fall into decay in a long feud. a = seconds until it begins, 0 when it does */
 	"decay",
+	/** a squad stopped because its way was closed on the march */
+	"noWay",
 ] as const;
 export type EventKind = (typeof EVENTS)[number];
 
@@ -804,6 +809,18 @@ export const LACK = {
 	stride: 8,
 } as const;
 
+/**
+ * Empty, or tiles per side of the land and then for each tile its distance to the target of the
+ * squad and the number of the next tile, -1 for what is not known. Only for finding mistakes.
+ */
+export const WAY_FIELD = {
+	size: 0,
+	tiles: 1,
+	distance: 0,
+	next: 1,
+	stride: 2,
+} as const;
+
 export interface GameMap {
 	width: number;
 	height: number;
@@ -1102,6 +1119,18 @@ export interface Snapshot {
 	folk?: Folk;
 	/** From the real simulation always. */
 	trade?: Trade;
+	/** Only after `watchWay`. */
+	wayField?: WayField;
+}
+
+/** The distance field that a squad follows. Tiles are numbered row by row. */
+export interface WayField {
+	/** Tiles per side of the land. */
+	size: number;
+	/** In tenths of a tile of grass, `null` where the simulation has not looked yet. */
+	wayOf(tile: number): number | null;
+	/** `null` at the target and where nothing is known. */
+	nextOf(tile: number): number | null;
 }
 
 export interface TileSpot extends Tile {
@@ -1184,6 +1213,8 @@ export type ToWorker =
 	  }
 	/** Answer: `planned`. */
 	| { type: "planLine"; request: number; line: LineKind; from: Tile; to: Tile }
+	/** Answer: from now on every snapshot has the field of this squad. */
+	| { type: "watchWay"; squad: number | null }
 	/** Answer: a snapshot and `saved`, or `notSaved`. */
 	| { type: "save"; request: number }
 	/** Answer: `started` and a snapshot as for `start`, or `refused`. */
@@ -1216,6 +1247,8 @@ export type FromWorker =
 			folk?: Int32Array;
 			/** Layout: TRADE_HEADER. */
 			trade?: Int32Array;
+			/** Layout: WAY_FIELD. Only after `watchWay`. */
+			wayField?: Int32Array;
 	  }
 	| { type: "answer"; request: number; reason: Reason }
 	| { type: "saved"; request: number; data: Int32Array }
@@ -1276,4 +1309,6 @@ export interface WaySimClient extends LandSimClient {
 	planLine(line: LineKind, from: Tile, to: Tile): Promise<LinePlan>;
 	/** Tells the present ways at once if a match has begun, then every change. */
 	onWays(listener: (ways: Ways) => void): () => void;
+	/** For finding mistakes: snapshots tell the field of this squad until it is `null`. */
+	watchWay?(squad: number | null): void;
 }

@@ -8,11 +8,36 @@ use crate::data::{
 use crate::economy::Home;
 use crate::folk;
 use crate::map::Map;
+use crate::path::FAR;
 use crate::shortage::Lack;
 use crate::sim::{Building, Sim, Task};
 use crate::trade;
 
 impl Sim {
+    /// The distance field a squad follows now, for finding mistakes: tiles per side, then for
+    /// each tile its distance and the next tile, -1 where nothing is known. Empty without a
+    /// field. Looking changes neither the state nor the work of the next step.
+    pub fn way_field_words(&self, squad: i32) -> Vec<i32> {
+        let key = self.squad(squad).and_then(|squad| self.way_key(squad));
+        let Some(field) = key.and_then(|key| self.fields.peek(key)) else {
+            return Vec::new();
+        };
+        let ground = &self.fields.ground;
+        let mut out = vec![self.map.size];
+        let mut tile = 0;
+        for y in 0..self.map.size {
+            for x in 0..self.map.size {
+                let place = ground.place_at(0, x as usize, y as usize);
+                let known = field.known(ground, place).filter(|&way| way != FAR);
+                let next = known.and_then(|_| field.known_next(ground, place));
+                out.push(known.map_or(-1, u32::cast_signed));
+                out.push(next.map_or(-1, |next| tile + ground.offset(place, next)));
+                tile += 1;
+            }
+        }
+        out
+    }
+
     /// Clears the events.
     pub fn snapshot(&mut self) -> &[i32] {
         let outputs: Vec<i32> = (0..self.buildings.len())

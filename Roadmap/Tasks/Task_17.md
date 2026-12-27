@@ -85,6 +85,8 @@ Der Task gilt erst als fertig, wenn alle Punkte erfüllt und durch Tests oder ei
 
 - **Aus Task_10 (2026-12-27):** Beim Skriptspiel stürzte die Seite einmal ab ("Target crashed", 1280x720, Klick auf die Schmiede nach etwa 8 Minuten), danach in vier Läufen nicht mehr; Ursache unbekannt. Bildzeit mit den neuen Modellen auf einfacher Grafik ungemessen. Der Satz "Die Mühle braucht fließendes Wasser." stimmt nicht ganz, jedes Ufer genügt; ein bestehender Test legt ihn fest, Änderung nur mit Freigabe des Nutzers.
 
+- **Aus Task_11 (2026-12-27):** Auf 256 Feldern stockt das Spiel einmal kurz, wenn alle Trupps zugleich losziehen (75 bis 151 ms). `memory.spec.ts` ist im Gesamtlauf gelegentlich rot (46 bis 53 MB nach der ersten, 16 MB nach der dritten Partie), auch schon vor Task_11; warum die erste Welt manchmal länger bleibt, ist ungeklärt. `trade.spec.ts` war in einem von fünf Läufen rot (190 statt 189 Münzen); vermutlich kommt zwischen Pause-Taste und Ablesen noch eine Münze an. Beide Tests nur mit Freigabe des Nutzers ändern.
+
 Taskspezifische Informationen während der Arbeit hier festhalten. Taskübergreifendes gehört in `Roadmap/README.md`.
 
 ## Abschluss-Checkliste

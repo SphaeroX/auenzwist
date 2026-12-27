@@ -84,7 +84,7 @@ pub fn pack_tile((x, y): Tile) -> i32 {
     (x & 0xffff) | (y << 16)
 }
 
-fn unpack_tile(packed: i32) -> Tile {
+pub(crate) fn unpack_tile(packed: i32) -> Tile {
     (packed & 0xffff, packed >> 16)
 }
 

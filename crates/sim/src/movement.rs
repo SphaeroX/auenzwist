@@ -1,9 +1,10 @@
 //! Formations and steps of soldiers. Two soldiers never stand closer than `BODY`.
 
 use crate::data::{Activity, BODY, ELBOW_ROOM, Formation, Order, Troop};
+use crate::field::{Field, FieldKey, SharedField};
 use crate::math::{Point, TURN, UNIT, heading, turn_between};
-use crate::path::{self, FAR, FieldKey, STEP};
-use crate::sim::{Sim, Soldier};
+use crate::path::{self, FAR, STEP};
+use crate::sim::{Sim, Soldier, Squad};
 use std::ops::Range;
 
 /// Side length of a cell, at least `BODY`.
@@ -171,14 +172,14 @@ impl Sim {
     }
 
     /// Point a few tiles ahead on the way to the source of the field.
-    pub(crate) fn way_ahead(&self, field: &[u32], from: Point) -> Point {
+    pub(crate) fn way_ahead(&self, field: &SharedField, from: Point) -> Point {
         const LOOK_AHEAD: usize = 5;
         let Some(mut tile) = self.walk.tile_of(from) else {
             return from;
         };
         let mut ahead = from;
         for step in 0..LOOK_AHEAD {
-            let Some(next) = path::next_tile(&self.walk, field, tile) else {
+            let Some(next) = self.next_tile(field, tile) else {
                 break;
             };
             let center = self.walk.center(next);
@@ -193,7 +194,7 @@ impl Sim {
 
     /// Whether the way of the field is at least a tenth faster than straight on. Close to the
     /// end always straight on, because a field only knows whole tiles.
-    fn saves_time(&self, field: &[u32], from: Point, end: Point) -> bool {
+    fn saves_time(&self, field: &SharedField, from: Point, end: Point) -> bool {
         const CLOSE: i32 = 4 * UNIT;
         if from.within(end, CLOSE) {
             return false;
@@ -201,7 +202,7 @@ impl Sim {
         let straight = path::straight_cost(&self.walk, from, end);
         self.walk
             .tile_of(from)
-            .is_some_and(|tile| u64::from(field[tile]) * 10 < u64::from(straight) * 9)
+            .is_some_and(|tile| u64::from(self.way(field, tile)) * 10 < u64::from(straight) * 9)
     }
 
     /// Moves the middle of the squad towards the source of the field. True if it arrived.
@@ -259,7 +260,7 @@ impl Sim {
 
     /// Squads sent to the same place at the same time go as fast as the slowest of them,
     /// and whoever is far ahead lets the others catch up.
-    fn pace_together(&self, squad: usize, at: Point, field: &[u32]) -> i32 {
+    fn pace_together(&self, squad: usize, at: Point, field: &SharedField) -> i32 {
         const SAME_ORDER_TICKS: i32 = 3;
         const SAME_PLACE: i32 = 16 * UNIT;
         const AHEAD: u32 = 2 * STEP;
@@ -270,8 +271,16 @@ impl Sim {
         if !matches!(me.order, Order::Move | Order::Attack) {
             return own;
         }
-        let way = |point: Point| self.walk.tile_of(point).map_or(FAR, |tile| field[tile]);
-        let left = way(at);
+        let left = self
+            .walk
+            .tile_of(at)
+            .map_or(FAR, |tile| self.way(field, tile));
+        let farthest = left.saturating_add(TOO_FAR_BEHIND - 1);
+        let is_behind = |partner: &Squad| {
+            let tile = self.walk.tile_of(partner.anchor)?;
+            let behind = self.way_within(field, tile, farthest);
+            (left..=farthest).contains(&behind).then_some(behind)
+        };
         let mut speed = own;
         let mut is_ahead = false;
         for (other, partner) in self.squads.iter().enumerate() {
@@ -282,8 +291,10 @@ impl Sim {
                 && partner.foe == me.foe
                 && (partner.ordered - me.ordered).abs() <= SAME_ORDER_TICKS
                 && partner.target.within(me.target, SAME_PLACE);
-            let behind = way(partner.anchor);
-            if marches_along && (left..left.saturating_add(TOO_FAR_BEHIND)).contains(&behind) {
+            if marches_along
+                && left != FAR
+                && let Some(behind) = is_behind(partner)
+            {
                 speed = speed.min(self.pace(other, at));
                 is_ahead |= behind > left + AHEAD;
             }
@@ -522,6 +533,10 @@ impl Sim {
         const LOCKED_IN: i32 = 40;
         let soldiers = &self.soldiers;
         let me = &soldiers[at];
+        // Nobody gets into ground that was closed under somebody.
+        if !path::can_stand(&self.walk, me.pos) {
+            return false;
+        }
         let blocker = crowd.find(next, BODY, |other| {
             let other = &soldiers[other];
             other.owner == me.owner
@@ -531,6 +546,7 @@ impl Sim {
                     || !matches!(other.activity, Activity::Fight | Activity::Shoot))
                 && other.pos.dist2(next) < i64::from(BODY * BODY)
                 && other.pos.dist2(goal) < me.pos.dist2(goal)
+                && path::can_stand(&self.walk, other.pos)
                 && path::walkable_line(&self.walk, other.pos, goal)
         });
         let Some(other) = blocker else {
@@ -558,45 +574,50 @@ impl Sim {
         let facing = heading(enemy.x - near.x, enemy.y - near.y);
         let start = self.walk.tile_of(near).unwrap_or(0);
         // Every tile by walking distance; the first ones with room are taken.
-        let field = path::distances(&self.walk, &[start]);
-        let mut tiles: Vec<usize> = (0..field.len())
-            .filter(|&tile| field[tile] != FAR && self.walk[tile] > 0)
-            .collect();
-        tiles.sort_by_key(|&tile| (field[tile], tile));
-        let anchor = self.walk.center(tiles.first().copied().unwrap_or(start));
+        let ground = &self.fields.ground;
+        let mut field = Field::new(ground, vec![ground.place(0, start)]);
+        let mut anchor = None;
 
         let mut crowd = Crowd::new(self.map.size, &self.soldiers);
         let mut left = kind.data().figures as usize;
-        'places: for tile in tiles {
-            let center = self.walk.center(tile);
-            for (dx, dy) in [(-256, -256), (256, -256), (-256, 256), (256, 256)] {
-                if left == 0 {
-                    break 'places;
-                }
-                let pos = Point::new(center.x + dx, center.y + dy);
-                if !crowd.has_room(&self.soldiers, pos, None) {
+        'places: while let Some(ring) = field.next_ring(&self.fields.ground) {
+            for tile in ring {
+                let tile = self.fields.ground.tile(tile).1;
+                if self.walk[tile] == 0 {
                     continue;
                 }
-                left -= 1;
-                let soldier = Soldier {
-                    id: self.new_id(),
-                    squad: id,
-                    owner,
-                    kind,
-                    pos,
-                    heading: facing,
-                    hp: kind.data().hp,
-                    activity: Activity::Stand,
-                    slot: left,
-                    cooldown: 0,
-                    blocked: 0,
-                };
-                self.arm(owner, soldier.id);
-                self.soldiers.push(soldier);
-                crowd.next.push(NOBODY);
-                crowd.insert(self.soldiers.len() - 1, pos);
+                let center = self.walk.center(tile);
+                anchor.get_or_insert(center);
+                for (dx, dy) in [(-256, -256), (256, -256), (-256, 256), (256, 256)] {
+                    if left == 0 {
+                        break 'places;
+                    }
+                    let pos = Point::new(center.x + dx, center.y + dy);
+                    if !crowd.has_room(&self.soldiers, pos, None) {
+                        continue;
+                    }
+                    left -= 1;
+                    let soldier = Soldier {
+                        id: self.new_id(),
+                        squad: id,
+                        owner,
+                        kind,
+                        pos,
+                        heading: facing,
+                        hp: kind.data().hp,
+                        activity: Activity::Stand,
+                        slot: left,
+                        cooldown: 0,
+                        blocked: 0,
+                    };
+                    self.arm(owner, soldier.id);
+                    self.soldiers.push(soldier);
+                    crowd.next.push(NOBODY);
+                    crowd.insert(self.soldiers.len() - 1, pos);
+                }
             }
         }
+        let anchor = anchor.unwrap_or(self.walk.center(start));
         self.add_squad(id, owner, kind, anchor, facing);
         id
     }

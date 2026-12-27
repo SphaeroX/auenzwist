@@ -2,10 +2,10 @@
 //! Format: `docs/research/Task_05-deterministic-core.md`, section 7.4.
 
 use crate::data::{DISHES, Difficulty, FOOD, Kind};
+use crate::field::Fields;
 use crate::folk;
 use crate::map::{Land, Map};
 use crate::orders::{Pending, TimedCommand, Waiting};
-use crate::path::Fields;
 use crate::rng::Rng;
 use crate::rules::FINGERPRINT;
 use crate::sim::{Building, Sim};
@@ -316,7 +316,7 @@ impl Sim {
             trails: trails::draw(&map),
             lines_revision: 0,
             walk: map.walk(),
-            fields: Fields::default(),
+            fields: Fields::new(&map.walk()),
             output: Vec::new(),
             map,
         };

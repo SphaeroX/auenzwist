@@ -64,7 +64,9 @@ import {
 	type TroopDefinition,
 	UNITS_PER_TILE,
 	WARES,
+	WAY_FIELD,
 	WAYS,
+	type WayField,
 	type Ways,
 	WELL,
 	WORK_DEFINITION_STRIDE,
@@ -627,5 +629,21 @@ export function decodeWays(data: Int32Array): Ways {
 		longest: head(WAYS.longest),
 		trails,
 		stretches,
+	};
+}
+
+/** `undefined` if the squad follows no field at the moment. */
+export function decodeWayField(data: Int32Array): WayField | undefined {
+	const size = data[WAY_FIELD.size];
+	if (size === undefined) return undefined;
+	check(data, WAY_FIELD.tiles + size * size * WAY_FIELD.stride, "way field");
+	const value = (tile: number, part: number): number | null => {
+		const found = data[WAY_FIELD.tiles + tile * WAY_FIELD.stride + part] ?? -1;
+		return found < 0 ? null : found;
+	};
+	return {
+		size,
+		wayOf: (tile) => value(tile, WAY_FIELD.distance),
+		nextOf: (tile) => value(tile, WAY_FIELD.next),
 	};
 }

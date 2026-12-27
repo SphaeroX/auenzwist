@@ -67,6 +67,11 @@ export interface TradeAccess {
 	trade(): Int32Array;
 }
 
+/** For finding mistakes in the ways of squads. */
+export interface WayFieldAccess {
+	wayField(squad: number): Int32Array;
+}
+
 interface SimExports {
 	memory: WebAssembly.Memory;
 	sim_new(seed: number, difficulty: number): void;
@@ -102,6 +107,8 @@ interface SimExports {
 	sim_trade_definitions_len(): number;
 	sim_trade(): number;
 	sim_trade_len(): number;
+	sim_way_field(squad: number): number;
+	sim_way_field_len(): number;
 	sim_tick(): void;
 	sim_snapshot(): number;
 	sim_snapshot_len(): number;
@@ -126,7 +133,13 @@ interface SimExports {
 export async function loadEngine(
 	wasm: BufferSource,
 ): Promise<
-	Engine & StateAccess & LandAccess & WayAccess & FolkAccess & TradeAccess
+	Engine &
+		StateAccess &
+		LandAccess &
+		WayAccess &
+		FolkAccess &
+		TradeAccess &
+		WayFieldAccess
 > {
 	const { instance } = await WebAssembly.instantiate(wasm);
 	const sim = instance.exports as unknown as SimExports;
@@ -175,6 +188,10 @@ export async function loadEngine(
 		trade: () => {
 			const pointer = sim.sim_trade();
 			return copy(pointer, sim.sim_trade_len());
+		},
+		wayField: (squad) => {
+			const pointer = sim.sim_way_field(squad);
+			return copy(pointer, sim.sim_way_field_len());
 		},
 		tick: () => sim.sim_tick(),
 		snapshot: () => copy(sim.sim_snapshot(), sim.sim_snapshot_len()),

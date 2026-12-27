@@ -35,6 +35,7 @@ struct Session {
     folk: Vec<i32>,
     trade_definitions: Vec<i32>,
     trade: Vec<i32>,
+    way_field: Vec<i32>,
 }
 
 impl Session {
@@ -273,6 +274,25 @@ pub extern "C" fn sim_trade() -> *const i32 {
 #[unsafe(no_mangle)]
 pub extern "C" fn sim_trade_len() -> u32 {
     with(|session| session.trade.len() as u32)
+}
+
+/// Only for finding mistakes. Layout: `Sim::way_field_words`.
+#[unsafe(no_mangle)]
+pub extern "C" fn sim_way_field(squad: i32) -> *const i32 {
+    with(|session| {
+        session.way_field = session
+            .sim
+            .as_ref()
+            .map(|sim| sim.way_field_words(squad))
+            .unwrap_or_default();
+        session.way_field.as_ptr()
+    })
+}
+
+/// Length of the last field.
+#[unsafe(no_mangle)]
+pub extern "C" fn sim_way_field_len() -> u32 {
+    with(|session| session.way_field.len() as u32)
 }
 
 #[unsafe(no_mangle)]

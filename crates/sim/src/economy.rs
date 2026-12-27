@@ -7,9 +7,10 @@ use crate::data::{
     SHAKEN_ARRIVAL, SLOW_ARRIVAL, Site, Stall, VARIETY_TICKS, WELL_REACH, WOOD, WORKER_SPEED, Ware,
     mood,
 };
+use crate::field::FieldKey;
 use crate::folk::{self, Care, Outlook};
 use crate::math::{Point, UNIT, heading};
-use crate::path::{self, FAR, FieldKey, STEP};
+use crate::path::{FAR, STEP};
 use crate::sim::{Building, Sim, Task, Worker};
 use crate::trade;
 
@@ -225,7 +226,7 @@ impl Sim {
         let Some(place) = self.place_of_work(building, 0) else {
             return;
         };
-        let mut route = path::route(&self.walk, &storages, place);
+        let mut route = self.route(&storages, place);
         route.reverse();
         let id = self.new_id();
         let from_castle = self.gate_tiles(player).contains(&(route[0] as usize));
@@ -265,7 +266,7 @@ impl Sim {
         let reachable = |&(x, y): &(i32, i32)| {
             self.walk
                 .index(x, y)
-                .is_some_and(|tile| self.walk[tile] > 0 && storages[tile] != FAR)
+                .is_some_and(|tile| self.walk[tile] > 0 && self.way(&storages, tile) != FAR)
         };
         let ring = || {
             self.map
@@ -355,12 +356,13 @@ impl Sim {
         };
         let storages = self.field(FieldKey::Storages(owner));
         // Carriers save more on ways than the field knows.
-        let on_ways: i32 = path::route(&self.walk, &storages, place)
+        let on_ways: i32 = self
+            .route(&storages, place)
             .into_iter()
             .map(|tile| i32::from(self.walk[tile as usize]))
             .filter(|&cost| cost < STEP as i32)
             .sum();
-        let cost = storages[place] as i32 - on_ways + on_ways * 100 / CARRIER_ON_WAY;
+        let cost = self.way(&storages, place) as i32 - on_ways + on_ways * 100 / CARRIER_ON_WAY;
         let way = cost * UNIT / STEP as i32 / WORKER_SPEED;
         data::output_per_minute(&trade, self.workers_of(id).count() as i32, way)
     }
@@ -481,7 +483,7 @@ impl Sim {
             }
         } else {
             let storages = self.field(FieldKey::Storages(worker.owner));
-            path::route(&self.walk, &storages, here)
+            self.route(&storages, here)
         };
         let worker = &mut self.workers[at];
         worker.route = route;
@@ -489,8 +491,9 @@ impl Sim {
         worker.step = usize::from(!is_buried);
     }
 
-    fn route_between(&self, from: usize, to: usize) -> Vec<u32> {
-        path::route(&self.walk, &path::distances(&self.walk, &[to]), from)
+    fn route_between(&mut self, from: usize, to: usize) -> Vec<u32> {
+        let field = self.field(FieldKey::Tile(to));
+        self.route(&field, from)
     }
 
     fn start_work(&mut self, at: usize) {

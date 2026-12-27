@@ -4,9 +4,10 @@ use crate::data::{
     CASTLE_EXTRA, CASTLE_REACH, CASTLE_SIZE, DEMOLISH_REFUND_PERCENT, EventKind, Goods, Kind,
     MAX_SLOPE_PER_TILE, QUEUE_LIMIT, Reason, STOREHOUSE_REACH, Site, Stall, Troop, Ware,
 };
+use crate::field::FieldKey;
+use crate::ground::Place;
 use crate::map::Terrain;
 use crate::math::{Point, UNIT};
-use crate::path::{self, FAR, FieldKey};
 use crate::sim::{Building, Sim};
 use std::ops::RangeInclusive;
 
@@ -118,26 +119,28 @@ impl Sim {
     /// No building and no squad may be cut off from the castles.
     fn leaves_ways_open(&self, kind: Kind, x: i32, y: i32) -> bool {
         let size = kind.data().size;
-        let mut walk = self.walk.clone();
-        for tile in self.map.footprint(x, y, size) {
-            walk[tile] = 0;
-        }
-        let field = path::distances(&walk, &self.map.castle_tiles(0));
+        let ground = &self.fields.ground;
+        let places = |tiles: &mut dyn Iterator<Item = usize>| -> Vec<Place> {
+            tiles.map(|tile| ground.place(0, tile)).collect()
+        };
+        let castle = places(&mut self.map.castle_tiles(0).into_iter());
+        let plot = places(&mut self.map.footprint(x, y, size));
+        let reached = ground.reached_without(&castle, &plot);
+        let is_reached = |tile: usize| reached[ground.place(0, tile)];
         let is_open = |x: i32, y: i32, size: i32| {
             self.map
                 .around(x, y, size, 1)
-                .any(|(x, y)| walk.index(x, y).is_some_and(|tile| field[tile] != FAR))
+                .any(|(x, y)| self.walk.index(x, y).is_some_and(is_reached))
         };
         is_open(x, y, size)
             && self
                 .buildings
                 .iter()
                 .all(|other| is_open(other.x, other.y, other.kind.data().size))
-            && self.soldiers.iter().all(|soldier| {
-                self.walk
-                    .tile_of(soldier.pos)
-                    .is_none_or(|tile| field[tile] != FAR)
-            })
+            && self
+                .soldiers
+                .iter()
+                .all(|soldier| self.walk.tile_of(soldier.pos).is_none_or(is_reached))
     }
 
     pub(crate) fn can_pay(&self, player: usize, cost: &Goods) -> bool {
@@ -352,10 +355,11 @@ impl Sim {
                     // Leaves a square in front of the castle.
                     Site::Anywhere => (from_home - 6 * UNIT - CASTLE_EXTRA).abs(),
                     Site::Shore if kind == Kind::Landing => {
-                        let way = ways[(y * self.map.size + x) as usize].min(9_999) as i32;
+                        let way =
+                            self.way(&ways, (y * self.map.size + x) as usize).min(9_999) as i32;
                         way + i32::from(!self.has_good_current(x, y)) * STILL_WATER
                     }
-                    _ => ways[(y * self.map.size + x) as usize].min(9_999) as i32,
+                    _ => self.way(&ways, (y * self.map.size + x) as usize).min(9_999) as i32,
                 };
                 let is_in_the_way = self.is_before_gate(player, x, y, size);
                 places.push((score + i32::from(is_in_the_way) * FAR_OFF, x, y));

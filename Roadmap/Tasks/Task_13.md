@@ -65,6 +65,8 @@ Der Task gilt erst als fertig, wenn alle Punkte erfüllt und durch Tests oder ei
 
 - **Aus Task_08 (2026-12-26):** Die Bedienung mit zwei Griffen ist für jede Linienart gebaut (`src/ui/line-work.ts`, `crates/sim/src/lines.rs`), gezeigt wird nur der Weg. Tafel `LineMarks` enthält Palisade und Mauer; der Palisadenpreis dort ist ein Platzhalter. Die Wirkung als Hindernis fehlt.
 
+- **Aus Task_11 (2026-12-27):** Ebenen für Mauerkronen sind im Research-Dokument nur entworfen. Einstürze und Tore über `ways_changed` melden, dann reparieren sich die Felder selbst. Der Zug durch ein Tor ist nur mit dem Test `gate` geprüft, nicht mit 300 Mann.
+
 Taskspezifische Informationen während der Arbeit hier festhalten. Taskübergreifendes gehört in `Roadmap/README.md`.
 
 ## Abschluss-Checkliste

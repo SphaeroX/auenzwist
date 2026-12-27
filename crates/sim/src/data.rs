@@ -270,6 +270,8 @@ ids!(EventKind {
     ResidentLeft,
     ResidentArrived,
     Decay,
+    /// A squad stopped because its way was closed on the march.
+    NoWay,
 });
 
 /// Command ids start at 1.

@@ -4,8 +4,9 @@ use crate::data::{
     COINS, Difficulty, EventKind, FEUD_NOTICE, FOOD, Formation, IRON, Kind, LATE_MATCH, MINUTE,
     OpponentData, Order, Reason, SECOND, Troop, Ware, command,
 };
+use crate::field::FieldKey;
 use crate::math::{Point, UNIT};
-use crate::path::{FAR, FieldKey, STEP};
+use crate::path::{FAR, STEP};
 use crate::sim::{Foe, Sim, Squad};
 use crate::store::stored;
 use crate::trade::{LOT, buy_price};
@@ -564,13 +565,14 @@ impl Opponent {
         };
         let from_home = sim.field(FieldKey::Building(home));
         let to_goal = sim.field(FieldKey::Building(goal));
-        let place = (0..to_goal.len())
-            .filter(|&tile| {
-                (BEFORE_CASTLE..BEFORE_CASTLE + 2 * STEP).contains(&to_goal[tile])
-                    && from_home[tile] != FAR
-            })
-            .min_by_key(|&tile| (from_home[tile] + to_goal[tile], tile))
-            .map(|tile| sim.walk.center(tile));
+        let last = BEFORE_CASTLE + 2 * STEP - 1;
+        let place = (0..sim.walk.len())
+            .map(|tile| (sim.way_within(&to_goal, tile, last), tile))
+            .filter(|(to_goal, _)| (BEFORE_CASTLE..=last).contains(to_goal))
+            .map(|(to_goal, tile)| (sim.way(&from_home, tile), to_goal, tile))
+            .filter(|&(from_home, ..)| from_home != FAR)
+            .min_by_key(|&(from_home, to_goal, tile)| (from_home + to_goal, tile))
+            .map(|(.., tile)| sim.walk.center(tile));
         if let Some(place) = place {
             self.rally = Some((place, sim.tick + LONGEST_WAIT));
             for &id in &self.campaign {

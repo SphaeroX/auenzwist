@@ -92,6 +92,8 @@ Der Task gilt erst als fertig, wenn alle Punkte erfüllt und durch Tests oder ei
 
 - **Aus Task_07 (2026-12-25):** Länder bieten bis zu 4 Startplätze, es spielen aber nur zwei Häuser. Häuser 3 und 4 haben auf der Karte graue Fahnen, Wege führen nur zu den ersten zwei Burgen.
 
+- **Aus Task_11 (2026-12-27):** Zieht ein Heer auf 256 Feldern im selben Takt los, dauert dieser Takt bis 151 ms. Der Computer sollte seine Trupps nacheinander losschicken.
+
 Taskspezifische Informationen während der Arbeit hier festhalten. Taskübergreifendes gehört in `Roadmap/README.md`.
 
 ## Abschluss-Checkliste

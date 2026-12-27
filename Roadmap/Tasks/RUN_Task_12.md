@@ -69,6 +69,8 @@ Der Task gilt erst als fertig, wenn alle Punkte erfüllt und durch Tests oder ei
 
 - **Aus Task_10 (2026-12-27):** Waffen aus der Schmiede geben neuen Männern 10 % mehr Schaden gegen Soldaten, nicht gegen Gebäude. Beim Abstimmen der Truppenarten mitrechnen.
 
+- **Aus Task_11 (2026-12-27):** Ruhende Trupps, deren Plätze sich überdecken, treten endlos auf der Stelle (78 von 900 Zufallspartien); "schwer" 1090 hängt aus demselben Grund. Die wirksame Regel (ein ruhender Mann gibt einen unerreichbaren Platz auf und drängt niemanden weg) senkt das auf 4 von 900, kippt aber `the_hard_computer_answers_a_market_and_buys_iron` in `tests/sim/trade_opponent.rs`: Der Test hängt an dem einen Startwert 2003 (über 60 Startwerte kauft der Computer in 33 statt 32 Partien). Den Test nur mit Freigabe des Nutzers ändern. Ein Trupp kann zwischen zwei gleich langen Wegen pendeln.
+
 Taskspezifische Informationen während der Arbeit hier festhalten. Taskübergreifendes gehört in `Roadmap/README.md`.
 
 ## Abschluss-Checkliste

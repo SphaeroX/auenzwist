@@ -4,9 +4,10 @@ use crate::construction::per_mille;
 use crate::data::{
     Activity, FULL_MORALE, Goods, HOME_REACH, Kind, MERGE_REACH, Order, Reason, Troop,
 };
+use crate::field::FieldKey;
 use crate::math::{Point, UNIT};
 use crate::movement::Crowd;
-use crate::path::{FieldKey, STEP};
+use crate::path::STEP;
 use crate::sim::{Foe, Sim, Soldier, Squad};
 use crate::store::stored;
 
@@ -138,7 +139,8 @@ impl Sim {
         ) else {
             return false;
         };
-        self.field(FieldKey::Tile(from))[to] <= LONGEST_WAY
+        let field = self.field(FieldKey::Tile(from));
+        self.way_within(&field, to, LONGEST_WAY) <= LONGEST_WAY
     }
 
     /// Whoever was after the dissolved squad follows its men.
@@ -225,7 +227,9 @@ impl Sim {
             .map
             .around(building.x, building.y, building.kind.data().size, 2)
             .filter_map(|(x, y)| self.walk.index(x, y))
-            .filter(|&tile| self.walk[tile] > 0 && ways[tile] <= LONGEST_WAY)
+            .filter(|&tile| {
+                self.walk[tile] > 0 && self.way_within(&ways, tile, LONGEST_WAY) <= LONGEST_WAY
+            })
             .collect();
         places.sort_by_key(|&tile| (self.walk.center(tile).dist2(door), tile));
         places

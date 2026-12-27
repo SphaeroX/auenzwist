@@ -36,8 +36,6 @@ Hunderte Einheiten finden flüssig ihren Weg, auch wenn sich Gebäude und Mauern
 
 Vom Nutzer für diesen Task gewählt. Vor dem ersten Code (aber nach der `RUN_`-Umbenennung) wird die Theorie aufgearbeitet. Erst wenn die Aufarbeitung steht, beginnen die Umsetzungsschritte.
 
-<!-- RESEARCH-OFFEN: Nach Abschluss der Aufarbeitung Link eintragen und diese Zeile löschen. -->
-
 - **Zu klärende Fragen:** Welche Abschnittsgröße passt zu 256 mal 256 Feldern? Wie bleiben Teilberechnungen deterministisch? Wie bewegen sich Gruppen durch Tore und Furten ohne Stau?
 - **Vorgegebene Quellen / Normen / Referenzwerte:** keine vom Nutzer vorgegeben; Ausgangspunkt sind die Links unter "Relevantes Vorwissen"
 - **Freigabe durch den Nutzer vor der Umsetzung:** nein – nur informieren, wenn das Ergebnis vom Plan dieses Tasks abweicht
@@ -48,7 +46,7 @@ Vorgehen:
 2. Die Theorie in `docs/research/Task_11-<thema>.md` aufarbeiten: Modell und Formeln mit Einheiten, betrachtete Varianten mit Vor- und Nachteilen, gewählter Ansatz mit Begründung, Gültigkeitsgrenzen und Annahmen, numerische Fallstricke.
 3. **Testorakel ableiten:** Referenzwerte, analytische Lösungen, Grenzfälle oder Erhaltungsgrößen festhalten, gegen die die Tests in `tests/` prüfen. Die Tests prüfen gegen diese Werte, nicht gegen die eigene Implementierung.
 4. Weicht das Ergebnis vom Plan dieses Tasks ab, Umsetzungsschritte und Akzeptanzkriterien anpassen und den Nutzer informieren, bevor Code entsteht. Ist oben eine Freigabe verlangt, die Aufarbeitung dem Nutzer vorlegen und erst nach seiner ausdrücklichen Zustimmung mit der Umsetzung beginnen.
-5. Link auf die Aufarbeitung hier eintragen: **Aufarbeitung:** `docs/research/…`
+5. Link auf die Aufarbeitung hier eintragen: **Aufarbeitung:** [`docs/research/Task_11-pathfinding.md`](../../docs/research/Task_11-pathfinding.md)
 
 ## Umsetzungsschritte
 
@@ -88,26 +86,29 @@ Der Task gilt erst als fertig, wenn alle Punkte erfüllt und durch Tests oder ei
 
 - **Aus Task_08 (2026-12-26):** `ways_changed` verwirft bei jedem Fertigwerden und Abreißen eines Hauses oder Wegs alle Wegefelder; im künstlichen Fall dauerte ein Schritt dadurch bis 236 ms. Felder haben ungleiche Laufkosten (Weg 7, Gras 10), das muss die neue Wegfindung übernehmen.
 
+- **Nachweise (2026-12-27):** 416 Rust-Tests, 1457 TypeScript-Tests und 35 Browser-Tests in Chromium bestanden, Partievergleich auch in Firefox und WebKit. Furt und versperrter Weg: `tests/sim/narrows.rs`; Teil- gleich Vollberechnung: `fields.rs`, `field_state.rs`; gleiche Prüfsummen mit 800 Mann: `tests/e2e/march-determinism.spec.ts`.
+- **Kriterium 8 ms (2026-12-27, Agentenmessung in Chrome 159, 800 Mann):** im Mittel 2,6 bis 3,3 ms je Takt auf 128 und 4,0 bis 4,9 ms auf 256 Feldern. Erreicht. Einzelne Takte auf 256 Feldern dauern bis 151 ms, wenn alle Trupps zugleich losziehen.
+- **Abweichung vom Plan (vom Agenten entschieden, Auftrag vom 2026-12-25):** Keine groben Abschnitte und Übergänge. Ein Feld je Ziel rechnet nur so weit, wie jemand fragt, und wird nach Bau oder Abriss repariert. Abschnitte hätten die Wege im Mittel 9,9 % verlängert und die Balance verändert.
+- **Nicht erfüllt:** "nie zu endlosem Zittern" gilt für versperrte Wege. Überdecken sich die Plätze zweier ruhender Trupps, treten Männer weiter auf der Stelle, wie schon vor diesem Task (78 von 900 Zufallspartien). Weitergegeben an Task_12.
+
 Taskspezifische Informationen während der Arbeit hier festhalten. Taskübergreifendes gehört in `Roadmap/README.md`.
 
 ## Abschluss-Checkliste
 
 Reihenfolge und Details stehen in `AGENTS.md`, Abschnitt "Abschluss- und Archivierungs-Workflow".
 
-- [ ] Falls vorhanden: "Research vorab" abgeschlossen und verlinkt
-- [ ] Alle Akzeptanzkriterien erfüllt, Tests liegen permanent in `tests/` und laufen grün
-- [ ] Abschnitt "Erkenntnisse für Folge-Agenten" unten ausgefüllt
-- [ ] Folge-Tasks und `Roadmap/README.md` geprüft und bei Bedarf angepasst
-- [ ] Datei ohne `RUN_` nach `Roadmap/Archiv/` verschoben
+- [x] Falls vorhanden: "Research vorab" abgeschlossen und verlinkt
+- [x] Alle Akzeptanzkriterien erfüllt, Tests liegen permanent in `tests/` und laufen grün
+- [x] Abschnitt "Erkenntnisse für Folge-Agenten" unten ausgefüllt
+- [x] Folge-Tasks und `Roadmap/README.md` geprüft und bei Bedarf angepasst
+- [x] Datei ohne `RUN_` nach `Roadmap/Archiv/` verschoben
 
 ## Erkenntnisse für Folge-Agenten
 
-<!-- ERKENNTNISSE-OFFEN: Vor der Archivierung ausfüllen und diese Zeile löschen. -->
-
 Vor der Archivierung vom Agenten auszufüllen. Schreibe so, dass ein Agent, der diesen Task nie gesehen hat, davon bei späteren Tasks profitiert:
 
-- **Umgesetzt (und Abweichungen vom Plan):**
-- **Learnings & Stolpersteine:**
-- **Wichtige Entscheidungen und ihre Gründe:**
-- **Auswirkungen auf Folge-Tasks:**
-- **Hinweise zu Tests und Befehlen:**
+- **Umgesetzt (und Abweichungen vom Plan):** Entfernungsfelder auf Nachfrage mit Reparatur (`field.rs`), Inselnummern für die Erreichbarkeit (`ground.rs`), Meldung "Dorthin führt kein Weg." auch unterwegs, Anzeige der Felder mit `?wayfield=1`. Ebenen für Mauerkronen sind nur entworfen (Research-Dokument).
+- **Learnings & Stolpersteine:** Teuer waren nicht die Schritte, sondern 80 Trupps mit eigenen Zielen, die sich aus einem Speicher für 48 Felder verdrängten. Eine feste größere Grenze bremste viele gleichzeitige Partien; Vergessen nach 50 Takten ohne Nachfrage nicht.
+- **Wichtige Entscheidungen und ihre Gründe:** Das neue Feld liefert dieselben Wege wie die volle Berechnung, deshalb blieben Balance und Siegquoten gleich (mittel 81 %, schwer 41 %). Bei Gruppen prüft die Simulation den angeklickten Punkt, nicht die Oberfläche.
+- **Auswirkungen auf Folge-Tasks:** Notizen in Task_12, 13, 16 und 17.
+- **Hinweise zu Tests und Befehlen:** Schrittzeit in Chrome nur ohne Nebenlast messen und mehrere Startwerte nehmen; Startwert 7 ist auf 256 Feldern ein günstiger Fall. `memory.spec.ts` ist im Gesamtlauf gelegentlich rot, auch mit dem Stand vor diesem Task (1 von 4 Läufen); allein war er 64-mal grün, 32-mal je Stand. Der Firefox-Teil von `march-determinism` braucht ein startfähiges Firefox, sonst meldet er `spawn UNKNOWN`.

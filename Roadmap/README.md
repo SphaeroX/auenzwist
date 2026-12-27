@@ -14,7 +14,7 @@ Auenzwist ist ein eigenständiges, kostenloses 3D-Aufbau- und Strategiespiel im 
 
 ## Aktueller Status
 
-Stand: 2026-12-27 – Task_01 bis Task_10 erledigt, Task_11 läuft. Der Quelltext liegt öffentlich unter https://github.com/SphaeroX/auenzwist, der Prüflauf dort ist grün; die Spielseite ist nicht freigegeben. Design-System und Kern-Screens sind abgenommen, die Engine ist Babylon.js. Eine vollständige kleine Partie gegen den Computer läuft lokal (`npm run dev`, Regeln in `docs/demo.md`). Task_04 wurde auf Wunsch des Nutzers ("und 4 abschließen") ohne Veröffentlichung abgeschlossen: Sie ist vorbereitet (`docs/deployment.md`) und liegt jetzt in Task_17, die Abnahme der vorläufigen Ansichten in Task_08, 09, 12 und 17.
+Stand: 2026-12-27 – Task_01 bis Task_11 erledigt, Task_12 läuft. Der Quelltext liegt öffentlich unter https://github.com/SphaeroX/auenzwist, der Prüflauf dort ist grün; die Spielseite ist nicht freigegeben. Design-System und Kern-Screens sind abgenommen, die Engine ist Babylon.js. Eine vollständige kleine Partie gegen den Computer läuft lokal (`npm run dev`, Regeln in `docs/demo.md`). Task_04 wurde auf Wunsch des Nutzers ("und 4 abschließen") ohne Veröffentlichung abgeschlossen: Sie ist vorbereitet (`docs/deployment.md`) und liegt jetzt in Task_17, die Abnahme der vorläufigen Ansichten in Task_08, 09, 12 und 17.
 
 **Auftrag des Nutzers vom 2026-12-24, im Wortlaut:** "Fahre selbständig immer weiter fort bis ich stop sage oder die erste brauche Demo zum spielen gibt" (mit "brauche" ist vermutlich "brauchbare" gemeint). Die Grenzen aus der Root-`AGENTS.md` gelten weiter, auch für Veröffentlichung und neue Laufzeit-Abhängigkeiten.
 
@@ -35,8 +35,8 @@ Stand: 2026-12-27 – Task_01 bis Task_10 erledigt, Task_11 läuft. Der Quelltex
 | 08 | Bauen und Rohstoffe | erledigt |
 | 09 | Volk, Nahrung und Stimmung | erledigt |
 | 10 | Warenketten, Markt und Flöße (Research) | erledigt |
-| 11 | Wegfindung für große Trupps (Research) | läuft |
-| 12 | Truppen und Kampf | offen |
+| 11 | Wegfindung für große Trupps (Research) | erledigt |
+| 12 | Truppen und Kampf | läuft |
 | 13 | Mauern, Tore und Türme | offen |
 | 14 | Belagerung (Research) | offen |
 | 15 | KI-Wirtschaft (Research) | offen |
@@ -87,6 +87,7 @@ Globale Informationen, Architekturentscheidungen und Wissen, das für das gesamt
 - **Was die Demo schon mitbringt (Task_04):** einfache Fassungen von Kamera und Steuerung, Karte, Bauen, Volk, Trupps, Kampf, Computergegner und Auswertung. Die Tasks 06 bis 17 vertiefen oder ersetzen sie; je Task steht der Stand unter "Notizen". Bestehende Tests gelten weiter.
 - **Spielstand und Prüfsumme (Task_05):** Jedes Zustandsfeld steht einmal in einer Feldliste (`crates/sim/src/store.rs`); daraus entstehen Speichern, Laden und Prüfsumme. Aufbau und Format: `docs/research/Task_05-deterministic-core.md`.
 - **Tasten und Fenster (Task_06):** Jede Aktion mit Taste steht in `src/input/keys.ts`; sichtbare Tasten immer aus der Belegung lesen, nie fest in Texte schreiben. Aufbau: `docs/architecture.md`, Regeln: `CONTROLS.md` 2.7.
+- **Wegfindung (Task_11):** Ein Entfernungsfeld je Ziel rechnet nur so weit wie nötig und wird nach Änderungen am Boden repariert (`crates/sim/src/field.rs`, `ground.rs`). Wer Boden sperrt oder öffnet, meldet das über `ways_changed`; das Ergebnis muss immer der vollen Berechnung gleichen (`docs/research/Task_11-pathfinding.md`).
 - **Handel (Task_10):** Preise kommen fertig aus der Simulation, je Los von 10. Der höchste Verkaufspreis liegt immer unter dem niedrigsten Kaufpreis; jeder spätere Bonus muss das einhalten (`docs/research/Task_10-economy.md`). Neue Betriebe stehen in `WORKS`, nicht in `BUILDINGS`.
 - **Stimmung (Task_09):** Immer 50 plus die Summe benannter Gründe, geliefert von der Simulation (`crates/sim/src/folk.rs`). Ein neuer Einfluss auf das Volk wird ein eigener Grund; die Oberfläche rechnet nichts nach. Die Spanne 0 bis 100 muss ohne Begrenzen aufgehen.
 - **Wege (Task_08):** Jeder gezeichnete Weg wirkt auch. Wer neue Pfade malt, nimmt sie aus der Simulation (`crates/sim/src/lines.rs`, `trails.rs`). Neue Weltmodelle in `src/world/warm-up.ts` eintragen, sonst stockt das Bild beim ersten Anblick. Regeln: `docs/demo.md`.

@@ -6,6 +6,7 @@ import type {
 	StateAccess,
 	TradeAccess,
 	WayAccess,
+	WayFieldAccess,
 } from "./engine";
 import {
 	ALL_BUILDINGS,
@@ -34,12 +35,16 @@ export class SimHost {
 	private hasMatch = false;
 	/** Revision of the ways that the display knows. */
 	private knownWays: number | undefined;
+	/** Squad whose field somebody looks at. */
+	private watched: number | null = null;
 
 	constructor(
 		private readonly engine: Engine,
 		private readonly send: (message: FromWorker) => void,
 		private readonly state?: StateAccess &
-			Partial<LandAccess & WayAccess & FolkAccess & TradeAccess>,
+			Partial<
+				LandAccess & WayAccess & FolkAccess & TradeAccess & WayFieldAccess
+			>,
 	) {
 		this.clock.speed = "paused";
 	}
@@ -104,6 +109,10 @@ export class SimHost {
 				this.sendSnapshot();
 				break;
 			}
+			case "watchWay":
+				this.watched = message.squad;
+				if (this.hasMatch) this.sendSnapshot();
+				break;
 			case "canPlace":
 				this.answer(
 					message.request,
@@ -180,12 +189,16 @@ export class SimHost {
 		if (data[SNAPSHOT_HEADER.winner] !== -1) this.running = false;
 		const folk = this.state?.folk?.();
 		const trade = this.state?.trade?.();
+		const { watched } = this;
+		const wayField =
+			watched === null ? undefined : this.state?.wayField?.(watched);
 		this.send({
 			type: "snapshot",
 			data,
 			...(ways && { ways }),
 			...(folk && { folk }),
 			...(trade && { trade }),
+			...(wayField && { wayField }),
 		});
 	}
 

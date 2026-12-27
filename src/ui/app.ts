@@ -9,7 +9,7 @@ import { finishSlowly } from "../world/steps";
 import type { WorldView } from "../world/view";
 import { Hud, landSteps } from "./hud";
 import { Match } from "./match";
-import { readPageOptions } from "./page-options";
+import { type PageOptions, readPageOptions } from "./page-options";
 import { fetchFolkSigns, fetchPlaceSigns } from "./parts/build-bar";
 import {
 	failedScreen,
@@ -113,24 +113,15 @@ export function startApp(root: HTMLElement): void {
 		};
 		show(loadingScreen(cancel));
 		try {
-			const stop = await runMatch(
-				root,
-				sim,
-				state,
-				settings,
-				options.tempo,
-				signal,
-				{
-					again: () => {
-						state.seed = randomSeed();
-						void play();
-					},
-					home: showStart,
-					unsupported: () => show(unsupportedScreen(() => void play())),
-					failed: (text, details) =>
-						show(failedScreen(text, details, showStart)),
+			const stop = await runMatch(root, sim, state, settings, options, signal, {
+				again: () => {
+					state.seed = randomSeed();
+					void play();
 				},
-			);
+				home: showStart,
+				unsupported: () => show(unsupportedScreen(() => void play())),
+				failed: (text, details) => show(failedScreen(text, details, showStart)),
+			});
 			// After a cancel another match may be running already.
 			if (!signal.aborted) stopMatch = stop;
 		} catch (error) {
@@ -211,7 +202,7 @@ async function runMatch(
 	sim: WaySimClient,
 	{ seed, difficulty, guide, land = SMALL_LAND }: StartState,
 	settings: KeySettings,
-	tempo: number | undefined,
+	{ tempo, wayField = false }: PageOptions,
 	cancelled: AbortSignal,
 	exits: MatchExits,
 ): Promise<(() => void) | null> {
@@ -269,7 +260,16 @@ async function runMatch(
 
 	const now = () => performance.now();
 	const { keys } = settings;
-	const match = new Match({ sim, world, map, definitions, guide, now, keys });
+	const match = new Match({
+		sim,
+		world,
+		map,
+		definitions,
+		guide,
+		now,
+		keys,
+		showsWayField: wayField,
+	});
 	const stopSnapshots = sim.onSnapshot((snapshot) =>
 		world.setSnapshot(snapshot, now()),
 	);

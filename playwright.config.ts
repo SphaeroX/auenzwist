@@ -11,6 +11,7 @@ const DEMO = [
 	"**/keyboard-way.spec.ts",
 	"**/land.spec.ts",
 	"**/loading.spec.ts",
+	"**/march-determinism.spec.ts",
 	"**/memory.spec.ts",
 	"**/mood-window.spec.ts",
 	"**/pages.spec.ts",
@@ -18,6 +19,7 @@ const DEMO = [
 	"**/trade-bar.spec.ts",
 	"**/trade-determinism.spec.ts",
 	"**/trade.spec.ts",
+	"**/way-field.spec.ts",
 	"**/ways-determinism.spec.ts",
 	"**/ways.spec.ts",
 ];

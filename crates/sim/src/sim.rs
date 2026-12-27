@@ -4,20 +4,21 @@ use crate::data::{
     self, Activity, DISHES, Difficulty, Dish, EventKind, Formation, Goods, Kind, LineKind, Order,
     Reason, Stall, Troop, Ware, command,
 };
+use crate::field::{FieldKey, Fields, SharedField};
 use crate::folk::{Larder, Parts};
-use crate::lines::Stretch;
+use crate::ground::{Ground, Place};
+use crate::lines::{Stretch, unpack_tile};
 use crate::map::{Land, Map, castle_center, gate_row};
 use crate::math::{Point, UNIT};
 use crate::opponent::Opponent;
 use crate::orders::{Pending, TimedCommand};
-use crate::path::{self, FAR, FieldKey, Fields, Walk};
+use crate::path::Walk;
 use crate::reinforce::Refill;
 use crate::rng::Rng;
 use crate::save;
 use crate::store::{Damaged, Reader, Stored, stored, stored_choice};
 use crate::trade::Trade;
 use crate::trails;
-use std::rc::Rc;
 
 #[derive(Clone, Debug)]
 pub struct Player {
@@ -445,10 +446,16 @@ pub(crate) struct Gate {
     pub yard: Point,
 }
 
-/// Ways to the nearest store. The castle is entered through the gate only, unless buildings
-/// close the gate off: then goods go over the nearest wall, so that no village starves.
-fn storage_field(walk: &Walk, buildings: &[Building], player: usize) -> Vec<u32> {
-    let mut sources = Vec::new();
+/// Where ways to the nearest store end. The castle is entered through the gate only, unless
+/// buildings close the gate off: then goods go over the nearest wall, so that no village starves.
+fn storage_sources(
+    ground: &Ground,
+    buildings: &[Building],
+    size: i32,
+    player: usize,
+) -> Vec<Place> {
+    let place = |tile: usize| ground.place(0, tile);
+    let mut sources: Vec<Place> = Vec::new();
     let mut castle = None;
     for building in buildings {
         let stores = building.kind.data().storage > 0 && building.is_finished();
@@ -458,25 +465,29 @@ fn storage_field(walk: &Walk, buildings: &[Building], player: usize) -> Vec<u32>
         if building.kind == Kind::Castle {
             castle = Some(building);
             let wall = building.y + data::CASTLE_SIZE - 1;
-            sources.extend(gate_row(walk.size(), building.x, wall));
+            sources.extend(gate_row(size, building.x, wall).map(place));
         } else {
-            sources.extend(building.tiles_on(walk.size()));
+            sources.extend(building.tiles_on(size).map(place));
         }
     }
-    let field = path::distances(walk, &sources);
     let Some(castle) = castle else {
-        return field;
+        return sources;
     };
+    let isles: Vec<u16> = sources
+        .iter()
+        .flat_map(|&source| ground.isles_from(source))
+        .collect();
     let edge = data::CASTLE_SIZE;
+    let land = 0..size;
     let is_cut_off = (-1..=edge)
         .flat_map(|dy| (-1..=edge).map(move |dx| (castle.x + dx, castle.y + dy)))
-        .filter_map(|(x, y)| walk.index(x, y))
-        .any(|tile| walk[tile] > 0 && field[tile] == FAR);
-    if !is_cut_off {
-        return field;
+        .filter(|(x, y)| land.contains(x) && land.contains(y))
+        .map(|(x, y)| ground.isle(place((y * size + x) as usize)))
+        .any(|isle| isle != 0 && !isles.contains(&isle));
+    if is_cut_off {
+        sources.extend(castle.tiles_on(size).map(place));
     }
-    sources.extend(castle.tiles_on(walk.size()));
-    path::distances(walk, &sources)
+    sources
 }
 
 impl Sim {
@@ -519,8 +530,8 @@ impl Sim {
             log: Vec::new(),
             trails,
             lines_revision: 0,
+            fields: Fields::new(&walk),
             walk,
-            fields: Fields::default(),
             output: Vec::new(),
         };
         for (player, (x, y)) in castles.into_iter().enumerate() {
@@ -540,6 +551,7 @@ impl Sim {
             return;
         }
         self.tick += 1;
+        self.fields.begin_step(self.tick);
         self.step_lines();
         if let Some(mut opponent) = self.opponent.take() {
             opponent.think(self);
@@ -579,7 +591,13 @@ impl Sim {
             }),
             command::TRAIN => self.train(player, a, b),
             command::CANCEL_TRAINING => self.cancel_training(player, a),
-            command::MOVE => self.order_move(player, a, Point::new(b, c)),
+            command::MOVE => {
+                let meant = (d != 0).then(|| {
+                    let (x, y) = unpack_tile(d);
+                    Point::tile_center(x, y)
+                });
+                self.order_move(player, a, Point::new(b, c), meant)
+            }
             command::ATTACK_SQUAD => self.order_attack(player, a, Foe::Squad(b)),
             command::ATTACK_BUILDING => self.order_attack(player, a, Foe::Building(b)),
             command::HOLD => self.order_hold(player, a, b != 0),
@@ -689,20 +707,52 @@ impl Sim {
         }
     }
 
-    pub(crate) fn field(&mut self, key: FieldKey) -> Rc<Vec<u32>> {
-        let (walk, buildings) = (&self.walk, &self.buildings);
-        self.fields.get(key, || {
-            let sources: Vec<usize> = match key {
-                FieldKey::Tile(tile) => vec![tile],
-                FieldKey::Building(id) => buildings
-                    .iter()
-                    .filter(|building| building.id == id)
-                    .flat_map(|building| building.tiles_on(walk.size()))
-                    .collect(),
-                FieldKey::Storages(player) => return storage_field(walk, buildings, player),
-            };
-            path::distances(walk, &sources)
+    pub(crate) fn field(&mut self, key: FieldKey) -> SharedField {
+        let (size, buildings) = (self.map.size, &self.buildings);
+        self.fields.get(key, |ground| match key {
+            FieldKey::Tile(tile) => vec![ground.place(0, tile)],
+            FieldKey::Building(id) => buildings
+                .iter()
+                .filter(|building| building.id == id)
+                .flat_map(|building| building.tiles_on(size))
+                .map(|tile| ground.place(0, tile))
+                .collect(),
+            FieldKey::Storages(player) => storage_sources(ground, buildings, size, player),
         })
+    }
+
+    /// Distance of a tile to the source of a field.
+    pub(crate) fn way(&self, field: &SharedField, tile: usize) -> u32 {
+        let ground = &self.fields.ground;
+        field.borrow_mut().way(ground, ground.place(0, tile))
+    }
+
+    /// The same up to a limit, `FAR` beyond it.
+    pub(crate) fn way_within(&self, field: &SharedField, tile: usize, limit: u32) -> u32 {
+        let ground = &self.fields.ground;
+        field
+            .borrow_mut()
+            .way_within(ground, ground.place(0, tile), limit)
+    }
+
+    pub(crate) fn next_tile(&self, field: &SharedField, tile: usize) -> Option<usize> {
+        let ground = &self.fields.ground;
+        let next = field.borrow_mut().next(ground, ground.place(0, tile));
+        next.map(|place| ground.tile(place).1)
+    }
+
+    /// Tiles from `from` to the last free tile before the source, both included.
+    pub(crate) fn route(&self, field: &SharedField, from: usize) -> Vec<u32> {
+        std::iter::successors(Some(from), |&tile| self.next_tile(field, tile))
+            .map(|tile| tile as u32)
+            .collect()
+    }
+
+    /// Whether there is a way between tiles. The first one may be blocked, the second not.
+    pub(crate) fn is_way_between(&self, from: usize, to: usize) -> bool {
+        let ground = &self.fields.ground;
+        let isle = ground.isle(ground.place(0, to));
+        isle != 0 && ground.isles_from(ground.place(0, from)).contains(&isle)
     }
 
     /// Ways have changed: buildings or lines were added, finished or removed.
@@ -723,7 +773,7 @@ impl Sim {
                 self.walk[tile] = 0;
             }
         }
-        self.fields.clear();
+        self.fields.ways_changed(&self.walk);
     }
 
     /// A feud that takes too long ruins both castles, so it always comes to an end.

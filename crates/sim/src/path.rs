@@ -3,7 +3,6 @@
 use crate::map::index;
 use crate::math::{Point, UNIT};
 use std::ops::{Deref, DerefMut};
-use std::rc::Rc;
 
 pub const FAR: u32 = u32::MAX;
 /// Cost of one tile of grass, straight on.
@@ -93,7 +92,7 @@ impl Walk {
 }
 
 /// The order decides between ways of the same length, so it is part of the rules.
-const NEIGHBOURS: [(i32, i32); 8] = [
+pub(crate) const NEIGHBOURS: [(i32, i32); 8] = [
     (0, 1),
     (1, 0),
     (0, -1),
@@ -262,54 +261,4 @@ pub(crate) fn straight_cost(walk: &Walk, from: Point, to: Point) -> u32 {
 pub fn tile_of(point: Point) -> Option<usize> {
     let (x, y) = point.tile();
     index(x, y)
-}
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum FieldKey {
-    Tile(usize),
-    Building(i32),
-    /// Castle and storehouses of a player.
-    Storages(usize),
-}
-
-struct CachedField {
-    key: FieldKey,
-    used: u64,
-    field: Rc<Vec<u32>>,
-}
-
-/// Squads with the same goal share one field. The cache never changes a result, only its cost.
-#[derive(Default)]
-pub struct Fields {
-    cached: Vec<CachedField>,
-    clock: u64,
-}
-
-const CACHE_LIMIT: usize = 48;
-
-impl Fields {
-    pub fn clear(&mut self) {
-        self.cached.clear();
-    }
-
-    pub fn get(&mut self, key: FieldKey, compute: impl FnOnce() -> Vec<u32>) -> Rc<Vec<u32>> {
-        self.clock += 1;
-        if let Some(entry) = self.cached.iter_mut().find(|entry| entry.key == key) {
-            entry.used = self.clock;
-            return Rc::clone(&entry.field);
-        }
-        if self.cached.len() >= CACHE_LIMIT {
-            let oldest = (0..self.cached.len())
-                .min_by_key(|&at| self.cached[at].used)
-                .unwrap_or(0);
-            self.cached.swap_remove(oldest);
-        }
-        let field = Rc::new(compute());
-        self.cached.push(CachedField {
-            key,
-            used: self.clock,
-            field: Rc::clone(&field),
-        });
-        field
-    }
 }

@@ -5,6 +5,7 @@ import {
 	decodeMap,
 	decodeSnapshot,
 	decodeTrade,
+	decodeWayField,
 	decodeWays,
 } from "./decode";
 import type {
@@ -108,6 +109,8 @@ export function createSimClient(worker = startWorker()): WaySimClient {
 				latest = decodeSnapshot(data.data);
 				if (data.folk) latest.folk = decodeFolk(data.folk);
 				if (data.trade) latest.trade = decodeTrade(data.trade);
+				const wayField = data.wayField && decodeWayField(data.wayField);
+				if (wayField) latest.wayField = wayField;
 				for (const listener of snapshots) listener(latest);
 				break;
 			}
@@ -191,6 +194,7 @@ export function createSimClient(worker = startWorker()): WaySimClient {
 				plans.set(request, resolve);
 				worker.postMessage({ type: "planLine", request, line, from, to });
 			}),
+		watchWay: (squad) => worker.postMessage({ type: "watchWay", squad }),
 		onWays(listener) {
 			if (ways) listener(ways);
 			return subscribe(wayListeners, listener);

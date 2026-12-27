@@ -269,3 +269,35 @@ path = "../../tests/sim/trade_answer.rs"
 [[test]]
 name = "trade_mix"
 path = "../../tests/sim/trade_mix.rs"
+
+[[test]]
+name = "fields"
+path = "../../tests/sim/fields.rs"
+
+[[test]]
+name = "narrows"
+path = "../../tests/sim/narrows.rs"
+
+[[test]]
+name = "field_state"
+path = "../../tests/sim/field_state.rs"
+
+[[test]]
+name = "stuck"
+path = "../../tests/sim/stuck.rs"
+
+[[test]]
+name = "march_recording"
+path = "../../tests/sim/march_recording.rs"
+
+[[test]]
+name = "goals"
+path = "../../tests/sim/goals.rs"
+
+[[test]]
+name = "at_rest"
+path = "../../tests/sim/at_rest.rs"
+
+[[test]]
+name = "closed_ground"
+path = "../../tests/sim/closed_ground.rs"

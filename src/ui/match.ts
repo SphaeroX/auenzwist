@@ -109,7 +109,7 @@ export type Outcome = "won" | "lost" | "surrendered";
 
 /** A simulation without ways, as in tests, offers none. */
 type MatchSim = SimClient &
-	Partial<globalThis.Pick<WaySimClient, "planLine" | "onWays">>;
+	Partial<globalThis.Pick<WaySimClient, "planLine" | "onWays" | "watchWay">>;
 
 export interface MatchOptions {
 	sim: MatchSim;
@@ -119,6 +119,8 @@ export interface MatchOptions {
 	guide: boolean;
 	/** Without it the standard keys work. */
 	keys?: KeyBindings;
+	/** For finding mistakes: the world shows the field of the first chosen squad. */
+	showsWayField?: boolean;
 	/** Milliseconds of the page clock. */
 	now(): number;
 }
@@ -161,6 +163,8 @@ export class Match {
 	private isOver = false;
 	private sentSpeed: Speed | null = null;
 	private shownSelection = "";
+	private readonly showsWayField: boolean;
+	private watchedSquad: number | null = null;
 	private crosshair: { x: number; y: number } | null = null;
 	private frameStart: { x: number; y: number } | null = null;
 	/** Way from the corner of the preview to the finger that carries it, in tiles. */
@@ -189,6 +193,7 @@ export class Match {
 		this.definitions = options.definitions;
 		this.now = options.now;
 		this.keys = options.keys ?? new KeyBindings();
+		this.showsWayField = options.showsWayField ?? false;
 		this.guide = options.guide ? this.newGuide() : null;
 		this.income = new Income(options.definitions);
 		this.tradeNews = new TradeNews(this.news, options.definitions);
@@ -595,6 +600,13 @@ export class Match {
 		const shown = JSON.stringify(selection);
 		if (shown !== this.shownSelection) this.world.setSelection(selection);
 		this.shownSelection = shown;
+		if (this.showsWayField) this.watchWay(this.squads[0] ?? null);
+	}
+
+	private watchWay(squad: number | null): void {
+		if (squad === this.watchedSquad) return;
+		this.watchedSquad = squad;
+		this.sim.watchWay?.(squad);
 	}
 
 	chooseSquads(ids: readonly number[]): void {
@@ -819,17 +831,20 @@ export class Match {
 	}
 
 	private async move(x: number, y: number): Promise<void> {
+		const meant = tileOperand({ x: Math.floor(x), y: Math.floor(y) });
 		const answers = await Promise.all(
 			spread(this.selectedSquads, x, y).map(async (target) => {
+				const beside = target.x !== x || target.y !== y;
 				const move = (tx: number, ty: number) =>
 					this.sim.command({
 						kind: "move",
 						a: target.id,
 						b: Math.round(tx * UNITS_PER_TILE),
 						c: Math.round(ty * UNITS_PER_TILE),
+						// Without a way to the point itself the whole group stays.
+						...(beside ? { d: meant } : {}),
 					});
 				const answer = await move(target.x, target.y);
-				const beside = target.x !== x || target.y !== y;
 				return answer === "ok" || !beside ? answer : move(x, y);
 			}),
 		);

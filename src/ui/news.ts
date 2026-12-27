@@ -40,6 +40,9 @@ const READ_MS = 4000;
 export type Front = "castle" | "town" | "field";
 export type FrontAt = (x: number, y: number) => Front;
 
+/** People leave one by one, and a whole army can stand before the same closed way. */
+const REPEATED: ReadonlySet<EventKind> = new Set(["residentLeft", "noWay"]);
+
 /** News of the whole land: there is nothing to look at. */
 const PLACELESS: ReadonlySet<EventKind> = new Set(["feud", "decay"]);
 
@@ -104,6 +107,8 @@ function describe(
 			return own ? { tone: "warning", text: t("news.hungry") } : null;
 		case "residentLeft":
 			return own ? { tone: "warning", text: t("folk.movement.leaving") } : null;
+		case "noWay":
+			return own ? { tone: "warning", text: t("reason.unreachable") } : null;
 		default:
 			return null;
 	}
@@ -123,7 +128,7 @@ export class News {
 	private message: Message | null = null;
 	private waiting: { message: Message; since: number }[] = [];
 	private lastFight = Number.NEGATIVE_INFINITY;
-	/** When each sentence about the people was told. */
+	/** When each repeated sentence was told. */
 	private readonly told = new Map<string, number>();
 
 	constructor(private readonly frontAt: FrontAt = () => "town") {}
@@ -136,7 +141,7 @@ export class News {
 				if (now - this.lastFight < FIELD_PAUSE_MS) continue;
 				this.lastFight = now;
 			}
-			if (event.kind === "residentLeft") {
+			if (REPEATED.has(event.kind)) {
 				const { x, y } = event;
 				this.tellNowAndThen(news.tone, news.text, { place: { x, y }, now });
 				continue;
@@ -153,7 +158,7 @@ export class News {
 		}
 	}
 
-	/** News of the people, each at most once in a while. */
+	/** News that would come again and again, each at most once in a while. */
 	tellNowAndThen(
 		tone: Tone,
 		text: string,
