@@ -59,11 +59,12 @@ impl Opponent {
         }
     }
 
-    fn data(&self, sim: &Sim) -> OpponentData {
+    pub(crate) fn data(&self, sim: &Sim) -> OpponentData {
         self.difficulty.data_on(sim.map.size)
     }
 
     pub(crate) fn think(&mut self, sim: &mut Sim) {
+        sim.look(self.player);
         self.start_feud(sim);
         if sim.tick % self.data(sim).think_ticks != 0 {
             return;
@@ -90,6 +91,7 @@ impl Opponent {
             }
             self.train(sim, next);
         }
+        self.fortify(sim);
         self.defend(sim);
         self.return_home(sim);
         self.withdraw(sim);
@@ -99,7 +101,7 @@ impl Opponent {
     }
 
     /// Not recorded, because a replay lets the computer think again.
-    fn order(&self, sim: &mut Sim, kind: i32, a: i32, b: i32, c: i32) -> Reason {
+    pub(crate) fn order(&self, sim: &mut Sim, kind: i32, a: i32, b: i32, c: i32) -> Reason {
         sim.execute(self.player as i32, kind, a, b, c, 0)
     }
 
@@ -621,13 +623,14 @@ impl Opponent {
         let from_home = sim.field(FieldKey::Building(home));
         let to_goal = sim.field(FieldKey::Building(goal));
         let last = BEFORE_CASTLE + 2 * STEP - 1;
-        let place = (0..sim.walk.len())
+        let place = (0..sim.walk().len())
             .map(|tile| (sim.way_within(&to_goal, tile, last), tile))
             .filter(|(to_goal, _)| (BEFORE_CASTLE..=last).contains(to_goal))
             .map(|(to_goal, tile)| (sim.way(&from_home, tile), to_goal, tile))
             .filter(|&(from_home, ..)| from_home != FAR)
             .min_by_key(|&(from_home, to_goal, tile)| (from_home + to_goal, tile))
-            .map(|(.., tile)| sim.walk.center(tile));
+            .map(|(.., tile)| sim.walk().center(tile))
+            .or_else(|| sim.place_before_wall(self.player));
         if let Some(place) = place {
             self.rally = Some((place, sim.tick + LONGEST_WAIT));
             for &id in &self.campaign {

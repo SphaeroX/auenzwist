@@ -369,3 +369,75 @@ path = "../../tests/sim/war_balance.rs"
 [[test]]
 name = "lost_recruits"
 path = "../../tests/sim/lost_recruits.rs"
+
+[[test]]
+name = "walls_line"
+path = "../../tests/sim/walls_line.rs"
+
+[[test]]
+name = "walls_gate"
+path = "../../tests/sim/walls_gate.rs"
+
+[[test]]
+name = "walls_breach"
+path = "../../tests/sim/walls_breach.rs"
+
+[[test]]
+name = "walls_top"
+path = "../../tests/sim/walls_top.rs"
+
+[[test]]
+name = "walls_collapse"
+path = "../../tests/sim/walls_collapse.rs"
+
+[[test]]
+name = "walls_mend"
+path = "../../tests/sim/walls_mend.rs"
+
+[[test]]
+name = "walls_fields"
+path = "../../tests/sim/walls_fields.rs"
+
+[[test]]
+name = "walls_save"
+path = "../../tests/sim/walls_save.rs"
+
+[[test]]
+name = "walls_siege"
+path = "../../tests/sim/walls_siege.rs"
+
+[[test]]
+name = "walls_opponent"
+path = "../../tests/sim/walls_opponent.rs"
+
+[[test]]
+name = "walls_performance"
+path = "../../tests/sim/walls_performance.rs"
+
+[[test]]
+name = "walls_balance"
+path = "../../tests/sim/walls_balance.rs"
+
+[[test]]
+name = "walls_recording"
+path = "../../tests/sim/walls_recording.rs"
+
+[[test]]
+name = "walls_play"
+path = "../../tests/sim/walls_play.rs"
+
+[[test]]
+name = "walls_leave"
+path = "../../tests/sim/walls_leave.rs"
+
+[[test]]
+name = "walls_feint"
+path = "../../tests/sim/walls_feint.rs"
+
+[[test]]
+name = "walls_rules"
+path = "../../tests/sim/walls_rules.rs"
+
+[[test]]
+name = "walls_strength"
+path = "../../tests/sim/walls_strength.rs"

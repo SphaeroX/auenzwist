@@ -22,6 +22,7 @@ import { newsBar } from "./parts/news";
 import { restBar, viewBar } from "./parts/rest-bar";
 import { squadPanel } from "./parts/squad-panel";
 import { stretchPanel } from "./parts/stretch-panel";
+import { wallPanel } from "./parts/wall-panel";
 import type { KeySettings } from "./settings";
 import { h, patch, type VNode } from "./vdom";
 
@@ -72,6 +73,17 @@ function groupSpots(match: Match): MapMarks["groups"] {
 	});
 }
 
+/**
+ * The browser is content with a tile below a button that turns the row; this moves it aside.
+ * Not for the mouse: the tile would slip away between press and click.
+ */
+function showFocusedTile({ target }: Event): void {
+	const tile = target as Element;
+	if (tile.matches(".az-build-tile:focus-visible")) {
+		tile.scrollIntoView({ block: "nearest", inline: "nearest" });
+	}
+}
+
 /** Draws the interface of a running match over the world. */
 export class Hud {
 	private readonly keyboard: MapMarker = { marker: null };
@@ -97,6 +109,7 @@ export class Hud {
 		private readonly actions: EndActions,
 	) {
 		canvas.addEventListener("keydown", (event) => this.tabToPanel(event));
+		root.addEventListener("focusin", showFocusedTile);
 	}
 
 	render(now: number): void {
@@ -149,7 +162,8 @@ export class Hud {
 	private lower(): (VNode | null)[] {
 		const { match } = this;
 		const { zone, selectedBuilding: building } = match;
-		if (["build", "preview", "line"].includes(zone.type)) {
+		if (["build", "preview", "line", "wallPart"].includes(zone.type)) {
+			const isAdvised = match.walls !== null && match.category === "defence";
 			return [
 				h(
 					"div",
@@ -161,11 +175,11 @@ export class Hud {
 							"p",
 							{
 								class: "azs-game-hint label",
-								hidden: zone.type === "build" || match.overlay !== null,
+								hidden:
+									(zone.type === "build" && !isAdvised) ||
+									match.overlay !== null,
 							},
-							match.line
-								? lineHint(match.line)
-								: (match.previewBlock ?? t("build.hint")),
+							this.buildHint(),
 						),
 						viewBar(match, true),
 					),
@@ -176,10 +190,20 @@ export class Hud {
 		if (building) return [buildingPanel(match, building), viewBar(match)];
 		const { selectedStretch: stretch } = match;
 		if (stretch) return [stretchPanel(match, stretch), viewBar(match)];
+		const { selectedWall: wall } = match;
+		if (wall) return [wallPanel(match, wall), viewBar(match)];
 		if (zone.type === "squads") {
 			return [squadPanel(match, match.selectedSquads), viewBar(match)];
 		}
 		return [restBar(match)];
+	}
+
+	private buildHint(): string {
+		const { zone, line, previewBlock } = this.match;
+		if (line) return lineHint(line);
+		if (zone.type === "build") return t("wall.advice");
+		if (zone.type === "wallPart") return t(`wall.set.${zone.part}`);
+		return previewBlock ?? t("build.hint");
 	}
 
 	private marquee(): VNode | null {
@@ -212,6 +236,9 @@ export class Hud {
 		const { zone } = this.match;
 		if (zone.type === "preview") this.lastTile = zone.building;
 		if (zone.type === "line") this.lastTile = zone.line;
+		if (zone.type === "wallPart") {
+			this.lastTile = zone.part === "gate" ? "gate" : "wallTower";
+		}
 		if (zone.type === this.shownZone) return;
 		this.shownZone = zone.type;
 		this.leadsToPanel = zone.type !== "rest";
@@ -260,10 +287,14 @@ export class Hud {
 			? `line ${line.pieces} ${line.active}`
 			: zone.type === "preview"
 				? "preview"
-				: null;
+				: zone.type === "wallPart"
+					? "part"
+					: null;
 		// A chosen building is set in the world, not on its tile.
 		if (placing && placing !== this.placing) this.canvas.focus();
-		const wasLaying = this.placing?.startsWith("line") && !line;
+		const wasLaying =
+			placing !== "part" &&
+			(this.placing === "part" || (this.placing?.startsWith("line") && !line));
 		this.placing = placing;
 		if (wasLaying && zone.type === "build" && this.match.byKeys) {
 			find(`.az-build-tile[data-kind="${this.lastTile}"]`)?.focus();
@@ -328,6 +359,7 @@ export class Hud {
 				tiles: stretch.tiles,
 				isReady: match.secondsLeft(stretch) === 0,
 			})),
+			walls: match.walls?.pieces ?? [],
 			view: view.length === 4 ? view : [],
 			marker: document.activeElement === picture ? this.keyboard.marker : null,
 		});

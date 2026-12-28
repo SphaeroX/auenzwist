@@ -7,6 +7,9 @@ export const VOICES = [
 	"arrow",
 	"hooves",
 	"wall",
+	"timber",
+	"mason",
+	"collapse",
 ] as const;
 export type Voice = (typeof VOICES)[number];
 
@@ -92,6 +95,42 @@ const RECIPES: Readonly<Record<Voice, Recipe>> = {
 		noise: [0.7, 0.11, 0.62],
 		strokes: [0, 0.09],
 		peak: 0.8,
+	},
+	// An axe in a log: dull, short, and it splinters.
+	timber: {
+		seconds: 0.34,
+		tones: [
+			[176, 0.7, 0.1],
+			[331, 0.4, 0.06],
+			[890, 0.12, 0.03],
+		],
+		noise: [0.55, 0.06, 0.5],
+		strokes: [0, 0.05],
+		peak: 0.7,
+	},
+	// Hammer and chisel: two light strokes on stone.
+	mason: {
+		seconds: 0.46,
+		tones: [
+			[980, 0.34, 0.07],
+			[1730, 0.3, 0.05],
+			[2890, 0.14, 0.03],
+		],
+		noise: [0.4, 0.02, 0.3],
+		strokes: [0, 0.24],
+		peak: 0.42,
+	},
+	// Masonry gives way: a heavy fall, then stones that roll.
+	collapse: {
+		seconds: 0.98,
+		tones: [
+			[47, 0.7, 0.5],
+			[83, 0.5, 0.3],
+			[210, 0.16, 0.1],
+		],
+		noise: [0.95, 0.42, 0.86],
+		strokes: [0, 0.08, 0.17, 0.3, 0.42, 0.57, 0.7],
+		peak: 0.9,
 	},
 };
 

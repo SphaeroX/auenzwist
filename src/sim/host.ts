@@ -5,24 +5,26 @@ import type {
 	LandAccess,
 	StateAccess,
 	TradeAccess,
+	WallAccess,
 	WarAccess,
 	WayAccess,
 	WayFieldAccess,
 } from "./engine";
 import {
 	ALL_BUILDINGS,
+	ALL_REASONS,
 	COMMANDS,
 	DIFFICULTIES,
 	type FromWorker,
 	HUMAN,
 	type Land,
 	LINES,
-	REASONS,
 	type Reason,
 	SAVE_PROBLEMS,
 	SNAPSHOT_HEADER,
 	type ToWorker,
 	tileOperand,
+	WALL_PARTS,
 } from "./protocol";
 
 function messageOf(error: unknown): string {
@@ -36,6 +38,7 @@ export class SimHost {
 	private hasMatch = false;
 	/** Revision of the ways that the display knows. */
 	private knownWays: number | undefined;
+	private knownWalls: number | undefined;
 	/** Squad whose field somebody looks at. */
 	private watched: number | null = null;
 
@@ -46,6 +49,7 @@ export class SimHost {
 			Partial<
 				LandAccess &
 					WayAccess &
+					WallAccess &
 					FolkAccess &
 					TradeAccess &
 					WarAccess &
@@ -141,6 +145,17 @@ export class SimHost {
 				);
 				if (!data) throw new Error("no access to the ways");
 				this.send({ type: "planned", request, data });
+				break;
+			}
+			case "planPart": {
+				const { request, part, at } = message;
+				const id = this.state?.planPart?.(
+					HUMAN,
+					WALL_PARTS.indexOf(part),
+					tileOperand(at),
+				);
+				if (id === undefined) throw new Error("no access to the walls");
+				this.answer(request, id);
 			}
 		}
 	}
@@ -156,6 +171,7 @@ export class SimHost {
 			places: this.state?.places?.(),
 		});
 		this.knownWays = undefined;
+		this.knownWalls = undefined;
 		this.sendSnapshot();
 	}
 
@@ -176,7 +192,7 @@ export class SimHost {
 	}
 
 	private answer(request: number, id: number): void {
-		const reason: Reason | undefined = REASONS[id];
+		const reason: Reason | undefined = ALL_REASONS[id];
 		if (!reason) throw new Error(`unknown reason ${id}`);
 		this.send({ type: "answer", request, reason });
 	}
@@ -189,8 +205,16 @@ export class SimHost {
 		return this.state?.ways?.();
 	}
 
+	private changedWalls(): Int32Array | undefined {
+		const revision = this.state?.wallsRevision?.();
+		if (revision === this.knownWalls) return undefined;
+		this.knownWalls = revision;
+		return this.state?.walls?.();
+	}
+
 	private sendSnapshot(): void {
 		const ways = this.changedWays();
+		const walls = this.changedWalls();
 		const data = this.engine.snapshot();
 		if (data[SNAPSHOT_HEADER.winner] !== -1) this.running = false;
 		const folk = this.state?.folk?.();
@@ -203,6 +227,7 @@ export class SimHost {
 			type: "snapshot",
 			data,
 			...(ways && { ways }),
+			...(walls && { walls }),
 			...(folk && { folk }),
 			...(trade && { trade }),
 			...(war && { war }),

@@ -43,6 +43,10 @@ Tasten sind so genannt, wie sie auf der deutschen Tastatur beschriftet sind. „
 | Vorschau drehen (90 Grad) | Knopf „Drehen“ | R | Knopf „Drehen“ |
 | Bestätigen | Linksklick auf den Bauplatz | Eingabe | Knopf „Bauen“ mit dem Namen des Gebäudes, etwa „Mühle bauen“ |
 | Mauer ziehen | Kachel klicken, Mauerende ziehen, Knopf „Mauer bauen“ | Pfeiltasten bewegen das Ende, R wechselt das Ende, Eingabe baut | Kachel antippen, Mauerende ziehen oder Endpunkt antippen, Knopf „Mauer bauen“ |
+| Tor oder Mauerturm setzen (Task_13) | Kachel klicken, Vorschau rastet auf dem Mauerstück unter dem Zeiger ein, Linksklick setzt | Pfeiltasten wandern von Stück zu Stück, Eingabe setzt | nur am Computer gezeichnet |
+| Torstellung wechseln (Task_13) | Tor wählen, Knopf „Selbsttätig“, „Offen“ oder „Zu“ | R schaltet weiter | nur am Computer gezeichnet |
+| Trupp auf die Mauer schicken | Rechtsklick auf die eigene Mauer | Pfeiltasten zur Mauer, Eingabe | Eigene Mauer antippen |
+| Mauer ausbessern (Pioniere, Task_13) | Rechtsklick auf die beschädigte Mauer | Pfeiltasten zur Mauer, Eingabe | nur am Computer gezeichnet |
 | Abbrechen, Auswahl aufheben | Knopf mit Kreuz, bei Vorschau „Abbrechen“, bei Mauern „Fertig“ | Esc oder Rücktaste | wie Maus |
 | Abriss | Knopf „Abreißen“, dann Rückfrage | Entf, dann Rückfrage | Knopf „Abreißen“, dann Rückfrage |
 | Vorrang ändern (an/aus) | Knopf „Vorrang“ | O | Knopf „Vorrang“ |
@@ -64,7 +68,7 @@ Tasten sind so genannt, wie sie auf der deutschen Tastatur beschriftet sind. „
 - **Mauer:** Nach der Kachel liegt sofort ein 20 m langes Stück mit zwei Griffen auf der Karte. Nach dem Bauen setzt das nächste Stück am letzten Ende an. „Fertig“ beendet. Palisade und Weg funktionieren genauso. Es gibt keinen eigenen Zeichenmodus.
 - **Vorschau am Handy:** Sie behält den Abstand zum Finger und springt beim Anfassen nicht. Die Greiffläche ist mindestens 44 x 44 px. Liegt sie außerhalb des Bildes, holt Antippen eines Bauplatzes sie zurück. Antippen baut nie; bezahlt wird nur mit dem Knopf.
 - **„Mehrere“ endet** nach einem Rahmen mit mindestens einem Trupp, durch erneutes Drücken oder mit dem Kreuz. Ein leerer Rahmen beendet nichts.
-- **Eigene Mauer bei gewähltem Trupp (Touch):** Antippen schickt den Trupp hinauf. Wer die Mauer selbst wählen will, hebt zuerst die Truppauswahl auf. Andere eigene Gebäude werden gewählt.
+- **Eigene Mauer bei gewähltem Trupp (Touch):** Antippen schickt den Trupp hinauf. Wer die Mauer selbst wählen will, hebt zuerst die Truppauswahl auf. Andere eigene Gebäude werden gewählt; sind Pioniere dabei und ist das Gebäude beschädigt oder im Bau, arbeiten sie dort. Eingabe am Zielkreuz tut dasselbe: Eine eigene Mauer wählst du mit Esc, dann Eingabe.
 - **Befehle in der Pause** sind erlaubt und wirken beim Fortsetzen. Das hilft auf dem Handy.
 - **Menü** hält die Partie im Einzelspieler an und stellt danach den vorherigen Zustand her. Online läuft sie weiter; das Menü sagt das. „Pause“, Tempo und „Speichern“ fehlen online ganz. Aufbau und Texte: 4.6.
 - **Hochformat:** Einzelspieler hält an, online läuft die Partie weiter. Drei Fassungen des Satzes: 4.5.
@@ -116,7 +120,7 @@ Belegung über die **physische Taste** (`KeyboardEvent.code`), nicht über das Z
 | 1 2 3 | Digit1 Digit2 Digit3 | Gruppe abrufen | Gruppe abrufen | – | – | Gruppe abrufen | Gruppe abrufen | Gruppe abrufen | – | – | – |
 | Umschalt + 1 2 3 | Shift+Digit1 Shift+Digit2 Shift+Digit3 | – | – | – | – | – | Gruppe merken | Gruppe merken | – | – | – |
 | B | KeyB | Bauen öffnen | Bauen schließen | – | – | Bauen öffnen | Bauen öffnen | Bauen öffnen | – | – | – |
-| R | KeyR | – | – | Vorschau drehen | Mauerende wechseln | – | – | – | – | – | – |
+| R | KeyR | – | – | Vorschau drehen | Mauerende wechseln | Torstellung wechseln (nur Tor) | – | – | – | – | – |
 | F | KeyF | – | – | – | – | – | nächste Formation | nächste Formation | – | – | – |
 | H | KeyH | – | – | – | – | – | Halten an/aus | Halten an/aus | – | – | – |
 | X | KeyX | – | – | – | – | – | Rückzug | Rückzug | – | – | – |
@@ -138,6 +142,8 @@ Belegung über die **physische Taste** (`KeyboardEvent.code`), nicht über das Z
 <!-- /KEYS -->
 
 Beleg: Jeder `code` steht in genau einer Zeile, je Zelle steht eine Wirkung. `KeyN` war vorher frei. Umschalttasten bilden nur bei Pfeilen, Eingabe und Ziffern eine eigene Belegung; sonst wird Umschalt ignoriert. „An/aus“ ist ein Schalter, dessen Stand sichtbar ist.
+
+**R am Tor** (vom Agenten entschieden, Auftrag vom 2026-12-25): In Z4 war R frei. Es wirkt nur bei gewähltem Tor, sonst geschieht nichts. Es gehört zur änderbaren Aktion „Drehen“, eine neue Zeile in den Einstellungen gibt es nicht. Beim Setzen von Tor und Turm (Z2) hat R keine Wirkung, das Mauerstück gibt die Richtung vor.
 
 „Wie Antippen am Zielkreuz“ (Z5) folgt der Zielregel in 2.3.
 
@@ -337,6 +343,14 @@ Gründe für „bauen“: „Die Mühle braucht fließendes Wasser.“ / „Hier
 - „Alle“ rollt seitlich. Eine Rubrik zeigt nur ihre Gebäude, linksbündig, je 128 px breit.
 - **Anlegestelle:** Beim Setzen zeigen helle Winkel auf dem Wasser, wohin das Floß fährt.
 
+**Palisade, Mauer, Tor und Mauerturm am Computer, vom Agenten entschieden (Auftrag vom 2026-12-25).** Tafeln `DeskWallTiles`, `DeskWall`, `DeskWallBlocked`, `DeskWallRing`, `DeskWallGate`, `DeskWallTower`, Zustände in `WallMarks`, Zahlen und Texte in `SCREENS.md` 18.
+
+- **Bauleiste mit 26 Kacheln:** „Verteidigung“ beginnt mit Palisade, Mauer, Tor, Mauerturm, dann Waffenhaus und Wachturm. Preis der Strecken „je 20 m“. Das Tor zeigt „ab 12 Holz“, das `aria-label` nennt beide Preise.
+- **Ziehen (Z3):** Griffe, Tasten und Fokus wie beim Weg. Über dem Boden steht die Mauer durchscheinend in voller Höhe. Schräge Strecken brauchen mehr Stücke; Vorschau und Preis zeigen das sofort.
+- **Tor und Turm setzen (Z2):** eine Kachel „Tor“ für beide Arten, das Stück darunter entscheidet über Stein- oder Palisadentor, Name und Preis im Band folgen. Die Vorschau beginnt auf dem nächsten Mauerstück, das passt, und rastet danach auf dem Stück unter dem Zeiger ein. Nach dem Setzen steht im Band „Das Tor ist im Bau.“, erst beim nächsten Stück kommt die Vorschau zurück. Kein „Drehen“. „Fertig“ (Esc) führt zur Auswahl zurück, nach dem Setzen bleibt die Kachel gewählt.
+- **Warnung vor dem Einsperren:** Schließt die Strecke den letzten Weg hinaus, stehen Warnzeichen und Satz in Ocker im Band und das Zeichen über der Lücke. „Mauer bauen“ bleibt frei.
+- **Reihenfolge der Gründe:** wie beim Weg, die Warnung erscheint nur, wenn nichts gesperrt ist.
+
 ### 3.3 Zone „Gebäude“ (Z4)
 
 | Nr. | Element | Gesperrt, Grund |
@@ -383,6 +397,19 @@ Feste beginnen von selbst, es gibt keinen Knopf dafür.
 - **Gebäudetafel:** Feld 2 zeigt den laufenden Auftrag mit Balken, die Zahl in der Reihe und ein Kreuz („Letzten Auftrag streichen“); leer: „Kein Auftrag“. Feld 3 zeigt die freien Bewohner. „Vorrang“ entfällt.
 - **Fokus:** die sechs Arten zeilenweise, dann Name, Kreuz des Auftrags, „Abreißen“, Kreuz.
 
+**Mauer, Tor und Mauerturm gewählt, vom Agenten entschieden (Auftrag vom 2026-12-25).** Tafeln `DeskWallSelected`, `DeskGate`, `DeskTower`, Zustände in `WallMarks`.
+
+| Teil | Feld 2 | Feld 3 | „Vorrang“ |
+|---|---|---|---|
+| Mauer, Palisade | Stufe, Balken, „2400 von 2400 am schwächsten Stück“ | „20 m lang“, „5 Stück“ | „Hier arbeitet niemand.“ |
+| Tor | Stufe, Balken, Trefferpunkte | drei verbundene Knöpfe „Selbsttätig“, „Offen“, „Zu“, dahinter R | entfällt |
+| Mauerturm | Stufe, Balken, Trefferpunkte | Besatzung „4 von 4 Mann“ mit Art, dann „34 m weit“, „6 m mehr als am Boden“; leer „0 von 4 Mann“, „niemand oben“ | entfällt |
+
+- **Auswahl:** Linksklick wählt die ganze gezogene Strecke, bei Tor und Turm nur diesen. Eine helle Linie umfasst die Strecke am Fuß und unter der Brustwehr.
+- **Torstellung:** wirkt sofort, genau ein Knopf ist gewählt (`aria-pressed`). Der Satz darüber erklärt die Stellung und meldet sich beim Wechsel (`role="status"`). „Zu“ schließt erst, wenn das Torfeld leer ist.
+- **Abreißen:** Rückfrage wie beim Weg, Fokus auf „behalten“.
+- **Fokus:** Name, Torstellungen, „Vorrang“, „Abreißen“, Kreuz.
+
 ### 3.4 Zone „Trupp“ (Z5)
 
 Die Zone passt auf der Tafel ohne Überlauf in 752 px. Kreuz 48 x 48 px, Abstände 8 px. Knöpfe zeigen Icon über Wort.
@@ -419,6 +446,13 @@ Bewegen und Angreifen haben keinen Knopf, weil Antippen der Grundbefehl ist. Bis
 - **Entlassen (Z7):** Rückfrage wie beim Abreißen, Fokus auf „Behalten“, Esc behält. Entf bestätigt nicht.
 - **Fokus:** erst die Trupptafel wie oben, dann die drei Knöpfe der Mannstärke.
 - **Vorlesen:** Höhe, Flucht und „gesammelt“ melden sich von selbst (`role="status"`), Prozentwerte nicht.
+
+**Trupp auf der Mauer, Ausbessern und Einsturz am Computer, vom Agenten entschieden (Auftrag vom 2026-12-25).** Tafeln `DeskWallTop`, `DeskWallMend`, `DeskWallFall`, Zustände in `WallMarks`, Texte in `SCREENS.md` 18.
+
+- **Rechtsklick auf die eigene Mauer:** der Trupp geht über den nächsten Aufgang hinauf. Pioniere bessern eine beschädigte Mauer aus, auf eine unversehrte steigen sie. Feindliche Mauer: angreifen. Geht der Befehl nicht, ersetzt der Grund die Hinweiszeile.
+- **Oben:** Hinweise zu Höhe und Zinnen ersetzen die Hinweiszeile; der Höhenhinweis steht hier auch ohne Gefecht. Im dritten Teil der Mannstärke stehen Reichweite und Platz. Alle drei Formationen sind gesperrt, die Linie bleibt als gewählt sichtbar.
+- **Ausbessern:** wie bei Gebäuden (`DeskSapper`), der Balken zeigt das Stück, an dem gearbeitet wird.
+- **Einsturz:** Meldung als Warnung (`role="status"`) und Zeichen über der Bresche. Kamera und Auswahl bleiben, wo sie sind.
 
 **Kampfgeräusche, vom Agenten entschieden (Auftrag vom 2026-12-25).** Tafel `DeskSettingsSound`: ein Schalter im Kopf der Einstellungen, an ist Standard, daneben ein Regler für die Lautstärke (0 bis 100 in Fünferschritten, zuerst 50, gesperrt bei ausgeschaltetem Ton), keine Taste. Sonst gleicht das Fenster `DeskSettings`.
 
@@ -552,6 +586,6 @@ Festes Fenster (Z7) mit Abdunklung. Tafeln `PhoneMenu`, `DeskMenu`, `PhoneMenuOn
 
 1. Gilt bis zum Fristende wirklich Friede, und was passiert ohne Antwort? Keine Roadmap-Datei regelt das (Task 16 oder 20).
 2. Entschieden vom Agenten (Auftrag vom 2026-12-25): Ausgebildet wird im Waffenhaus in einer eigenen Tafel über der Zone „Gebäude“ (3.3), ausgebessert von Pionieren per Rechtsklick (3.4).
-3. Mauerpreis: Die Bauleiste nennt 140 Stein ohne Länge. Hier gedeutet als 20 m, also 7 Stein je Meter, mindestens 20 m **[Annahme]**.
+3. Mauerpreis: Die Bauleiste nennt 140 Stein ohne Länge. Hier gedeutet als 20 m, also 7 Stein je Meter, mindestens 20 m **[Annahme]**. Mit Task_13 bestätigt vom Agenten (Auftrag vom 2026-12-25): 28 Stein je Stück von 4 m, ein einzelnes Stück ist erlaubt.
 4. Eisen fällt um 2 je Minute, obwohl die Schmiede gesperrt ist. Gedeutet als Ausbesserung der Rüstungen in der Marktburg **[Annahme]**.
 5. Siegstand „jederzeit sichtbar“ (Task 17): hier nur in der Karte. Vorschlag: Lasche, sobald jemand drei Marktrechte hält.

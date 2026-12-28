@@ -106,7 +106,7 @@ export const value = (text: string | number): VNode =>
 
 /** One line of a panel: a picture, what is so, and a remark below. */
 export function fact(
-	image: VNode,
+	image: VNode | null,
 	label: (string | VNode)[],
 	note?: string,
 	isBad = false,

@@ -4,7 +4,7 @@
 //! A place is a number for layer and tile. Today there is only layer 0, the ground. Layers for
 //! the tops of walls and the stairs between them (`link`) are prepared, no rule uses them yet.
 
-use crate::path::{NEIGHBOURS as STEPS, Walk};
+use crate::path::{NEIGHBOURS as STEPS, Walk, is_top, joined};
 
 /// A tile on a layer, see `Ground::place`.
 pub type Place = usize;
@@ -38,6 +38,8 @@ pub struct Ground {
     spots: Vec<(i16, i16)>,
     /// Both directions, sorted.
     links: Vec<(Place, Place)>,
+    /// As in `Walk`, with the rim. Empty until there is a crown.
+    crowns: Vec<u8>,
 }
 
 impl Ground {
@@ -56,8 +58,14 @@ impl Ground {
             isles: Vec::new(),
             spots: Vec::new(),
             links: Vec::new(),
+            crowns: Vec::new(),
         };
-        ground.add_layer(walk);
+        if walk.crowns().is_empty() {
+            ground.add_layer(walk);
+        } else {
+            ground.add_layer(&Walk::new(walk.size(), vec![0; walk.len()]));
+            ground.update(walk);
+        }
         ground
     }
 
@@ -212,6 +220,9 @@ impl Ground {
         let around = self.around(place);
         let is_open = |at: usize| self.is_open(around[at]);
         let [south, east, north, west] = [0, 1, 2, 3].map(is_open);
+        if !self.crowns.is_empty() {
+            return self.openings_between_crowns(place, around);
+        }
         let ways = [
             south,
             east,
@@ -234,8 +245,16 @@ impl Ground {
         for (y, costs) in walk.chunks_exact(self.size).enumerate() {
             let first = self.place_at(0, 0, y);
             for (x, &cost) in costs.iter().enumerate() {
-                if self.price[first + x][0] != cost {
+                let crown = walk.crowns().get(y * self.size + x).copied().unwrap_or(0);
+                let was = self.crowns.get(first + x).copied().unwrap_or(0);
+                if self.price[first + x][0] != cost || crown != was {
                     self.price[first + x] = prices(cost);
+                    if crown != was {
+                        if self.crowns.is_empty() {
+                            self.crowns = vec![0; self.price.len()];
+                        }
+                        self.crowns[first + x] = crown;
+                    }
                     changed.push(first + x);
                 }
             }
@@ -245,7 +264,7 @@ impl Ground {
         }
         let last = self.size;
         for &place in &changed {
-            for near in self.around(place) {
+            for near in self.around(place).into_iter().chain([place]) {
                 let (x, y) = (near % self.row, near / self.row);
                 if (1..=last).contains(&x) && (1..=last).contains(&y) {
                     self.open[near] = self.openings(near);
@@ -275,8 +294,11 @@ impl Ground {
                         waiting.push(next);
                     }
                 };
-                for next in [place + self.row, place + 1, place - self.row, place - 1] {
-                    enter(next);
+                let near = [place + self.row, place + 1, place - self.row, place - 1];
+                for (at, next) in near.into_iter().enumerate() {
+                    if self.is_joined(place, at) {
+                        enter(next);
+                    }
                 }
                 if self.open[place] & LINKED != 0 {
                     self.linked(place).copied().for_each(enter);
@@ -289,6 +311,9 @@ impl Ground {
     /// Pieces of land that can be entered from a place, which may be blocked itself.
     pub(crate) fn isles_from(&self, place: Place) -> Vec<u16> {
         let mut isles = Vec::new();
+        if !self.crowns.is_empty() && self.is_open(place) {
+            return vec![self.isles[place]];
+        }
         for near in [
             place,
             place + self.row,
@@ -297,6 +322,10 @@ impl Ground {
             place - 1,
         ] {
             let isle = self.isles[near];
+            // Whoever was built in gets out on the ground.
+            if !self.crowns.is_empty() && is_top(self.crowns[near]) {
+                continue;
+            }
             if isle != 0 && !isles.contains(&isle) {
                 isles.push(isle);
             }
@@ -306,6 +335,43 @@ impl Ground {
 
     pub fn isle(&self, place: Place) -> u16 {
         self.isles[place]
+    }
+
+    /// Whether one gets from a place to its neighbour, in the order of `around`. Only crowns part
+    /// open neighbours.
+    fn is_joined(&self, place: Place, direction: usize) -> bool {
+        self.crowns.is_empty() || self.open[place] >> direction & 1 == 1
+    }
+
+    /// Crown and ground are joined by doors only. A corner leads from ground to ground or from
+    /// crown to crown.
+    fn openings_between_crowns(&self, place: Place, around: [Place; 8]) -> u16 {
+        let own = self.crowns[place];
+        let is_level =
+            |at: usize| self.is_open(around[at]) && is_top(self.crowns[around[at]]) == is_top(own);
+        let door = |at: usize| {
+            let near = self.crowns[around[at]];
+            self.is_open(around[at])
+                && if self.is_open(place) {
+                    joined(own, near, at)
+                } else {
+                    !is_top(near)
+                }
+        };
+        let corner = |a: usize, b: usize, at: usize| is_level(a) && is_level(b) && is_level(at);
+        let ways = [
+            door(0),
+            door(1),
+            door(2),
+            door(3),
+            corner(0, 1, 4),
+            corner(2, 1, 5),
+            corner(2, 3, 6),
+            corner(0, 3, 7),
+        ];
+        let kept = self.open[place] & LINKED;
+        let ways = ways.into_iter().enumerate();
+        ways.fold(kept, |bits, (at, way)| bits | u16::from(way) << at)
     }
 
     /// What can be reached from some places of layer 0 if others were blocked.
@@ -326,8 +392,11 @@ impl Ground {
                     waiting.push(next);
                 }
             };
-            for next in [place + self.row, place + 1, place - self.row, place - 1] {
-                enter(next);
+            let near = [place + self.row, place + 1, place - self.row, place - 1];
+            for (at, next) in near.into_iter().enumerate() {
+                if self.is_joined(place, at) {
+                    enter(next);
+                }
             }
             self.linked(place).copied().for_each(enter);
         }

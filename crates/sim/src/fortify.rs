@@ -1,0 +1,181 @@
+//! The palisade the computer puts around its castle, and the place where it gathers before a
+//! wall of the other side. Everything goes through the same commands as for a player.
+
+use crate::data::{CASTLE_SIZE, Kind, LineKind, Reason, SECOND, Spot, WOOD, command};
+use crate::lines::pack_tile;
+use crate::math::{Point, UNIT};
+use crate::opponent::Opponent;
+use crate::sim::Sim;
+use crate::walls::{Trust, WallPart};
+
+/// Tiles between the castle and its ring, whatever fits first.
+const LEAST_MARGIN: i32 = 3;
+const MOST_MARGIN: i32 = 9;
+/// It thinks of its ring this often, and lays so many pieces each time.
+const PAUSE: i32 = 20 * SECOND;
+const PIECES_AT_ONCE: usize = 5;
+/// Wood that has to be left for buildings and squads.
+const SPARE_WOOD: i32 = 60;
+/// Squads come first.
+const LEAST_SQUADS: usize = 3;
+/// Nobody mends a gap under the eyes of the enemy.
+const DANGER: i32 = 14 * UNIT;
+
+type Tile = (i32, i32);
+
+/// A square around a castle without the tiles that are closed anyway.
+struct Ring {
+    /// From the gate on both ways around.
+    tiles: Vec<Tile>,
+    gate: Tile,
+}
+
+impl Sim {
+    fn ring(&self, player: usize, margin: i32) -> Option<Ring> {
+        let (castle_x, castle_y) = self.map.castles[player];
+        let (left, top) = (castle_x - margin, castle_y - margin);
+        let edge = CASTLE_SIZE - 1 + 2 * margin;
+        let (right, bottom) = (left + edge, top + edge);
+        let gate = (castle_x + CASTLE_SIZE / 2 - 1, bottom);
+        let mut tiles = Vec::new();
+        for y in top..=bottom {
+            for x in left..=right {
+                let is_edge = x == left || x == right || y == top || y == bottom;
+                let Some(tile) = self.walks[0].index(x, y).filter(|_| is_edge) else {
+                    continue;
+                };
+                let is_closed = self.map.terrain[tile].walk_cost() == 0;
+                let is_built_on = || {
+                    let mut buildings = self.buildings.iter();
+                    buildings.any(|building| building.tiles_on(self.map.size).any(|t| t == tile))
+                };
+                if self.map.terrain[tile].is_wet() {
+                    return None;
+                }
+                if is_closed || is_built_on() {
+                    continue;
+                }
+                match self.look_at(player, LineKind::Palisade, x, y) {
+                    Ok(Spot::New | Spot::Paved) => tiles.push((x, y)),
+                    _ => return None,
+                }
+            }
+        }
+        // The gate needs a piece on both sides.
+        let has_gate = (-1..=1).all(|east| tiles.contains(&(gate.0 + east, gate.1)));
+        tiles.sort_by_key(|&(x, y)| ((x - gate.0).abs() + (gate.1 - y), x));
+        has_gate.then_some(Ring { tiles, gate })
+    }
+
+    /// Distance of the ring that was begun.
+    fn begun_ring(&self, player: usize) -> Option<i32> {
+        let (left, top) = self.map.castles[player];
+        let (right, bottom) = (left + CASTLE_SIZE - 1, top + CASTLE_SIZE - 1);
+        let piece = self.walls.pieces.iter().find(|p| p.owner == player)?;
+        let (x, y) = self.walks[0].place_of(piece.tile as usize);
+        Some((left - x).max(x - right).max(top - y).max(y - bottom))
+    }
+
+    fn has_wall(&self, (x, y): Tile) -> bool {
+        let tile = self.walks[0].index(x, y);
+        tile.is_some_and(|tile| self.walls.on(tile).is_some())
+    }
+
+    /// Where an army of the player gathers whose way to the hostile castle a wall closes: ten
+    /// tiles before the place where it will break through, out of reach of archers up there.
+    pub(crate) fn place_before_wall(&self, player: usize) -> Option<Point> {
+        const BEFORE: usize = 10;
+        let [home, goal] = [player, 1 - player].map(|player| self.castle(player));
+        let goal = goal?.tiles_on(self.map.size).collect();
+        let (x, y) = (home?.x, home?.y);
+        let start = self.walks[0].index(x + CASTLE_SIZE / 2 - 1, y + CASTLE_SIZE)?;
+        let (tiles, _) = self.breach_route(player, start, Trust::Open, goal)?;
+        let place = tiles.get(tiles.len().saturating_sub(BEFORE))?;
+        Some(self.walks[0].center(*place))
+    }
+}
+
+impl Opponent {
+    /// Lays the next pieces of its ring, first the gate. The ring stays open until that stands.
+    pub(crate) fn fortify(&self, sim: &mut Sim) {
+        let me = self.player();
+        if !self.data(sim).fortifies || sim.tick % PAUSE != 0 {
+            return;
+        }
+        let begun = sim.begun_ring(me);
+        if begun.is_none() {
+            let has = |kind: Kind| sim.finished(me).any(|building| building.kind == kind);
+            let squads = sim.squads.iter().filter(|squad| squad.owner == me).count();
+            if !has(Kind::Barracks) || !has(Kind::Tavern) || squads < LEAST_SQUADS {
+                return;
+            }
+        }
+        let ring = match begun {
+            Some(margin) => sim.ring(me, margin),
+            None => (LEAST_MARGIN..=MOST_MARGIN).find_map(|margin| sim.ring(me, margin)),
+        };
+        let Some(ring) = ring else {
+            return;
+        };
+        let has_gate = {
+            let (x, y) = ring.gate;
+            let piece = sim.walks[0].index(x, y).and_then(|tile| sim.walls.on(tile));
+            if piece.is_some_and(|piece| piece.is_up && !piece.part.is_gate()) {
+                self.order(sim, command::BUILD_GATE, pack_tile(ring.gate), 0, 0);
+                return;
+            }
+            piece.is_some_and(|piece| piece.part.is_gate())
+        };
+        let is_missing = |tile: Tile| ring.tiles.contains(&tile) && !sim.has_wall(tile);
+        let is_calm = |&(x, y): &Tile| {
+            let place = Point::tile_center(x, y);
+            let mut men = sim.soldiers.iter();
+            !men.any(|man| man.owner != me && man.pos.within(place, DANGER))
+        };
+        // Before the gate stands only the pieces beside it.
+        let near_gate = |&(x, y): &Tile| y == ring.gate.1 && (x - ring.gate.0).abs() <= 1;
+        let first = ring
+            .tiles
+            .iter()
+            .find(|&&tile| is_missing(tile) && (has_gate || near_gate(&tile)) && is_calm(&tile));
+        let Some(&first) = first else {
+            return;
+        };
+        let (from, to) = if has_gate {
+            run_of(first, &is_missing)
+        } else {
+            let (x, y) = ring.gate;
+            ((x - 1, y), (x + 1, y))
+        };
+        let pieces = (to.0 - from.0) + (to.1 - from.1) + 1;
+        let price = pieces * WallPart::Palisade.data().cost[WOOD];
+        if sim.players[me].goods[WOOD] >= price + SPARE_WOOD {
+            let line = LineKind::Palisade.id();
+            let ends = [pack_tile(from), pack_tile(to)];
+            let answer = self.order(sim, command::BUILD_LINE, line, ends[0], ends[1]);
+            debug_assert!(
+                matches!(answer, Reason::Ok | Reason::MatchOver),
+                "{answer:?}"
+            );
+        }
+    }
+}
+
+/// The longest row of missing tiles through one of them, at most `PIECES_AT_ONCE`.
+fn run_of(tile: Tile, is_missing: &impl Fn(Tile) -> bool) -> (Tile, Tile) {
+    let along = |(dx, dy): Tile| {
+        let (mut from, mut to, mut count) = (tile, tile, 1);
+        while count < PIECES_AT_ONCE && is_missing((to.0 + dx, to.1 + dy)) {
+            to = (to.0 + dx, to.1 + dy);
+            count += 1;
+        }
+        while count < PIECES_AT_ONCE && is_missing((from.0 - dx, from.1 - dy)) {
+            from = (from.0 - dx, from.1 - dy);
+            count += 1;
+        }
+        (count, from, to)
+    };
+    let (row, column) = (along((1, 0)), along((0, 1)));
+    let longer = if column.0 > row.0 { column } else { row };
+    (longer.1, longer.2)
+}

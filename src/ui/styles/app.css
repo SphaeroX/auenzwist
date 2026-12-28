@@ -93,6 +93,8 @@ body,
 	margin-right: 0;
 	overflow-x: auto;
 	overscroll-behavior-x: contain;
+	/* A tile that gets the focus stops beside the buttons that turn the row. */
+	scroll-padding-inline: 44px;
 	scrollbar-width: thin;
 	--before: 0px;
 	--after: 0px;

@@ -8,9 +8,12 @@ import type {
 	BuildingKind,
 	Definitions,
 	GameMap,
+	LineKind,
 	Snapshot,
 	Tile,
 	TileSpot,
+	WallPart,
+	Walls,
 	Ways,
 } from "../sim/protocol";
 
@@ -33,6 +36,7 @@ export interface WorldOptions {
 export type Pick =
 	| { type: "squad"; id: number; x: number; y: number }
 	| { type: "building"; id: number; x: number; y: number }
+	| { type: "wall"; id: number; x: number; y: number }
 	| { type: "ground"; x: number; y: number };
 
 export interface Preview {
@@ -62,7 +66,17 @@ export interface LinePreview {
 	/** The whole course, empty until the simulation has answered. */
 	tiles: readonly TileSpot[];
 	isAllowed: boolean;
+	/** Without it a way. */
+	kind?: LineKind;
+	/** It would lock somebody in, but may be built. */
+	isWarned?: boolean;
 	ends: readonly [LineEnd, LineEnd];
+}
+
+/** A gate or tower over the piece of a wall that it would replace. */
+export interface WallPreview extends Tile {
+	part: WallPart;
+	isAllowed: boolean;
 }
 
 export interface Selection {
@@ -70,11 +84,13 @@ export interface Selection {
 	squads: readonly number[];
 	/** Id of a stretch of a line. */
 	stretch?: number;
+	/** Ids of pieces of walls. */
+	walls?: readonly number[];
 }
 
 /** What lies under the pointer and can be chosen. */
 export interface HoverTarget {
-	type: "building" | "stretch";
+	type: "building" | "stretch" | "wall";
 	id: number;
 }
 
@@ -110,6 +126,8 @@ export interface WorldView {
 	/** Ways of the land. The view shows by itself when a stretch is finished. */
 	setWays?(ways: Ways): void;
 	setLine?(line: LinePreview | null): void;
+	setWalls?(walls: Walls): void;
+	setWallPart?(preview: WallPreview | null): void;
 	setHover?(target: HoverTarget | null): void;
 	/** Short mark on the ground after an order. */
 	showOrder(x: number, y: number, kind: "move" | "attack"): void;

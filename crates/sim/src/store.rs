@@ -82,12 +82,13 @@ pub(crate) use stored;
 
 /// Stores a choice between two kinds of things with an id.
 macro_rules! stored_choice {
-    ($name:ident { $first:ident, $second:ident }) => {
+    ($name:ident { $first:ident, $second:ident $(, $third:ident)? }) => {
         impl crate::store::Stored for $name {
             fn write(&self, out: &mut Vec<i32>) {
                 out.extend(match *self {
                     Self::$first(id) => [0, id],
                     Self::$second(id) => [1, id],
+                    $(Self::$third(id) => [2, id],)?
                 });
             }
 
@@ -95,6 +96,7 @@ macro_rules! stored_choice {
                 match input.word()? {
                     0 => Ok(Self::$first(input.word()?)),
                     1 => Ok(Self::$second(input.word()?)),
+                    $(2 => Ok(Self::$third(input.word()?)),)?
                     _ => Err(crate::store::Damaged),
                 }
             }

@@ -5,6 +5,7 @@ import {
 	decodeMap,
 	decodeSnapshot,
 	decodeTrade,
+	decodeWalls,
 	decodeWar,
 	decodeWayField,
 	decodeWays,
@@ -18,7 +19,8 @@ import type {
 	SimClient,
 	Snapshot,
 	ToWorker,
-	WaySimClient,
+	WallSimClient,
+	Walls,
 	Ways,
 } from "./protocol";
 
@@ -52,7 +54,7 @@ function subscribe<T>(listeners: Set<T>, listener: T): () => void {
 	return () => listeners.delete(listener);
 }
 
-export function createSimClient(worker = startWorker()): WaySimClient {
+export function createSimClient(worker = startWorker()): WallSimClient {
 	const snapshots = new Set<(snapshot: Snapshot) => void>();
 	const failures = new Set<(message: string) => void>();
 	const requests = new Map<number, (reason: Reason) => void>();
@@ -61,6 +63,8 @@ export function createSimClient(worker = startWorker()): WaySimClient {
 	const wayListeners = new Set<(ways: Ways) => void>();
 	const plans = new Map<number, (plan: LinePlan) => void>();
 	let ways: Ways | null = null;
+	const wallListeners = new Set<(walls: Walls) => void>();
+	let walls: Walls | null = null;
 	let nextRequest = 1;
 	const saves = new Map<number, Waiting<Int32Array>>();
 	const previews = new Map<number, Waiting<GameMap>>();
@@ -97,6 +101,7 @@ export function createSimClient(worker = startWorker()): WaySimClient {
 				// It belongs to the match before.
 				latest = null;
 				ways = null;
+				walls = null;
 				begins.shift()?.resolve({
 					map: decodeMap(data.map, data.places),
 					definitions: decodeDefinitions(data.definitions),
@@ -106,6 +111,10 @@ export function createSimClient(worker = startWorker()): WaySimClient {
 				if (data.ways) {
 					ways = decodeWays(data.ways);
 					for (const listener of wayListeners) listener(ways);
+				}
+				if (data.walls) {
+					walls = decodeWalls(data.walls);
+					for (const listener of wallListeners) listener(walls);
 				}
 				latest = decodeSnapshot(data.data);
 				if (data.folk) latest.folk = decodeFolk(data.folk);
@@ -196,10 +205,18 @@ export function createSimClient(worker = startWorker()): WaySimClient {
 				plans.set(request, resolve);
 				worker.postMessage({ type: "planLine", request, line, from, to });
 			}),
+		planPart: (part, at) =>
+			ask((request) =>
+				worker.postMessage({ type: "planPart", request, part, at }),
+			),
 		watchWay: (squad) => worker.postMessage({ type: "watchWay", squad }),
 		onWays(listener) {
 			if (ways) listener(ways);
 			return subscribe(wayListeners, listener);
+		},
+		onWalls(listener) {
+			if (walls) listener(walls);
+			return subscribe(wallListeners, listener);
 		},
 		onSnapshot(listener) {
 			if (latest) listener(latest);

@@ -85,6 +85,21 @@ export class Steering {
 		for (const glide of Object.values(this.glides)) glide.stop();
 	}
 
+	/** Arrow keys that no image has seen yet. They count now and not a second time. */
+	takeAim(codes: KeyCodes): Pick<Steps, "aimX" | "aimY" | "frame"> {
+		const aim = { aimX: 0, aimY: 0, frame: false };
+		for (const code of [...this.fresh]) {
+			const motion = heldKey(code, codes);
+			if (motion?.type !== "aim") continue;
+			aim.aimX += motion.x;
+			aim.aimY += motion.y;
+			aim.frame ||= this.held.get(code) === true;
+			this.fresh.delete(code);
+			if (this.released.delete(code)) this.held.delete(code);
+		}
+		return aim;
+	}
+
 	/** `calm` leaves out the run-out, for players who want less motion. */
 	step(seconds: number, codes: KeyCodes, calm: boolean): Steps {
 		const want = { panX: 0, panY: 0, turn: 0, zoom: 0 };

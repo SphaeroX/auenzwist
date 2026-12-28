@@ -11,6 +11,7 @@ use crate::math::{Point, UNIT, heading};
 use crate::movement::Crowd;
 use crate::path::{self, FAR};
 use crate::sim::{Building, Foe, Mark, Projectile, Sim, Squad};
+use crate::walls::{CROWN_REACH, Piece, Trust};
 
 /// Idle squads notice enemies at this distance.
 const SIGHT: i32 = 7 * UNIT;
@@ -88,9 +89,22 @@ impl Sim {
         meant: Option<Point>,
     ) -> Result<(), Reason> {
         let at = self.own_squad(player, id)?;
-        let is_outside = |point: Point| self.walk.tile_of(point).is_none();
+        let is_outside = |point: Point| self.walk().tile_of(point).is_none();
         if is_outside(to) || meant.is_some_and(is_outside) {
             return Err(Reason::OutsideMap);
+        }
+        if let Some(tile) = self.walk().tile_of(to)
+            && let Some(piece) = self.walls.on(tile)
+            && piece.owner == player
+            && piece.is_up
+        {
+            if !piece.part.data().has_crown {
+                return Err(Reason::PalisadeNotWalkable);
+            }
+            let target = self.place_on_top(at, tile)?;
+            self.squads[at].formation = Formation::Line;
+            self.give_order(at, Order::Move, None, target);
+            return Ok(());
         }
         if meant.is_some_and(|meant| self.free_target(at, meant).is_none()) {
             return Err(Reason::Unreachable);
@@ -107,12 +121,19 @@ impl Sim {
             Foe::Building(id) => self
                 .building(id)
                 .map(|building| (building.owner, building.center())),
+            Foe::Wall(id) => self
+                .piece(id)
+                .filter(|piece| piece.is_up)
+                .map(|piece| (piece.owner, self.walk().center(piece.tile as usize))),
         }
         .ok_or(Reason::UnknownTarget)?;
         if owner == player && !self.can_work_at(at, goal) {
             return Err(Reason::UnknownTarget);
         }
-        if !self.has_way_to(at, goal) && !self.can_shoot_at(at, goal) {
+        let is_possible = self.has_way_to(at, goal)
+            || self.can_shoot_at(at, goal)
+            || (!matches!(goal, Foe::Wall(_)) && self.breach_for(at, goal, Trust::Open).is_some());
+        if !is_possible {
             return Err(Reason::Unreachable);
         }
         self.give_order(at, Order::Attack, Some(goal), place);
@@ -130,30 +151,50 @@ impl Sim {
         self.squads[at].kind == Troop::Sapper && self.needs_hands(id)
     }
 
-    fn has_way_to(&mut self, at: usize, foe: Foe) -> bool {
+    pub(crate) fn has_way_to(&mut self, at: usize, foe: Foe) -> bool {
+        self.key_to(at, foe)
+            .is_some_and(|key| self.leads_to(at, key))
+    }
+
+    /// `FAR` without a way.
+    fn way_to(&mut self, at: usize, foe: Foe) -> u32 {
+        let here = self.walk().tile_of(self.squads[at].anchor);
+        let Some((key, here)) = self.key_to(at, foe).zip(here) else {
+            return FAR;
+        };
+        if !self.leads_to(at, key) {
+            return FAR;
+        }
+        let field = self.field(key);
+        self.way(&field, here)
+    }
+
+    fn key_to(&self, at: usize, foe: Foe) -> Option<FieldKey> {
         let anchor = self.squads[at].anchor;
-        let key = match foe {
+        match foe {
             Foe::Building(id) => Some(FieldKey::Building(id)),
+            Foe::Wall(id) => self
+                .piece(id)
+                .map(|piece| FieldKey::Tile(piece.tile as usize)),
             Foe::Squad(_) => {
                 let place = self.foe_place(foe, anchor);
-                self.walk.tile_of(place).map(FieldKey::Tile)
+                self.walk().tile_of(place).map(FieldKey::Tile)
             }
-        };
-        key.is_some_and(|key| self.leads_to(at, key))
+        }
     }
 
     /// Whether any way leads from the middle of a squad to the source of a field.
     fn leads_to(&mut self, at: usize, key: FieldKey) -> bool {
         let field = self.field(key);
-        let ground = &self.fields.ground;
-        let here = self.walk.tile_of(self.squads[at].anchor);
+        let ground = self.ground();
+        let here = self.walk().tile_of(self.squads[at].anchor);
         here.is_some_and(|tile| field.borrow().leads_from(ground, ground.place(0, tile)))
     }
 
     /// Archers do not need a way to whoever stands on the other bank.
     fn can_shoot_at(&self, at: usize, foe: Foe) -> bool {
         let Squad { kind, anchor, .. } = self.squads[at];
-        kind.data().shoots && anchor.within(self.foe_place(foe, anchor), kind.data().range)
+        kind.data().shoots && anchor.within(self.foe_place(foe, anchor), self.range_of(at))
     }
 
     pub(crate) fn order_hold(&mut self, player: usize, id: i32, hold: bool) -> Result<(), Reason> {
@@ -180,12 +221,15 @@ impl Sim {
         let formation = Formation::from_id(formation)
             .filter(|formation| self.squads[at].kind.data().formations.contains(formation))
             .ok_or(Reason::UnknownTarget)?;
+        if formation != Formation::Line && self.belongs_on_top(at) {
+            return Err(Reason::NoRoomForFormation);
+        }
         self.squads[at].formation = formation;
         self.assign_slots(at);
         Ok(())
     }
 
-    fn give_order(&mut self, at: usize, order: Order, goal: Option<Foe>, target: Point) {
+    pub(crate) fn give_order(&mut self, at: usize, order: Order, goal: Option<Foe>, target: Point) {
         self.gather(at);
         let tick = self.tick;
         let squad = &mut self.squads[at];
@@ -204,6 +248,7 @@ impl Sim {
         if order == Order::Hold || order == Order::Idle {
             squad.target = squad.anchor;
         }
+        self.walls.forget_places();
         self.assign_slots(at);
     }
 
@@ -226,28 +271,15 @@ impl Sim {
 
     /// Nearest point to `to` that can be reached and is not the place of another own squad.
     fn free_target(&self, at: usize, to: Point) -> Option<Point> {
-        const ROOM: i32 = 7 * UNIT / 4;
-        let squad = &self.squads[at];
-        let (id, owner) = (squad.id, squad.owner);
-        let from = self.walk.tile_of(squad.anchor)?;
-        let is_free = |point: Point| {
-            self.walk.tile_of(point).is_some_and(|tile| {
-                self.walk[tile] > 0 && (tile == from || self.is_way_between(from, tile))
-            })
-        };
-        let is_taken = |point: Point| {
-            self.squads.iter().any(|other| {
-                other.id != id && other.owner == owner && other.target.within(point, ROOM)
-            })
-        };
-        if is_free(to) && !is_taken(to) {
+        self.walk().tile_of(self.squads[at].anchor)?;
+        if self.is_free_for(at, to) {
             return Some(to);
         }
         const RINGS: i32 = 9;
         let (x, y) = to.tile();
         let mut places: Vec<Point> = (y - RINGS..=y + RINGS)
             .flat_map(|ty| (x - RINGS..=x + RINGS).map(move |tx| Point::tile_center(tx, ty)))
-            .filter(|&point| is_free(point))
+            .filter(|&point| self.gets_to(at, point))
             .collect();
         places.sort_by_key(|point| point.dist2(to));
         let nearest = places.first().copied().filter(|point| {
@@ -257,16 +289,54 @@ impl Sim {
         Some(
             places
                 .into_iter()
-                .find(|&point| !is_taken(point))
+                .find(|&point| !self.is_taken(at, point))
                 .unwrap_or(nearest),
         )
     }
 
+    /// Whether a squad gets to a point and no other own squad has its place there.
+    pub(crate) fn is_free_for(&self, at: usize, point: Point) -> bool {
+        self.gets_to(at, point) && !self.is_taken(at, point)
+    }
+
+    fn gets_to(&self, at: usize, point: Point) -> bool {
+        let walk = self.walk();
+        let from = walk.tile_of(self.squads[at].anchor);
+        from.zip(walk.tile_of(point)).is_some_and(|(from, tile)| {
+            walk[tile] > 0
+                && !walk.is_crown_at(point)
+                && (tile == from || self.is_way_between(from, tile))
+        })
+    }
+
+    fn is_taken(&self, at: usize, point: Point) -> bool {
+        const ROOM: i32 = 7 * UNIT / 4;
+        let Squad { id, owner, .. } = self.squads[at];
+        self.squads
+            .iter()
+            .any(|other| other.id != id && other.owner == owner && other.target.within(point, ROOM))
+    }
+
     /// The formation starts again from where the soldiers are now.
     fn gather(&mut self, at: usize) {
+        // On a crown the men stand in a row that may turn a corner.
+        if self.squads[at].anchor == self.squads[at].target
+            && self.is_on_top(at)
+            && self.belongs_on_top(at)
+        {
+            return;
+        }
         let center = self.squad_center(at);
         let members = self.members(self.squads[at].id);
-        let anchor = if path::can_stand(&self.walk, center) {
+        if !self.walk().crowns().is_empty() {
+            // The middle between men on both sides of a wall is a place none of them can get to.
+            let nearest = self.nearest_member(at, center);
+            let is_level = path::can_stand(self.walk(), center)
+                && path::walkable_line(self.walk(), nearest, center);
+            self.squads[at].anchor = if is_level { center } else { nearest };
+            return;
+        }
+        let anchor = if path::can_stand(self.walk(), center) {
             Some(center)
         } else {
             members
@@ -339,6 +409,7 @@ impl Sim {
             } else {
                 count - 1 - turn
             };
+            self.look(self.squads[at].owner);
             if (self.tick + self.squads[at].id) % 5 == 0 || self.foe_is_gone(at) {
                 self.choose_foe(at, &centers);
             }
@@ -359,6 +430,7 @@ impl Sim {
         match foe {
             Foe::Squad(id) => self.squad(id).is_some(),
             Foe::Building(id) => self.building(id).is_some_and(|building| building.hp > 0),
+            Foe::Wall(id) => self.piece(id).is_some(),
         }
     }
 
@@ -387,20 +459,24 @@ impl Sim {
                     })
                     .or_else(|| on_leash(self, self.building_in_sight(at, center)))
                     .or_else(|| self.attacker_of_castle(at, centers))
+                    .filter(|&foe| !self.is_behind_wall(at, foe, centers[at]))
             }
             Order::Attack => match squad
                 .goal
                 .filter(|&goal| self.has_purpose(squad.owner, goal))
             {
                 None => {
-                    // The work is done, stay here.
-                    self.give_order(at, Order::Idle, None, center);
-                    None
+                    // The work is done, stay here. Sappers go on with the same wall.
+                    let next = self.next_to_mend(at).map(Foe::Wall);
+                    let place = next.map_or(center, |next| self.foe_place(next, center));
+                    let order = next.map_or(Order::Idle, |_| Order::Attack);
+                    self.give_order(at, order, next, place);
+                    next
                 }
                 Some(Foe::Building(id)) => self
                     .enemy_in_sight(at, centers, CLOSE_IN)
                     .or(Some(Foe::Building(id))),
-                Some(goal) if !self.is_worth_following(at, goal) => {
+                Some(goal @ Foe::Squad(_)) if !self.is_worth_following(at, goal) => {
                     let post = squad.post;
                     self.give_order(at, Order::Idle, None, post);
                     self.squads[at].target = post;
@@ -409,12 +485,57 @@ impl Sim {
                 goal => goal,
             },
         };
+        let foe = self.or_wall(at, foe);
         let had = self.squads[at].foe;
         self.squads[at].foe = foe;
         if foe.is_none() && had.is_some() && self.squads[at].order != Order::Attack {
             self.gather(at);
             self.assign_slots(at);
         }
+    }
+
+    /// Whoever cannot get to his goal breaks the wall before it, or the one his goal stands on.
+    fn or_wall(&mut self, at: usize, foe: Option<Foe>) -> Option<Foe> {
+        if self.walls.pieces.is_empty() {
+            return foe;
+        }
+        let squad = &self.squads[at];
+        let id = squad.id;
+        let goal = squad.goal.filter(|_| squad.order == Order::Attack);
+        let Some(goal @ (Foe::Squad(_) | Foe::Building(_))) = goal else {
+            self.end_siege(id);
+            return foe;
+        };
+        if foe != Some(goal) {
+            self.pause_siege(id);
+            return foe;
+        }
+        let begun = squad.foe.filter(|&had| match had {
+            Foe::Wall(id) => self.piece(id).is_some(),
+            _ => false,
+        });
+        if let Foe::Squad(id) = goal
+            && let Some(under) = self.piece_under(id)
+        {
+            let is_archer = squad.kind.data().shoots;
+            return (!is_archer)
+                .then(|| begun.unwrap_or(Foe::Wall(under)))
+                .or(foe);
+        }
+        if self.can_shoot_at(at, goal) {
+            self.end_siege(id);
+            return foe;
+        }
+        let way = self.way_to(at, goal);
+        if let Some(piece) = self.breaks_through(at, goal, way) {
+            return Some(Foe::Wall(piece));
+        }
+        if way != FAR {
+            return foe;
+        }
+        begun
+            .or_else(|| self.breach_for(at, goal, Trust::Open).map(Foe::Wall))
+            .or(foe)
     }
 
     /// Nobody chases a fleeing enemy to the other end of the land.
@@ -428,6 +549,9 @@ impl Sim {
         match foe {
             Foe::Squad(id) => self.squad_index(id).map(|at| self.nearest_member(at, from)),
             Foe::Building(id) => self.building(id).map(|building| building.center()),
+            Foe::Wall(id) => self
+                .piece(id)
+                .map(|piece| self.walks[0].center(piece.tile as usize)),
         }
         .unwrap_or(Point::new(0, 0))
     }
@@ -436,7 +560,7 @@ impl Sim {
         let squad = &self.squads[at];
         let is_archer = squad.kind.data().shoots;
         let sight = if is_archer {
-            sight.max(squad.kind.data().range)
+            sight.max(self.range_of(at))
         } else {
             sight
         };
@@ -444,7 +568,7 @@ impl Sim {
             .filter(|&other| self.squads[other].owner != squad.owner)
             .map(|other| (other, self.nearest_member(other, centers[at])))
             .filter(|(_, place)| centers[at].within(*place, sight))
-            .filter(|(_, place)| is_archer || path::walkable_line(&self.walk, centers[at], *place))
+            .filter(|(_, place)| is_archer || path::walkable_line(self.walk(), centers[at], *place))
             .min_by_key(|(_, place)| centers[at].dist2(*place))
             .map(|(other, _)| Foe::Squad(self.squads[other].id))
     }
@@ -471,9 +595,9 @@ impl Sim {
         const LONGEST_WAY: u32 = 160;
         let id = self.squads[at].shot_by?;
         let shooter = self.squad_index(id)?;
-        let here = self.walk.tile_of(self.squads[at].anchor)?;
+        let here = self.walk().tile_of(self.squads[at].anchor)?;
         let there = self
-            .walk
+            .walk()
             .tile_of(self.nearest_member(shooter, self.squads[at].anchor))?;
         let field = self.field(FieldKey::Tile(there));
         let way = self.way_within(&field, here, LONGEST_WAY);
@@ -489,7 +613,7 @@ impl Sim {
             .filter(|(distance, building)| {
                 *distance <= SIGHT - UNIT
                     && path::walkable_line(
-                        &self.walk,
+                        self.walk(),
                         center,
                         building.nearest_point(center).towards(center, UNIT / 4),
                     )
@@ -507,15 +631,16 @@ impl Sim {
                 };
                 let place = self.nearest_member(other, centers[at]);
                 let near = centers[at].within(place, CLOSE_IN)
-                    && path::walkable_line(&self.walk, centers[at], place);
+                    && path::walkable_line(self.walk(), centers[at], place);
                 // Around a corner, but already among each other.
                 let in_melee = centers[at].within(place, 2 * UNIT);
                 let in_range = self.squads[at].kind.data().shoots
-                    && centers[at].within(place, self.squads[at].kind.data().range);
+                    && centers[at].within(place, self.range_of(at));
                 // In a fight everybody goes for the nearest enemy, who may stand on another side
                 // than the foe. Without this the squad would turn around at every step.
                 let goes_on = was_engaged && self.enemy_in_sight(at, centers, LET_GO).is_some();
-                if near || in_range || in_melee || goes_on {
+                // Nobody leaves the crown without an order.
+                if near || in_range || in_melee || goes_on || self.belongs_on_top(at) {
                     self.squads[at].is_engaged = true;
                     self.fight(at, centers, crowd);
                 } else {
@@ -526,12 +651,25 @@ impl Sim {
                 let Some(building) = self.building_index(id) else {
                     return;
                 };
-                let wall = self.buildings[building].nearest_point(centers[at]);
-                if centers[at].within(wall, CLOSE_IN) {
-                    self.storm(at, building, crowd);
+                let block = Block::building(&self.buildings[building]);
+                if centers[at].within(block.nearest_point(centers[at]), CLOSE_IN) {
+                    self.storm(at, block, crowd);
                 } else if !self.gives_up(at, FieldKey::Building(id)) {
                     self.march(at, FieldKey::Building(id), None);
                     self.keep_formation(at, FieldKey::Building(id), crowd);
+                }
+            }
+            Some(Foe::Wall(id)) => {
+                let Some(piece) = self.piece(id) else {
+                    return;
+                };
+                let block = Block::piece(piece, self.walks[0].place_of(piece.tile as usize));
+                let wall = block.nearest_point(centers[at]);
+                if centers[at].within(wall, CLOSE_IN) {
+                    self.storm(at, block, crowd);
+                } else if !self.gives_up(at, block.key) {
+                    self.march(at, block.key, None);
+                    self.keep_formation(at, block.key, crowd);
                 }
             }
             None => self.follow_order(at, centers, crowd),
@@ -539,9 +677,9 @@ impl Sim {
     }
 
     fn chase(&mut self, at: usize, prey: Point, crowd: &mut Crowd) {
-        let known = self.walk.center(self.squads[at].chase_tile);
+        let known = self.walk().center(self.squads[at].chase_tile);
         if !known.within(prey, 2 * UNIT)
-            && let Some(tile) = self.walk.tile_of(prey)
+            && let Some(tile) = self.walk().tile_of(prey)
         {
             self.squads[at].chase_tile = tile;
         }
@@ -568,6 +706,12 @@ impl Sim {
         if self.leave_blocked_ground(at) {
             return false;
         }
+        // Only a gate was shut: the next look finds the wall to break.
+        let is_shut_out = matches!(goal, Some(goal @ (Foe::Squad(_) | Foe::Building(_)))
+            if self.breach_for(at, goal, Trust::Open).is_some());
+        if is_shut_out {
+            return false;
+        }
         let anchor = self.squads[at].anchor;
         self.emit(EventKind::NoWay, owner, anchor, 0);
         self.give_order(at, Order::Idle, None, anchor);
@@ -581,14 +725,17 @@ impl Sim {
         match squad.foe {
             Some(Foe::Squad(_)) => Some(FieldKey::Tile(squad.chase_tile)),
             Some(Foe::Building(id)) => Some(FieldKey::Building(id)),
-            None => self.walk.tile_of(squad.target).map(FieldKey::Tile),
+            Some(Foe::Wall(id)) => self
+                .piece(id)
+                .map(|piece| FieldKey::Tile(piece.tile as usize)),
+            None => self.walk().tile_of(squad.target).map(FieldKey::Tile),
         }
     }
 
     fn follow_order(&mut self, at: usize, centers: &[Point], crowd: &mut Crowd) {
         let squad = &self.squads[at];
         let target = squad.target;
-        let Some(tile) = self.walk.tile_of(target) else {
+        let Some(tile) = self.walk().tile_of(target) else {
             return;
         };
         let key = FieldKey::Tile(tile);
@@ -630,7 +777,7 @@ impl Sim {
             target
         } else {
             let field = self.field(key);
-            let here = self.walk.tile_of(anchor);
+            let here = self.walk().tile_of(anchor);
             if here.is_some_and(|tile| self.way(&field, tile) == FAR) {
                 // The goal itself was built on: go on to its edge, as after a new order.
                 if let Some(beside) = self.free_target(at, target) {
@@ -651,13 +798,13 @@ impl Sim {
     /// march goes on from the nearest of them.
     fn leave_blocked_ground(&mut self, at: usize) -> bool {
         let Squad { id, anchor, .. } = self.squads[at];
-        if path::can_stand(&self.walk, anchor) {
+        if path::can_stand(self.walk(), anchor) {
             return false;
         }
         let nearest = self
             .members(id)
             .map(|soldier| self.soldiers[soldier].pos)
-            .filter(|&pos| path::can_stand(&self.walk, pos))
+            .filter(|&pos| path::can_stand(self.walk(), pos))
             .min_by_key(|pos| pos.dist2(anchor));
         if let Some(pos) = nearest {
             self.squads[at].anchor = pos;
@@ -668,7 +815,7 @@ impl Sim {
 
     /// Members of all hostile squads close enough to matter this step.
     fn enemies_near(&self, at: usize, centers: &[Point]) -> Vec<usize> {
-        let reach = self.squads[at].kind.data().range + 5 * UNIT;
+        let reach = self.range_of(at) + 5 * UNIT;
         (0..self.squads.len())
             .filter(|&other| {
                 self.squads[other].owner != self.squads[at].owner
@@ -680,23 +827,36 @@ impl Sim {
 
     fn nearest_enemy(&self, soldier: usize, enemies: &[usize]) -> Option<usize> {
         let pos = self.soldiers[soldier].pos;
+        let shoots = self.soldiers[soldier].kind.data().shoots;
         enemies
             .iter()
             .copied()
             .filter(|&enemy| self.soldiers[enemy].hp > 0)
+            .filter(|&enemy| shoots || self.are_level(soldier, enemy))
             .min_by_key(|&enemy| self.soldiers[enemy].pos.dist2(pos))
     }
 
     fn reaches(&self, soldier: usize, enemy: usize) -> bool {
         let soldier = &self.soldiers[soldier];
-        soldier
-            .pos
-            .within(self.soldiers[enemy].pos, soldier.kind.data().range)
+        let data = soldier.kind.data();
+        let more = data.shoots && self.walls.is_up(soldier.id);
+        let range = data.range + i32::from(more) * CROWN_REACH;
+        soldier.pos.within(self.soldiers[enemy].pos, range)
+    }
+
+    /// Both on the ground or both on a crown.
+    fn are_level(&self, one: usize, other: usize) -> bool {
+        self.walls.is_up(self.soldiers[one].id) == self.walls.is_up(self.soldiers[other].id)
     }
 
     /// Everybody looks for the nearest enemy.
     fn fight(&mut self, at: usize, centers: &[Point], crowd: &mut Crowd) {
         let enemies = self.enemies_near(at, centers);
+        // On a crown everybody stays in his place.
+        let target = self.squads[at].target;
+        let post = (self.belongs_on_top(at))
+            .then(|| self.walk().tile_of(target).map(FieldKey::Tile))
+            .flatten();
         let speed =
             self.squads[at].kind.data().speed * self.squads[at].formation.data().speed / 100;
         for soldier in self.members(self.squads[at].id) {
@@ -704,15 +864,23 @@ impl Sim {
                 self.soldiers[soldier].activity = Activity::Stand;
                 continue;
             };
+            if let Some(key) = post {
+                if self.reaches(soldier, enemy) {
+                    self.attack(at, soldier, enemy);
+                } else {
+                    self.step_to_slot(at, soldier, key, crowd);
+                }
+                continue;
+            }
             if self.reaches(soldier, enemy) {
                 self.attack(at, soldier, enemy);
                 self.make_elbow_room(soldier, self.soldiers[enemy].pos, crowd);
                 continue;
             }
             let (pos, goal) = (self.soldiers[soldier].pos, self.soldiers[enemy].pos);
-            let goal = if path::walkable_line(&self.walk, pos, goal) {
+            let goal = if path::walkable_line(self.walk(), pos, goal) {
                 goal
-            } else if let Some(tile) = self.walk.tile_of(goal) {
+            } else if let Some(tile) = self.walk().tile_of(goal) {
                 let field = self.field(FieldKey::Tile(tile));
                 self.way_ahead(&field, pos)
             } else {
@@ -724,17 +892,16 @@ impl Sim {
     }
 
     /// Attacks a building from all sides. Everybody looks for a free piece of the wall.
-    fn storm(&mut self, at: usize, building: usize, crowd: &mut Crowd) {
+    fn storm(&mut self, at: usize, target: Block, crowd: &mut Crowd) {
         /// Whoever cannot get to his piece strikes where he stands.
         const HEMMED_IN: i32 = 30;
         /// From behind his comrades he reaches this far.
         const SECOND_ROW: i32 = 3 * UNIT / 4;
-        let target = self.buildings[building].clone();
         let speed = self.squads[at].kind.data().speed;
         let mut wall = Wall::new(&target);
         for squad in &self.squads {
             let is_other = squad.id != self.squads[at].id;
-            if squad.foe == Some(Foe::Building(target.id)) && is_other {
+            if squad.foe == Some(target.foe) && is_other {
                 for man in &self.soldiers[self.members(squad.id)] {
                     if man.activity == Activity::Fight {
                         wall.take(man.pos);
@@ -763,7 +930,7 @@ impl Sim {
             };
             if pos.within(place, range) {
                 let blocked = self.soldiers[soldier].blocked;
-                self.attack_building(at, soldier, target.id, nearest);
+                self.attack_building(at, soldier, target.foe, nearest);
                 if pos.within(nearest, UNIT / 5) {
                     self.back_off(soldier, wall.outside(nearest), crowd);
                 } else {
@@ -775,12 +942,12 @@ impl Sim {
                 continue;
             }
             let before_wall = place.towards(wall.outside(place), UNIT / 5);
-            let goal = if path::walkable_line(&self.walk, pos, before_wall) {
+            let goal = if path::walkable_line(self.walk(), pos, before_wall) {
                 before_wall
             } else if pos.within(nearest, 2 * UNIT) {
                 wall.corner_towards(pos, place)
             } else {
-                let field = self.field(FieldKey::Building(target.id));
+                let field = self.field(target.key);
                 self.way_ahead(&field, pos)
             };
             let tries = self.soldiers[soldier].blocked + 1;
@@ -799,7 +966,8 @@ impl Sim {
         let kind = self.squads[squad].kind;
         let data = kind.data();
         let (pos, goal) = (self.soldiers[soldier].pos, self.soldiers[enemy].pos);
-        let shoots = data.shoots && !pos.within(goal, UNIT / 2);
+        let shoots =
+            data.shoots && (!pos.within(goal, UNIT / 2) || !self.are_level(soldier, enemy));
         self.squads[squad].last_fight = self.tick;
         let attacker = &mut self.soldiers[soldier];
         attacker.heading = heading(goal.x - pos.x, goal.y - pos.y);
@@ -836,11 +1004,16 @@ impl Sim {
         self.hurt(enemy, self.with_arms(soldier, damage * height / 100));
     }
 
-    fn attack_building(&mut self, squad: usize, soldier: usize, building: i32, wall: Point) {
+    fn attack_building(&mut self, squad: usize, soldier: usize, foe: Foe, wall: Point) {
+        let owner = self.squads[squad].owner;
+        let (mark, is_work) = match foe {
+            Foe::Building(id) => (Mark::Building(id), self.is_own_building(owner, id)),
+            Foe::Wall(id) => (Mark::Wall(id), self.is_own_wall(owner, id)),
+            Foe::Squad(_) => return,
+        };
         let kind = self.squads[squad].kind;
         let data = kind.data();
         let pos = self.soldiers[soldier].pos;
-        let is_work = self.is_own_building(self.squads[squad].owner, building);
         if !is_work {
             self.squads[squad].last_fight = self.tick;
         }
@@ -857,24 +1030,51 @@ impl Sim {
         }
         attacker.cooldown = data.cooldown + self.rng.range(-2, 2);
         if is_work {
-            self.lend_a_hand(building);
+            match mark {
+                Mark::Building(id) => self.lend_a_hand(id),
+                Mark::Wall(id) => self.mend_wall(id),
+                Mark::Soldier(_) => {}
+            }
             return;
         }
         let worn_minutes = (self.tick - WEAR_FROM).max(0) / MINUTE;
         let wear = (worn_minutes * WEAR_PERCENT_PER_MINUTE).min(WEAR_MOST_PERCENT);
-        let storm = self.storm_percent(self.squads[squad].owner, building);
-        let damage = data.damage * data.siege * (100 + wear) / 100 * storm;
-        let damage = (damage / 10_000).max(1);
+        let storm = self.storm_percent(owner, foe);
+        let mut damage = data.damage * data.siege * (100 + wear) / 100 * storm;
+        let harm = self.wall_harm(foe);
+        if harm < 100 {
+            // So small that the rest would count for much: now and then a point more.
+            damage = damage * harm / 100 + self.rng.range(0, 9_999);
+        }
+        let damage = (damage / 10_000).max(i32::from(harm == 100));
         if data.shoots {
-            let (owner, id) = (self.squads[squad].owner, self.squads[squad].id);
-            self.shoot(owner, id, pos, wall, Mark::Building(building), damage * 100);
+            let id = self.squads[squad].id;
+            self.shoot(owner, id, pos, wall, mark, damage * 100);
         } else {
-            self.hurt_building(building, damage);
+            self.hurt_mark(mark, damage);
+        }
+    }
+
+    fn hurt_mark(&mut self, mark: Mark, damage: i32) {
+        match mark {
+            Mark::Building(id) => self.hurt_building(id, damage),
+            Mark::Wall(id) => self.hurt_wall(id, damage),
+            Mark::Soldier(_) => {}
+        }
+    }
+
+    fn wall_harm(&self, foe: Foe) -> i32 {
+        match foe {
+            Foe::Wall(id) => self.piece(id).map_or(100, |piece| piece.part.data().harm),
+            _ => 100,
         }
     }
 
     /// Damage in percent, depending on how many men storm the same castle.
-    fn storm_percent(&self, owner: usize, building: i32) -> i32 {
+    fn storm_percent(&self, owner: usize, foe: Foe) -> i32 {
+        let Foe::Building(building) = foe else {
+            return FULL_STORM_PERCENT;
+        };
         if self
             .building(building)
             .is_none_or(|building| building.kind != Kind::Castle)
@@ -884,7 +1084,7 @@ impl Sim {
         let men: usize = self
             .squads
             .iter()
-            .filter(|squad| squad.owner == owner && squad.foe == Some(Foe::Building(building)))
+            .filter(|squad| squad.owner == owner && squad.foe == Some(foe))
             .map(|squad| self.members(squad.id).len())
             .sum();
         let more = (men as i32 - FEW_MEN).max(0) * STORM_PERCENT_PER_MAN;
@@ -958,7 +1158,7 @@ impl Sim {
         let landed: Vec<Projectile> = landed;
         for arrow in landed {
             match arrow.mark {
-                Mark::Building(id) => self.hurt_building(id, arrow.damage / 100),
+                Mark::Building(_) | Mark::Wall(_) => self.hurt_mark(arrow.mark, arrow.damage / 100),
                 Mark::Soldier(id) => {
                     // Not sorted by id, because men change their squad.
                     let Some(at) = self.soldiers.iter().position(|s| s.id == id) else {
@@ -974,11 +1174,14 @@ impl Sim {
                     if soldier.pos.within(arrow.to, ARROW_TOLERANCE) {
                         let mut harm = self.squads[squad].formation.data().arrow_harm;
                         // Whoever hacks at a wall does not hold his shield up.
-                        let is_at_wall = matches!(self.squads[squad].foe, Some(Foe::Building(_)))
-                            && soldier.activity == Activity::Fight;
+                        let is_at_wall = matches!(
+                            self.squads[squad].foe,
+                            Some(Foe::Building(_) | Foe::Wall(_))
+                        ) && soldier.activity == Activity::Fight;
                         if is_at_wall {
                             harm = harm.max(100);
                         }
+                        let harm = harm * self.cover(soldier.id, arrow.squad) / 100;
                         let damage = arrow.damage * soldier.kind.data().arrow_harm * harm;
                         self.hurt(at, damage / 10_000);
                     }
@@ -995,7 +1198,7 @@ impl Sim {
         victim.hp -= damage;
         let (squad, owner, pos) = (victim.squad, victim.owner, victim.pos);
         let falls = was_alive && victim.hp <= 0;
-        self.alert(owner, pos);
+        self.alert(EventKind::UnderAttack, owner, pos);
         let Some(at) = self.squad_index(squad) else {
             return;
         };
@@ -1014,11 +1217,11 @@ impl Sim {
         self.buildings[at].hp -= damage;
         let (owner, center) = (self.buildings[at].owner, self.buildings[at].center());
         self.players[1 - owner].harm_done += damage;
-        self.alert(owner, center);
+        self.alert(EventKind::UnderAttack, owner, center);
     }
 
     /// A fight far away must not hide that the own town is attacked.
-    fn alert(&mut self, player: usize, at: Point) {
+    pub(crate) fn alert(&mut self, kind: EventKind, player: usize, at: Point) {
         let is_home = self.is_at_home(player, at);
         let owner = &mut self.players[player];
         let last = if is_home {
@@ -1031,7 +1234,7 @@ impl Sim {
             if is_home {
                 owner.last_home_alert = Some(self.tick);
             }
-            self.emit(EventKind::UnderAttack, player, at, 0);
+            self.emit(kind, player, at, 0);
         }
     }
 
@@ -1053,6 +1256,7 @@ impl Sim {
             return;
         }
         self.soldiers.retain(|soldier| soldier.hp > 0);
+        self.clear_crowns();
         for id in shaken {
             let Some(at) = self.squad_index(id) else {
                 continue;
@@ -1119,6 +1323,43 @@ impl Sim {
     }
 }
 
+/// Something square that is stormed: a building or a piece of a wall.
+#[derive(Clone, Copy)]
+struct Block {
+    foe: Foe,
+    key: FieldKey,
+    x: i32,
+    y: i32,
+    size: i32,
+}
+
+impl Block {
+    fn building(building: &Building) -> Self {
+        Self {
+            foe: Foe::Building(building.id),
+            key: FieldKey::Building(building.id),
+            x: building.x,
+            y: building.y,
+            size: building.kind.data().size,
+        }
+    }
+
+    fn piece(piece: &Piece, (x, y): (i32, i32)) -> Self {
+        Self {
+            foe: Foe::Wall(piece.id),
+            key: FieldKey::Tile(piece.tile as usize),
+            x,
+            y,
+            size: 1,
+        }
+    }
+
+    fn nearest_point(&self, from: Point) -> Point {
+        let (x, y, edge) = (self.x * UNIT, self.y * UNIT, self.size * UNIT);
+        Point::new(from.x.clamp(x, x + edge), from.y.clamp(y, y + edge))
+    }
+}
+
 /// The outside of a building, divided into places for one man each.
 struct Wall {
     /// North-west corner and length of an edge, fixed point.
@@ -1128,10 +1369,10 @@ struct Wall {
 }
 
 impl Wall {
-    fn new(building: &Building) -> Self {
-        let edge = building.kind.data().size * UNIT;
+    fn new(block: &Block) -> Self {
+        let edge = block.size * UNIT;
         Self {
-            corner: Point::new(building.x * UNIT, building.y * UNIT),
+            corner: Point::new(block.x * UNIT, block.y * UNIT),
             edge,
             is_taken: vec![false; (4 * edge / ELBOW_ROOM) as usize],
         }

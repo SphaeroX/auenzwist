@@ -122,7 +122,7 @@ const ACTIONS: Record<Exclude<KeyId, HeldId>, StateActions> = {
 		[["Z0", "Z4", "Z5", "Z6"], "openBuild"],
 		[["Z1"], "closeBuild"],
 	],
-	rotatePreview: [[["Z2", "Z3"], "rotatePreview"]],
+	rotatePreview: [[["Z2", "Z3", "Z4"], "rotatePreview"]],
 	nextFormation: [[SQUADS, "nextFormation"]],
 	toggleHold: [[SQUADS, "toggleHold"]],
 	retreat: [[SQUADS, "retreat"]],

@@ -9,10 +9,12 @@ pub const FAR: u32 = u32::MAX;
 pub const STEP: u32 = 10;
 
 /// Walking cost per tile of a square land, row by row. 0 is impassable.
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Walk {
     size: i32,
     costs: Vec<u8>,
+    /// Empty without crowns: see `CROWN`.
+    crowns: Vec<u8>,
 }
 
 impl Deref for Walk {
@@ -32,7 +34,38 @@ impl DerefMut for Walk {
 impl Walk {
     pub fn new(size: i32, costs: Vec<u8>) -> Self {
         assert_eq!(costs.len(), (size * size) as usize, "a square land");
-        Self { size, costs }
+        Self {
+            size,
+            costs,
+            crowns: Vec::new(),
+        }
+    }
+
+    /// What lies above the ground on each tile, or nothing at all if there are no crowns.
+    pub fn crowns(&self) -> &[u8] {
+        &self.crowns
+    }
+
+    pub(crate) fn set_crowns(&mut self, crowns: Vec<u8>) {
+        assert!(crowns.is_empty() || crowns.len() == self.costs.len());
+        self.crowns = crowns;
+    }
+
+    fn crown(&self, tile: usize) -> u8 {
+        self.crowns.get(tile).copied().unwrap_or(0)
+    }
+
+    pub(crate) fn crown_at(&self, point: Point) -> u8 {
+        self.tile_of(point).map_or(0, |tile| self.crown(tile))
+    }
+
+    pub(crate) fn is_crown_at(&self, point: Point) -> bool {
+        is_top(self.crown_at(point))
+    }
+
+    /// Column and row. Not for loops over the whole land.
+    pub(crate) fn place_of(&self, tile: usize) -> (i32, i32) {
+        (tile as i32 % self.size, tile as i32 / self.size)
     }
 
     /// Tiles per side.
@@ -72,13 +105,13 @@ impl Walk {
         cost > 0 && u32::from(cost) < STEP
     }
 
-    /// The open tile whose middle is nearest to a point, the first of several.
+    /// The open tile on the ground whose middle is nearest to a point, the first of several.
     pub(crate) fn nearest_open(&self, point: Point) -> Option<usize> {
         let mut best = None;
         let mut tile = 0;
         for y in 0..self.size {
             for x in 0..self.size {
-                if self.costs[tile] > 0 {
+                if self.costs[tile] > 0 && !is_top(self.crown(tile)) {
                     let distance = Point::tile_center(x, y).dist2(point);
                     if best.is_none_or(|(nearest, _)| distance < nearest) {
                         best = Some((distance, tile));
@@ -90,6 +123,12 @@ impl Walk {
         best.map(|(_, tile)| tile)
     }
 }
+
+/// A tile is the crown of a wall. The low four bits are doors to the ground beside it, in the
+/// order of `NEIGHBOURS`.
+pub(crate) const CROWN: u8 = 16;
+/// Below this crown the own side walks through as well.
+pub(crate) const GATE: u8 = 32;
 
 /// The order decides between ways of the same length, so it is part of the rules.
 pub(crate) const NEIGHBOURS: [(i32, i32); 8] = [
@@ -113,6 +152,52 @@ pub fn passable(walk: &Walk, x: i32, y: i32) -> bool {
 pub fn can_stand(walk: &Walk, point: Point) -> bool {
     let (x, y) = point.tile();
     passable(walk, x, y)
+}
+
+pub(crate) fn is_top(crown: u8) -> bool {
+    crown & CROWN != 0
+}
+
+/// Whether one may go straight from a tile to a neighbour, given what lies above both. Between
+/// crown and ground that takes a door.
+pub(crate) fn joined(from: u8, to: u8, direction: usize) -> bool {
+    const BACK: [usize; 4] = [2, 3, 0, 1];
+    match (is_top(from), is_top(to)) {
+        (true, false) => from >> direction & 1 == 1,
+        (false, true) => to >> BACK[direction] & 1 == 1,
+        _ => true,
+    }
+}
+
+/// A step between two points. Without walls the goal alone counts.
+pub(crate) fn can_step(walk: &Walk, from: Point, to: Point) -> bool {
+    if !can_stand(walk, to) {
+        return false;
+    }
+    if walk.crowns.is_empty() {
+        return true;
+    }
+    let ((x, y), (to_x, to_y)) = (from.tile(), to.tile());
+    let way = (to_x - x, to_y - y);
+    if way == (0, 0) {
+        return true;
+    }
+    let (here, there) = (walk.crown_at(from), walk.crown_at(to));
+    // Whoever was built in gets out on the ground.
+    if !can_stand(walk, from) {
+        return !is_top(there);
+    }
+    match NEIGHBOURS.iter().position(|&next| next == way) {
+        Some(direction) if direction < 4 => joined(here, there, direction),
+        Some(_) => {
+            let is_level = |x: i32, y: i32| {
+                walk.index(x, y)
+                    .is_some_and(|tile| walk[tile] > 0 && is_top(walk.crown(tile)) == is_top(here))
+            };
+            is_top(here) == is_top(there) && is_level(to_x, y) && is_level(x, to_y)
+        }
+        None => false,
+    }
 }
 
 /// Steps to the neighbours that can be entered from the tile. Corners of obstacles cannot be cut.
@@ -231,6 +316,16 @@ pub fn route(walk: &Walk, field: &[u32], from: usize) -> Vec<u32> {
 
 pub fn walkable_line(walk: &Walk, from: Point, to: Point) -> bool {
     let steps = from.dist(to) / 200 + 1;
+    if !walk.crowns.is_empty() {
+        let mut last = from;
+        return (1..=steps).all(|step| {
+            let next = Point::new(
+                from.x + (to.x - from.x) * step / steps,
+                from.y + (to.y - from.y) * step / steps,
+            );
+            can_step(walk, std::mem::replace(&mut last, next), next)
+        });
+    }
     (1..=steps).all(|step| {
         can_stand(
             walk,

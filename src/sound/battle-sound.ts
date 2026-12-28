@@ -1,6 +1,6 @@
 /** Plays what the ear hears. The browser allows sound only after the first key or click. */
 
-import type { Snapshot } from "../sim/protocol";
+import type { Snapshot, Walls } from "../sim/protocol";
 import { BattleEar, type Listener } from "./battle-ear";
 import type { SoundSettings } from "./sound-settings";
 import { renderVoice, VOICES, type Voice } from "./voices";
@@ -12,6 +12,7 @@ const MOST_AT_ONCE = 8;
 
 export interface BattleSound {
 	hear(snapshot: Snapshot, listener: Listener): void;
+	hearWalls(walls: Walls): void;
 	dispose(): void;
 }
 
@@ -69,6 +70,9 @@ export function createBattleSound(settings: SoundSettings): BattleSound {
 	};
 
 	return {
+		hearWalls(walls) {
+			ear.hearWalls(walls);
+		},
 		hear(snapshot, listener) {
 			const heard = ear.hear(snapshot, listener);
 			if (!context || !master || context.state !== "running") return;

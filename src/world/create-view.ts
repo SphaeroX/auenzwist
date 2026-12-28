@@ -5,10 +5,11 @@ import { FloatingOriginCurrentScene } from "@babylonjs/core/Materials/floatingOr
 import { Matrix, Vector3 } from "@babylonjs/core/Maths/math.vector";
 import { Mesh } from "@babylonjs/core/Meshes/mesh";
 import { Scene } from "@babylonjs/core/scene";
-import type { BuildingKind, Snapshot } from "../sim/protocol";
+import type { BuildingKind, Snapshot, Walls } from "../sim/protocol";
 import { bystanders, hasResidents, undisturbed, visitors } from "./bystanders";
 import { CameraRig, FIELD_OF_VIEW } from "./camera-rig";
 import { createCrowd } from "./crowd";
+import { createCrown } from "./crown";
 import { isLate } from "./draw-order";
 import { FigureTracker } from "./figure-tracker";
 import { createGraphics } from "./graphics";
@@ -37,6 +38,7 @@ import {
 } from "./surface-material";
 import { layerSteps } from "./surface-textures";
 import type { CreateWorldView, WorldView } from "./view";
+import { createWallView } from "./wall-view";
 import { drawHidden, WARM_BUILDINGS } from "./warm-up";
 import { createWayFieldView } from "./way-field";
 import { adoptTrails } from "./ways";
@@ -77,6 +79,10 @@ const EMPTY: Snapshot = {
 	projectileCount: 0,
 	events: [],
 };
+
+/** Tells whether walls stand elsewhere than before. */
+const tilesOf = ({ pieces, rubble }: Walls): string =>
+	[...pieces, ...rubble].map(({ x, y }) => `${x} ${y}`).join();
 
 /**
  * Babylon remembers the scene drawn last. With it the whole world would stay in memory until
@@ -176,10 +182,12 @@ export const createWorldView: CreateWorldView = async ({
 	const rafts = createRafts(scene, matt, lighting.shadows);
 	const lessMotion = matchMedia("(prefers-reduced-motion: reduce)");
 	await breathe();
+	const crown = createCrown(ground);
 	const crowd = createCrowd(
 		scene,
 		ground,
 		figures,
+		crown,
 		matt,
 		lighting.shadows,
 		settings(),
@@ -197,9 +205,26 @@ export const createWorldView: CreateWorldView = async ({
 		shapeOf,
 		structures.baseOf,
 		definitions.folk?.wellReachTiles ?? 0,
+		crown,
 	);
 
 	const lines = createLineView(scene, ground, matt, lighting.shadows, land);
+
+	await breathe();
+	const homes = map.castles.map(({ x, y }) => ({
+		x: x + castleSize / 2,
+		y: y + castleSize / 2,
+	}));
+	const wallView = createWallView(
+		scene,
+		ground,
+		surfaces,
+		matt,
+		lighting.shadows,
+		homes,
+		settings(),
+	);
+	let walls: Walls | null = null;
 
 	const wayField = createWayFieldView(ground);
 
@@ -210,6 +235,7 @@ export const createWorldView: CreateWorldView = async ({
 	let receivedAt = 0;
 	let interval = 100;
 	const clock = new FrameClock();
+	let drawnAt = 0;
 
 	const resize = (): void => {
 		const width = canvas.clientWidth || 1;
@@ -234,6 +260,8 @@ export const createWorldView: CreateWorldView = async ({
 		const seconds = now / 1000;
 		const { eye } = rig;
 		figures.advance(now);
+		crown.update(Math.min(0.2, Math.max(0, seconds - drawnAt)), figures);
+		drawnAt = seconds;
 		for (const layer of Object.values(sprites)) layer.begin(seconds);
 		land.update(eye, seconds, settings());
 		scenery.update(eye, seconds, settings(), lessMotion.matches);
@@ -249,6 +277,15 @@ export const createWorldView: CreateWorldView = async ({
 		wayField.update(eye, rig.pose(), snapshot?.wayField, sprites.ground);
 		// Lines lie below all other signs.
 		lines.update({ eye, viewHeight, sprites });
+		wallView.update({
+			eye,
+			now,
+			seconds,
+			viewHeight,
+			sprites,
+			settings: settings(),
+			isStill: lessMotion.matches,
+		});
 		marks.update({
 			eye,
 			now,
@@ -296,6 +333,7 @@ export const createWorldView: CreateWorldView = async ({
 			scenery.watch(next);
 			land.watch(next);
 			lines.watch(next.tick);
+			wallView.watch(next.tick);
 		},
 		render(now) {
 			const passed = clock.tick(now);
@@ -308,6 +346,7 @@ export const createWorldView: CreateWorldView = async ({
 		setSelection(selection) {
 			marks.selection = selection;
 			lines.selected = selection.stretch ?? null;
+			wallView.selected = selection.walls ?? [];
 		},
 		setPreview(preview) {
 			marks.preview = preview;
@@ -316,10 +355,22 @@ export const createWorldView: CreateWorldView = async ({
 		setWays: (ways) => lines.setWays(ways),
 		setLine(line) {
 			lines.preview = line;
+			wallView.line = line;
+		},
+		setWalls(next) {
+			const isMoved = tilesOf(next) !== (walls && tilesOf(walls));
+			walls = next;
+			if (isMoved) land.setWalls([...next.pieces, ...next.rubble]);
+			wallView.setWalls(next, performance.now());
+			crown.setWalls(next, homes);
+		},
+		setWallPart(part) {
+			wallView.part = part;
 		},
 		setHover(target) {
 			marks.hovered = target?.type === "building" ? target.id : null;
 			lines.hovered = target?.type === "stretch" ? target.id : null;
+			wallView.hovered = target?.type === "wall" ? target.id : null;
 		},
 		showOrder(x, y, kind) {
 			marks.showOrder(x, y, kind, performance.now());
@@ -329,14 +380,22 @@ export const createWorldView: CreateWorldView = async ({
 		},
 		pick: (x, y, passOwn) =>
 			pickAt(
-				{ rig, figures, snapshot: snapshot ?? EMPTY, ground, shapeOf },
+				{
+					rig,
+					figures,
+					snapshot: snapshot ?? EMPTY,
+					ground,
+					shapeOf,
+					crown,
+					walls,
+				},
 				x,
 				y,
 				passOwn,
 			),
 		pickSquads: (x0, y0, x1, y1) =>
 			pickSquadsIn(
-				{ rig, snapshot: snapshot ?? EMPTY, ground },
+				{ rig, snapshot: snapshot ?? EMPTY, ground, crown },
 				x0,
 				y0,
 				x1,

@@ -89,6 +89,28 @@ Auftrag des Nutzers vom 24.12.2026: selbständig weiterarbeiten, bis es eine ers
 
   Ein Aufbauer, der zusätzlich die neuen Arten einsetzt (`war_balance.rs`, dieselben vier Reihen), gewinnt auf "schwer" 301 statt 288 von 480, auf "mittel" 392 statt 427. Der Vorteil auf "schwer" liegt im Bereich der Streuung; auf "mittel" kosten Schmiede und Kornfeld ihn mehr, als die neuen Arten bringen. Bekannte Abweichung: Der Anfänger verliert öfter als vor den neuen Arten, auf "schwer" gewinnt er noch 15 %, weil der Computer auf sein Heer antwortet.
 
+  Mit Mauern (28.12.2026, dieselben Bauweisen und je 120 Partien; der Spieler baut selbst keine). Der Computer zieht auf "mittel" und "schwer" einen Palisadenring mit Tor um seine Burg:
+
+  | Startwerte | mittel | schwer |
+  |---|---|---|
+  | 5000 bis 5119 | 107, 98, 69 = 76 % | 73, 68, 24 = 46 % |
+  | 11000 bis 11119 | 112, 108, 75 = 82 % | 72, 65, 21 = 44 % |
+  | 7000 bis 7119 | 96, 100, 58 = 71 % | 69, 63, 17 = 41 % |
+  | 13000 bis 13119 | 105, 100, 61 = 74 % | 74, 62, 24 = 44 % |
+
+  Über alle vier Reihen 76 % (vor den Mauern 75) und 44 % (42), im Mittel 24 bis 25 und 29 bis 31 Minuten beim Aufbauer. Vom Agenten entschieden (Auftrag vom 2026-12-25): Der Ring kostet den Computer Holz, dafür hat er auf "schwer" nun 74 statt 68 Bewohner als Ziel. Auf "leicht" baut er keinen Ring, der Spieler gewinnt dort 360 von 360 (5000 bis 5119).
+
+  Ein Aufbauer, der sich ab Minute 15 einmauert (`walls_balance.rs`, 31000 bis 31047, Siege von 48, dahinter geschlossene Ringe):
+
+  | | mittel | schwer |
+  |---|---|---|
+  | ohne Mauer | 42 | 22 |
+  | Palisade | 41, 39 zu | 34, 43 zu |
+  | Steinmauer, 1 Steinbruch | 39, 0 zu | 21, 0 zu |
+  | Steinmauer, 4 Steinbrüche | 41, 10 zu | 31, 24 zu |
+
+  Mit einem Steinbruch wird der Steinring nie fertig, er kostet rund 1500 Stein: Diese Zeile sagt nichts über einen geschlossenen Ring aus. Mit vier Steinbrüchen schließt er sich in jeder zweiten Partie auf "schwer" und hilft dort fast so viel wie die Palisade. Auf "mittel" bringen Mauern keinen messbaren Vorteil. Keine Partie blieb offen, die längste dauerte 59 Minuten.
+
   Bekannte Abweichungen, für die Wirtschaft des Computers in Task_15:
   - Das Ziel auf "schwer" sind rund 40 %. Der Markt allein liegt darüber, Sorge um das Volk mit Markt deutlich, und diese Partien dauern 26 statt 33 Minuten. Mit den Startwerten 2000 bis 2119, auf die der Computer eingestellt ist, sind es 40 und 54 %, mit 7000 bis 7119 41 und 51 %.
   - Der Anfänger ohne Ritter verliert auf "mittel" durch den Markt, obwohl der Computer dort nicht antwortet: Steinbruch und Markt kosten ihn früh Holz und Leute. Auf "schwer" schadet ihm der Markt nicht mehr.
@@ -191,6 +213,31 @@ Auftrag des Nutzers vom 24.12.2026: selbständig weiterarbeiten, bis es eine ers
 - **Zersprengte Trupps:** Als Ort eines Trupps gilt seine größte Gruppe. Gegner achten auf den nächsten Mann, nicht auf die Mitte. Im Gedränge tauschen eigene Trupps die Plätze, damit niemand eine Brücke versperrt. Getauscht wird nur mit jemandem, der näher am nächsten Wegziel steht und es in gerader Linie erreicht; sonst tauschten zwei an einer Hausecke endlos hin und her. Wer etwa 4 Sekunden eingeschlossen ist, kommt auch an kämpfenden Kameraden vorbei.
 - **Im Kampf bleiben:** Wer kämpft, geht auf den nächsten Feind los, auch wenn der auf einer anderen Seite steht als das befohlene Ziel. Er lässt erst ab, wenn 5,5 Felder weit kein Feind mehr steht. Vorher lief ein Trupp zwischen zwei Feinden unter Beschuss hin und her.
 - **Abstand im Kampf:** Zwei Männer stehen nie näher als 0,6 m beieinander. Im Kampf rücken sie auf etwa 1,2 m auseinander, solange sie den Gegner noch erreichen.
+- **Mauern** (vom Agenten entschieden, Auftrag vom 2026-12-25). Preis je Feld, Tor und Turm zusätzlich zur Mauer, in der sie entstehen:
+
+  | | Kosten | Haltung | Bauzeit | Höhe | Begehbar |
+  |---|---|---|---|---|---|
+  | Palisade | 4 Holz | 600 | 2 s | 3 m | nein |
+  | Tor in der Palisade | 12 Holz | 450 | 5 s | 3 m | nein |
+  | Steinmauer | 28 Stein | 2400 | 6 s | 5 m | ja |
+  | Tor in der Steinmauer | 15 Holz, 40 Stein | 1600 | 10 s | 5 m | ja |
+  | Turm, nur auf Steinmauer | 10 Holz, 60 Stein | 3200 | 12 s | 8 m | ja |
+
+  - **Tor:** Eigene Leute, Träger und Trupps gehen hindurch, Feinde nicht. Offen lässt es alle durch, zu niemanden. Es schließt sich nie auf jemanden, der darin steht. Schließt ein Ring eigene Leute ein oder aus, warnt die Vorschau, verbietet es aber nicht.
+  - **Wechselnde Tore:** Wer zwischen auf- und zugehenden Toren hin- und hergeschickt wird und 20 Sekunden lang nicht näher kommt, bricht an einer Stelle durch und bleibt dabei. Ein Haus hinter zwei wechselnden Toren fiel im Test nach 60 bis 92 (Palisade) und 96 bis 138 Sekunden (Stein).
+  - **Bauen im Weg:** Untätige eigene Trupps treten von einer Baustelle zurück, außer bei "Halten". Die zwei Felder vor dem Burgtor bleiben frei von Mauern.
+  - **Auf der Mauer:** 4 Mann je Feld, nur zu Fuß und nur in Linie. Bogenschützen reichen oben 6 m weiter, von unten treffen sie nur halbe Pfeile, von Krone zu Krone ganze. Der Höhenvorteil gilt auch hier.
+  - **Schaden:** unversehrt, beschädigt, brüchig, eingestürzt. Jeder Trupp kann eine Mauer langsam einreißen, Pioniere am schnellsten. Von einem Schlag kommen bei Stein 32 % an. Bis zur Bresche brauchen 1, 3 und 6 Trupps:
+
+    | | Palisade | Stein |
+    |---|---|---|
+    | Spießknechte | 19, 20, 19 s | 145, 145, 70 s |
+    | Ritter zu Fuß | 16 bis 17 s | 118, 118, 57 s |
+    | Pioniere | 14 s | 96, 96, 53 s |
+
+    Schlagen drei Trupps Spießknechte alle auf dasselbe Stück, hält Stein 61 Sekunden (`walls_strength.rs`). Trümmer lassen jeden langsam durch. Wer beim Einsturz oben steht, fällt und verliert die Hälfte seiner vollen Lebenspunkte.
+  - **Ausbessern:** Pioniere bessern 40 Trefferpunkte je Holz oder Stein aus und gehen dann zum nächsten Stück.
+  - **Abriss** nimmt die gezogene Mauer als Ganzes, Tore und Türme einzeln; Erstattung wie bei Gebäuden.
 - **Moral** sinkt durch Verluste. Unter 20 **flieht** der Trupp zur Burg und hört keine Befehle. Dort sammelt er sich ab 40. Kommt er 30 Sekunden lang nicht näher, verlässt er das Feld: Die Männer sind fort, zählen aber nicht als gefallen. Ist der Weg nur kurz versperrt, läuft er danach weiter.
 - **Höhe:** Steht ein Trupp zu Beginn des Kampfs mindestens 1 m höher als sein Gegner, richtet er 20 % mehr Schaden an, auch mit Pfeilen. Das bleibt so bis zum Ende des Kampfs. Waffen aus der Schmiede wirken zusätzlich. Bei großen Heeren von Bogenschützen bringt die Höhe wenig, weil viele auf denselben Mann schießen und der Überschuss verfällt.
 - **Pfeile** fliegen im Bogen, von der Schulter des Schützen oder der Turmspitze zur Brust des Ziels; der Scheitel liegt ein Achtel der Strecke über der Geraden, mindestens 60 cm. Wer inzwischen weitergegangen ist, wird nicht getroffen.
@@ -235,7 +282,7 @@ Vom 25.12.2026, Grafikstufe "high": [Start](demo/1-start.jpg), [Siedlung](demo/2
 
 ## Noch nicht enthalten
 
-Speichern, Online, Forschung, Jahreszeiten, Mauern, Belagerungsgerät, Marktrechte, Musik. Nicht zeigen, auch nicht gesperrt.
+Speichern, Online, Forschung, Jahreszeiten, Belagerungsgerät, Marktrechte, Musik. Nicht zeigen, auch nicht gesperrt.
 
 ## Vorläufige Ansichten
 
@@ -312,6 +359,21 @@ Truppen und Kampf (Tafeln `DeskTraining*`, `DeskTroops*`, `DeskSapper`, `DeskSet
 | Zeichen am Trupp | eigenes Zeichen je Art, dazu Pfeile nach oben bei Höhe und rote Fahne bei Flucht |
 | Kampfgeräusche | im Spiel berechnet, keine Dateien: Klinge, Schild, Bogen, Pfeil, Hufe, Mauer. Höchstens 12 in der Sekunde und 8 zugleich, leiser mit Abstand und Höhe der Kamera, still bei Pause. Schalter und, zusätzlich zur Tafel, Lautstärke in den Einstellungen; auch voll aufgedreht bleiben sie leise |
 | Kopfleiste | Zahlen laufen nie ineinander; bei 1280 Pixel Breite sind die Bilder voller Waren dafür kleiner |
+
+Mauer, Tor und Turm (Tafeln `DeskWall*`, `DeskGate`, `DeskTower`, `WallMarks`), vom Agenten entschieden (Auftrag vom 2026-12-25), vom Nutzer noch nicht abgenommen:
+
+| Punkt | Stand |
+|---|---|
+| Bauen | vier Kacheln unter "Verteidigung": Palisade und Mauer ziehst du wie einen Weg, Tor und Mauerturm setzt du auf ein fertiges Stück; ein Tor passt nicht in eine schräge Strecke. Unter dem Tor entscheidet die Mauer, welches es wird. Alles geht auch mit Pfeiltasten und Eingabe |
+| Vorschau | Länge, Preis, Grund. Die geplante Mauer steht blau und durchscheinend da. Ein Ring ohne Tor zeigt ein Warndreieck, gebaut werden darf trotzdem |
+| Tor | Selbsttätig, Offen, Zu, im Fenster oder mit der Taste für Drehen; ein Satz darüber sagt, wer hindurchkommt |
+| Trupps | Rechtsklick auf die eigene Mauer schickt sie hinauf, auf eine feindliche zum Einreißen, Pioniere auf eine beschädigte eigene zum Ausbessern. Mit Pfeiltasten und Eingabe geht dasselbe. Oben nennt das Fenster Reichweite und Deckung |
+| Meldungen | Angriff (höchstens einmal je Minute), Einsturz, gefallene Leute, ausgebessert. Das Zeichen über der Bresche bleibt 20 Sekunden |
+| Aussehen | Stein wie an der Burg, Treppen innen, Pfeiler an Ecken. Wo vier Felder ein Quadrat bilden, ist die Krone eine freie Fläche. Schräge Strecken laufen gerade statt in Stufen. Eine Palisade stößt an eine Steinmauer an, ohne deren Zinnen zu unterbrechen. Bäume auf dem Mauerfeld verschwinden |
+| Einfache Grafik | Mauern ohne Geländer und ohne Schatten |
+| Geräusche | Bauen, Schlag auf Stein oder Holz, Einsturz; im Spiel berechnet |
+| Einführung | kein eigener Schritt; unter "Verteidigung" steht der Rat, Mauern erst bei laufender Wirtschaft zu ziehen |
+| Abweichung | Schützen stehen auf dem Turm in 8 m Höhe, ihre Pfeile beginnen bei 5 m |
 
 ## Große Marktburg
 

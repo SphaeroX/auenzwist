@@ -19,6 +19,7 @@ use crate::save;
 use crate::store::{Damaged, Reader, Stored, stored, stored_choice};
 use crate::trade::Trade;
 use crate::trails;
+use crate::walls::Walls;
 
 #[derive(Clone, Debug)]
 pub struct Player {
@@ -267,9 +268,14 @@ stored!(Worker {
 pub enum Foe {
     Squad(i32),
     Building(i32),
+    Wall(i32),
 }
 
-stored_choice!(Foe { Squad, Building });
+stored_choice!(Foe {
+    Squad,
+    Building,
+    Wall
+});
 
 #[derive(Clone, Debug)]
 pub struct Squad {
@@ -371,9 +377,14 @@ stored!(Soldier {
 pub enum Mark {
     Soldier(i32),
     Building(i32),
+    Wall(i32),
 }
 
-stored_choice!(Mark { Soldier, Building });
+stored_choice!(Mark {
+    Soldier,
+    Building,
+    Wall
+});
 
 #[derive(Clone, Debug)]
 pub struct Projectile {
@@ -445,8 +456,12 @@ pub struct Sim {
     pub trails: Vec<Vec<u32>>,
     /// Another number whenever a stretch was added or removed.
     pub(crate) lines_revision: u32,
-    pub(crate) walk: Walk,
-    pub(crate) fields: Fields,
+    /// The land as each side sees it. Without walls only the first one is kept up to date.
+    pub(crate) walks: [Walk; 2],
+    pub(crate) fields: [Fields; 2],
+    /// Whose view counts at the moment, see `look`. Not part of the state.
+    pub(crate) side: usize,
+    pub walls: Walls,
     pub(crate) output: Vec<i32>,
 }
 
@@ -542,8 +557,10 @@ impl Sim {
             log: Vec::new(),
             trails,
             lines_revision: 0,
-            fields: Fields::new(&walk),
-            walk,
+            fields: [Fields::new(&walk), Fields::new(&walk)],
+            walks: [walk.clone(), walk],
+            side: 0,
+            walls: Walls::default(),
             output: Vec::new(),
         };
         for (player, (x, y)) in castles.into_iter().enumerate() {
@@ -563,7 +580,11 @@ impl Sim {
             return;
         }
         self.tick += 1;
-        self.fields.begin_step(self.tick);
+        for fields in &mut self.fields {
+            fields.begin_step(self.tick);
+        }
+        self.look(0);
+        self.step_walls();
         self.step_lines();
         if let Some(mut opponent) = self.opponent.take() {
             opponent.think(self);
@@ -594,6 +615,7 @@ impl Sim {
         let Some(player) = usize::try_from(player).ok().filter(|player| *player < 2) else {
             return Reason::UnknownTarget;
         };
+        self.look(player);
         let result = match kind {
             command::BUILD => self.build(player, a, b, c, d),
             command::BUILD_LINE => self.build_line(player, a, b, c),
@@ -612,6 +634,11 @@ impl Sim {
             }
             command::ATTACK_SQUAD => self.order_attack(player, a, Foe::Squad(b)),
             command::ATTACK_BUILDING => self.order_attack(player, a, Foe::Building(b)),
+            command::ATTACK_WALL => self.order_attack(player, a, Foe::Wall(b)),
+            command::MEND_WALL => self.order_mend(player, a, b),
+            command::BUILD_GATE => self.build_gate(player, a),
+            command::BUILD_TOWER => self.build_tower(player, a),
+            command::SET_GATE => self.set_gate(player, a, b),
             command::HOLD => self.order_hold(player, a, b != 0),
             command::RETREAT => self.order_retreat(player, a),
             command::SET_FORMATION => self.order_formation(player, a, b),
@@ -654,7 +681,11 @@ impl Sim {
 
     /// Walking costs of the ground as it is now, with ways and buildings.
     pub fn walk(&self) -> &Walk {
-        &self.walk
+        &self.walks[self.side]
+    }
+
+    pub(crate) fn ground(&self) -> &Ground {
+        &self.fields[self.side].ground
     }
 
     pub fn building(&self, id: i32) -> Option<&Building> {
@@ -723,7 +754,7 @@ impl Sim {
 
     pub(crate) fn field(&mut self, key: FieldKey) -> SharedField {
         let (size, buildings) = (self.map.size, &self.buildings);
-        self.fields.get(key, |ground| match key {
+        self.fields[self.side].get(key, |ground| match key {
             FieldKey::Tile(tile) => vec![ground.place(0, tile)],
             FieldKey::Building(id) => buildings
                 .iter()
@@ -737,20 +768,20 @@ impl Sim {
 
     /// Distance of a tile to the source of a field.
     pub(crate) fn way(&self, field: &SharedField, tile: usize) -> u32 {
-        let ground = &self.fields.ground;
+        let ground = self.ground();
         field.borrow_mut().way(ground, ground.place(0, tile))
     }
 
     /// The same up to a limit, `FAR` beyond it.
     pub(crate) fn way_within(&self, field: &SharedField, tile: usize, limit: u32) -> u32 {
-        let ground = &self.fields.ground;
+        let ground = self.ground();
         field
             .borrow_mut()
             .way_within(ground, ground.place(0, tile), limit)
     }
 
     pub(crate) fn next_tile(&self, field: &SharedField, tile: usize) -> Option<usize> {
-        let ground = &self.fields.ground;
+        let ground = self.ground();
         let next = field.borrow_mut().next(ground, ground.place(0, tile));
         next.map(|place| ground.tile(place).1)
     }
@@ -764,30 +795,30 @@ impl Sim {
 
     /// Whether there is a way between tiles. The first one may be blocked, the second not.
     pub(crate) fn is_way_between(&self, from: usize, to: usize) -> bool {
-        let ground = &self.fields.ground;
+        let ground = self.ground();
         let isle = ground.isle(ground.place(0, to));
         isle != 0 && ground.isles_from(ground.place(0, from)).contains(&isle)
     }
 
     /// Ways have changed: buildings or lines were added, finished or removed.
     pub(crate) fn ways_changed(&mut self) {
-        self.walk = self.map.walk();
+        let mut walk = self.map.walk();
         let trodden = self.trails.iter().map(|trail| (LineKind::Way, trail));
         let laid = self.stretches.iter().filter(|s| s.is_finished(self.tick));
         for (line, tiles) in trodden.chain(laid.map(|s| (s.line, &s.tiles))) {
             for &tile in tiles {
                 // Bridge and ford stay what they are.
                 if !self.map.terrain[tile as usize].is_wet() {
-                    self.walk[tile as usize] = line.data().walk_cost;
+                    walk[tile as usize] = line.data().walk_cost;
                 }
             }
         }
         for building in &self.buildings {
             for tile in building.tiles_on(self.map.size) {
-                self.walk[tile] = 0;
+                walk[tile] = 0;
             }
         }
-        self.fields.ways_changed(&self.walk);
+        self.show_walls(walk);
     }
 
     /// A feud that takes too long ruins both castles, so it always comes to an end.

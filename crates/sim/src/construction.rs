@@ -43,7 +43,7 @@ impl Sim {
             .filter(|kind| *kind != Kind::Castle && (0..4).contains(&rotation))
             .ok_or(Reason::UnknownTarget)?;
         self.check_ground(player, kind, x, y)?;
-        if !self.leaves_ways_open(kind, x, y) {
+        if !self.leaves_ways_open(player, kind, x, y) {
             return Err(Reason::Unreachable);
         }
         if !self.can_pay(player, &kind.data().cost) {
@@ -109,7 +109,9 @@ impl Sim {
                 && y <= other.y + other_size
                 && other.y <= y + size
         });
+        let mut plot = self.map.footprint(x, y, size);
         near_building
+            || plot.any(|tile| self.walls.on(tile).is_some())
             || self.soldiers.iter().any(|soldier| {
                 let (sx, sy) = soldier.pos.tile();
                 (x..x + size).contains(&sx) && (y..y + size).contains(&sy)
@@ -117,20 +119,24 @@ impl Sim {
     }
 
     /// No building and no squad may be cut off from the castles.
-    fn leaves_ways_open(&self, kind: Kind, x: i32, y: i32) -> bool {
+    fn leaves_ways_open(&self, player: usize, kind: Kind, x: i32, y: i32) -> bool {
         let size = kind.data().size;
-        let ground = &self.fields.ground;
+        let ground = self.ground_of(player);
         let places = |tiles: &mut dyn Iterator<Item = usize>| -> Vec<Place> {
             tiles.map(|tile| ground.place(0, tile)).collect()
         };
-        let castle = places(&mut self.map.castle_tiles(0).into_iter());
+        let castle = places(&mut self.map.castle_tiles(self.side_of(player)).into_iter());
+        let before = (!self.walls.is_empty()).then(|| ground.reached_without(&castle, &[]));
         let plot = places(&mut self.map.footprint(x, y, size));
         let reached = ground.reached_without(&castle, &plot);
-        let is_reached = |tile: usize| reached[ground.place(0, tile)];
+        let is_reached = |tile: usize| {
+            let at = ground.place(0, tile);
+            reached[at] || before.as_ref().is_some_and(|before| !before[at])
+        };
         let is_open = |x: i32, y: i32, size: i32| {
             self.map
                 .around(x, y, size, 1)
-                .any(|(x, y)| self.walk.index(x, y).is_some_and(is_reached))
+                .any(|(x, y)| self.walks[0].index(x, y).is_some_and(is_reached))
         };
         is_open(x, y, size)
             && self
@@ -140,7 +146,7 @@ impl Sim {
             && self
                 .soldiers
                 .iter()
-                .all(|soldier| self.walk.tile_of(soldier.pos).is_none_or(is_reached))
+                .all(|soldier| self.walks[0].tile_of(soldier.pos).is_none_or(is_reached))
     }
 
     pub(crate) fn can_pay(&self, player: usize, cost: &Goods) -> bool {
@@ -219,6 +225,7 @@ impl Sim {
             building.hp = kind.data().hp;
             building.stall = Stall::None;
         }
+        self.clear_rubble(&building.tiles_on(self.map.size).collect::<Vec<_>>());
         self.buildings.push(building);
         self.ways_changed();
         id
@@ -231,7 +238,8 @@ impl Sim {
     }
 
     pub(crate) fn demolish(&mut self, player: usize, id: i32) -> Result<(), Reason> {
-        if let Some(done) = self.demolish_line(player, id) {
+        let line = self.demolish_line(player, id);
+        if let Some(done) = line.or_else(|| self.demolish_wall(player, id)) {
             return done;
         }
         let at = self.own_building(player, id)?;
@@ -345,6 +353,7 @@ impl Sim {
 
     /// Best free place for a building by a simple rule of thumb, for the computer player.
     pub fn find_place(&mut self, player: usize, kind: Kind) -> Option<(i32, i32)> {
+        self.look(player);
         let size = kind.data().size;
         let ways = self.field(FieldKey::Storages(player));
         let home = self.castle_center(player);
@@ -378,7 +387,7 @@ impl Sim {
         places
             .into_iter()
             .take(12)
-            .find(|&(_, x, y)| self.leaves_ways_open(kind, x, y))
+            .find(|&(_, x, y)| self.leaves_ways_open(player, kind, x, y))
             .map(|(_, x, y)| (x, y))
     }
 

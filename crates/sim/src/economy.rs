@@ -222,6 +222,7 @@ impl Sim {
     }
 
     fn hire(&mut self, player: usize, building: i32) {
+        self.look(player);
         let storages = self.field(FieldKey::Storages(player));
         let Some(place) = self.place_of_work(building, 0) else {
             return;
@@ -233,7 +234,7 @@ impl Sim {
         let pos = if from_castle {
             self.gate(player).yard
         } else {
-            walker_point(id, self.walk.center(route[0] as usize))
+            walker_point(id, self.walk().center(route[0] as usize))
         };
         self.workers.push(Worker {
             id,
@@ -261,12 +262,13 @@ impl Sim {
         let Some(building) = self.building(id).cloned() else {
             return Vec::new();
         };
+        self.look(building.owner);
         let storages = self.field(FieldKey::Storages(building.owner));
         let size = building.kind.data().size;
         let reachable = |&(x, y): &(i32, i32)| {
-            self.walk
+            self.walk()
                 .index(x, y)
-                .is_some_and(|tile| self.walk[tile] > 0 && self.way(&storages, tile) != FAR)
+                .is_some_and(|tile| self.walk()[tile] > 0 && self.way(&storages, tile) != FAR)
         };
         let ring = || {
             self.map
@@ -359,7 +361,7 @@ impl Sim {
         let on_ways: i32 = self
             .route(&storages, place)
             .into_iter()
-            .map(|tile| i32::from(self.walk[tile as usize]))
+            .map(|tile| i32::from(self.walk()[tile as usize]))
             .filter(|&cost| cost < STEP as i32)
             .sum();
         let cost = self.way(&storages, place) as i32 - on_ways + on_ways * 100 / CARRIER_ON_WAY;
@@ -370,6 +372,7 @@ impl Sim {
     fn step_workers(&mut self) {
         let limits = [self.storage_limit(0), self.storage_limit(1)];
         for at in 0..self.workers.len() {
+            self.look(self.workers[at].owner);
             match self.workers[at].task {
                 Task::Going => {
                     if self.walk_worker(at) {
@@ -397,7 +400,7 @@ impl Sim {
             return true;
         }
         let is_before = self
-            .walk
+            .walk()
             .tile_of(worker.pos)
             .is_some_and(|tile| self.gate_tiles(worker.owner).contains(&tile));
         if !is_before && !self.is_in_gate(worker) {
@@ -442,17 +445,23 @@ impl Sim {
             return true;
         };
         let tile = tile as usize;
-        if self.walk[tile] == 0 {
+        if self.walk()[tile] == 0 {
             self.find_new_route(at);
             return false;
         }
-        let goal = walker_point(worker.id, self.walk.center(tile));
-        let mut speed = self.walk.speed_at(WORKER_SPEED, worker.pos);
-        if self.walk.is_way(worker.pos) {
+        let goal = walker_point(worker.id, self.walk().center(tile));
+        let mut speed = self.walk().speed_at(WORKER_SPEED, worker.pos);
+        if self.walk().is_way(worker.pos) {
             speed = speed * CARRIER_ON_WAY / 100;
         }
+        let pos = self.workers[at].pos;
+        let next = pos.towards(goal, speed);
+        // A wall that was finished beside him closes the short cut over its corner.
+        if self.is_in_wall(next) && !self.is_in_wall(pos) {
+            self.find_new_route(at);
+            return false;
+        }
         let worker = &mut self.workers[at];
-        let next = worker.pos.towards(goal, speed);
         if next != worker.pos {
             worker.heading = heading(next.x - worker.pos.x, next.y - worker.pos.y);
         }
@@ -466,13 +475,13 @@ impl Sim {
     /// A building was put on the route.
     fn find_new_route(&mut self, at: usize) {
         let worker = self.workers[at].clone();
-        let Some(here) = self.walk.tile_of(worker.pos) else {
+        let Some(here) = self.walk().tile_of(worker.pos) else {
             return;
         };
         // Whoever a building was put on leaves it straight away, then looks for his way.
-        let is_buried = self.walk[here] == 0;
+        let is_buried = self.walk()[here] == 0;
         let here = if is_buried {
-            self.walk.nearest_open(worker.pos).unwrap_or(here)
+            self.walk().nearest_open(worker.pos).unwrap_or(here)
         } else {
             here
         };
@@ -592,7 +601,7 @@ impl Sim {
         } else {
             worker.pos
         };
-        let Some(here) = self.walk.tile_of(from) else {
+        let Some(here) = self.walk().tile_of(from) else {
             return;
         };
         let route = self.route_between(here, place);

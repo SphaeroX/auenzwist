@@ -329,11 +329,22 @@ pub const LONGEST_LINE: i32 = 24;
 pub const CARRIER_ON_WAY: i32 = 141;
 
 /// Index = `LineKind`.
-pub(crate) const LINES: [LineData; 1] = [
+pub(crate) const LINES: [LineData; 3] = [
     // Way
     LineData {
         cost: [1, 0, 0, 0, 0],
         build_ticks: SECOND,
         walk_cost: 7,
+    },
+    // Palisade and wall: the rest is in `walls.rs`.
+    LineData {
+        cost: [4, 0, 0, 0, 0],
+        build_ticks: 2 * SECOND,
+        walk_cost: 0,
+    },
+    LineData {
+        cost: [0, 28, 0, 0, 0],
+        build_ticks: 6 * SECOND,
+        walk_cost: 0,
     },
 ];

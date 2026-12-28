@@ -57,6 +57,15 @@ export interface WayAccess {
 	planLine(player: number, line: number, from: number, to: number): Int32Array;
 }
 
+/** What the display has to know about walls. */
+export interface WallAccess {
+	walls(): Int32Array;
+	/** Another number after every change of `walls`. */
+	wallsRevision(): number;
+	/** Result: index of `ALL_REASONS`. */
+	planPart(player: number, part: number, tile: number): number;
+}
+
 /** What the display has to know about the people. */
 export interface FolkAccess {
 	folk(): Int32Array;
@@ -104,6 +113,10 @@ interface SimExports {
 	sim_ways(): number;
 	sim_ways_len(): number;
 	sim_ways_revision(): number;
+	sim_walls(): number;
+	sim_walls_len(): number;
+	sim_walls_revision(): number;
+	sim_plan_part(player: number, part: number, tile: number): number;
 	sim_folk_definitions(): number;
 	sim_folk_definitions_len(): number;
 	sim_folk(): number;
@@ -146,6 +159,7 @@ export async function loadEngine(
 		StateAccess &
 		LandAccess &
 		WayAccess &
+		WallAccess &
 		FolkAccess &
 		TradeAccess &
 		WarAccess &
@@ -192,6 +206,12 @@ export async function loadEngine(
 		},
 		ways: () => copy(sim.sim_ways(), sim.sim_ways_len()),
 		waysRevision: () => sim.sim_ways_revision(),
+		walls: () => {
+			const pointer = sim.sim_walls();
+			return copy(pointer, sim.sim_walls_len());
+		},
+		wallsRevision: () => sim.sim_walls_revision(),
+		planPart: (...args) => sim.sim_plan_part(...args),
 		folk: () => {
 			const pointer = sim.sim_folk();
 			return copy(pointer, sim.sim_folk_len());

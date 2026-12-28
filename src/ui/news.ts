@@ -5,6 +5,7 @@ import {
 	type EventKind,
 	type GameEvent,
 	HUMAN,
+	WALL_PARTS,
 } from "../sim/protocol";
 
 export type Tone = "info" | "success" | "warning" | "error";
@@ -41,7 +42,12 @@ export type Front = "castle" | "town" | "field";
 export type FrontAt = (x: number, y: number) => Front;
 
 /** People leave one by one, and a whole army can stand before the same closed way. */
-const REPEATED: ReadonlySet<EventKind> = new Set(["residentLeft", "noWay"]);
+const REPEATED: ReadonlySet<EventKind> = new Set([
+	"residentLeft",
+	"noWay",
+	"wallAttacked",
+	"sappersWait",
+]);
 
 /** News of the whole land: there is nothing to look at. */
 const PLACELESS: ReadonlySet<EventKind> = new Set(["feud", "decay"]);
@@ -109,6 +115,31 @@ function describe(
 			return own ? { tone: "warning", text: t("folk.movement.leaving") } : null;
 		case "noWay":
 			return own ? { tone: "warning", text: t("reason.unreachable") } : null;
+		case "wallLost": {
+			if (!own) return { tone: "success", text: t("news.enemyWallLost") };
+			const part = WALL_PARTS[event.a] ?? "wall";
+			const name = part === "palisadeGate" ? "gate" : part;
+			return { tone: "warning", text: t(`news.wallLost.${name}`) };
+		}
+		case "menFellWithWall": {
+			if (!own) return null;
+			const text =
+				event.a === 1
+					? t("news.manFell")
+					: t("news.menFell", { amount: event.a });
+			return { tone: "warning", text };
+		}
+		case "wallAttacked":
+			return own ? { tone: "warning", text: t("news.wallAttacked") } : null;
+		case "wallMended":
+			return own ? { tone: "success", text: t("news.wallMended") } : null;
+		case "sappersWait":
+			return own
+				? {
+						tone: "warning",
+						text: t(event.a === 0 ? "news.noWood" : "news.noStone"),
+					}
+				: null;
 		default:
 			return null;
 	}

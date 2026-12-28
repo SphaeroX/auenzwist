@@ -4,16 +4,22 @@ import {
 	type BuildingKind,
 	GOODS,
 	type Goods,
-	type LineKind,
 	METERS_PER_TILE,
 	WORKS,
 } from "../../sim/protocol";
 import { GOOD_CURRENT } from "../../world/raft-course";
-import type { LineWork } from "../line-work";
-import type { Category, Match, Plan } from "../match";
-import { buildBlock, costText, goodsBlock } from "../rules";
+import type { LineWork, ShownLine } from "../line-work";
+import type { Category, Match, Plan, SettingPart } from "../match";
+import {
+	buildBlock,
+	costText,
+	goodsBlock,
+	goodsInWords,
+	goodsList,
+} from "../rules";
 import { purposeOf } from "../trade";
 import { h, type VNode } from "../vdom";
+import type { SetPart } from "../walls";
 import {
 	arrow,
 	button,
@@ -25,9 +31,10 @@ import {
 	picture,
 	price,
 } from "./common";
+import { WALL_PICTURES } from "./wall-panel";
 
 const CATEGORIES: Record<
-	LineKind | Exclude<BuildingKind, "castle">,
+	ShownLine | "gate" | "wallTower" | Exclude<BuildingKind, "castle">,
 	Exclude<Category, "all">
 > = {
 	way: "supply",
@@ -50,18 +57,26 @@ const CATEGORIES: Record<
 	landing: "trade",
 	tavern: "trade",
 	green: "trade",
+	palisade: "defence",
+	wall: "defence",
+	gate: "defence",
+	wallTower: "defence",
 	barracks: "defence",
 	tower: "defence",
 };
-const ORDER = Object.keys(CATEGORIES) as (keyof typeof CATEGORIES)[];
+type Tile = keyof typeof CATEGORIES;
+const ORDER = Object.keys(CATEGORIES) as Tile[];
+const WALL_TILES: readonly Tile[] = ["palisade", "wall", "gate", "wallTower"];
 const FILTERS: Category[] = ["all", "supply", "craft", "trade", "defence"];
 
 export function buildBand(match: Match): VNode {
 	const { zone, category } = match;
-	const kinds = match.definitions.works
-		? ORDER
-		: ORDER.filter((kind) => !(WORKS as readonly string[]).includes(kind));
-	const isShown = (kind: (typeof ORDER)[number]) =>
+	const kinds = ORDER.filter((kind) =>
+		WALL_TILES.includes(kind)
+			? match.walls
+			: match.definitions.works || !(WORKS as readonly string[]).includes(kind),
+	);
+	const isShown = (kind: Tile) =>
 		category === "all" || category === CATEGORIES[kind];
 	return h(
 		"section",
@@ -103,13 +118,7 @@ export function buildBand(match: Match): VNode {
 						style: `--n:${kinds.filter(isShown).length}`,
 					},
 					kinds.map((kind) =>
-						h(
-							"li",
-							{ key: kind, hidden: !isShown(kind) },
-							kind === "way"
-								? lineTile(match, kind)
-								: tile(match, match.definition(kind)),
-						),
+						h("li", { key: kind, hidden: !isShown(kind) }, tileOf(match, kind)),
 					),
 				),
 				turner(-1),
@@ -118,14 +127,35 @@ export function buildBand(match: Match): VNode {
 			),
 		),
 		zone.type === "preview" && placing(match, zone.building),
+		zone.type === "wallPart" && setting(match, zone),
 		match.line && laying(match, match.line),
 	);
 }
 
+function tileOf(match: Match, kind: Tile): VNode {
+	switch (kind) {
+		case "way":
+		case "palisade":
+		case "wall":
+			return lineTile(match, kind);
+		case "gate":
+			return partTile(match, "gate");
+		case "wallTower":
+			return partTile(match, "tower");
+		default:
+			return tile(match, match.definition(kind));
+	}
+}
+
+const rowBeside = (event: Event) =>
+	(event.currentTarget as Element).parentElement?.querySelector(".ui-tiles");
+
 /** An ordinary mouse wheel only turns up and down, the row only lies sideways. */
 function rollSideways(event: Event): void {
-	const { currentTarget: row, deltaX, deltaY, deltaMode } = event as WheelEvent;
-	if (!(row instanceof HTMLElement) || Math.abs(deltaX) > Math.abs(deltaY)) {
+	const { deltaX, deltaY, deltaMode } = event as WheelEvent;
+	// The buttons at its ends lie on the row, so the wheel has to work there as well.
+	const row = rowBeside(event);
+	if (!row || Math.abs(deltaX) > Math.abs(deltaY)) {
 		return;
 	}
 	if (row.scrollWidth <= row.clientWidth) return;
@@ -145,9 +175,9 @@ function turner(direction: -1 | 1): VNode {
 			tabindex: -1,
 			"aria-hidden": "true",
 			title: t(`build.${side}`),
+			onWheel: rollSideways,
 			onClick: (event) => {
-				const panel = (event.currentTarget as HTMLElement).parentElement;
-				const row = panel?.querySelector(".ui-tiles");
+				const row = rowBeside(event);
 				row?.scrollBy({ left: direction * row.clientWidth * 0.8 });
 			},
 		},
@@ -204,10 +234,10 @@ function tile(match: Match, building: Plan): VNode {
 /** Tiles of a piece whose price stands on the tile. */
 const PIECE = 5;
 
-function lineTile(match: Match, line: LineKind): VNode {
-	const { player, ways } = match;
+function lineTile(match: Match, line: ShownLine): VNode {
+	const { player } = match;
 	const name = t(`line.${line}.name`);
-	const one = ways?.pricePerTile ?? NOTHING;
+	const one = match.linePrice(line) ?? NOTHING;
 	const cost = { ...one };
 	for (const good of GOODS) cost[good] *= PIECE;
 	const block = player && goodsBlock(player.goods, one);
@@ -242,13 +272,110 @@ function lineTile(match: Match, line: LineKind): VNode {
 	);
 }
 
+/** Gate or tower. One tile for both gates: the wall below decides which it becomes. */
+function partTile(match: Match, part: SetPart): VNode {
+	const { player, walls, zone } = match;
+	const parts = walls?.parts;
+	const isGate = part === "gate";
+	const name = t(`wall.${part}.name`);
+	const cost = parts?.[isGate ? "palisadeGate" : part].cost ?? NOTHING;
+	const prices = isGate
+		? t("wall.gate.prices", {
+				palisade: goodsInWords(cost),
+				wall: goodsInWords(parts?.gate.cost ?? NOTHING),
+			})
+		: costText(cost);
+	const block = match.partPriceBlock(part);
+	const words = [
+		t("build.tile", { name, cost: prices }),
+		match.wallAdvice(part).replace(/\.$/, ""),
+	];
+	if (block) words.push(block);
+	return h(
+		"button",
+		{
+			type: "button",
+			class: "az-build-tile",
+			"data-kind": isGate ? "gate" : "wallTower",
+			title: words.slice(1).join(". "),
+			"aria-label": words.join(". "),
+			"aria-pressed": String(zone.type === "wallPart" && zone.part === part),
+			"aria-disabled": block ? "true" : null,
+			"data-state": block ? "poor" : null,
+			onClick: () => match.chooseWallPart(part),
+		},
+		h(
+			"span",
+			{ class: "az-build-art" },
+			picture(`buildings/${WALL_PICTURES[part]}.jpg`),
+		),
+		h("span", { class: "az-build-name name" }, name),
+		h(
+			"span",
+			{ class: "az-build-cost caption" },
+			isGate && h("span", { class: "azs-wall-from" }, `${t("wall.from")} `),
+			price(cost, 16, player?.goods),
+		),
+	);
+}
+
+/** The band while a gate or tower looks for its place. Boards: `DeskWallGate`, `DeskWallTower`. */
+function setting(match: Match, { part, reason }: SettingPart): VNode {
+	const becomes = match.setting ?? part;
+	const name = t(`wall.${becomes}.name`);
+	const block = match.previewBlock;
+	const news = match.settingNews;
+	const cost = goodsList(match.walls?.parts[becomes].cost ?? NOTHING);
+	const praise = match.isSettingOnCorner ? "corner" : "tower";
+	const fits = part === "gate" ? "gate" : praise;
+	return h(
+		"div",
+		{
+			class: "azs-game-place",
+			role: "group",
+			"aria-label": t("build.place", { name }),
+		},
+		h(
+			"div",
+			{ class: "azs-game-place__head" },
+			h("span", { class: "title-sm" }, name),
+			h(
+				"span",
+				{ class: "azs-game-preis label" },
+				...cost.flatMap(({ good, amount }) => [
+					h("span", {}, `${amount} ${t(`good.${good}`)}`),
+					icon(GOOD_ICONS[good], 22),
+				]),
+			),
+		),
+		reason !== null && block !== null
+			? status(block, "error")
+			: status(news ?? block ?? t(`wall.fits.${fits}`), "success"),
+		h(
+			"div",
+			{ class: "azs-game-place__row" },
+			button({
+				label: t("line.done"),
+				key: escapeSign(),
+				className: "azs-wall-only",
+				onClick: () => match.act("cancel"),
+			}),
+		),
+		confirm(
+			match,
+			part === "tower" ? t("wall.tower.short") : name,
+			!!(block ?? news),
+		),
+	);
+}
+
 const NOTHING: Goods = { wood: 0, stone: 0, iron: 0, food: 0, coins: 0 };
 
 /** The band while a line is laid. Boards: `DeskWay`, `LineMarks`. */
 function laying(match: Match, work: LineWork): VNode {
 	const { plan, block, praise, meters } = work;
 	const name = t(`line.${work.line}.name`);
-	const one = match.ways?.pricePerTile ?? plan?.cost ?? NOTHING;
+	const one = match.linePrice(work.line) ?? plan?.cost ?? NOTHING;
 	const asked = GOODS.filter((good) => one[good] > 0);
 	const cost = asked
 		.map((good) => `${plan?.cost[good] ?? 0} ${t(`good.${good}`)}`)
@@ -273,7 +400,12 @@ function laying(match: Match, work: LineWork): VNode {
 		),
 		status(
 			block ?? praise,
-			plan === null || block === null ? "success" : "error",
+			plan !== null && block !== null
+				? "error"
+				: work.isWarned
+					? "warning"
+					: "success",
+			work.isWarned,
 		),
 		h(
 			"div",
@@ -318,13 +450,17 @@ function fetchSigns(...names: string[]): void {
 type Verdict = "success" | "warning" | "error";
 
 /** One sentence about the place, with a sign besides the colour. */
-function status(text: string, verdict: Verdict): VNode {
+function status(text: string, verdict: Verdict, isLoud = false): VNode {
 	const isBad = verdict === "error";
 	return h(
 		"p",
 		{ class: "azs-game-ok body", role: "status" },
 		icon(verdict),
-		h("span", { class: isBad ? "azs-line-bad" : null }, text),
+		h(
+			"span",
+			{ class: isBad ? "azs-line-bad" : isLoud ? "azs-wall-warn" : null },
+			text,
+		),
 	);
 }
 

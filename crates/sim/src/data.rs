@@ -211,11 +211,24 @@ ids!(Reason {
     NeedsGrainField,
     /// A routed squad obeys nobody.
     Fleeing,
+    /// From here on walls: `WALL_REASONS` in `src/sim/protocol.ts`.
+    NeedsStraightWall,
+    NeedsStoneWall,
+    GateStandsHere,
+    RidersStayBelow,
+    PalisadeNotWalkable,
+    WallIsWhole,
+    NoRoomOnWall,
+    NoRoomForFormation,
 });
 
 ids!(
     /// What is laid out in a line.
-    LineKind { Way }
+    LineKind {
+        Way,
+        Palisade,
+        Wall,
+    }
 );
 
 ids!(
@@ -275,7 +288,46 @@ ids!(EventKind {
     Decay,
     /// A squad stopped because its way was closed on the march.
     NoWay,
+    /// `value` is the part of the wall that gave way.
+    WallLost,
+    /// `value` men stood on a wall that gave way.
+    MenFellWithWall,
+    WallAttacked,
+    WallMended,
+    /// Goods for mending have run out.
+    SappersWait,
 });
+
+ids!(
+    /// What stands on one tile of a wall.
+    WallPart {
+        Palisade,
+        Wall,
+        PalisadeGate,
+        Gate,
+        Tower,
+    }
+);
+
+ids!(
+    /// Whom a gate lets pass.
+    GateMode {
+        /// The own side, never an enemy.
+        Automatic,
+        Open,
+        Shut,
+    }
+);
+
+ids!(
+    /// How a piece of a wall looks.
+    Stage {
+        Intact,
+        Damaged,
+        Brittle,
+        Collapsed,
+    }
+);
 
 /// Command ids start at 1.
 pub mod command {
@@ -299,6 +351,11 @@ pub mod command {
     pub const SELL: i32 = 18;
     pub const CARGO: i32 = 19;
     pub const MAKE: i32 = 20;
+    pub const BUILD_GATE: i32 = 21;
+    pub const BUILD_TOWER: i32 = 22;
+    pub const SET_GATE: i32 = 23;
+    pub const ATTACK_WALL: i32 = 24;
+    pub const MEND_WALL: i32 = 25;
 }
 
 impl Kind {
@@ -460,6 +517,8 @@ pub struct OpponentData {
     /// Answers a market of the other side with one of its own, and iron
     /// bought there with more knights.
     pub trades: bool,
+    /// Puts a palisade with a gate around its castle once it has an army.
+    pub fortifies: bool,
     /// The army should grow by one squad in this time.
     pub squad_pace: i32,
     /// More residents per minute in long matches, so that they come to an end.
@@ -489,6 +548,7 @@ const OPPONENTS: [OpponentData; 3] = [
         answers: 0,
         saves_iron: false,
         trades: false,
+        fortifies: false,
         squad_pace: 5 * MINUTE,
         late_growth: 0,
     },
@@ -509,6 +569,7 @@ const OPPONENTS: [OpponentData; 3] = [
         answers: 4,
         saves_iron: false,
         trades: false,
+        fortifies: true,
         squad_pace: 2 * MINUTE + 50 * SECOND,
         late_growth: 2,
     },
@@ -529,6 +590,7 @@ const OPPONENTS: [OpponentData; 3] = [
         answers: 3,
         saves_iron: false,
         trades: true,
+        fortifies: true,
         squad_pace: 2 * MINUTE + 30 * SECOND,
         late_growth: 4,
     },
@@ -558,7 +620,7 @@ impl Difficulty {
                 data.knights = 1;
                 data.saves_iron = true;
                 data.answers = 5;
-                data.residents = 68;
+                data.residents = 74;
             }
         }
         data

@@ -6,6 +6,7 @@ import {
 	HUMAN,
 	MARKETS,
 	type Snapshot,
+	type WallPiece,
 } from "../sim/protocol";
 import { coursesOf } from "../world/course";
 
@@ -75,6 +76,8 @@ export interface MapMarks {
 	view: readonly Point[];
 	/** Built ways. */
 	ways?: readonly { tiles: readonly Point[]; isReady: boolean }[];
+	/** Pieces of walls, gates and towers of both sides. */
+	walls?: readonly WallPiece[];
 	/** Marker of the keyboard, in tiles. */
 	marker: Point | null;
 }
@@ -111,6 +114,7 @@ export function drawMap(
 	context.drawImage(land, 0, 0, picture, picture);
 
 	drawBuiltWays(context, map, picture, marks, color);
+	drawWalls(context, map, picture, marks, color);
 	drawBuildings(context, map, picture, marks, color);
 	drawNames(context, map, picture, marks, color);
 	drawSquads(context, at, marks, color);
@@ -162,6 +166,58 @@ function drawBuiltWays(
 		context.strokeStyle = color("--parchment-300");
 		context.lineWidth = WAY.strip * scale;
 		context.stroke();
+	}
+	context.restore();
+}
+
+/** Tiles: how wide a wall is on the map, and by how much a tower stands out. */
+const WALL = { wide: 0.7, tower: 1.5 };
+
+/** Stone pale, wood brown, towers wider, a gate with a gap. Sites are fainter. */
+function drawWalls(
+	context: CanvasRenderingContext2D,
+	map: GameMap,
+	picture: number,
+	{ walls = [] }: MapMarks,
+	color: Color,
+): void {
+	const tile = tileToMap(map, picture, 1, 0).x;
+	const wide = Math.max(2, tile * WALL.wide);
+	const taken = new Set(walls.map(({ x, y }) => `${x} ${y}`));
+	const box = (x: number, y: number, w: number, h: number) =>
+		context.fillRect(x - w / 2, y - h / 2, w, h);
+	context.save();
+	// The dark edge of all pieces first, so that it never cuts through a wall.
+	for (const rim of [1, 0]) {
+		for (const { x, y, part, isUp } of walls) {
+			const isWood = part === "palisade" || part === "palisadeGate";
+			const at = tileToMap(map, picture, x + 0.5, y + 0.5);
+			const ink = isWood ? "--oak-600" : "--parchment-100";
+			context.fillStyle = color(rim ? "--ink" : ink);
+			context.globalAlpha = isUp ? 1 : 0.5;
+			const isTower = part === "tower";
+			const thick = (isTower ? Math.max(4, tile * WALL.tower) : wide) + rim * 2;
+			box(at.x, at.y, thick, thick);
+			for (const [dx, dy] of [
+				[1, 0],
+				[0, 1],
+			] as const) {
+				if (!taken.has(`${x + dx} ${y + dy}`)) continue;
+				const middle = tileToMap(
+					map,
+					picture,
+					x + 0.5 + dx / 2,
+					y + 0.5 + dy / 2,
+				);
+				const long = tile + rim * 2;
+				const across = wide + rim * 2;
+				box(middle.x, middle.y, dx ? long : across, dy ? long : across);
+			}
+			if (!rim && (part === "gate" || part === "palisadeGate")) {
+				context.fillStyle = color("--ink");
+				box(at.x, at.y, wide * 0.7, wide * 0.7);
+			}
+		}
 	}
 	context.restore();
 }

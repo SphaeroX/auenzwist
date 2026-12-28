@@ -1,6 +1,7 @@
 /** Draws hidden models once while loading: the graphics card prepares each on its first drawing. */
 
 import { type BuildingKind, WORKS } from "../sim/protocol";
+import { WALL_MODELS, type WallModelName } from "./wall-models";
 
 /** Buildings that no match begins with; their models are made and drawn while loading. */
 export const WARM_BUILDINGS: readonly BuildingKind[] = [
@@ -9,6 +10,9 @@ export const WARM_BUILDINGS: readonly BuildingKind[] = [
 	"green",
 	...WORKS,
 ];
+
+/** No match begins with walls. */
+export const WARM_WALLS: readonly WallModelName[] = WALL_MODELS;
 
 export interface HiddenMesh {
 	readonly hasThinInstances: boolean;

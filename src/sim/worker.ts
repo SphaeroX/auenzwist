@@ -26,6 +26,7 @@ function lists(message: FromWorker): Int32Array[] {
 			return [
 				message.data,
 				...(message.ways ? [message.ways] : []),
+				...(message.walls ? [message.walls] : []),
 				...(message.folk ? [message.folk] : []),
 				...(message.trade ? [message.trade] : []),
 				...(message.war ? [message.war] : []),

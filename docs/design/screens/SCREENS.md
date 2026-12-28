@@ -437,7 +437,7 @@ Alles Übrige in diesem Dokument und in `CONTROLS.md`, sofern es nicht unter 12.
 | `DeskWayDemolish` | Rückfrage vor dem Abreißen |
 | `LineMarks` | Griffe, Strecke in der Welt und Band in allen Zuständen |
 
-Zahlen sind Beispiele: 1 Holz je Feld von 4 m, höchstens 24 Felder auf einmal. Der Preis der Palisade ist offen, 40 Holz ist nur ein Platzhalter.
+Zahlen sind Beispiele: 1 Holz je Feld von 4 m, höchstens 24 Felder auf einmal. Der Preis der Palisade war hier offen, 40 Holz auf `LineMarks` ist nur ein Platzhalter. Es gelten 20 Holz je 20 m (Abschnitt 18).
 
 | Ort | Text |
 |---|---|
@@ -654,3 +654,71 @@ Der Preis der fehlenden Männer folgt `src/sim/refill.ts`: vier von zwölf Spie�
 - Sieben Weltbilder `war-*.jpg`, selbst gerendert (`render-source/war/`). Figuren und Häuser stammen aus „gefecht“; neu sind Waffenhaus mit Auswahlring, Hügel, Gerüst und die Stellungen der Trupps.
 - Drei Zeichen `war-height`, `war-flee`, `war-rally`, selbst gezeichnet, geprüft bei 24 und 48 px. Alles Übrige sind vorhandene Zeichen und Bausteine.
 - Das Zeichen `folk-house` steht für „Gebäude“.
+
+## 18. Mauer, Tor und Turm
+
+**Vom Agenten entschieden (Auftrag vom 2026-12-25), nicht vom Nutzer abgenommen.** Entstanden in Task_13, nur für den Computer. Verhalten: `CONTROLS.md` 2.2, 3.2, 3.3 und 3.4. Quelle: `panels/part-wall.cjs`.
+
+| Tafel | Zeigt |
+|---|---|
+| `DeskWallTiles` | Rubrik „Verteidigung“ mit Palisade, Mauer, Tor, Mauerturm |
+| `DeskWall` | Mauer ziehen, 20 m, frei |
+| `DeskWallBlocked` | Palisade, 28 m, die letzten zwei Felder liegen in einem Haus |
+| `DeskWallRing` | letzte Lücke von 12 m, Warnung vor dem Einsperren, Bauen erlaubt |
+| `DeskWallGate` | Tor auf ein Mauerstück setzen |
+| `DeskWallTower` | Mauerturm auf die Ecke setzen |
+| `DeskWallSelected` | Mauerstück gewählt |
+| `DeskGate` | Tor gewählt, drei Stellungen, selbsttätig |
+| `DeskTower` | Mauerturm mit vier Bogenschützen |
+| `DeskWallTop` | Bogenschützen auf der Mauer, Formationen gesperrt |
+| `DeskWallMend` | Pioniere bessern eine brüchige Mauer aus |
+| `DeskWallFall` | Einsturz mit Meldung und Zeichen |
+| `WallMarks` | Werte, Schadensstufen, Torstellungen, Sperrgründe, Meldungen, Rückfragen und Zeichen |
+
+Eigener Augenblick, 22:00: Holz 320 (+6), Stein 340 (+8), alles Übrige wie in Abschnitt 17.
+
+### 18.1 Werte
+
+Ein Stück ist ein Feld von 4 m, höchstens 24 Stück auf einmal.
+
+| Teil | Preis | Trefferpunkte | Bauzeit | Höhe | Begehbar |
+|---|---|---|---|---|---|
+| Palisade, je Stück | 4 Holz (20 je 20 m) | 600 | 2 s | 3 m | nein |
+| Palisadentor | 12 Holz | 450 | 5 s | 3 m | nein |
+| Mauer, je Stück | 28 Stein (140 je 20 m) | 2400 | 6 s | 5 m | ja |
+| Tor (Steinmauer) | 15 Holz, 40 Stein | 1600 | 10 s | 5 m | ja |
+| Mauerturm | 10 Holz, 60 Stein | 3200 | 12 s | 8 m | ja |
+
+| Stufe | Trefferpunkte | Bild Mauer | Bild Palisade |
+|---|---|---|---|
+| Unversehrt | über zwei Drittel | ganze Krone | alle Stämme stehen |
+| Beschädigt | höchstens zwei Drittel | Zinnen fehlen, erste Risse | Spitzen abgeschlagen |
+| Brüchig | höchstens ein Drittel | Krone bricht aus, Schutt am Fuß | Stämme wanken, Riegel gebrochen |
+| Eingestürzt | 0 | Bresche, Schutt begehbar | Stämme liegen, Weg frei |
+
+Oben: 34 m statt 28 m Reichweite, halber Schaden durch Pfeile von unten, 20 % mehr Schaden durch die Höhe, 4 Mann je Stück. Ausbessern: 1 Stein, bei Holz 1 Holz, je 40 Trefferpunkte. Abriss: die Hälfte zurück, abgerundet. `part-wall.cjs` rechnet die Summen aus den Stückpreisen und bricht ab, wenn sie nicht zum Plan passen.
+
+### 18.2 Texte
+
+| Stelle | Text |
+|---|---|
+| Rat | „Zieh Mauern erst, wenn deine Wirtschaft läuft.“ |
+| Hinweis beim Setzen | „Linksklick setzt das Tor. Pfeiltasten wandern von Stück zu Stück.“ (Turm: „setzt den Turm“) |
+| Frei | „Freie Strecke.“, „Gerades Stück, das Tor passt.“, „Auf der Ecke der Mauer.“ |
+| Gesperrt | „Die Mauer kreuzt ein Gebäude.“ (Palisade: „Die Palisade …“), „Hier braucht es ein Wassertor.“, „Es fehlen 22 Stein.“, „Ein Tor braucht ein gerades Stück Mauer.“, „Hier steht schon ein Tor.“, „Setz den Turm auf eine Steinmauer.“ |
+| Warnung | „Von hier führt kein Weg hinaus. Setz ein Tor.“ |
+| Torstellung | „Selbsttätig: Deine Leute gehen durch, Feinde nie.“, „Offen: Jeder kann hindurch, auch Feinde.“, „Zu: Niemand kann hindurch, auch deine Leute nicht.“ |
+| Auf der Mauer | „Ihr steht höher: 20 % mehr Schaden.“, „Zinnen: halber Schaden durch Pfeile von unten.“, „Reichweite 34 m statt 28 m“, „4 Mann je 4 m Mauer“, „Auf der Mauer ist kein Platz dafür.“ |
+| Befehl geht nicht | „Reiter kommen nicht auf die Mauer.“, „Auf eine Palisade kann niemand steigen.“, „Diese Mauer ist unversehrt.“, „Hier oben ist kein Platz mehr.“ |
+| Pioniere | „Rechtsklick auf eine beschädigte Mauer: ausbessern.“, „Bessert die Mauer aus“, „1 Stein je 40 Trefferpunkte“ |
+| Meldungen | „Deine Mauer ist eingestürzt. Hier kommen Feinde durch.“, „Dein Tor ist eingestürzt. …“, „3 Mann sind mit der Mauer gestürzt.“, „Deine Mauer wird angegriffen.“, „Deine Pioniere warten auf Stein.“, „Die Mauer ist ausgebessert.“ |
+| Rückfrage | „Mauer abreißen?“, „Hier steht dann nichts mehr im Weg. Du erhältst 70 Stein zurück.“; Tor und Turm: „In der Mauer bleibt eine Lücke. Du erhältst 7 Holz und 20 Stein zurück.“ |
+
+„Mauerturm“ heißt so, damit er sich vom „Wachturm“ unterscheidet.
+
+### 18.3 Bilder und Zeichen
+
+- 16 Weltbilder `wall-*.jpg` und vier Kacheln `palisade`, `palisadeGate`, `gate`, `wallTower`, selbst gerendert (`render-source/wall/`). Die Kachel der Mauer ist das vorhandene `wall.jpg`.
+- Aufgänge, Ecken und der Anschluss an Tor und Turm entstehen von selbst. Am Hang folgen Fuß und Krone dem Boden.
+- Zwei Zinnen je Stück, Brustwehr außen, Holzgeländer innen.
+- Sechs Zeichen `wall-gate-auto`, `wall-gate-open`, `wall-gate-shut`, `wall-mend`, `wall-fall`, `wall-cover`, selbst gezeichnet, geprüft bei 24 und 48 px.

@@ -49,7 +49,7 @@ pub enum Part {
     /// Step, winner, chance and next id.
     Core,
     Players,
-    /// With the lines players laid out, then wares, market and rafts.
+    /// With the lines players laid out, then wares, market and rafts, then walls if there are any.
     Buildings,
     Workers,
     /// With their soldiers.
@@ -120,7 +120,7 @@ impl Checksums {
 pub struct Difference {
     pub part: Part,
     /// Place in the list of the part. Soldiers come after the squads, lines after the buildings,
-    /// wares, market and rafts as one entry after the lines.
+    /// wares, market and rafts as one entry after the lines, then all walls as one entry.
     pub entry: usize,
     /// The entry in both matches, `None` if the list is shorter there.
     pub first: Option<String>,
@@ -191,6 +191,7 @@ impl Sim {
         let mut buildings = self.buildings.words();
         self.stretches.write(&mut buildings);
         self.trade.write(&mut buildings);
+        self.walls.write(&mut buildings);
         [
             self.core().words(),
             self.players.words(),
@@ -285,7 +286,7 @@ impl Sim {
             .ok_or(SaveProblem::OtherMap)?;
 
         let core = Core::from_words(core)?;
-        let (buildings, (stretches, trade)) = Stored::from_words(buildings)?;
+        let (buildings, (stretches, (trade, walls))) = Stored::from_words(buildings)?;
         let (squads, soldiers) = Stored::from_words(squads)?;
         let (waiting, log): (Vec<Waiting>, Vec<TimedCommand>) = Stored::from_words(orders)?;
         if !waiting.is_sorted_by(|a, b| a.key() < b.key()) {
@@ -315,8 +316,10 @@ impl Sim {
             log,
             trails: trails::draw(&map),
             lines_revision: 0,
-            walk: map.walk(),
-            fields: Fields::new(&map.walk()),
+            walks: [map.walk(), map.walk()],
+            fields: [Fields::new(&map.walk()), Fields::new(&map.walk())],
+            side: 0,
+            walls,
             output: Vec::new(),
             map,
         };
@@ -333,7 +336,7 @@ impl Sim {
         let is_owner = |owner: usize| owner < 2;
         let is_player = |player: i32| (0..2).contains(&player);
         let is_id = |id: i32| (1..self.next_id).contains(&id);
-        let is_on_map = |point| self.walk.tile_of(point).is_some();
+        let is_on_map = |point| self.walk().tile_of(point).is_some();
         let ascend = |ids: Vec<i32>| {
             ids.iter().all(|&id| is_id(id)) && ids.is_sorted_by(|before, after| before < after)
         };
@@ -366,12 +369,12 @@ impl Sim {
                     && worker
                         .route
                         .iter()
-                        .all(|&tile| (tile as usize) < self.walk.len())
+                        .all(|&tile| (tile as usize) < self.walk().len())
             });
         let are_squads_sound = ascend(self.squads.iter().map(|s| s.id).collect())
             && self.squads.iter().all(|squad| {
                 is_owner(squad.owner)
-                    && squad.chase_tile < self.walk.len()
+                    && squad.chase_tile < self.walk().len()
                     && [squad.anchor, squad.target, squad.post]
                         .into_iter()
                         .all(is_on_map)
@@ -405,6 +408,7 @@ impl Sim {
             && are_buildings_sound
             && are_lines_sound
             && self.is_trade_sound()
+            && self.are_walls_sound()
             && are_workers_sound
             && are_squads_sound
             && are_soldiers_sound
@@ -448,6 +452,12 @@ pub fn differences(a: &Sim, b: &Sim) -> Vec<Difference> {
             std::slice::from_ref(&b.trade),
         )?;
         found.entry += a.buildings.len() + a.stretches.len();
+        Some(found)
+    });
+    let buildings = buildings.or_else(|| {
+        let walls = [&a.walls, &b.walls].map(std::slice::from_ref);
+        let mut found = first_difference(Part::Buildings, walls[0], walls[1])?;
+        found.entry += a.buildings.len() + a.stretches.len() + 1;
         Some(found)
     });
     let map = |sim: &Sim| [((sim.seed, sim.land), sim.map_sum)];

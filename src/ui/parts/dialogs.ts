@@ -7,6 +7,7 @@ import type { Match } from "../match";
 import { goodsInWords, refundOf } from "../rules";
 import { KeySettings } from "../settings";
 import { h, type VNode } from "../vdom";
+import { isPlain, wallRefund } from "../walls";
 import { button } from "./common";
 import { settingsWindow } from "./settings-window";
 import { nameOf } from "./squad-panel";
@@ -56,6 +57,7 @@ export function dialog(
 function demolition(match: Match, id: number): VNode | null {
 	const building = match.building(id);
 	const stretch = match.stretch(id);
+	const piece = match.wallPiece(id);
 	let name: string;
 	let text: string;
 	let back: Goods;
@@ -77,6 +79,13 @@ function demolition(match: Match, id: number): VNode | null {
 			? t(`line.${stretch.line}.gone`)
 			: t("demolish.unfinished");
 		back = refundOf(cost, isFinished);
+	} else if (piece && match.walls) {
+		const line = match.wallLine(piece);
+		const isFinished = line.some(({ isUp }) => isUp);
+		const what = isPlain(piece.part) ? "wall.gone" : "wall.gap";
+		name = t(`wall.${piece.part}.name`);
+		text = t(isFinished ? what : "demolish.unfinished");
+		back = wallRefund(match.walls, line);
 	} else return null;
 	const goods = goodsInWords(back);
 	return question({

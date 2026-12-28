@@ -18,6 +18,9 @@ const PREVIEW_STEP_MS = 110;
 /** Share of the picture at its edge where the crosshair takes the camera along. */
 const EDGE = 0.15;
 
+/** Seconds for which a key counts that was pressed between two images. */
+const ONE_IMAGE = 1 / 60;
+
 /** The mouse has to rest this long before the world explains itself. */
 const REST_MS = 600;
 
@@ -355,7 +358,15 @@ export class WorldInput {
 		const action = keyAction(code, shiftKey, this.match.state, codes);
 		if (!action) return;
 		event.preventDefault();
+		if (action === "confirm" || action === "confirmAdd") this.finishAim();
 		this.match.act(action);
+	}
+
+	/** Enter means the place to which the arrow keys just pointed, even before the next image. */
+	private finishAim(): void {
+		const { aimX, aimY, frame } = this.steering.takeAim(this.match.keys.codes);
+		if (aimX === 0 && aimY === 0) return;
+		this.aim(performance.now(), ONE_IMAGE, aimX, aimY, frame);
 	}
 
 	private keyUp({ code }: KeyboardEvent): void {

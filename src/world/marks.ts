@@ -16,6 +16,7 @@ import {
 import { type ArrowHeights, arrowHeights } from "./arrow-path";
 import { Batch, createMesh } from "./batch";
 import type { Eye } from "./camera-rig";
+import type { Crown } from "./crown";
 import type { FigureTracker } from "./figure-tracker";
 import type { Ground } from "./ground";
 import { barHeight, placeSigns, SIGN, SIGN_GAP, SIGN_LIFT } from "./labels";
@@ -90,6 +91,7 @@ export function createMarks(
 	baseOf: (x: number, y: number, size: number) => number,
 	/** How far a well reaches, in tiles from middle to middle. */
 	wellReach: number,
+	crown: Crown,
 ): Marks {
 	const arrows = new Batch(
 		createMesh("arrow", arrowModel(), material, scene),
@@ -104,6 +106,30 @@ export function createMarks(
 	): void => layOn(layer, ...sign);
 	const WHITE = [1, 1, 1] as const;
 	const STEEP = [0.56, 0.17, 0.14] as const;
+
+	/** Ring around a man on a wall: level, on the walk. */
+	const ringOnTop = (
+		sprites: SpriteLayers,
+		slot: number,
+		x: number,
+		y: number,
+		lift: number,
+		width: number,
+	): void => {
+		const across = Math.min(width, 0.3) * METERS_PER_TILE;
+		sprites.ground.add(
+			"ring",
+			(x + (crown.shiftX[slot] as number)) * METERS_PER_TILE,
+			ground.heightAt(x, y) + lift + 0.12,
+			(y + (crown.shiftY[slot] as number)) * METERS_PER_TILE,
+			[1, 0, 0],
+			across,
+			[0, 0, -1],
+			across,
+			...WHITE,
+			1,
+		);
+	};
 
 	const outline = (
 		sprites: SpriteLayers,
@@ -317,6 +343,11 @@ export function createMarks(
 					const y = figures.y[slot] as number;
 					// Never thinner than about two pixels.
 					const width = Math.max(0.42, eye.distance * 0.0042);
+					const lift = crown.lift[slot] as number;
+					if (lift > 0) {
+						ringOnTop(sprites, slot, x, y, lift, width);
+						continue;
+					}
 					lay(sprites, "ring", x, y, width, width, 0, WHITE, 1);
 				}
 			}
@@ -326,7 +357,7 @@ export function createMarks(
 				const y = before ? before.y + (squad.y - before.y) * share : squad.y;
 				const at = [
 					x * METERS_PER_TILE,
-					ground.heightAt(x, y) + SIGN_LIFT,
+					ground.heightAt(x, y) + crown.ofSquad(squad.id) + SIGN_LIFT,
 					y * METERS_PER_TILE,
 				] as const;
 				const pixel = pixelAt(input, ...at);

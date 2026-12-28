@@ -2,6 +2,7 @@
 
 import {
 	ALL_BUILDINGS,
+	ALL_REASONS,
 	ALL_TROOPS,
 	ARROW,
 	BUILDING,
@@ -22,6 +23,7 @@ import {
 	FORMATIONS,
 	type Folk,
 	type FolkState,
+	GATE_MODES,
 	type GameEvent,
 	type GameMap,
 	GOODS,
@@ -30,9 +32,9 @@ import {
 	LACK,
 	type LackState,
 	LINE_PLAN,
-	LINES,
 	type LinePlan,
 	MAP_HEADER,
+	METERS_PER_TILE,
 	MOVEMENTS,
 	ORDERS,
 	PLACES_HEADER,
@@ -42,7 +44,6 @@ import {
 	PROTOCOL_VERSION,
 	RAFT,
 	type RaftState,
-	REASONS,
 	REFILL,
 	type RefillState,
 	SHORTAGES,
@@ -64,6 +65,12 @@ import {
 	type Trade,
 	type TroopDefinition,
 	UNITS_PER_TILE,
+	WALL_PART,
+	WALL_PARTS,
+	WALL_PIECE,
+	WALL_SIDES,
+	WALL_STAGES,
+	WALLS,
 	WAR_DEFINITIONS,
 	WAR_FLAGS,
 	WAR_HEADER,
@@ -72,6 +79,8 @@ import {
 	WARES,
 	WAY_FIELD,
 	WAYS,
+	type WallPiece,
+	type Walls,
 	type War,
 	type WarDefinition,
 	type WarTroopDefinition,
@@ -447,7 +456,7 @@ function squad(read: Read): SquadState {
 }
 
 function refill(read: Read): RefillState {
-	const reason = named(REASONS, read(REFILL.waitsFor));
+	const reason = named(ALL_REASONS, read(REFILL.waitsFor));
 	return {
 		progress: read(REFILL.progress) / 1000,
 		waitsFor: reason === "ok" ? null : reason,
@@ -681,9 +690,11 @@ function tileAt(tile: number, size: number): Tile {
 export function decodeLinePlan(data: Int32Array): LinePlan {
 	const read = reader(data, 0);
 	const count = read(LINE_PLAN.count);
-	check(data, LINE_PLAN.tiles + count * LINE_PLAN.stride, "line plan");
+	const end = LINE_PLAN.tiles + count * LINE_PLAN.stride;
+	check(data, end + 1, "line plan");
 	return {
-		reason: named(REASONS, read(LINE_PLAN.reason)),
+		locksIn: read(end) !== 0,
+		reason: named(ALL_REASONS, read(LINE_PLAN.reason)),
 		cost: goodsAt(read, LINE_PLAN.cost),
 		tiles: Array.from({ length: count }, (_, i) => {
 			const at = LINE_PLAN.tiles + i * LINE_PLAN.stride;
@@ -692,6 +703,72 @@ export function decodeLinePlan(data: Int32Array): LinePlan {
 				spot: named(SPOTS, read(at + 1)),
 			};
 		}),
+	};
+}
+
+function decodeWallPiece(read: Read, size: number): WallPiece {
+	const stairs = read(WALL_PIECE.stairs);
+	return {
+		...tileAt(read(WALL_PIECE.tile), size),
+		id: read(WALL_PIECE.id),
+		owner: read(WALL_PIECE.owner),
+		part: named(WALL_PARTS, read(WALL_PIECE.part)),
+		stage: named(WALL_STAGES, read(WALL_PIECE.stage)),
+		hp: read(WALL_PIECE.hp),
+		line: read(WALL_PIECE.line),
+		isUp: read(WALL_PIECE.isUp) !== 0,
+		becomes: namedOrNull(WALL_PARTS, read(WALL_PIECE.becomes)),
+		readyTick: read(WALL_PIECE.ready),
+		mode: named(GATE_MODES, read(WALL_PIECE.mode)),
+		state: named(GATE_MODES, read(WALL_PIECE.state)),
+		stairs: WALL_SIDES.filter((_, side) => (stairs & (1 << side)) !== 0),
+	};
+}
+
+export function decodeWalls(data: Int32Array): Walls {
+	const head = reader(data, 0);
+	const size = head(WALLS.size);
+	if (head(WALLS.parts) !== WALL_PARTS.length) {
+		throw new Error(`walls: ${head(WALLS.parts)} parts`);
+	}
+	const parts: Partial<Walls["parts"]> = {};
+	WALL_PARTS.forEach((part, i) => {
+		const read = reader(data, WALLS.length + i * WALL_PART.stride);
+		parts[part] = {
+			cost: goodsAt(read, WALL_PART.cost),
+			hp: read(WALL_PART.hp),
+			buildTicks: read(WALL_PART.buildTicks),
+			heightMeters: read(WALL_PART.height) / 100,
+			hasCrown: read(WALL_PART.hasCrown) !== 0,
+		};
+	});
+	let at = WALLS.length + WALL_PARTS.length * WALL_PART.stride;
+	/** The next list and where each of its entries begins. */
+	const list = (stride: number) => {
+		const count = head(at);
+		const from = at + 1;
+		at = from + count * stride;
+		if (at > data.length) throw new Error("walls: list is too short");
+		return Array.from({ length: count }, (_, i) => from + i * stride);
+	};
+	const pieces = list(WALL_PIECE.stride).map((from) =>
+		decodeWallPiece(reader(data, from), size),
+	);
+	const rubble = list(1).map((from) => tileAt(head(from), size));
+	const menOnTop = new Set(list(1).map((from) => head(from)));
+	check(data, at, "walls");
+	return {
+		parts: parts as Walls["parts"],
+		rules: {
+			reachMeters: (head(WALLS.reach) / UNITS_PER_TILE) * METERS_PER_TILE,
+			coverPercent: head(WALLS.cover),
+			menPerPiece: head(WALLS.menPerPiece),
+			fallPercent: head(WALLS.fall),
+			mendPerGood: head(WALLS.mendPerGood),
+		},
+		pieces,
+		rubble,
+		menOnTop,
 	};
 }
 
@@ -713,7 +790,7 @@ export function decodeWays(data: Int32Array): Ways {
 		return {
 			id: read(STRETCH.id),
 			owner: read(STRETCH.owner),
-			line: named(LINES, read(STRETCH.line)),
+			line: named(["way"], read(STRETCH.line)),
 			begunTick: read(STRETCH.begunTick),
 			buildTicks: read(STRETCH.buildTicks),
 			tiles: tiles(),

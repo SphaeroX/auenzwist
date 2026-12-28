@@ -86,6 +86,8 @@ Der Task gilt erst als fertig, wenn alle Punkte erfüllt und durch Tests oder ei
 
 - **Aus Task_12 (2026-12-28):** Die neuen Arten helfen einem einfachen Spieler über ganze Partien kaum (schwer 301 statt 288, mittel 392 statt 427 von 480 Siegen). Der Anfänger ohne Ritter gewinnt auf schwer nur 15 %. Beim Abstimmen mitmessen.
 
+- **Aus Task_13 (2026-12-28):** Auf mittel bringen Mauern dem Spieler keinen messbaren Vorteil (42 ohne, 41 mit Palisade oder Stein von 48 Siegen), auf schwer schon (22, 34 und 31). Ein Steinring kostet rund 1500 Stein und schließt sich nur mit mehreren Steinbrüchen. Der Anfänger gewinnt auf schwer nur 14 bis 20 %.
+
 Taskspezifische Informationen während der Arbeit hier festhalten. Taskübergreifendes gehört in `Roadmap/README.md`.
 
 ## Abschluss-Checkliste

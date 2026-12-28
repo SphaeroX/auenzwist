@@ -9,6 +9,7 @@ use crate::data::{
 use crate::field::FieldKey;
 use crate::math::{Point, UNIT};
 use crate::sim::{Foe, Projectile, Sim, Squad};
+use crate::walls::{CROWN_HEIGHT, Trust};
 
 /// The way of an arrow through the air, in centimetres of height.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -47,7 +48,9 @@ impl Sim {
     /// advantage by a step downhill.
     pub(crate) fn survey_ground(&mut self, centers: &[Point]) {
         for (at, &center) in centers.iter().enumerate() {
-            if !self.squads[at].is_engaged {
+            if self.is_on_top(at) {
+                self.squads[at].stand = self.ground_at(center) + CROWN_HEIGHT;
+            } else if !self.squads[at].is_engaged {
                 self.squads[at].stand = self.ground_at(center);
             }
         }
@@ -106,6 +109,7 @@ impl Sim {
             if !self.squads[at].flees {
                 continue;
             }
+            self.look(self.squads[at].owner);
             if self.is_safe(at) {
                 let tick = self.tick;
                 let squad = &mut self.squads[at];
@@ -125,7 +129,11 @@ impl Sim {
                 squad.flight_way = way;
                 squad.flight_since = tick;
             } else if tick - squad.flight_since >= LOST_AFTER {
-                self.leave_field(at);
+                if self.is_walled_in(at) {
+                    self.turn_at_bay(at);
+                } else {
+                    self.leave_field(at);
+                }
             }
         }
     }
@@ -145,19 +153,40 @@ impl Sim {
         if squad.order != Order::Retreat {
             return i32::MAX;
         }
-        let tiles = self.walk.tile_of(squad.target);
-        let tiles = tiles.zip(self.walk.tile_of(squad.anchor));
+        let tiles = self.walk().tile_of(squad.target);
+        let tiles = tiles.zip(self.walk().tile_of(squad.anchor));
         tiles.map_or(i32::MAX, |(target, here)| {
             let field = self.field(FieldKey::Tile(target));
             i32::try_from(self.way(&field, here)).unwrap_or(i32::MAX)
         })
     }
 
+    /// Only walls keep the squad from its castle.
+    fn is_walled_in(&self, at: usize) -> bool {
+        let squad = &self.squads[at];
+        !self.has_refuge(at)
+            && self
+                .breach_for(
+                    at,
+                    Foe::Building(self.castle(squad.owner).map_or(0, |b| b.id)),
+                    Trust::Open,
+                )
+                .is_some()
+    }
+
+    /// Between walls there is nowhere to run, so they fight again.
+    fn turn_at_bay(&mut self, at: usize) {
+        let anchor = self.squads[at].anchor;
+        let squad = &mut self.squads[at];
+        squad.flees = false;
+        squad.morale = squad.morale.max(RALLY_MORALE);
+        self.give_order(at, Order::Idle, None, anchor);
+    }
+
     /// The men are gone for good, but nobody has slain them.
     fn leave_field(&mut self, at: usize) {
-        let squad = self.squads.remove(at);
         let men = self.soldiers.len();
-        self.soldiers.retain(|soldier| soldier.squad != squad.id);
+        let squad = self.remove_squad(at);
         self.players[squad.owner].residents -= (men - self.soldiers.len()) as i32;
         self.emit(
             EventKind::SquadLost,
@@ -180,10 +209,11 @@ impl Sim {
 
     /// Whether an ordered attack, or work on an own building, still has a purpose.
     pub(crate) fn is_work_left(&self, owner: usize, goal: Foe) -> bool {
-        let Foe::Building(id) = goal else {
-            return true;
-        };
-        !self.is_own_building(owner, id) || self.needs_hands(id)
+        match goal {
+            Foe::Squad(_) => true,
+            Foe::Building(id) => !self.is_own_building(owner, id) || self.needs_hands(id),
+            Foe::Wall(id) => !self.is_own_wall(owner, id) || self.needs_mending(id),
+        }
     }
 
     pub(crate) fn is_own_building(&self, owner: usize, id: i32) -> bool {
@@ -238,6 +268,7 @@ impl Sim {
             };
             let works = match squad.foe {
                 Some(Foe::Building(id)) => self.is_own_building(squad.owner, id),
+                Some(Foe::Wall(id)) => self.is_own_wall(squad.owner, id),
                 _ => false,
             };
             let men = &self.soldiers[self.members(squad.id)];

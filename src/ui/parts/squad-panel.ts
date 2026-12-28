@@ -129,10 +129,12 @@ function notes(match: Match, squads: SquadState[]): VNode {
 		}
 		list.push(note("war-flee", text, "warn"));
 	}
-	if (states.some(({ isHigher }) => isHigher)) {
+	const isOnWall = squads.some(({ id }) => match.isOnWall(id));
+	if (war && (isOnWall || states.some(({ isHigher }) => isHigher))) {
 		const text = t("squad.higher", { amount: more });
 		list.push(note("war-height", text, "good"));
 	}
+	if (isOnWall) list.push(note("wall-cover", t("squad.cover"), "good"));
 	if (states.some(({ isLower }) => isLower)) {
 		const text = t("squad.lower", { amount: more });
 		list.push(note("war-height", text, "warn", true));
@@ -151,8 +153,17 @@ function notes(match: Match, squads: SquadState[]): VNode {
 	}
 	if (list.length === 0 || match.several) {
 		const isSapper = squads.every(({ kind }) => kind === "sapper");
-		const hint = isSapper && war ? "squad.hint.sapper" : "squad.hint";
-		const text = t(match.several ? "several.hint" : hint);
+		const work = match.hasDamagedWall
+			? "squad.hint.mendWall"
+			: "squad.hint.sapper";
+		const hint = isSapper && war ? work : "squad.hint";
+		const climbs =
+			hint === "squad.hint" &&
+			match.hasOwnCrown &&
+			squads.some(({ kind }) => kind !== "mountedKnight");
+		const text = match.several
+			? t("several.hint")
+			: [t(hint), climbs && t("squad.hint.climb")].filter(Boolean).join(" ");
 		list.unshift(h("p", { class: "azs-game-hint label" }, text));
 	}
 	return h("div", { class: "azs-war-notes" }, list);
@@ -312,6 +323,19 @@ function work(match: Match, squads: SquadState[]): VNode | null {
 			dim(t("squad.flight.lost")),
 		);
 	}
+	const { mendedWall: wall, walls } = match;
+	if (wall && walls) {
+		const name = t(`wall.${wall.part}.name`);
+		const text = t("squad.mends", { name });
+		const { cost, hp } = walls.parts[wall.part];
+		const good = t(cost.stone > 0 ? "good.stone" : "good.wood");
+		const amount = walls.rules.mendPerGood;
+		return lines(
+			h("span", { class: "label" }, text),
+			bar(wall.hp / hp, text),
+			dim(t("squad.mendWallPrice", { good, amount })),
+		);
+	}
 	const place = match.workplace;
 	if (!place) return null;
 	const name = t(`building.${place.kind}.name`);
@@ -328,8 +352,28 @@ function work(match: Match, squads: SquadState[]): VNode | null {
 	);
 }
 
+/** What the crown gives, in place of the formation: there is no room for one. */
+function onWall(match: Match, squads: SquadState[]): VNode | null {
+	const { walls } = match;
+	if (!walls || !squads.every(({ id }) => match.isOnWall(id))) return null;
+	const { reachMeters, menPerPiece: men } = walls.rules;
+	const near = match.bowMeters;
+	return lines(
+		h("span", { class: "label" }, t("squad.onWall")),
+		squads.some(({ kind }) => kind === "archer") &&
+			h(
+				"span",
+				{ class: "caption", "data-sign": 1 },
+				t("squad.onWall.range", { far: near + reachMeters, near }),
+			),
+		dim(t("squad.onWall.room", { men })),
+	);
+}
+
 /** Use and price of the chosen formation, always in sight. */
 function effect(match: Match, squads: SquadState[]): VNode | null {
+	const top = onWall(match, squads);
+	if (top) return top;
 	const formation = squads[0]?.formation;
 	const values = formation && match.definitions.war?.formations[formation];
 	const isSame = squads.every((squad) => squad.formation === formation);
@@ -429,7 +473,11 @@ function formationTool(
 ): VNode {
 	const name = t(`squad.formation.${formation}`);
 	const isLost = squads.every(({ id }) => match.isFleeing(id));
-	const reasons = squads.map(({ kind }) => formationBlock(kind, formation));
+	const reasons = squads.map(({ id, kind }) =>
+		match.isOnWall(id)
+			? t("reason.noRoomForFormation")
+			: formationBlock(kind, formation),
+	);
 	const reason = isLost
 		? t("reason.fleeing")
 		: reasons.includes(null)

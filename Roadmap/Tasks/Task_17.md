@@ -89,6 +89,8 @@ Der Task gilt erst als fertig, wenn alle Punkte erfüllt und durch Tests oder ei
 
 - **Aus Task_12 (2026-12-28):** Kampfgeräusche einmal anhören lassen. Bei rund 100 Trupps auf engem Raum verdecken die Truppzeichen aus der Ferne das Gefecht. Bildzeit 400 gegen 400 auf der Intel UHD im laufenden Spiel nachmessen.
 
+- **Aus Task_13 (2026-12-28):** Offen im Bild: Fahne am Mauerturm, Pfeile vom Turm beginnen bei 5 statt 8 m, Bögen ragen durch die Zinnen. Geräusche der Mauern hat niemand angehört. Zwei ältere Browser-Tests sind unzuverlässig, Änderung nur mit Freigabe: `ways.spec.ts:119` liest die Länge, bevor die neue Vorschau berechnet ist, und `trade.spec.ts:70` liest die Münzen, bevor die Pause greift. Besser wäre jeweils, auf den ruhigen Wert zu warten.
+
 Taskspezifische Informationen während der Arbeit hier festhalten. Taskübergreifendes gehört in `Roadmap/README.md`.
 
 ## Abschluss-Checkliste

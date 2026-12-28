@@ -1,0 +1,31 @@
+/* Walls: warning in the build bar, state of a chosen wall, position of a gate. From docs/design/screens/panels/wall.src.css, without the rules of the boards. */
+/* Building stays allowed, so ochre instead of red. */
+.azs-wall-warn {
+	color: var(--ochre-800);
+	font-weight: 700;
+}
+.azs-game-place__row .azs-wall-only {
+	flex: 1 1 100%;
+}
+.azs-wall-hp .ui-bar {
+	width: 176px;
+}
+.azs-wall-hp [data-stage="1"] {
+	color: var(--ochre-800);
+}
+.azs-wall-hp :is([data-stage="2"], [data-stage="3"]) {
+	color: var(--madder-600);
+}
+.azs-wall-mode {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	padding-left: var(--space-4);
+	border-left: 1px solid var(--limestone-400);
+}
+.azs-wall-mode .azs-join {
+	margin: 0;
+}
+.azs-wall-mode .az-btn.azs-game-tool {
+	min-width: 92px;
+}

@@ -22,6 +22,9 @@
  *   sim_plan_line_len() -> u32                           LINE_PLAN. Changes nothing
  *   sim_ways() -> ptr, sim_ways_len() -> u32             layout: WAYS
  *   sim_ways_revision() -> u32                           another number after every change of WAYS
+ *   sim_plan_part(player, part, tile: i32) -> i32        a gate or tower on this tile. Result: Reason
+ *   sim_walls() -> ptr, sim_walls_len() -> u32           layout: WALLS, length as for sim_folk
+ *   sim_walls_revision() -> u32                          another number after every change of WALLS
  *   sim_folk_definitions(), sim_folk_definitions_len()   layout: FOLK_DEFINITIONS
  *   sim_folk() -> ptr, sim_folk_len() -> u32             layout: FOLK. The length holds for the
  *                                                        last list, so ask for it afterwards
@@ -260,7 +263,23 @@ export const REASONS = [
 	/** The squad has lost heart and obeys nobody. */
 	"fleeing",
 ] as const;
-export type Reason = (typeof REASONS)[number];
+/** Their ids go on behind `REASONS`. */
+export const WALL_REASONS = [
+	/** A gate needs wall on both sides and nothing across. */
+	"needsStraightWall",
+	/** Towers stand on stone walls only. */
+	"needsStoneWall",
+	"gateStandsHere",
+	"ridersStayBelow",
+	"palisadeNotWalkable",
+	"wallIsWhole",
+	"noRoomOnWall",
+	/** On a wall everybody stands in a line. */
+	"noRoomForFormation",
+] as const;
+/** Index = id. */
+export const ALL_REASONS = [...REASONS, ...WALL_REASONS] as const;
+export type Reason = (typeof ALL_REASONS)[number];
 
 /** Command id and the meaning of a, b, c, d. */
 export const COMMANDS = {
@@ -310,12 +329,51 @@ export const COMMANDS = {
 	loadRafts: 19,
 	/** a smithy, b 0 tools or 1 arms */
 	forge: 20,
+	/** a tile of an own wall as `tileOperand`. The gate is of wood or stone like the wall. */
+	buildGate: 21,
+	/** a tile of an own stone wall as `tileOperand` */
+	buildTower: 22,
+	/** a gate, b id of `GATE_MODES`. It shuts once nobody stands in it. */
+	setGate: 23,
+	/** a squad, b piece of a hostile wall */
+	attackWall: 24,
+	/** a squad of sappers, b damaged piece of an own wall. They go on to the next one. */
+	mendWall: 25,
 } as const;
 export type CommandKind = keyof typeof COMMANDS;
 
 /** What is laid out in a line. Index = id. */
-export const LINES = ["way"] as const;
+export const LINES = ["way", "palisade", "wall"] as const;
 export type LineKind = (typeof LINES)[number];
+
+/** What stands on a tile of a wall. Index = id. The last three are built into a wall. */
+export const WALL_PARTS = [
+	"palisade",
+	"wall",
+	"palisadeGate",
+	"gate",
+	"tower",
+] as const;
+export type WallPart = (typeof WALL_PARTS)[number];
+
+/** Damage as one sees it, each a third of the strength. Index = id. */
+export const WALL_STAGES = [
+	"intact",
+	"damaged",
+	"brittle",
+	"collapsed",
+] as const;
+export type WallStage = (typeof WALL_STAGES)[number];
+
+/** Index = id. */
+export const GATE_MODES = [
+	/** The own side passes, enemies do not. */
+	"automatic",
+	/** Enemies pass as well. */
+	"open",
+	"shut",
+] as const;
+export type GateMode = (typeof GATE_MODES)[number];
 
 export interface Tile {
 	x: number;
@@ -434,6 +492,16 @@ export const EVENTS = [
 	"decay",
 	/** a squad stopped because its way was closed on the march */
 	"noWay",
+	/** a wall part */
+	"wallLost",
+	/** a men stood on the piece that gave way */
+	"menFellWithWall",
+	/** a piece is hit; told as seldom as `underAttack` */
+	"wallAttacked",
+	/** sappers have finished their work */
+	"wallMended",
+	/** a the ware that sappers need: wood or stone */
+	"sappersWait",
 ] as const;
 export type EventKind = (typeof EVENTS)[number];
 
@@ -636,7 +704,10 @@ export const REFILL = {
 	stride: 3,
 } as const;
 
-/** Then `count` tiles: number of the tile, id of `SPOTS`. */
+/**
+ * Then `count` tiles: number of the tile, id of `SPOTS`. Then 1 if this wall would cut own people,
+ * own buildings or a castle off that has a way now, else 0.
+ */
 export const LINE_PLAN = {
 	reason: 0,
 	/** 5 values. For the new tiles only, also if something is in the way. */
@@ -647,6 +718,60 @@ export const LINE_PLAN = {
 	tiles: 8,
 	stride: 2,
 } as const;
+
+/**
+ * Header, then `parts` times WALL_PART, then the number of pieces and each as WALL_PIECE, then
+ * the number of rubble tiles and the tiles, then the number of men on a crown and their ids.
+ */
+export const WALLS = {
+	/** Tiles per side of the land. */
+	size: 0,
+	/** Whoever shoots from a crown reaches so much farther, fixed point. */
+	reach: 1,
+	/** Percent of an arrow from below that hits somebody up there. */
+	cover: 2,
+	menPerPiece: 3,
+	/** Percent of his full strength that a man loses who falls with a wall. */
+	fall: 4,
+	/** Hit points that one piece of wood or stone mends. */
+	mendPerGood: 5,
+	parts: 6,
+	length: 7,
+} as const;
+
+export const WALL_PART = {
+	/** 5 values. Gate and tower are paid on top of the wall they stand in. */
+	cost: 0,
+	hp: 5,
+	buildTicks: 6,
+	/** Centimetres. */
+	height: 7,
+	hasCrown: 8,
+	stride: 9,
+} as const;
+
+export const WALL_PIECE = {
+	id: 0,
+	owner: 1,
+	tile: 2,
+	part: 3,
+	stage: 4,
+	hp: 5,
+	line: 6,
+	isUp: 7,
+	/** What is being built in, or -1. */
+	becomes: 8,
+	/** Step in which the piece, or what it becomes, is ready. */
+	ready: 9,
+	mode: 10,
+	state: 11,
+	/** Bits in the order of `WALL_SIDES`. */
+	stairs: 12,
+	stride: 13,
+} as const;
+
+export const WALL_SIDES = ["south", "east", "north", "west"] as const;
+export type WallSide = (typeof WALL_SIDES)[number];
 
 /**
  * Then the trodden ways, each as its number of tiles and the tiles. Then the number of
@@ -1320,13 +1445,66 @@ export interface LinePlan {
 	cost: Goods;
 	/** The whole course from start to end. Empty if there is none. */
 	tiles: readonly TileSpot[];
+	/** A wall that would lock own people in or out. A warning, no reason to refuse it. */
+	locksIn?: boolean;
+}
+
+export interface WallPartRules {
+	/** For one tile. Gate and tower are paid on top of the wall they stand in. */
+	cost: Goods;
+	hp: number;
+	buildTicks: number;
+	heightMeters: number;
+	/** Squads on foot can stand on it. */
+	hasCrown: boolean;
+}
+
+export interface WallPiece extends Tile {
+	id: number;
+	owner: number;
+	part: WallPart;
+	stage: WallStage;
+	hp: number;
+	/** Pieces of one order have the same. They are torn down together, gates and towers alone. */
+	line: number;
+	/** Before that it is a building site that closes nothing. */
+	isUp: boolean;
+	/** The gate or tower that is being built in. The wall serves until then. */
+	becomes: WallPart | null;
+	readyTick: number;
+	/** What the player wants of a gate, and what holds: it never shuts on somebody. */
+	mode: GateMode;
+	state: GateMode;
+	/** Where men get up and down beside it. */
+	stairs: readonly WallSide[];
+}
+
+export interface Walls {
+	parts: Record<WallPart, WallPartRules>;
+	rules: {
+		/** How much farther archers reach from a crown. */
+		reachMeters: number;
+		/** Percent of an arrow from below that hits somebody up there. */
+		coverPercent: number;
+		menPerPiece: number;
+		/** Percent of his full strength that a man loses who falls with a wall. */
+		fallPercent: number;
+		/** Hit points that one piece of wood or stone mends. */
+		mendPerGood: number;
+	};
+	pieces: readonly WallPiece[];
+	/** What is left of fallen walls. Everybody passes, slowly. */
+	rubble: readonly Tile[];
+	/** Ids of the soldiers on a crown. */
+	menOnTop: ReadonlySet<number>;
 }
 
 /** A line laid out with one order. Of use once `begunTick + buildTicks` is reached. */
 export interface Stretch {
 	id: number;
 	owner: number;
-	line: LineKind;
+	/** Walls are laid out in lines as well, but stand in `Walls` piece by piece. */
+	line: "way";
 	begunTick: number;
 	buildTicks: number;
 	tiles: readonly Tile[];
@@ -1389,6 +1567,8 @@ export type ToWorker =
 	  }
 	/** Answer: `planned`. */
 	| { type: "planLine"; request: number; line: LineKind; from: Tile; to: Tile }
+	/** Answer: `answer`. */
+	| { type: "planPart"; request: number; part: "gate" | "tower"; at: Tile }
 	/** Answer: from now on every snapshot has the field of this squad. */
 	| { type: "watchWay"; squad: number | null }
 	/** Answer: a snapshot and `saved`, or `notSaved`. */
@@ -1419,6 +1599,8 @@ export type FromWorker =
 			type: "snapshot";
 			data: Int32Array;
 			ways?: Int32Array;
+			/** Layout: WALLS. Only in the first one and whenever something about them changed. */
+			walls?: Int32Array;
 			/** Layout: FOLK. */
 			folk?: Int32Array;
 			/** Layout: TRADE_HEADER. */
@@ -1489,4 +1671,11 @@ export interface WaySimClient extends LandSimClient {
 	onWays(listener: (ways: Ways) => void): () => void;
 	/** For finding mistakes: snapshots tell the field of this squad until it is `null`. */
 	watchWay?(squad: number | null): void;
+}
+
+export interface WallSimClient extends WaySimClient {
+	/** Whether a gate or tower could be built on a tile of a wall. Changes nothing. */
+	planPart(part: "gate" | "tower", at: Tile): Promise<Reason>;
+	/** Tells the present walls at once if a match has begun, then every change. */
+	onWalls(listener: (walls: Walls) => void): () => void;
 }

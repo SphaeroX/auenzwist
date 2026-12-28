@@ -8,6 +8,8 @@ import {
 	type Snapshot,
 	TICKS_PER_SECOND,
 	UNITS_PER_TILE,
+	type WallPiece,
+	type Walls,
 } from "../sim/protocol";
 import type { Voice } from "./voices";
 
@@ -42,7 +44,12 @@ const MOST: Readonly<Record<Voice, number>> = {
 	arrow: 3,
 	hooves: 3,
 	wall: 2,
+	timber: 2,
+	mason: 1.4,
+	collapse: 1,
 };
+/** Hammers of masons and carpenters at one site. */
+const HAMMERS = 1.2;
 
 const [FIGHT, WALK] = [ACTIVITIES.indexOf("fight"), ACTIVITIES.indexOf("walk")];
 const RIDER = ALL_TROOPS.indexOf("mountedKnight");
@@ -62,10 +69,18 @@ export class BattleEar {
 	private tick = -1;
 	private flying = new Map<number, readonly [number, number]>();
 	private health = new Map<number, number>();
+	private pieces: readonly WallPiece[] = [];
+	private wallHealth = new Map<number, number>();
+	private lastFall = Number.NEGATIVE_INFINITY;
 	/** Sounds that may still follow at once. */
 	private left = 3;
 
 	constructor(private readonly random: () => number = Math.random) {}
+
+	/** The walls as they stand now. They change seldom and come on their own. */
+	hearWalls({ pieces }: Walls): void {
+		this.pieces = pieces;
+	}
 
 	hear(snapshot: Snapshot, listener: Listener): Heard[] {
 		const steps = snapshot.tick - this.tick;
@@ -77,6 +92,14 @@ export class BattleEar {
 		if (isFirst) return [];
 		this.left = Math.min(3, this.left + MOST_PER_SECOND * seconds);
 		const heard: Heard[] = [];
+		// Nobody misses a wall that falls beside him.
+		const fall = choirs.get("collapse");
+		choirs.delete("collapse");
+		if (fall && this.tick - this.lastFall >= TICKS_PER_SECOND) {
+			this.lastFall = this.tick;
+			const { strength, pan } = fall;
+			heard.push({ voice: "collapse", gain: Math.min(1, strength), pan });
+		}
 		for (const [voice, { expected, strength, pan }] of choirs) {
 			const chance = Math.min(expected, MOST[voice] * seconds);
 			if (this.left < 1 || this.random() >= chance) continue;
@@ -156,6 +179,36 @@ export class BattleEar {
 			}
 		}
 		this.health = health;
+
+		for (const { kind, x: atX, y: atY } of snapshot.events) {
+			if (kind === "wallLost") add("collapse", atX + 0.5, atY + 0.5, 1);
+		}
+		const wallHealth = new Map<number, number>();
+		/** The masons of a side work at one piece after the other. */
+		const sites = new Map<number, WallPiece>();
+		for (const piece of this.pieces) {
+			const { id, hp, part, owner, isUp, becomes } = piece;
+			wallHealth.set(id, hp);
+			const before = this.wallHealth.get(id) ?? hp;
+			const isWood = part === "palisade" || part === "palisadeGate";
+			const [atX, atY] = [piece.x + 0.5, piece.y + 0.5];
+			if (hp < before) {
+				add(isWood ? "timber" : "wall", atX, atY, 1.5 * seconds);
+			} else if (hp > before) {
+				add(isWood ? "timber" : "mason", atX, atY, HAMMERS * seconds);
+			}
+			const next = sites.get(owner);
+			const isSite = !isUp || becomes !== null;
+			if (isSite && (!next || piece.readyTick < next.readyTick)) {
+				sites.set(owner, piece);
+			}
+		}
+		for (const { x: atX, y: atY, part, becomes } of sites.values()) {
+			const isWood = (becomes ?? part).startsWith("palisade");
+			const voice = isWood ? "timber" : "mason";
+			add(voice, atX + 0.5, atY + 0.5, HAMMERS * seconds);
+		}
+		this.wallHealth = wallHealth;
 		return choirs;
 	}
 }

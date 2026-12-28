@@ -86,6 +86,8 @@ type PartialUpload = Pick<ThinEngine, "updateTextureData">;
 export interface Land {
 	/** Clears plots and treads paths. Call when buildings were added or removed. */
 	settle(buildings: readonly BuildingState[]): void;
+	/** Tiles under walls: nothing grows there. */
+	setWalls(tiles: readonly Tile[]): void;
 	/** Lays the earth of built ways. `changed` are the tiles where it is new or gone. */
 	layWays(ways: readonly LaidWay[], changed: readonly Tile[]): void;
 	/** Looks where soldiers are, for whom things make way. */
@@ -139,6 +141,13 @@ export function createLand(
 	/** Everything but the built ways, so that these can change without the rest. */
 	const base = new Uint8Array(wearPixels.length);
 	let ways: readonly LaidWay[] = [];
+	let walls: readonly Tile[] = [];
+	const clearBuiltWays = (): void =>
+		clearWays(
+			nature,
+			map,
+			ways.flatMap((way) => way.tiles),
+		);
 	const layEarth = (box: Parameters<typeof paintPieces>[4]): void => {
 		const pieces = piecesOf(ways, knotsOf(ways, trails), (x, y) =>
 			["bridge", "ford"].includes(ground.terrainAt(x + 0.5, y + 0.5)),
@@ -146,8 +155,7 @@ export function createLand(
 		const drynessAt = (x: number, y: number) =>
 			smoothstep(0, 0.6, ground.bedAt(x, y));
 		paintPieces(wearPixels, map, pieces, drynessAt, box);
-		const tiles = ways.flatMap((way) => way.tiles);
-		clearWays(nature, map, tiles);
+		clearBuiltWays();
 	};
 	/** Trodden ways and markets never change; the yards of the buildings are laid over them. */
 	const trodden = new Uint8Array(wearPixels.length);
@@ -331,7 +339,7 @@ export function createLand(
 	return {
 		settle(buildings) {
 			houses = buildings;
-			clearPlots(nature, buildings, sizeOf);
+			clearPlots(nature, buildings, sizeOf, walls);
 			paintWear(base, map, buildings, sizeOf);
 			for (let i = 0; i < trodden.length; i += 4) {
 				if ((trodden[i] as number) > (base[i] as number)) {
@@ -341,6 +349,12 @@ export function createLand(
 			wearPixels.set(base);
 			layEarth(null);
 			wear.update(wearPixels);
+			stale = true;
+		},
+		setWalls(next) {
+			walls = next;
+			clearPlots(nature, houses, sizeOf, walls);
+			clearBuiltWays();
 			stale = true;
 		},
 		layWays(next, changed) {

@@ -625,6 +625,97 @@
    "w": 1440,
    "h": 2080,
    "title": "Truppen und Kampf: Texte und Zustände"
+  },
+  "DeskWallTiles.dc.html": {
+   "x": 0,
+   "y": 42140,
+   "w": 1440,
+   "h": 900,
+   "title": "Mauern im Bauband"
+  },
+  "DeskWall.dc.html": {
+   "x": 1520,
+   "y": 42140,
+   "w": 1440,
+   "h": 900,
+   "title": "Mauer ziehen"
+  },
+  "DeskWallBlocked.dc.html": {
+   "x": 3040,
+   "y": 42140,
+   "w": 1440,
+   "h": 900,
+   "title": "Palisade gesperrt"
+  },
+  "DeskWallRing.dc.html": {
+   "x": 0,
+   "y": 43180,
+   "w": 1440,
+   "h": 900,
+   "title": "Warnung vor dem Einsperren"
+  },
+  "DeskWallGate.dc.html": {
+   "x": 1520,
+   "y": 43180,
+   "w": 1440,
+   "h": 900,
+   "title": "Tor setzen"
+  },
+  "DeskWallTower.dc.html": {
+   "x": 3040,
+   "y": 43180,
+   "w": 1440,
+   "h": 900,
+   "title": "Mauerturm setzen"
+  },
+  "DeskWallSelected.dc.html": {
+   "x": 0,
+   "y": 44220,
+   "w": 1440,
+   "h": 900,
+   "title": "Mauer gewählt"
+  },
+  "DeskGate.dc.html": {
+   "x": 1520,
+   "y": 44220,
+   "w": 1440,
+   "h": 900,
+   "title": "Tor gewählt"
+  },
+  "DeskTower.dc.html": {
+   "x": 3040,
+   "y": 44220,
+   "w": 1440,
+   "h": 900,
+   "title": "Mauerturm mit Besatzung"
+  },
+  "DeskWallTop.dc.html": {
+   "x": 0,
+   "y": 45260,
+   "w": 1440,
+   "h": 900,
+   "title": "Trupp auf der Mauer"
+  },
+  "DeskWallMend.dc.html": {
+   "x": 1520,
+   "y": 45260,
+   "w": 1440,
+   "h": 900,
+   "title": "Pioniere bessern die Mauer aus"
+  },
+  "DeskWallFall.dc.html": {
+   "x": 3040,
+   "y": 45260,
+   "w": 1440,
+   "h": 900,
+   "title": "Mauer eingestürzt"
+  },
+  "WallMarks.dc.html": {
+   "x": 0,
+   "y": 46300,
+   "w": 1440,
+   "h": 3600,
+   "title": "Mauern: Texte und Zustände"
   }
  },
  "order": [
@@ -715,7 +806,20 @@
   "DeskTroopsDismiss.dc.html",
   "DeskSapper.dc.html",
   "DeskSettingsSound.dc.html",
-  "WarMarks.dc.html"
+  "WarMarks.dc.html",
+  "DeskWallTiles.dc.html",
+  "DeskWall.dc.html",
+  "DeskWallBlocked.dc.html",
+  "DeskWallRing.dc.html",
+  "DeskWallGate.dc.html",
+  "DeskWallTower.dc.html",
+  "DeskWallSelected.dc.html",
+  "DeskGate.dc.html",
+  "DeskTower.dc.html",
+  "DeskWallTop.dc.html",
+  "DeskWallMend.dc.html",
+  "DeskWallFall.dc.html",
+  "WallMarks.dc.html"
  ],
  "notes": {
   "t1": {
@@ -812,6 +916,13 @@
    "x": 0,
    "y": 35000,
    "text": "Truppen und Kampf (vom Agenten entschieden, Auftrag vom 2026-12-25)",
+   "kind": "title1",
+   "maxW": 3440
+  },
+  "t14": {
+   "x": 0,
+   "y": 41840,
+   "text": "Mauer, Tor und Turm (vom Agenten entschieden, Auftrag vom 2026-12-25)",
    "kind": "title1",
    "maxW": 3440
   }

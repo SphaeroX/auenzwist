@@ -122,8 +122,7 @@ impl Sim {
         if !is_near {
             return Err(Reason::NotNearCastle);
         }
-        self.soldiers.retain(|soldier| soldier.squad != id);
-        self.squads.remove(at);
+        self.remove_squad(at);
         Ok(())
     }
 
@@ -134,8 +133,8 @@ impl Sim {
             return false;
         }
         let (Some(from), Some(to)) = (
-            self.walk.tile_of(self.nearest_member(a, there)),
-            self.walk.tile_of(self.nearest_member(b, here)),
+            self.walk().tile_of(self.nearest_member(a, there)),
+            self.walk().tile_of(self.nearest_member(b, here)),
         ) else {
             return false;
         };
@@ -206,6 +205,7 @@ impl Sim {
     /// Tiles at the nearest castle or barracks where new men come out, best first.
     /// Empty if the squad is not near one.
     fn places_to_join(&mut self, at: usize) -> Vec<usize> {
+        self.look(self.squads[at].owner);
         let center = self.squad_center(at);
         let owner = self.squads[at].owner;
         let home = (0..self.buildings.len())
@@ -217,7 +217,7 @@ impl Sim {
                     && building.nearest_point(center).within(center, HOME_REACH)
             })
             .min_by_key(|&home| self.buildings[home].nearest_point(center).dist2(center));
-        let (Some(home), Some(here)) = (home, self.walk.tile_of(self.squads[at].anchor)) else {
+        let (Some(home), Some(here)) = (home, self.walk().tile_of(self.squads[at].anchor)) else {
             return Vec::new();
         };
         let ways = self.field(FieldKey::Tile(here));
@@ -226,12 +226,12 @@ impl Sim {
         let mut places: Vec<usize> = self
             .map
             .around(building.x, building.y, building.kind.data().size, 2)
-            .filter_map(|(x, y)| self.walk.index(x, y))
+            .filter_map(|(x, y)| self.walk().index(x, y))
             .filter(|&tile| {
-                self.walk[tile] > 0 && self.way_within(&ways, tile, LONGEST_WAY) <= LONGEST_WAY
+                self.walk()[tile] > 0 && self.way_within(&ways, tile, LONGEST_WAY) <= LONGEST_WAY
             })
             .collect();
-        places.sort_by_key(|&tile| (self.walk.center(tile).dist2(door), tile));
+        places.sort_by_key(|&tile| (self.walk().center(tile).dist2(door), tile));
         places
     }
 
@@ -242,11 +242,11 @@ impl Sim {
         let place = places
             .iter()
             .flat_map(|&tile| {
-                let center = self.walk.center(tile);
+                let center = self.walk().center(tile);
                 [(-1, -1), (1, -1), (-1, 1), (1, 1)]
                     .map(|(x, y)| Point::new(center.x + x * CORNER, center.y + y * CORNER))
             })
-            .find(|&pos| crowd.has_room(&self.soldiers, pos, None));
+            .find(|&pos| crowd.has_room(&self.soldiers, pos, None, |_| true));
         let Some(pos) = place else {
             return false;
         };

@@ -4,6 +4,7 @@ import { defineConfig, devices } from "@playwright/test";
 const BENCHMARKS = "**/benchmark-*.spec.ts";
 /** Play the finished build, with software graphics too slow for every browser. */
 const DEMO = [
+	"**/build-bar-focus.spec.ts",
 	"**/demo.spec.ts",
 	"**/folk-determinism.spec.ts",
 	"**/folk.spec.ts",
@@ -20,6 +21,8 @@ const DEMO = [
 	"**/trade-determinism.spec.ts",
 	"**/trade.spec.ts",
 	"**/way-field.spec.ts",
+	"**/walls-determinism.spec.ts",
+	"**/walls.spec.ts",
 	"**/war-determinism.spec.ts",
 	"**/war-pause.spec.ts",
 	"**/war.spec.ts",

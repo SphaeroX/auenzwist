@@ -14,7 +14,7 @@ Auenzwist ist ein eigenständiges, kostenloses 3D-Aufbau- und Strategiespiel im 
 
 ## Aktueller Status
 
-Stand: 2026-12-28 – Task_01 bis Task_12 erledigt, Task_13 läuft. Der Quelltext liegt öffentlich unter https://github.com/SphaeroX/auenzwist, der Prüflauf dort ist grün; die Spielseite ist nicht freigegeben. Design-System und Kern-Screens sind abgenommen, die Engine ist Babylon.js. Eine vollständige kleine Partie gegen den Computer läuft lokal (`npm run dev`, Regeln in `docs/demo.md`). Task_04 wurde auf Wunsch des Nutzers ("und 4 abschließen") ohne Veröffentlichung abgeschlossen: Sie ist vorbereitet (`docs/deployment.md`) und liegt jetzt in Task_17, die Abnahme der vorläufigen Ansichten in Task_08, 09, 12 und 17.
+Stand: 2026-12-28 – Task_01 bis Task_13 erledigt, Task_14 läuft. Der Quelltext liegt öffentlich unter https://github.com/SphaeroX/auenzwist, der Prüflauf dort ist grün; die Spielseite ist nicht freigegeben. Design-System und Kern-Screens sind abgenommen, die Engine ist Babylon.js. Eine vollständige kleine Partie gegen den Computer läuft lokal (`npm run dev`, Regeln in `docs/demo.md`). Task_04 wurde auf Wunsch des Nutzers ("und 4 abschließen") ohne Veröffentlichung abgeschlossen: Sie ist vorbereitet (`docs/deployment.md`) und liegt jetzt in Task_17, die Abnahme der vorläufigen Ansichten in Task_08, 09, 12 und 17.
 
 **Auftrag des Nutzers vom 2026-12-24, im Wortlaut:** "Fahre selbständig immer weiter fort bis ich stop sage oder die erste brauche Demo zum spielen gibt" (mit "brauche" ist vermutlich "brauchbare" gemeint). Die Grenzen aus der Root-`AGENTS.md` gelten weiter, auch für Veröffentlichung und neue Laufzeit-Abhängigkeiten.
 
@@ -37,8 +37,8 @@ Stand: 2026-12-28 – Task_01 bis Task_12 erledigt, Task_13 läuft. Der Quelltex
 | 10 | Warenketten, Markt und Flöße (Research) | erledigt |
 | 11 | Wegfindung für große Trupps (Research) | erledigt |
 | 12 | Truppen und Kampf | erledigt |
-| 13 | Mauern, Tore und Türme | läuft |
-| 14 | Belagerung (Research) | offen |
+| 13 | Mauern, Tore und Türme | erledigt |
+| 14 | Belagerung (Research) | läuft |
 | 15 | KI-Wirtschaft (Research) | offen |
 | 16 | KI-Kriegsführung und vier Häuser (Research) | offen |
 | 17 | Vollständige Partie gegen die KI | offen |
@@ -87,6 +87,7 @@ Globale Informationen, Architekturentscheidungen und Wissen, das für das gesamt
 - **Was die Demo schon mitbringt (Task_04):** einfache Fassungen von Kamera und Steuerung, Karte, Bauen, Volk, Trupps, Kampf, Computergegner und Auswertung. Die Tasks 06 bis 17 vertiefen oder ersetzen sie; je Task steht der Stand unter "Notizen". Bestehende Tests gelten weiter.
 - **Spielstand und Prüfsumme (Task_05):** Jedes Zustandsfeld steht einmal in einer Feldliste (`crates/sim/src/store.rs`); daraus entstehen Speichern, Laden und Prüfsumme. Aufbau und Format: `docs/research/Task_05-deterministic-core.md`.
 - **Tasten und Fenster (Task_06):** Jede Aktion mit Taste steht in `src/input/keys.ts`; sichtbare Tasten immer aus der Belegung lesen, nie fest in Texte schreiben. Aufbau: `docs/architecture.md`, Regeln: `CONTROLS.md` 2.7.
+- **Mauern (Task_13):** Alle Werte stehen in `PARTS` (`crates/sim/src/walls.rs`). Mauern sind keine Gebäude. Jede Seite hat eine eigene Wegsicht (`walks`), weil Tore nur eigene Leute durchlassen; ohne Mauern teilen sich beide eine. Wer Soldaten entfernt, bereinigt auch `walls.up`.
 - **Truppen (Task_12):** Alle Werte und Konter stehen in `crates/sim/src/troops.rs`. Wer eine Art ändert, misst Paare mit fast gleichen Kosten (`war_mixed.rs`) und die Siegquoten neu. Neue Arten stehen in `ALL_TROOPS`, `TROOPS` bleibt bei den ersten drei.
 - **Wegfindung (Task_11):** Ein Entfernungsfeld je Ziel rechnet nur so weit wie nötig und wird nach Änderungen am Boden repariert (`crates/sim/src/field.rs`, `ground.rs`). Wer Boden sperrt oder öffnet, meldet das über `ways_changed`; das Ergebnis muss immer der vollen Berechnung gleichen (`docs/research/Task_11-pathfinding.md`).
 - **Handel (Task_10):** Preise kommen fertig aus der Simulation, je Los von 10. Der höchste Verkaufspreis liegt immer unter dem niedrigsten Kaufpreis; jeder spätere Bonus muss das einhalten (`docs/research/Task_10-economy.md`). Neue Betriebe stehen in `WORKS`, nicht in `BUILDINGS`.

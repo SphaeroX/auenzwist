@@ -1,7 +1,7 @@
-//! What players lay out in a line from tile to tile. So far that is the way.
+//! What players lay out in a line from tile to tile: ways here, walls in `walls.rs`.
 //!
 //! A line is planned and built by the same function, so the preview never promises anything
-//! else than what the order does. Palisade and wall can use the same course later on.
+//! else than what the order does.
 
 use crate::data::{
     DEMOLISH_REFUND_PERCENT, Goods, LONGEST_LINE, LineKind, MAX_SLOPE_PER_TILE, Reason, Spot,
@@ -54,6 +54,8 @@ pub struct LinePlan {
     pub cost: Goods,
     /// The whole course from start to end. Empty if there is none.
     pub tiles: Vec<(u32, Spot)>,
+    /// A wall that would cut own people or the castle off. That is a warning, not a ban.
+    pub locks_in: bool,
 }
 
 impl LinePlan {
@@ -63,6 +65,7 @@ impl LinePlan {
             size,
             cost: [0; 5],
             tiles: Vec::new(),
+            locks_in: false,
         }
     }
 
@@ -75,6 +78,7 @@ impl LinePlan {
         for &(tile, spot) in &self.tiles {
             out.extend([tile.cast_signed(), spot.id()]);
         }
+        out.push(i32::from(self.locks_in));
         out
     }
 }
@@ -121,9 +125,9 @@ impl Sim {
 
         let mut troubles = Vec::new();
         let mut tiles = Vec::new();
-        for (x, y) in self.course(from, to) {
+        for (x, y) in self.course(line, from, to) {
             let tile = y * self.map.size + x;
-            let mut spot = self.look_at(player, x, y);
+            let mut spot = self.look_at(player, line, x, y);
             if tiles.len() as i32 >= LONGEST_LINE {
                 spot = spot.and(Err(Reason::LineTooLong));
             }
@@ -149,26 +153,32 @@ impl Sim {
         } else {
             Reason::NotEnoughGoods
         });
+        let is_new = |&(tile, spot): &(u32, Spot)| (spot == Spot::New).then_some(tile as usize);
+        let locks_in = line != LineKind::Way
+            && matches!(reason, Reason::Ok | Reason::NotEnoughGoods)
+            && self.cuts_off(player, &tiles.iter().filter_map(is_new).collect::<Vec<_>>());
         LinePlan {
             reason,
             size: self.map.size,
             cost,
             tiles,
+            locks_in,
         }
     }
 
     /// The straight line. Nobody can walk past the corner of an obstacle, so there it takes one
-    /// more tile.
-    fn course(&self, from: Tile, to: Tile) -> Vec<Tile> {
-        let line = straight(from, to);
+    /// more tile. A wall takes one at every corner, or men would slip through.
+    fn course(&self, line: LineKind, from: Tile, to: Tile) -> Vec<Tile> {
+        let straight = straight(from, to);
         let mut course = vec![from];
-        for pair in line.windows(2) {
+        for pair in straight.windows(2) {
             let (a, b) = (pair[0], pair[1]);
             // In the same order from both ends.
             let mut corners = [(a.0, b.1), (b.0, a.1)];
             corners.sort_unstable();
-            let is_open = |&(x, y): &Tile| passable(&self.walk, x, y);
-            if a.0 != b.0 && a.1 != b.1 && !corners.iter().all(is_open) {
+            let is_open = |&(x, y): &Tile| passable(&self.walks[0], x, y);
+            let is_corner = a.0 != b.0 && a.1 != b.1;
+            if is_corner && (line != LineKind::Way || !corners.iter().all(is_open)) {
                 course.push(corners.into_iter().find(is_open).unwrap_or(corners[0]));
             }
             course.push(b);
@@ -176,7 +186,13 @@ impl Sim {
         course
     }
 
-    fn look_at(&self, player: usize, x: i32, y: i32) -> Result<Spot, Reason> {
+    pub(crate) fn look_at(
+        &self,
+        player: usize,
+        line: LineKind,
+        x: i32,
+        y: i32,
+    ) -> Result<Spot, Reason> {
         let tile = (y * self.map.size + x) as usize;
         let is_built_on = self.buildings.iter().any(|building| {
             let size = building.kind.data().size;
@@ -186,10 +202,21 @@ impl Sim {
         if is_built_on {
             return Err(Reason::Blocked);
         }
+        let is_wall = line != LineKind::Way;
+        // Right before the gate of a castle its carriers would stand in the wall.
+        if is_wall && (0..2).any(|owner| self.gate_tiles(owner).contains(&tile)) {
+            return Err(Reason::Blocked);
+        }
+        match self.wall_spot(player, line, tile) {
+            Some(Spot::Blocked) => return Err(Reason::Blocked),
+            Some(spot) => return Ok(spot),
+            None => {}
+        }
         match self.map.terrain[tile] {
+            Terrain::Ford | Terrain::Bridge if is_wall => return Err(Reason::NotOnWater),
             Terrain::Water => return Err(Reason::NotOnWater),
             Terrain::Ford | Terrain::Bridge => return Ok(Spot::Crossing),
-            _ if self.is_paved(tile as u32) => return Ok(Spot::Paved),
+            _ if !is_wall && self.is_paved(tile as u32) => return Ok(Spot::Paved),
             Terrain::Stone | Terrain::Iron => return Err(Reason::Blocked),
             Terrain::Grass | Terrain::Forest => {}
         }
@@ -223,15 +250,22 @@ impl Sim {
         let line = LineKind::from_id(line).ok_or(Reason::UnknownTarget)?;
         self.pay(player, &plan.cost);
         let new = plan.tiles.into_iter().filter(|(_, s)| *s == Spot::New);
+        let tiles: Vec<u32> = new.map(|(tile, _)| tile).collect();
+        self.clear_rubble(&tiles.iter().map(|&tile| tile as usize).collect::<Vec<_>>());
+        if line != LineKind::Way {
+            self.lay_walls(player, line, &tiles);
+            return Ok(());
+        }
         let stretch = Stretch {
             id: self.new_id(),
             owner: player,
             line,
-            tiles: new.map(|(tile, _)| tile).collect(),
+            tiles,
             begun: self.tick,
         };
         self.stretches.push(stretch);
         self.lines_revision += 1;
+        self.ways_changed();
         Ok(())
     }
 
@@ -283,6 +317,7 @@ impl Sim {
             && laid().all(is_ground)
             && self.stretches.iter().all(|stretch| {
                 stretch.owner < 2
+                    && stretch.line == LineKind::Way
                     && (1..=LONGEST_LINE as usize).contains(&stretch.tiles.len())
                     && (0..=self.tick).contains(&stretch.begun)
                     && self.building_index(stretch.id).is_none()

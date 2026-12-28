@@ -530,7 +530,7 @@ impl Sim {
 
     /// Where a raft is between two tiles, and where it is heading.
     pub(crate) fn raft_place(&self, raft: &Raft) -> (Point, i32) {
-        let center = |tile: usize| self.walk.center(tile);
+        let center = |tile: usize| self.walk().center(tile);
         let here = center(raft.tile);
         let under_way = RAFT_JOURNEY - (raft.due - self.tick);
         let Some(next) = self.downstream(raft.tile).map(center) else {

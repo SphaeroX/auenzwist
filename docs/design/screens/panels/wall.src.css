@@ -1,0 +1,28 @@
+/* Mauern (part-wall.cjs, Task_13). Vom Agenten entschieden (Auftrag vom 2026-12-25). Baut auf folk.css, trade.css, war.css und line.css auf. */
+/* Warnung im Band: Bauen bleibt erlaubt, darum Ocker statt Rot */
+.azs-wall-warn { color: var(--ochre-800); font-weight: 700; }
+.azs-game-band .azs-wall-tiles .az-build-cost > .azs-wall-from { margin-right: 2px; }
+.azs-game-place__row .azs-wall-only { flex: 1 1 100%; }
+
+/* Gewähltes Stück: Stufe steht als Wort neben dem Balken */
+.azs-wall-hp .azs-war-bar { width: 176px; }
+.azs-wall-hp [data-stage="2"], .azs-wall-hp [data-stage="3"] { color: var(--madder-600); }
+.azs-wall-hp [data-stage="1"] { color: var(--ochre-800); }
+
+/* Torstellung: drei verbundene Knöpfe, genau einer gewählt */
+.azs-wall-mode { display: flex; align-items: center; gap: 6px; padding-left: var(--space-4); border-left: 1px solid var(--limestone-400); }
+.azs-wall-mode .azs-join { margin: 0; }
+.azs-wall-mode .azs-game-tool { min-width: 92px; }
+
+/* Übersicht */
+.azs-wall-page .azs-wall-parts { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 24px; }
+.azs-wall-parts .az-build-art { display: block; width: 100%; height: 150px; margin: 0 0 4px; }
+.azs-wall-parts dl { display: grid; grid-template-columns: auto 1fr; gap: 3px 12px; margin: 6px 0 0; }
+.azs-wall-parts dd { margin: 0; text-align: right; }
+.azs-wall-page .azs-line-shot { margin-bottom: 6px; }
+.azs-wall-page li > .body { margin: 2px 0 0; line-height: 1.3; }
+.azs-wall-page .azs-game-place { width: auto; margin: 4px 0 0; padding: 10px 14px 14px; border: 1px solid var(--limestone-400); }
+.azs-wall-page .azs-game-fact { padding-left: 0; border-left: 0; }
+.azs-wall-page .azs-wall-asks .azs-wall-box { display: grid; gap: 6px; margin-top: 4px; padding: 14px 16px 16px; border: 1px solid var(--ink); border-radius: var(--radius-sm); }
+.azs-wall-page .azs-wall-box p { margin: 0; line-height: 1.3; }
+.azs-wall-page .azs-war-signs { justify-content: flex-start; gap: 64px; }

@@ -222,7 +222,7 @@ impl Sim {
         // Whoever has just set out is still in the gate and only turns round.
         let is_inside = self.is_in_gate(worker);
         let storages = self.field(FieldKey::Storages(owner));
-        let here = self.walk.tile_of(pos).filter(|_| !is_inside);
+        let here = self.walk().tile_of(pos).filter(|_| !is_inside);
         let route = here.map_or(Vec::new(), |here| self.route(&storages, here));
         let worker = &mut self.workers[at];
         worker.task = Task::Carrying;

@@ -66,7 +66,7 @@ Vom Agenten entschieden (Auftrag vom 2026-12-25). Herleitung, verglichene Verfah
 
 - **`field.rs`:** Je Ziel ein Entfernungsfeld, das vom Ziel aus nur so weit wächst, wie jemand fragt. Ein fertiger Wert ist endgültig. Wie weit ein Feld gerechnet ist, ändert deshalb nur die Kosten, nie das Ergebnis, und steht weder im Spielstand noch in der Prüfsumme. Werte nur über `way`, `way_within` und `next` lesen, denn sie rechnen bei Bedarf weiter.
 - **Bau und Abriss** verwerfen kein Feld: `mend` rechnet nur nach, was über geänderte Felder führte. Ein Feld fällt weg, wenn 50 Takte lang niemand fragte; mehr als 256 gibt es nie.
-- **`ground.rs`:** Laufkosten mit gesperrtem Rand und einer Inselnummer je Feld. Ob ein Weg hinführt, ist ein Vergleich zweier Nummern. Ein Ort ist Ebene und Feld; `add_layer` und `link` sind für Mauern und Treppen vorbereitet (Task_13), die Partie nutzt bisher nur Ebene 0.
+- **`ground.rs`:** Laufkosten mit gesperrtem Rand und einer Inselnummer je Feld. Ob ein Weg hinführt, ist ein Vergleich zweier Nummern. Ein Ort ist Ebene und Feld; `add_layer` und `link` tragen die Mauerkronen und ihre Treppen (siehe "Mauern"); ohne Mauern gibt es nur Ebene 0.
 - **Kein Weg:** Märsche und Angriffe dorthin lehnt die Simulation mit `Unreachable` ab. Schließt sich der Weg unterwegs, nimmt der Trupp einen Umweg; gibt es keinen, sucht er sich einen freien Platz, bleibt stehen, und `EventKind::NoWay` meldet es dem Spieler. Wird nur das Ziel selbst zugebaut, geht er bis an dessen Rand weiter, wie bei einem neuen Befehl.
 - **Mehrere Trupps:** Jeder bekommt einen Platz neben dem angeklickten Punkt. `move` nennt dazu als `d` das gemeinte Feld (`tileOperand`, 0 = keines). Führt dorthin kein Weg, bleiben alle stehen.
 - **Keine Obergrenze je Takt:** Sie müsste in den Spielstand und ließe Trupps warten. Der Preis sind Spitzen auf dem großen Land. Nie nach der Uhr begrenzen, sonst laufen Partien auseinander.
@@ -179,16 +179,29 @@ Vom Agenten entschieden (Auftrag vom 2026-12-25). Regeln und Werte: `docs/demo.m
 
 Vom Agenten entschieden (Auftrag vom 2026-12-25). Regeln und Preise: `docs/demo.md`, "Regeln".
 
-- **`lines.rs`:** `plan_line` prüft eine Strecke und nennt Verlauf, Preis und Grund, ohne etwas zu ändern. Der Befehl `BUILD_LINE` ruft dieselbe Funktion auf, die Vorschau verspricht also nie etwas anderes. Eine gebaute Strecke ist ein `Stretch` in `sim.stretches`, kein Gebäude. Palisade und Mauer (Task_13) bekommen eine weitere `LineKind` und eine Zeile in `LINES` (`buildings.rs`); ihre Wirkung, etwa als Hindernis, fehlt noch.
+- **`lines.rs`:** `plan_line` prüft eine Strecke und nennt Verlauf, Preis und Grund, ohne etwas zu ändern. Der Befehl `BUILD_LINE` ruft dieselbe Funktion auf, die Vorschau verspricht also nie etwas anderes. Eine gebaute Strecke ist ein `Stretch` in `sim.stretches`, kein Gebäude. Palisade und Mauer sind weitere `LineKind`, stehen aber Feld für Feld als `Piece` in `sim.walls`.
 - **`trails.rs`:** ausgetretene Pfade neuer Länder, von beiden Burgtoren zu den Märkten und den je drei nächsten Übergängen. Dahinter steht zeilenweise der Platz vor jedem Tor, den `wear.ts` kahl zeichnet; `tests/unit/world-forecourt.test.ts` hält beides zusammen. Alles folgt allein aus der Karte und wird nicht gespeichert. Das Land mit 96 Feldern hat keine.
 - **Wirkung:** nur `Sim::ways_changed` trägt Wege in `sim.walk` ein (7 statt 10 je Feld). Träger gewinnen darüber hinaus `CARRIER_ON_WAY` und brauchen so 4 statt 8 Schritte je Feld. Sie halten auf jedem Feld kurz an, ein Rest kostet deshalb einen ganzen Schritt; mit 140 statt 141 waren es 5. Das Wegefeld selbst kennt nur die 7. `Map::walk()` kennt sie absichtlich nicht, weil der Generator damit Länder prüft.
 - **`path::next_tile`** nimmt das Nachbarfeld mit der günstigsten Fortsetzung, nicht das mit dem kleinsten Wert. Sonst gingen Träger neben einem Weg her.
 - **Spielstand:** Strecken stehen hinter den Gebäuden im selben Abschnitt und zählen zur Prüfsumme `buildings`.
 - **Schnittstelle:** `planLine` und `onWays` (`WaySimClient`). Die Wege reisen im ersten Schnappschuss mit und danach nur, wenn eine Strecke dazukommt oder verschwindet (`sim_ways_revision`). Ob eine Strecke fertig ist, ergibt sich aus `begunTick + buildTicks` und dem Takt.
-- **Ziehen:** `src/ui/line-work.ts` führt Enden, Griffe, Auskunft und Anschlussstück für jede `LineKind`; Palisade und Mauer brauchen nur Texte, Kachel und Aussehen. `Match` kennt dafür die Zonen `line` (Z3) und `stretch` (Z4).
+- **Ziehen:** `src/ui/line-work.ts` führt Enden, Griffe, Auskunft und Anschlussstück für jede `ShownLine`; Palisade und Mauer kommen mit Texten, Kachel und Aussehen dazu; `src/ui/walls.ts` leitet ab, was Fenster und Vorschau über Mauern wissen. `Match` kennt dafür die Zonen `line` (Z3) und `stretch` (Z4).
 - **Anzeige:** `adoptTrails` (`src/world/ways.ts`) übernimmt die Pfade der Simulation, bevor Boden, Felder, Pflanzen, Karren und Kartenbild nach ihnen fragen. `course.ts` macht aus Feldern einen glatten Verlauf, `built-ways.ts` malt die Erde und verbindet benachbarte Wege, `line-view.ts` zeichnet Vorschau, Griffe, Pflöcke, Schnur, Fahrspuren und Umriss.
 - **Vorwärmen:** `warm-up.ts` zeichnet beim Laden einmal alles, was gerade nicht im Bild ist, samt Schatten. Sonst bereitet die Grafikkarte ein Modell erst beim ersten Anblick vor; das hielt das Bild etwa 230 ms an, zum Beispiel wenn die Kamera nach einem Wegbau zum nächsten Stück weiterrückte.
 - **Bodenbild:** `land.ts` hält den Boden ohne gebaute Wege getrennt. Ein Wegbau malt und lädt nur das Rechteck um die geänderten Felder, etwa 5 ms.
+
+## Simulation: Mauern
+
+Vom Agenten entschieden (Auftrag vom 2026-12-25). Regeln und Preise: `docs/demo.md`, "Regeln". Bild und Bedienung: "Mauern im Bild" und "Ziehen".
+
+- **`walls.rs`:** jedes Feld ist ein `Piece` mit Teil, Haltung, Stufe und, bei Toren, Wunsch (`mode`) und Geltung (`state`). Alle Werte stehen in `PARTS`, die Regelwerte als Konstanten daneben. `data.rs` nennt nur die Nummern.
+- **Zwei Ansichten:** Jede Seite hat ihre eigenen Laufkosten und Felder (`Sim::look`), weil eigene Tore offen und Kronen nur für die eigene Seite da sind. Ohne Mauern und Trümmer teilen sich beide eine. `ways_changed` bessert die Felder beider Ansichten aus; `walls_fields.rs` vergleicht sie nach jeder Änderung mit der vollen Rechnung und einer zweiten, langsamen Suche.
+- **Bresche und Täuschung:** `breach_for` sucht den leichtesten Durchbruch und merkt ihn sich in `breaches`. Trupps, die einen Weg durch feindliche Mauern brauchen, stehen in `walls.sieges` (gespeichert): Kommt einer 20 Sekunden lang seinem Ziel nicht näher, traut er fremden Toren nicht mehr (`Trust::Shut`), wählt ein Stück und bleibt dabei, bis es fällt. Der Anteil eines Schlags, der ankommt, steht als `harm` in `PARTS`.
+- **Krone:** eigene Ebene im Wegefeld. Treppen liegen an jedem sechsten Stück und an Türmen, auf der Seite, die der Ring schützt; Tore dienen der eigenen Seite als Aufgang. Wer oben steht, steht in `walls.up`, nicht im Soldaten.
+- **Bresche:** Führt kein Weg zum Ziel, sucht `breach_route` den billigsten Durchbruch; der Preis eines Stücks folgt aus seiner Stufe. Wer flieht und eingeschlossen ist, stellt sich, statt zu verschwinden (`war.rs`).
+- **`fortify.rs`:** Palisadenring des Computers, nur über Befehle und bezahlt. `OpponentData::fortifies` schaltet ihn.
+- **Schnittstelle:** `sim_walls` nach dem Muster von `sim_ways`: im ersten Schnappschuss und danach nur, wenn sich `sim_walls_revision` ändert. `WallSimClient` bietet `onWalls` und `planPart`, `planLine` nennt zusätzlich `locksIn`. Neue Gründe stehen in `WALL_REASONS` hinter `REASONS`, zusammen `ALL_REASONS`. Der Schnappschuss selbst wuchs nicht.
+- **Spielstand:** Mauern haben eigene Felder in `store.rs`; Ansichten und Kronenebenen entstehen beim Laden neu.
 
 ## Simulation: Weg in die Burg
 
@@ -218,6 +231,13 @@ Vom Agenten entschieden (Auftrag vom 2026-12-25). Regeln und Preise: `docs/demo.
 - `steps.ts`: Boden und Oberflächen werden in kurzen Schritten gemalt. Die Seite steht beim Laden nie länger als etwa 0,2 s still (vorher 1,9 s).
 - `quality.ts`: `fineDetail` schaltet feine Einzelheiten auf der Stufe "low" ab.
 - Der Boden liest sein Muster zweimal, verschieden gedreht (`surface-material.ts`), sonst zeigt die Wiese ein Webmuster.
+
+### Mauern im Bild
+
+- `wall-shape.ts` rechnet ohne 3D aus, wie jedes Stück läuft: gerade, Pfeiler an der Ecke, Tor oder Turm, und wo innen ist (nach den Treppen der Simulation, sonst nach dem Ring, sonst zur Burg). Treppen auf beiden Seiten, wie am Tor, zählen dafür nicht. Bilden vier Mauerfelder ein Quadrat, nennt `bare` die Kanten ohne Brustwehr und Geländer, `floor` die Mitte.
+- `wall-models.ts` baut die Teile, `wall-view.ts` setzt sie als Instanzen. Jedes Stück wird von Feldkante zu Feldkante geschert, darum bleibt am Hang keine Lücke. Die Modelle stehen in `warm-up.ts`.
+- `crown.ts` hebt Männer auf Treppe, Krone und Turm; `crowd.ts`, `marks.ts` und `picking.ts` fragen dort nach.
+- Auf "low" ohne Geländer, feine Modelle und Schatten; sonst feine Modelle bis 150 m.
 
 ### Tempo auf einfacher Grafik
 
@@ -259,6 +279,16 @@ Gefecht 400 gegen 400 vom 27.12.2026 (`tests/pages/war.html`, WebGL2, 1200 x 675
 | alle sechs Arten, jetzt | 20,8 ms | 4,4 ms | 45, 536.534 / 61, 1.308.518 |
 
 Seit dem 28.12.2026 zeichnet "low" höchstens 24 Figuren voll und 90 in der mittleren Stufe (`figureLimits` in `quality.ts`), "medium" und "high" wie bisher 60 und 220. Dieselbe Szene auf der Intel UHD, 3 Läufe: 15,1 bis 15,4 ms mit allen sechs Arten (43 Aufrufe, 321.045 Dreiecke), 13,2 bis 13,7 ms mit den drei alten (36, 283.996). Das liegt unter 16,7 ms, aber ohne Simulation und Oberfläche.
+
+500 Mauerteile vom 28.12.2026 (Intel UHD, "low", 1440 x 900, ohne Bildratengrenze, je 2 Läufe, Mittel in ms):
+
+| Szene | ohne Mauern | mit 500 Teilen |
+| --- | --- | --- |
+| Probeseite, WebGL2, Zoom 0 / 0,35 / 0,7 | 14,5 / 11,8 / 7,4 | 14,4 / 10,8 / 9,5 |
+| laufendes Spiel, Start / ganz fern | 12,0 / 14,4 | 12,9 / 15,5 |
+| Probeseite mit 800 Kämpfern, Zoom 0,35 | 19,1 | 17,4 |
+
+Die Mauern halten 16,7 ms, das große Gefecht hält sie bei dieser Bildgröße auch ohne Mauern nicht. Mit Mauern ist es stellenweise schneller, weil sie Boden verdecken und Bäume auf ihren Feldern wegfallen. Fern im laufenden Spiel kamen 95 % der Bilder unter 17 bis 26 ms, mit und ohne Mauern.
 
 ## Auslieferung
 

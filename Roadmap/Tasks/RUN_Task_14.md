@@ -84,6 +84,8 @@ Der Task gilt erst als fertig, wenn alle Punkte erfüllt und durch Tests oder ei
 
 - **Aus Task_12 (2026-12-28):** Pioniere richten 220 % Schaden an Gebäuden an, zwei Trupps nahmen im Prototyp eine Burg in 38 Sekunden. Belagerungsgerät daran messen.
 
+- **Aus Task_13 (2026-12-28):** Drei Trupps Spießknechte brechen ein Stück Steinmauer in rund 60 s, eine Palisade in 20 s; daran das Gerät messen. Leitern brauchen eine Verbindung zur Krone der feindlichen Seite, die Feinde bisher nie betreten. Je Kronenstück stehen 4 Mann.
+
 Taskspezifische Informationen während der Arbeit hier festhalten. Taskübergreifendes gehört in `Roadmap/README.md`.
 
 ## Abschluss-Checkliste

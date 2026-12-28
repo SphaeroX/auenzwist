@@ -406,14 +406,34 @@ export function clearWays(
 	}
 }
 
-/** Hides what stands on or right beside a plot. */
+/** Hides what stands on or right beside a plot or on the tile of a wall. */
 export function clearPlots(
 	nature: Nature,
 	buildings: readonly BuildingState[],
 	sizeOf: SizeOf = () => 2,
+	walls: readonly { x: number; y: number }[] = [],
 ): void {
+	const key = (x: number, y: number) => y * 4096 + x;
+	const taken = new Set(walls.map(({ x, y }) => key(x, y)));
+	const isTaken = (x: number, y: number) =>
+		taken.has(key(Math.floor(x), Math.floor(y)));
 	for (const scatter of Object.values(nature) as Scatter[]) {
 		scatter.hidden.fill(0);
+		if (taken.size > 0) {
+			const gap = scatter.radius > 3 ? 0.4 : 0;
+			for (let i = 0; i < scatter.count; i++) {
+				const x = (scatter.x[i] as number) / METERS_PER_TILE;
+				const y = (scatter.z[i] as number) / METERS_PER_TILE;
+				const isHidden =
+					isTaken(x, y) ||
+					(gap > 0 &&
+						(isTaken(x - gap, y - gap) ||
+							isTaken(x + gap, y - gap) ||
+							isTaken(x - gap, y + gap) ||
+							isTaken(x + gap, y + gap)));
+				if (isHidden) scatter.hidden[i] = ON_PLOT;
+			}
+		}
 		for (const building of buildings) {
 			const size = sizeOf(building);
 			// Crowns must not grow through roofs, and even less through castle walls.

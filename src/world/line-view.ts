@@ -6,7 +6,12 @@
 import type { ShadowGenerator } from "@babylonjs/core/Lights/Shadows/shadowGenerator";
 import type { StandardMaterial } from "@babylonjs/core/Materials/standardMaterial";
 import type { Scene } from "@babylonjs/core/scene";
-import { METERS_PER_TILE, type Tile, type Ways } from "../sim/protocol";
+import {
+	type LineKind,
+	METERS_PER_TILE,
+	type Tile,
+	type Ways,
+} from "../sim/protocol";
 import { Batch, createMesh } from "./batch";
 import { type LaidWay, laidTiles } from "./built-ways";
 import { type Eye, sphereInView } from "./camera-rig";
@@ -27,6 +32,8 @@ const GRIP = 64;
 const SIGN = 54;
 /** From the ground to the middle of the sign. */
 const SIGN_UP = 39;
+/** What is planned stands so high, in metres: the sign floats above it. */
+const HEIGHTS: Record<LineKind, number> = { way: 0, palisade: 3, wall: 6.4 };
 const WHITE: Tone = [1, 1, 1];
 const WOAD: Tone = [0.153, 0.286, 0.427];
 const MADDER: Tone = [0.557, 0.165, 0.137];
@@ -232,8 +239,13 @@ export function createLineView(
 			const y = ground.heightAt(tx, ty);
 			const z = ty * METERS_PER_TILE;
 			const pixel = pixelAt(input, x, y, z);
-			const sprite = line.isAllowed ? "signFree" : "signBlocked";
-			plate(input, sprite, x, y, z, pixel, 0, SIGN_UP, SIGN, SIGN, WHITE);
+			const sprite: SpriteName = !line.isAllowed
+				? "signBlocked"
+				: line.isWarned
+					? "signWarning"
+					: "signFree";
+			const top = y + (blocked.length > 0 ? 0 : HEIGHTS[line.kind ?? "way"]);
+			plate(input, sprite, x, top, z, pixel, 0, SIGN_UP, SIGN, SIGN, WHITE);
 		}
 		const [from, to] = line.ends;
 		const ends = [from, to] as const;

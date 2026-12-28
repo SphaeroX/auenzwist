@@ -32,6 +32,7 @@ struct Session {
     checksums: Vec<i32>,
     line_plan: Vec<i32>,
     ways: Vec<i32>,
+    walls: Vec<i32>,
     folk_definitions: Vec<i32>,
     folk: Vec<i32>,
     trade_definitions: Vec<i32>,
@@ -220,6 +221,38 @@ pub extern "C" fn sim_ways_len() -> u32 {
 #[unsafe(no_mangle)]
 pub extern "C" fn sim_ways_revision() -> u32 {
     with(|session| session.sim.as_ref().map_or(0, Sim::lines_revision))
+}
+
+/// Whether a gate or tower could be built into the wall on a tile. Id of a reason.
+#[unsafe(no_mangle)]
+pub extern "C" fn sim_plan_part(player: i32, part: i32, tile: i32) -> i32 {
+    with(|session| {
+        let sim = session.sim.as_ref();
+        let answer = sim.map(|sim| sim.plan_part(player, part, tile));
+        answer.unwrap_or(Reason::UnknownTarget).id()
+    })
+}
+
+/// Layout: `Sim::wall_words`.
+#[unsafe(no_mangle)]
+pub extern "C" fn sim_walls() -> *const i32 {
+    with(|session| {
+        let sim = session.sim.as_ref();
+        session.walls = sim.map(Sim::wall_words).unwrap_or_default();
+        session.walls.as_ptr()
+    })
+}
+
+/// Length of the last list of walls.
+#[unsafe(no_mangle)]
+pub extern "C" fn sim_walls_len() -> u32 {
+    with(|session| session.walls.len() as u32)
+}
+
+/// Another number whenever something about a wall or the men on it changed.
+#[unsafe(no_mangle)]
+pub extern "C" fn sim_walls_revision() -> u32 {
+    with(|session| session.sim.as_ref().map_or(0, Sim::walls_revision))
 }
 
 #[unsafe(no_mangle)]

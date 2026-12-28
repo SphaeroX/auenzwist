@@ -12,6 +12,7 @@ import { ACTIVITIES, METERS_PER_TILE, WARES } from "../sim/protocol";
 import { Batch, createMesh } from "./batch";
 import type { Bystander } from "./bystanders";
 import { type Eye, sphereInView } from "./camera-rig";
+import type { Crown } from "./crown";
 import { clipOf, cycleOf, kindOfTroop } from "./figure-look";
 import {
 	FIGURE_KINDS,
@@ -74,6 +75,7 @@ export function createCrowd(
 	scene: Scene,
 	ground: Ground,
 	figures: FigureTracker,
+	crown: Crown,
 	material: StandardMaterial,
 	shadows: ShadowGenerator,
 	settings: QualitySettings,
@@ -159,10 +161,11 @@ export function createCrowd(
 				activity: number,
 				walked: number,
 				gait: Gait,
+				lift: number,
 			): void => {
 				const x = tileX * METERS_PER_TILE;
 				const z = tileY * METERS_PER_TILE;
-				const y = ground.heightAt(tileX, tileY);
+				const y = ground.heightAt(tileX, tileY) + lift;
 				if (!sphereInView(eye, x, y + 1, z, 3)) return;
 				const depth = Math.max(
 					1,
@@ -258,8 +261,8 @@ export function createCrowd(
 					figures.id[slot] as number,
 					figures.owner[slot] as number,
 					kindOfTroop(figures.troop[slot] as number),
-					figures.x[slot] as number,
-					figures.y[slot] as number,
+					(figures.x[slot] as number) + (crown.shiftX[slot] as number),
+					(figures.y[slot] as number) + (crown.shiftY[slot] as number),
 					figures.sin[slot] as number,
 					figures.cos[slot] as number,
 					figures.carries[slot] as number,
@@ -267,6 +270,7 @@ export function createCrowd(
 					figures.activity[slot] as number,
 					figures.walked[slot] as number,
 					GAIT_NAMES[figures.gait[slot] as number] ?? "walk",
+					crown.lift[slot] as number,
 				);
 			}
 			for (const { id, owner, x, y, yaw } of crowd.bystanders) {
@@ -283,6 +287,7 @@ export function createCrowd(
 					STANDING,
 					0,
 					"walk",
+					0,
 				);
 			}
 			for (const batch of skinned) batch.upload();

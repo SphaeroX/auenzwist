@@ -91,6 +91,8 @@ Der Task gilt erst als fertig, wenn alle Punkte erfüllt und durch Tests oder ei
 
 - **Aus Task_12 (2026-12-28):** Die Formation lässt sich ohne Wartezeit in jedem Takt wechseln; ein Skript hat davon einen klaren Vorteil. Vor dem Spiel gegen Menschen eine Umstellzeit von 2 bis 3 Sekunden einbauen (neues Zustandsfeld, Anzeige).
 
+- **Aus Task_13 (2026-12-28):** Torstellungen wirken sofort und ohne Sperrzeit. Gegen den Computer ist das entschärft, gegen Menschen prüfen.
+
 Taskspezifische Informationen während der Arbeit hier festhalten. Taskübergreifendes gehört in `Roadmap/README.md`.
 
 ## Abschluss-Checkliste

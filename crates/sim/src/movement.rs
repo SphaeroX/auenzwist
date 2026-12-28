@@ -59,11 +59,19 @@ impl Crowd {
     }
 
     /// Is there room for a soldier, not counting `except`?
-    pub(crate) fn has_room(&self, soldiers: &[Soldier], pos: Point, except: Option<usize>) -> bool {
+    pub(crate) fn has_room(
+        &self,
+        soldiers: &[Soldier],
+        pos: Point,
+        except: Option<usize>,
+        is_level: impl Fn(&Soldier) -> bool,
+    ) -> bool {
         self.find(pos, BODY, |other| {
+            let soldier = &soldiers[other];
             Some(other) != except
-                && soldiers[other].hp > 0
-                && soldiers[other].pos.dist2(pos) < i64::from(BODY * BODY)
+                && soldier.hp > 0
+                && soldier.pos.dist2(pos) < i64::from(BODY * BODY)
+                && is_level(soldier)
         })
         .is_none()
     }
@@ -135,6 +143,9 @@ impl Sim {
     }
 
     pub(crate) fn slot_point(&self, squad: usize, count: usize, slot: usize) -> Point {
+        if let Some(place) = self.crown_slot(squad, slot) {
+            return place;
+        }
         let squad = &self.squads[squad];
         let (right, back) = slot_offset(squad.formation, count, slot);
         // Horses need more room.
@@ -177,7 +188,7 @@ impl Sim {
     /// Point a few tiles ahead on the way to the source of the field.
     pub(crate) fn way_ahead(&self, field: &SharedField, from: Point) -> Point {
         const LOOK_AHEAD: usize = 5;
-        let Some(mut tile) = self.walk.tile_of(from) else {
+        let Some(mut tile) = self.walk().tile_of(from) else {
             return from;
         };
         let mut ahead = from;
@@ -185,8 +196,8 @@ impl Sim {
             let Some(next) = self.next_tile(field, tile) else {
                 break;
             };
-            let center = self.walk.center(next);
-            if step > 0 && !path::walkable_line(&self.walk, from, center) {
+            let center = self.walk().center(next);
+            if step > 0 && !path::walkable_line(self.walk(), from, center) {
                 break;
             }
             ahead = center;
@@ -202,8 +213,8 @@ impl Sim {
         if from.within(end, CLOSE) {
             return false;
         }
-        let straight = path::straight_cost(&self.walk, from, end);
-        self.walk
+        let straight = path::straight_cost(self.walk(), from, end);
+        self.walk()
             .tile_of(from)
             .is_some_and(|tile| u64::from(self.way(field, tile)) * 10 < u64::from(straight) * 9)
     }
@@ -234,7 +245,7 @@ impl Sim {
         let field = self.field(key);
         let goal = match end {
             Some(end)
-                if path::walkable_line(&self.walk, anchor, end)
+                if path::walkable_line(self.walk(), anchor, end)
                     && !self.saves_time(&field, anchor, end) =>
             {
                 end
@@ -255,7 +266,7 @@ impl Sim {
     /// Speed of a squad on the ground at a point.
     fn pace(&self, squad: usize, at: Point) -> i32 {
         let squad = &self.squads[squad];
-        self.walk.speed_at(
+        self.walk().speed_at(
             squad.kind.data().speed * squad.formation.data().speed / 100,
             at,
         )
@@ -275,12 +286,12 @@ impl Sim {
             return own;
         }
         let left = self
-            .walk
+            .walk()
             .tile_of(at)
             .map_or(FAR, |tile| self.way(field, tile));
         let farthest = left.saturating_add(TOO_FAR_BEHIND - 1);
         let is_behind = |partner: &Squad| {
-            let tile = self.walk.tile_of(partner.anchor)?;
+            let tile = self.walk().tile_of(partner.anchor)?;
             let behind = self.way_within(field, tile, farthest);
             (left..=farthest).contains(&behind).then_some(behind)
         };
@@ -351,9 +362,9 @@ impl Sim {
             soldier.activity = Activity::Stand;
             return;
         }
-        let goal = if path::walkable_line(&self.walk, pos, slot) {
+        let goal = if path::walkable_line(self.walk(), pos, slot) {
             slot
-        } else if path::walkable_line(&self.walk, pos, anchor) {
+        } else if path::walkable_line(self.walk(), pos, anchor) {
             anchor
         } else {
             let field = self.field(key);
@@ -362,7 +373,7 @@ impl Sim {
         // Those who lag behind hurry.
         let hurry = if gap > UNIT / 4 { 125 } else { 100 };
         // On a way the whole squad is as fast as its middle, not only the men who find room on it.
-        let ground = if self.walk.is_way(anchor) {
+        let ground = if self.walk().is_way(anchor) {
             anchor
         } else {
             pos
@@ -394,8 +405,8 @@ impl Sim {
             })
             .find(|&next| {
                 next != pos
-                    && path::can_stand(&self.walk, next)
-                    && crowd.has_room(&self.soldiers, next, Some(at))
+                    && path::can_step(self.walk(), pos, next)
+                    && self.has_room(crowd, at, next)
                     && self.crowding_comrade(at, next, crowd).is_none()
             });
         match next {
@@ -449,8 +460,8 @@ impl Sim {
             .map(|turn| pos.offset(away + turn, SHUFFLE))
             .find(|&next| {
                 next.within(foe, reach)
-                    && path::can_stand(&self.walk, next)
-                    && crowd.has_room(&self.soldiers, next, Some(at))
+                    && path::can_step(self.walk(), pos, next)
+                    && self.has_room(crowd, at, next)
             });
         if let Some(next) = next {
             self.put(at, next, crowd);
@@ -461,7 +472,8 @@ impl Sim {
     pub(crate) fn back_off(&mut self, at: usize, goal: Point, crowd: &mut Crowd) {
         const SHUFFLE: i32 = 60;
         let next = self.soldiers[at].pos.towards(goal, SHUFFLE);
-        if path::can_stand(&self.walk, next) && crowd.has_room(&self.soldiers, next, Some(at)) {
+        let is_way = path::can_step(self.walk(), self.soldiers[at].pos, next);
+        if is_way && self.has_room(crowd, at, next) {
             self.put(at, next, crowd);
         }
     }
@@ -469,7 +481,23 @@ impl Sim {
     fn put(&mut self, at: usize, pos: Point, crowd: &mut Crowd) {
         crowd.remove(at, self.soldiers[at].pos);
         crowd.insert(at, pos);
+        self.climb(at, pos);
         self.soldiers[at].pos = pos;
+    }
+
+    /// Room for a man on the ground or on the crown he would stand on. In a gate one side walks
+    /// below while the other one stands above.
+    fn has_room(&self, crowd: &Crowd, at: usize, next: Point) -> bool {
+        if self.walls.pieces.is_empty() {
+            return crowd.has_room(&self.soldiers, next, Some(at), |_| true);
+        }
+        if self.strays_up(at, next) {
+            return false;
+        }
+        let is_up = self.is_up_at(at, next);
+        crowd.has_room(&self.soldiers, next, Some(at), |other| {
+            self.walls.is_up(other.id) == is_up
+        })
     }
 
     pub(crate) fn step_soldier(&mut self, at: usize, goal: Point, speed: i32, crowd: &mut Crowd) {
@@ -514,7 +542,7 @@ impl Sim {
             let ahead = DETOURS
                 .into_iter()
                 .map(step)
-                .find(|&next| path::can_stand(&self.walk, next));
+                .find(|&next| path::can_step(self.walk(), pos, next));
             if ahead.is_some_and(|next| self.change_places(at, next, goal, crowd)) {
                 return true;
             }
@@ -522,8 +550,8 @@ impl Sim {
         for detour in DETOURS {
             let next = step(detour);
             if next != pos
-                && path::can_stand(&self.walk, next)
-                && crowd.has_room(&self.soldiers, next, Some(at))
+                && path::can_step(self.walk(), pos, next)
+                && self.has_room(crowd, at, next)
             {
                 self.put(at, next, crowd);
                 let soldier = &mut self.soldiers[at];
@@ -553,7 +581,7 @@ impl Sim {
         let soldiers = &self.soldiers;
         let me = &soldiers[at];
         // Nobody gets into ground that was closed under somebody.
-        if !path::can_stand(&self.walk, me.pos) {
+        if !path::can_stand(self.walk(), me.pos) {
             return false;
         }
         let blocker = crowd.find(next, BODY, |other| {
@@ -565,8 +593,8 @@ impl Sim {
                     || !matches!(other.activity, Activity::Fight | Activity::Shoot))
                 && other.pos.dist2(next) < i64::from(BODY * BODY)
                 && other.pos.dist2(goal) < me.pos.dist2(goal)
-                && path::can_stand(&self.walk, other.pos)
-                && path::walkable_line(&self.walk, other.pos, goal)
+                && path::can_stand(self.walk(), other.pos)
+                && path::walkable_line(self.walk(), other.pos, goal)
         });
         let Some(other) = blocker else {
             return false;
@@ -579,8 +607,11 @@ impl Sim {
         self.soldiers[other].pos = mine;
         // He does not take his place back at once.
         self.soldiers[other].blocked = 0;
+        self.climb(at, theirs);
         let soldier = &mut self.soldiers[at];
         soldier.pos = theirs;
+        self.climb(other, mine);
+        let soldier = &mut self.soldiers[at];
         soldier.heading = heading(theirs.x - mine.x, theirs.y - mine.y);
         soldier.activity = Activity::Walk;
         true
@@ -588,33 +619,34 @@ impl Sim {
 
     /// Creates a squad on free ground around a point.
     pub fn spawn_squad(&mut self, owner: usize, kind: Troop, near: Point) -> i32 {
+        self.look(owner);
         let id = self.new_id();
         let enemy = self.castle_center(1 - owner);
         let facing = heading(enemy.x - near.x, enemy.y - near.y);
         // The door of a barracks can lie deep under another building.
-        let start = self.walk.nearest_open(near);
-        let start = start.or(self.walk.tile_of(near)).unwrap_or(0);
+        let start = self.walk().nearest_open(near);
+        let start = start.or(self.walk().tile_of(near)).unwrap_or(0);
         // Every tile by walking distance; the first ones with room are taken.
-        let ground = &self.fields.ground;
+        let ground = self.ground();
         let mut field = Field::new(ground, vec![ground.place(0, start)]);
         let mut anchor = None;
 
         let mut crowd = Crowd::new(self.map.size, &self.soldiers);
         let mut left = kind.data().figures as usize;
-        'places: while let Some(ring) = field.next_ring(&self.fields.ground) {
+        'places: while let Some(ring) = field.next_ring(self.ground()) {
             for tile in ring {
-                let tile = self.fields.ground.tile(tile).1;
-                if self.walk[tile] == 0 {
+                let tile = self.ground().tile(tile).1;
+                if self.walk()[tile] == 0 {
                     continue;
                 }
-                let center = self.walk.center(tile);
+                let center = self.walk().center(tile);
                 anchor.get_or_insert(center);
                 for (dx, dy) in [(-256, -256), (256, -256), (-256, 256), (256, 256)] {
                     if left == 0 {
                         break 'places;
                     }
                     let pos = Point::new(center.x + dx, center.y + dy);
-                    if !crowd.has_room(&self.soldiers, pos, None) {
+                    if !crowd.has_room(&self.soldiers, pos, None, |_| true) {
                         continue;
                     }
                     left -= 1;
@@ -638,7 +670,7 @@ impl Sim {
                 }
             }
         }
-        let anchor = anchor.unwrap_or(self.walk.center(start));
+        let anchor = anchor.unwrap_or(self.walk().center(start));
         self.add_squad(id, owner, kind, anchor, facing);
         id
     }

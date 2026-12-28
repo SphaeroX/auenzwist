@@ -22,6 +22,9 @@ import { goodsBlock } from "./rules";
 
 type End = 0 | 1;
 
+/** Lines that have a tile in the build bar. */
+export type ShownLine = LineKind;
+
 /** Tiles from one end of a new piece to the other: with both ends it is 20 m long. */
 const FIRST_STEPS = 4;
 /** Pixels around the middle of a grip in which it can be taken. */
@@ -54,7 +57,7 @@ export class LineWork {
 	private grip = { x: 0, y: 0 };
 
 	constructor(
-		readonly line: LineKind,
+		readonly line: ShownLine,
 		private readonly around: LineWorld,
 		near: Tile,
 		/** The ends are steered with keys. */
@@ -97,23 +100,31 @@ export class LineWork {
 			case "blocked":
 				return this.obstacle(plan);
 			case "notOnWater":
-				return t("line.way.water");
+				return t(`line.${this.line}.water`);
 			case "notEnoughGoods": {
 				const player = this.around.player();
 				const missing = player && goodsBlock(player.goods, plan.cost);
 				return missing ?? t("reason.notEnoughGoods");
 			}
+			case "nothingToBuild":
+				return t(`line.${this.line}.there`);
 			default:
 				return t(`reason.${plan.reason}`);
 		}
 	}
 
-	/** What is good about a line that can be built. */
+	/** The line can be built, but nobody could get out any more. */
+	get isWarned(): boolean {
+		return this.plan?.reason === "ok" && this.plan.locksIn === true;
+	}
+
+	/** What is good about a line that can be built, or what to mind. */
 	get praise(): string {
+		if (this.isWarned) return t("wall.locksIn");
 		const there = this.plan?.tiles.filter(({ spot }) => spot !== "new").length;
 		return there
-			? t("line.way.partly", { meters: there * METERS_PER_TILE })
-			: t("line.way.free");
+			? t(`line.${this.line}.partly`, { meters: there * METERS_PER_TILE })
+			: t(`line.${this.line}.free`);
 	}
 
 	private obstacle({ tiles }: LinePlan): string {
@@ -125,7 +136,7 @@ export class LineWork {
 				const [dx, dy] = [x - building.x, y - building.y];
 				return dx >= 0 && dy >= 0 && dx < size && dy < size;
 			});
-		if (blocked.some(isBuiltOn)) return t("line.way.building");
+		if (blocked.some(isBuiltOn)) return t(`line.${this.line}.building`);
 		const kinds = blocked.map(
 			({ x, y }) => TERRAINS[map.terrain[y * map.width + x] as number],
 		);
@@ -339,6 +350,8 @@ export class LineWork {
 		this.around.world.setLine?.({
 			tiles: this.plan?.tiles ?? [],
 			isAllowed: this.plan?.reason === "ok",
+			kind: this.line,
+			isWarned: this.isWarned,
 			ends: [
 				{ ...from, ...look(0) },
 				{ ...to, ...look(1) },

@@ -96,6 +96,8 @@ Der Task gilt erst als fertig, wenn alle Punkte erfüllt und durch Tests oder ei
 
 - **Aus Task_12 (2026-12-28):** Ritter zu Pferd bleiben in gemischten Heeren schwach (bestes Heer mit ihnen Rang 35 von 61). 250 Trefferpunkte und 180 % gegen Schildknechte brächten Rang 19; die festen Werte in `war_layout.rs` und `sim-war.test.ts` müssten dann mit. Der Computer sollte ihr Tempo nutzen.
 
+- **Aus Task_13 (2026-12-28):** Angreifer wählen den billigsten Weg, feindliche Stücke zählen darin nach ihren Trefferpunkten; Lücken werden also schon genutzt. Der Computer besetzt eigene Mauern noch nicht mit Schützen und baut keine Steinmauer.
+
 Taskspezifische Informationen während der Arbeit hier festhalten. Taskübergreifendes gehört in `Roadmap/README.md`.
 
 ## Abschluss-Checkliste

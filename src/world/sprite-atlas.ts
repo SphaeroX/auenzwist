@@ -56,6 +56,9 @@ const PLACES = {
 	mountedKnight1: [1664, 0, 128, 192],
 	signHigher: [1792, 0, 128, 128],
 	signFlee: [1920, 0, 128, 128],
+	signWarning: [1024, 192, 128, 128],
+	signFall: [1152, 192, 128, 128],
+	signMend: [1280, 192, 128, 128],
 } as const satisfies Record<string, readonly [number, number, number, number]>;
 export type SpriteName = keyof typeof PLACES;
 
@@ -311,6 +314,64 @@ function drawFlee(pen: Pen): void {
 	pen.fill(cloth);
 	pen.lineWidth = 1.6;
 	pen.stroke(cloth);
+}
+
+/** May be built, but locks somebody in. As `warning.svg` of the interface. */
+function drawWarning(pen: Pen): void {
+	drawPlate(pen);
+	pen.lineCap = pen.lineJoin = "round";
+	pen.fillStyle = pen.strokeStyle = "#6e4a12";
+	pen.lineWidth = 3;
+	const board = new Path2D("M16 3.500L29.500 28H2.500Z");
+	pen.fill(board);
+	pen.stroke(board);
+	pen.strokeStyle = CHALK;
+	pen.lineWidth = 3.4;
+	pen.stroke(new Path2D("M16 11.500V18.500M16 23.900V24"));
+}
+
+/** Breach in a wall. As `wall-fall.svg` of the interface. */
+function drawFall(pen: Pen): void {
+	drawPlate(pen);
+	pen.lineCap = pen.lineJoin = "round";
+	pen.strokeStyle = INK;
+	pen.lineWidth = 1.5;
+	const paint = (color: string, outline: string): void => {
+		const shape = new Path2D(outline);
+		pen.fillStyle = color;
+		pen.fill(shape);
+		pen.stroke(shape);
+	};
+	paint(
+		"#b9af98",
+		"M2 29.500V8H5V5H8V8H9.500L11 15L9 20L12.500 25L11 29.500ZM30 29.500V8H27V5H24V8H22.500L21 14L23.500 19L20 24L22 29.500Z",
+	);
+	paint("#8f8570", "M9 29.500L11.500 25.500H15L16.500 23L20 25L22.500 29.500Z");
+	pen.strokeStyle = MADDER;
+	pen.lineWidth = 3;
+	pen.stroke(new Path2D("M16 4V18M12 14L16 18.300L20 14"));
+}
+
+/** A wall is being mended. As `wall-mend.svg` of the interface. */
+function drawMend(pen: Pen): void {
+	drawPlate(pen);
+	pen.lineCap = pen.lineJoin = "round";
+	pen.strokeStyle = INK;
+	pen.lineWidth = 1.5;
+	const paint = (color: string, outline: string): void => {
+		const shape = new Path2D(outline);
+		pen.fillStyle = color;
+		pen.fill(shape);
+		pen.stroke(shape);
+	};
+	paint(
+		"#b9af98",
+		"M2 29.500V15H9.500V12.500H13L15 17L18.500 19.500L21 16L23.500 14V11H30V29.500Z",
+	);
+	pen.stroke(new Path2D("M2 22H30M9 22V29.500M22 22V29.500M10 15V22"));
+	paint("#a4acae", "M12.500 3H22V8H12.500Z");
+	pen.lineWidth = 3.4;
+	pen.stroke(new Path2D("M17 8V15.500"));
 }
 
 /** Pail of water: this house gets some. As `folk-water.svg` of the interface. */
@@ -580,6 +641,9 @@ function drawAll(
 		signFree: () => drawVerdict(pen, true),
 		signBlocked: () => drawVerdict(pen, false),
 		signWater: () => drawWater(pen),
+		signWarning: () => drawWarning(pen),
+		signFall: () => drawFall(pen),
+		signMend: () => drawMend(pen),
 		hatched() {
 			pen.fillStyle = "rgba(142,42,35,0.2)";
 			pen.fillRect(0, 0, 128, 128);

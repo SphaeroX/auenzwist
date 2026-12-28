@@ -281,7 +281,7 @@ fn unknown_kinds_and_players_and_wild_numbers_are_refused() {
     let (x, y) = free_star(&sim, 0, &[(4, 0)]);
     let ends = (pack_tile((x, y)), pack_tile((x + 4, y)));
     let before = sim.save();
-    for (player, kind) in [(0, 1), (0, -1), (2, 0), (-1, 0)] {
+    for (player, kind) in [(0, 3), (0, -1), (2, 0), (-1, 0)] {
         let answer = sim.command(player, command::BUILD_LINE, kind, ends.0, ends.1, 0);
         assert_eq!(answer, Reason::UnknownTarget, "{player}, {kind}");
         assert_eq!(

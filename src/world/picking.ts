@@ -6,9 +6,12 @@ import {
 	HUMAN,
 	METERS_PER_TILE,
 	type Snapshot,
+	type WallPiece,
+	type Walls,
 } from "../sim/protocol";
 import type { CameraRig, HeightSource } from "./camera-rig";
 import { castleSolids, type Solid } from "./castle-model";
+import type { Crown } from "./crown";
 import type { FigureTracker } from "./figure-tracker";
 import { placeSigns, SIGN, SIGN_GAP, SIGN_LIFT } from "./labels";
 import type { Pick } from "./view";
@@ -20,6 +23,9 @@ export interface PickWorld {
 	ground: HeightSource;
 	/** Edge length in tiles and height in metres. */
 	shapeOf(kind: BuildingKind): { size: number; height: number };
+	/** Without them nobody stands on a wall. */
+	crown?: Crown;
+	walls?: Walls | null;
 }
 
 /** Radius around a figure in CSS pixels: a target of 44 pixels for a whole man. */
@@ -54,14 +60,15 @@ function hitBox(
 
 /** Squad whose sign lies at a point of the screen, or -1. Walls never cover signs. */
 function signAt(
-	{ rig, snapshot, ground }: PickWorld,
+	{ rig, snapshot, ground, crown }: PickWorld,
 	screenX: number,
 	screenY: number,
 	passes: (squad: number) => boolean,
 ): number {
 	const signs: { id: number; x: number; y: number }[] = [];
 	for (const { id, x, y } of snapshot.squads) {
-		const at = rig.toScreen(x, y, ground.heightAt(x, y) + SIGN_LIFT);
+		const lift = (crown?.ofSquad(id) ?? 0) + SIGN_LIFT;
+		const at = rig.toScreen(x, y, ground.heightAt(x, y) + lift);
 		// Labels count upwards.
 		if (at) signs.push({ id, x: at.x, y: -at.y });
 	}
@@ -121,13 +128,56 @@ function hitBuilding(
 	return nearest;
 }
 
+/** Parapets stand higher than the walk. */
+const PARAPET = 1.4;
+/** Building sites are easy to hit as well. */
+const SITE = 1;
+/** Half the thickness of a wall, in metres. Its tiles are free to walk on beside it. */
+const THICK = 1.6;
+
+/** Distance along the ray to a piece of a wall, or `null`. */
+function hitWall(
+	{ rig, ground, walls }: PickWorld,
+	{ x, y, part, isUp }: WallPiece,
+	ray: ArrayLike<number>,
+): number | null {
+	if (!walls) return null;
+	const half = METERS_PER_TILE / 2;
+	const middle = [(x + 0.5) * METERS_PER_TILE, (y + 0.5) * METERS_PER_TILE];
+	const [mx, mz] = middle as [number, number];
+	const { position } = rig.eye;
+	// Far away from the ray: most of several hundred pieces.
+	const [px, pz] = [position[0] as number, position[2] as number];
+	const [rx, rz] = [ray[0] as number, ray[2] as number];
+	const flat = Math.hypot(rx, rz);
+	if (flat > 0.01 && Math.abs((mx - px) * rz - (mz - pz) * rx) / flat > 4) {
+		return null;
+	}
+	const has = (dx: number, dy: number) =>
+		walls.pieces.some((other) => other.x === x + dx && other.y === y + dy);
+	const isAlongX = has(1, 0) || has(-1, 0);
+	const isAlongY = has(0, 1) || has(0, -1);
+	const [hx, hz] = [
+		isAlongY && !isAlongX ? THICK : half,
+		isAlongX && !isAlongY ? THICK : half,
+	];
+	const base = ground.heightAt(x + 0.5, y + 0.5);
+	const top = isUp ? walls.parts[part].heightMeters + PARAPET : SITE;
+	return hitBox(
+		position,
+		ray,
+		[mx - hx, base - 1, mz - hz],
+		[mx + hx, base + top, mz + hz],
+	);
+}
+
 export function pickAt(
 	world: PickWorld,
 	screenX: number,
 	screenY: number,
 	passOwn = false,
 ): Pick | null {
-	const { rig, figures, snapshot, ground } = world;
+	const { rig, figures, snapshot, ground, crown, walls } = world;
 	const point = rig.groundAt(screenX, screenY);
 	const at = point ?? { x: 0, y: 0 };
 
@@ -145,7 +195,12 @@ export function pickAt(
 		if (passes(figures.squad[slot] as number)) continue;
 		const x = figures.x[slot] as number;
 		const y = figures.y[slot] as number;
-		const screen = rig.toScreen(x, y, ground.heightAt(x, y) + CHEST);
+		const height = ground.heightAt(x, y) + (crown?.lift[slot] ?? 0) + CHEST;
+		const screen = rig.toScreen(
+			x + (crown?.shiftX[slot] ?? 0),
+			y + (crown?.shiftY[slot] ?? 0),
+			height,
+		);
 		if (!screen) continue;
 		const distance = (screen.x - screenX) ** 2 + (screen.y - screenY) ** 2;
 		if (distance < closest) {
@@ -165,21 +220,36 @@ export function pickAt(
 			building = state.id;
 		}
 	}
+	let wall = -1;
+	for (const piece of walls?.pieces ?? []) {
+		const distance = hitWall(world, piece, ray);
+		if (distance !== null && distance < nearest) {
+			nearest = distance;
+			wall = piece.id;
+		}
+	}
+	if (wall >= 0) return { type: "wall", id: wall, ...at };
 	if (building >= 0) return { type: "building", id: building, ...at };
 	return point && { type: "ground", ...point };
 }
 
 export function pickSquadsIn(
-	{ rig, snapshot, ground }: Omit<PickWorld, "figures" | "shapeOf">,
+	{
+		rig,
+		snapshot,
+		ground,
+		crown,
+	}: Omit<PickWorld, "figures" | "shapeOf" | "walls">,
 	x0: number,
 	y0: number,
 	x1: number,
 	y1: number,
 ): number[] {
 	return snapshot.squads
-		.filter(({ owner, x, y }) => {
+		.filter(({ id, owner, x, y }) => {
 			if (owner !== HUMAN) return false;
-			const screen = rig.toScreen(x, y, ground.heightAt(x, y) + CHEST);
+			const lift = (crown?.ofSquad(id) ?? 0) + CHEST;
+			const screen = rig.toScreen(x, y, ground.heightAt(x, y) + lift);
 			return (
 				screen !== null &&
 				screen.x >= Math.min(x0, x1) &&
