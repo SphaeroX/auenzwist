@@ -84,6 +84,8 @@ Der Task gilt erst als fertig, wenn alle Punkte erfüllt und durch Tests oder ei
 
 - **Aus Task_10 (2026-12-27):** Der Computer baut keine Ketten und handelt nur auf "schwer" als Antwort auf den Spieler. Siegquoten "schwer" (Startwerte 5000 bis 5119): ohne Zusatz 41 %, Markt 51 %, Volkssorge 54 %, beides 57 %; Ziel rund 40 %. Anfänger verlieren auf "mittel" durch den Markt (69 statt 82 von 120). Einfaches Verkaufen von Überschuss machte den Computer im Versuch schwächer. Auf 256 Feldern nicht neu gemessen. Tabelle: `docs/demo.md`.
 
+- **Aus Task_12 (2026-12-28):** Die neuen Arten helfen einem einfachen Spieler über ganze Partien kaum (schwer 301 statt 288, mittel 392 statt 427 von 480 Siegen). Der Anfänger ohne Ritter gewinnt auf schwer nur 15 %. Beim Abstimmen mitmessen.
+
 Taskspezifische Informationen während der Arbeit hier festhalten. Taskübergreifendes gehört in `Roadmap/README.md`.
 
 ## Abschluss-Checkliste

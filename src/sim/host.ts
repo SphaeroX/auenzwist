@@ -5,6 +5,7 @@ import type {
 	LandAccess,
 	StateAccess,
 	TradeAccess,
+	WarAccess,
 	WayAccess,
 	WayFieldAccess,
 } from "./engine";
@@ -43,7 +44,12 @@ export class SimHost {
 		private readonly send: (message: FromWorker) => void,
 		private readonly state?: StateAccess &
 			Partial<
-				LandAccess & WayAccess & FolkAccess & TradeAccess & WayFieldAccess
+				LandAccess &
+					WayAccess &
+					FolkAccess &
+					TradeAccess &
+					WarAccess &
+					WayFieldAccess
 			>,
 	) {
 		this.clock.speed = "paused";
@@ -189,6 +195,7 @@ export class SimHost {
 		if (data[SNAPSHOT_HEADER.winner] !== -1) this.running = false;
 		const folk = this.state?.folk?.();
 		const trade = this.state?.trade?.();
+		const war = this.state?.war?.();
 		const { watched } = this;
 		const wayField =
 			watched === null ? undefined : this.state?.wayField?.(watched);
@@ -198,6 +205,7 @@ export class SimHost {
 			...(ways && { ways }),
 			...(folk && { folk }),
 			...(trade && { trade }),
+			...(war && { war }),
 			...(wayField && { wayField }),
 		});
 	}

@@ -17,16 +17,31 @@ import {
 	FIGURE_KINDS,
 	FIGURE_LEVELS,
 	type FigureKind,
+	type FigureLevel,
+	figureLevelOf,
 	figureModel,
 	loadModel,
+	type SkinnedMesh,
 } from "./figure-models";
-import { FALLEN_MS, type FigureTracker } from "./figure-tracker";
+import { FALLEN_MS, type FigureTracker, GAIT_NAMES } from "./figure-tracker";
 import type { Ground } from "./ground";
+import { horseModel } from "./horse-model";
+import {
+	createHorseTexture,
+	type Gait,
+	HORSE_CLIPS,
+	HORSE_OF,
+} from "./horse-skeleton";
 import { clothOf, PLAIN_CLOTH } from "./houses";
 import { writePlacement } from "./instance-list";
 import { clamp, smoothstep } from "./noise";
 import type { QualitySettings } from "./quality";
-import { CLIP_FRAMES, CLIPS, createBoneTexture } from "./skeleton";
+import {
+	CLIP_FRAMES,
+	CLIPS,
+	createBoneTexture,
+	joinTextures,
+} from "./skeleton";
 import type { SpriteLayer } from "./sprites";
 
 const ANIMATION = "bakedVertexAnimationSettingsInstanced";
@@ -36,6 +51,8 @@ const FALL_MS = 900;
 /** Fallen figures sink into the ground in their last moments. */
 const SINK_MS = 1200;
 const NEAR_LOAD_PIXELS = 14;
+/** Under the trees men are lit a little more, or nobody would find them. */
+const IN_FOREST = 1.36;
 const EAST = [1, 0, 0] as const;
 const SOUTH = [0, 0, 1] as const;
 
@@ -61,7 +78,8 @@ export function createCrowd(
 	shadows: ShadowGenerator,
 	settings: QualitySettings,
 ): Crowd {
-	const bones = createBoneTexture();
+	const men = createBoneTexture();
+	const bones = joinTextures([men, createHorseTexture()]);
 	const animation = new BakedVertexAnimationManager(scene);
 	animation.texture = RawTexture.CreateRGBATexture(
 		bones.data,
@@ -77,11 +95,13 @@ export function createCrowd(
 	animation.time = 0;
 	const skeleton = new Skeleton("figures", "figures", scene);
 
-	const batches = {} as Record<FigureKind, FigureBatch[]>;
-	for (const kind of FIGURE_KINDS) {
-		batches[kind] = FIGURE_LEVELS.map(({ name }, level) => {
-			const source = figureModel(kind, name);
-			const mesh = createMesh(`${kind} ${name}`, source, material, scene);
+	const inLevels = (
+		title: string,
+		build: (name: FigureLevel["name"]) => SkinnedMesh,
+	): FigureBatch[] =>
+		FIGURE_LEVELS.map(({ name }, level) => {
+			const source = build(name);
+			const mesh = createMesh(`${title} ${name}`, source, material, scene);
 			mesh.setVerticesData(
 				VertexBuffer.MatricesIndicesKind,
 				source.boneIndices,
@@ -102,7 +122,12 @@ export function createCrowd(
 			const batch = new Batch(mesh, { tint: 4, [ANIMATION]: 4 } as const, 64);
 			return level < settings.shadowLevels ? batch.castShadows(shadows) : batch;
 		});
+	const batches = {} as Record<FigureKind, FigureBatch[]>;
+	for (const kind of FIGURE_KINDS) {
+		batches[kind] = inLevels(kind, (name) => figureModel(kind, name));
 	}
+	const horses = inLevels("horse", horseModel);
+	const skinned = [...Object.values(batches), horses].flat();
 	const loads = WARES.map((good) => {
 		const mesh = createMesh(`load ${good}`, loadModel(good), material, scene);
 		mesh.receiveShadows = true;
@@ -112,10 +137,8 @@ export function createCrowd(
 
 	const crowd: Crowd = {
 		bystanders: [],
-		update(eye, pixelHeight, { shadowLevels }, marks) {
-			for (const kind of FIGURE_KINDS) {
-				for (const batch of batches[kind]) batch.list.begin();
-			}
+		update(eye, pixelHeight, { shadowLevels, figureLimits }, marks) {
+			for (const batch of skinned) batch.list.begin();
 			for (const load of loads) load.list.begin();
 			drawn.fill(0);
 			const grown = 1 + 0.25 * smoothstep(60, 200, eye.distance);
@@ -135,6 +158,7 @@ export function createCrowd(
 				fallen: number,
 				activity: number,
 				walked: number,
+				gait: Gait,
 			): void => {
 				const x = tileX * METERS_PER_TILE;
 				const z = tileY * METERS_PER_TILE;
@@ -145,17 +169,16 @@ export function createCrowd(
 					(x - ex) * fx + (y - ey) * fy + (z - ez) * fz,
 				);
 				const pixels = (MAN * grown * perMeter) / depth;
-				let level = 0;
-				while (
-					level < FIGURE_LEVELS.length - 1 &&
-					(pixels < (FIGURE_LEVELS[level]?.pixels ?? 0) ||
-						(drawn[level] as number) >= (FIGURE_LEVELS[level]?.limit ?? 0))
-				) {
-					level++;
-				}
+				const level = figureLevelOf(pixels, drawn, figureLimits);
 				drawn[level] = (drawn[level] as number) + 1;
 
-				const clip = fallen > 0 ? "fall" : clipOf(kind, activity, carried >= 0);
+				const isRider = kind === "mountedKnight";
+				const clip =
+					fallen > 0
+						? isRider
+							? "rideFall"
+							: "fall"
+						: clipOf(kind, activity, carried >= 0, gait);
 				const cycle =
 					fallen > 0
 						? clamp(fallen / FALL_MS, 0, 0.999)
@@ -165,24 +188,6 @@ export function createCrowd(
 						? smoothstep(FALLEN_MS - SINK_MS, FALLEN_MS, fallen) * 0.5
 						: 0;
 
-				const { list } = (batches[kind] as FigureBatch[])[level] as FigureBatch;
-				const at = list.add();
-				writePlacement(
-					list.data.matrix,
-					at * 16,
-					sin,
-					cos,
-					grown,
-					x,
-					y - sunk,
-					z,
-				);
-				const settingsOf = list.data[ANIMATION];
-				const row = CLIPS[clip] * CLIP_FRAMES;
-				settingsOf[at * 4] = row;
-				settingsOf[at * 4 + 1] = row + CLIP_FRAMES - 1;
-				settingsOf[at * 4 + 2] = Math.floor(cycle * CLIP_FRAMES) + 0.5;
-				settingsOf[at * 4 + 3] = 0;
 				const cloth =
 					kind === "civilian"
 						? (PLAIN_CLOTH[Math.abs(id) % PLAIN_CLOTH.length] as readonly [
@@ -191,11 +196,29 @@ export function createCrowd(
 								number,
 							])
 						: clothOf(owner, eye.distance);
-				const { tint } = list.data;
-				tint[at * 4] = cloth[0];
-				tint[at * 4 + 1] = cloth[1];
-				tint[at * 4 + 2] = cloth[2];
-				tint[at * 4 + 3] = 1.02 + ((Math.abs(id) * 0.37) % 1) * 0.16;
+				const light =
+					(1.02 + ((Math.abs(id) * 0.37) % 1) * 0.16) *
+					(ground.terrainAt(tileX, tileY) === "forest" ? IN_FOREST : 1);
+				const put = (batch: FigureBatch, row: number): void => {
+					const { list } = batch;
+					const at = list.add();
+					const { matrix, tint, [ANIMATION]: frames } = list.data;
+					writePlacement(matrix, at * 16, sin, cos, grown, x, y - sunk, z);
+					frames[at * 4] = row;
+					frames[at * 4 + 1] = row + CLIP_FRAMES - 1;
+					frames[at * 4 + 2] = Math.floor(cycle * CLIP_FRAMES) + 0.5;
+					frames[at * 4 + 3] = 0;
+					tint[at * 4] = cloth[0];
+					tint[at * 4 + 1] = cloth[1];
+					tint[at * 4 + 2] = cloth[2];
+					tint[at * 4 + 3] = light;
+				};
+				put(batches[kind][level] as FigureBatch, CLIPS[clip] * CLIP_FRAMES);
+				const mount = HORSE_OF[clip];
+				if (mount) {
+					const row = men.height + HORSE_CLIPS[mount] * CLIP_FRAMES;
+					put(horses[level] as FigureBatch, row);
+				}
 
 				if (level >= shadowLevels && sunk === 0 && pixels > 7) {
 					marks.add(
@@ -204,9 +227,9 @@ export function createCrowd(
 						y + 0.06,
 						z - 0.1,
 						EAST,
-						1.7 * grown,
+						(isRider ? 3 : 1.7) * grown,
 						SOUTH,
-						1.2 * grown,
+						(isRider ? 2.4 : 1.2) * grown,
 						0,
 						0,
 						0,
@@ -243,6 +266,7 @@ export function createCrowd(
 					figures.fallen[slot] as number,
 					figures.activity[slot] as number,
 					figures.walked[slot] as number,
+					GAIT_NAMES[figures.gait[slot] as number] ?? "walk",
 				);
 			}
 			for (const { id, owner, x, y, yaw } of crowd.bystanders) {
@@ -258,11 +282,10 @@ export function createCrowd(
 					0,
 					STANDING,
 					0,
+					"walk",
 				);
 			}
-			for (const kind of FIGURE_KINDS) {
-				for (const batch of batches[kind]) batch.upload();
-			}
+			for (const batch of skinned) batch.upload();
 			for (const load of loads) load.upload();
 		},
 	};

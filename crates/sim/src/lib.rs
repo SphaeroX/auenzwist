@@ -33,6 +33,8 @@ mod snapshot;
 mod store;
 pub mod trade;
 pub mod trails;
+mod troops;
+mod war;
 mod workshops;
 
 pub use lines::{LinePlan, Stretch, pack_tile};
@@ -42,3 +44,4 @@ pub use save::{Checksums, Difference, Part, SaveProblem, differences};
 pub use shortage::Lack;
 pub use sim::{Building, Event, Player, Projectile, Sim, Soldier, Squad, Task, Worker};
 pub use snapshot::{definition_words, folk_definition_words, works_definition_words};
+pub use war::{Arc, war_definition_words};

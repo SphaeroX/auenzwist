@@ -1,10 +1,10 @@
 import { t } from "../i18n";
 import {
 	ALL_BUILDINGS,
+	ALL_TROOPS,
 	type EventKind,
 	type GameEvent,
 	HUMAN,
-	TROOPS,
 } from "../sim/protocol";
 
 export type Tone = "info" | "success" | "warning" | "error";
@@ -58,7 +58,7 @@ function describe(
 	frontAt: FrontAt,
 ): { tone: Tone; text: string } | null {
 	const building = ALL_BUILDINGS[event.a];
-	const troop = TROOPS[event.a];
+	const troop = ALL_TROOPS[event.a];
 	const own = event.owner === HUMAN;
 	switch (event.kind) {
 		case "buildingFinished":
@@ -197,6 +197,12 @@ export class News {
 	warn(text: string, now: number): void {
 		const until = now + SHOWN_MS.warning;
 		this.show({ tone: "warning", text, place: null, until, once: true }, now);
+	}
+
+	/** The same about a place, as often as it happens. */
+	warnAt(text: string, place: Message["place"], now: number): void {
+		const until = now + SHOWN_MS.warning;
+		this.show({ tone: "warning", text, place, until }, now);
 	}
 
 	/** Tells what the interface itself notices. */

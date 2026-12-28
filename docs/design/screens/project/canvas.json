@@ -548,6 +548,83 @@
    "w": 1440,
    "h": 1760,
    "title": "Waren und Handel: Texte und Zustände"
+  },
+  "DeskTraining.dc.html": {
+   "x": 0,
+   "y": 35300,
+   "w": 1440,
+   "h": 900,
+   "title": "Waffenhaus: Trupp ausrüsten"
+  },
+  "DeskTrainingLocked.dc.html": {
+   "x": 1520,
+   "y": 35300,
+   "w": 1440,
+   "h": 900,
+   "title": "Waffenhaus: Gebäude fehlen"
+  },
+  "DeskTroopsForm.dc.html": {
+   "x": 3040,
+   "y": 35300,
+   "w": 1440,
+   "h": 900,
+   "title": "Formation und Wirkung"
+  },
+  "DeskTroopsHeight.dc.html": {
+   "x": 0,
+   "y": 36340,
+   "w": 1440,
+   "h": 900,
+   "title": "Höhenvorteil"
+  },
+  "DeskTroopsFlee.dc.html": {
+   "x": 1520,
+   "y": 36340,
+   "w": 1440,
+   "h": 900,
+   "title": "Trupp flieht"
+  },
+  "DeskTroopsRefill.dc.html": {
+   "x": 3040,
+   "y": 36340,
+   "w": 1440,
+   "h": 900,
+   "title": "Gesammelt, wird aufgefüllt"
+  },
+  "DeskTroopsMerge.dc.html": {
+   "x": 0,
+   "y": 37380,
+   "w": 1440,
+   "h": 900,
+   "title": "Trupps zusammenlegen"
+  },
+  "DeskTroopsDismiss.dc.html": {
+   "x": 1520,
+   "y": 37380,
+   "w": 1440,
+   "h": 900,
+   "title": "Entlassen mit Rückfrage"
+  },
+  "DeskSapper.dc.html": {
+   "x": 3040,
+   "y": 37380,
+   "w": 1440,
+   "h": 900,
+   "title": "Pioniere bessern aus"
+  },
+  "DeskSettingsSound.dc.html": {
+   "x": 0,
+   "y": 38420,
+   "w": 1440,
+   "h": 900,
+   "title": "Einstellungen mit Kampfgeräuschen"
+  },
+  "WarMarks.dc.html": {
+   "x": 0,
+   "y": 39460,
+   "w": 1440,
+   "h": 2080,
+   "title": "Truppen und Kampf: Texte und Zustände"
   }
  },
  "order": [
@@ -627,7 +704,18 @@
   "DeskMill.dc.html",
   "DeskSmithy.dc.html",
   "DeskLanding.dc.html",
-  "TradeMarks.dc.html"
+  "TradeMarks.dc.html",
+  "DeskTraining.dc.html",
+  "DeskTrainingLocked.dc.html",
+  "DeskTroopsForm.dc.html",
+  "DeskTroopsHeight.dc.html",
+  "DeskTroopsFlee.dc.html",
+  "DeskTroopsRefill.dc.html",
+  "DeskTroopsMerge.dc.html",
+  "DeskTroopsDismiss.dc.html",
+  "DeskSapper.dc.html",
+  "DeskSettingsSound.dc.html",
+  "WarMarks.dc.html"
  ],
  "notes": {
   "t1": {
@@ -717,6 +805,13 @@
    "x": 0,
    "y": 29700,
    "text": "Warenketten, Markt und Flöße (vom Agenten entschieden (Auftrag vom 2026-12-25))",
+   "kind": "title1",
+   "maxW": 3440
+  },
+  "t13": {
+   "x": 0,
+   "y": 35000,
+   "text": "Truppen und Kampf (vom Agenten entschieden, Auftrag vom 2026-12-25)",
    "kind": "title1",
    "maxW": 3440
   }

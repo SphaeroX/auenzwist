@@ -159,6 +159,22 @@ Vom Agenten entschieden (Auftrag vom 2026-12-25). Herleitung und Preise: `docs/r
 - **Anzeige in der Welt:** `work-models.ts` enthält die acht Gebäude (`WORK_ARCHITECTS`), das Mühlrad ist ein eigenes Teil (`wheel`), das `structures.ts` dreht. `raft-course.ts` rechnet den Weg des Floßes wie `mooring` in `trade.rs`, für Vorschau und Band; wer eines ändert, ändert beide. `rafts.ts` zeichnet Floß und Ladung zwischen zwei Schnappschüssen und sagt mit `isInFairway`, welche Zierboote weichen. `facing` in `building-look.ts` wendet Fischer, Mühle und Anlegestelle zum offenen Wasser.
 - **Computergegner:** baut keine Ketten. Nur auf "schwer" (`OpponentData::trades`) antwortet er auf einen fertigen Markt des Spielers mit einem eigenen, verkauft Holz und Stein über 200 und kauft Eisen. Mehr Ritter bildet er erst aus, wenn der Spieler selbst Eisen gekauft hat (`IRON_ANSWERS`: ab 40 und ab 120 Stück je ein Trupp mehr unter vieren), und nur dann legt er mehr als 40 Eisen auf Vorrat. Hat der Spieler Markt und Festwiese, baut auch der Computer eine Festwiese. Ohne Markt des Spielers ändert sich nichts; handelte er immer, gewänne der Spieler ohne Markt auf "schwer" nur 26 statt 39 % (Messung in `docs/demo.md`). Volle Wirtschaft: Task_15.
 
+## Simulation: Truppen und Gefecht
+
+Vom Agenten entschieden (Auftrag vom 2026-12-25). Regeln und Werte: `docs/demo.md`, "Regeln".
+
+- **`troops.rs`:** alle Werte der sechs Arten (`TROOPS`), der Formationen (`FORMATIONS`) und des Gefechts als Tabellen. `Troop::ALL` sind die ersten drei, `EVERY` alle. Wer hier etwas ändert, misst Konter und Siegquoten neu.
+- **`combat.rs`** rechnet Schaden in Hundertsteln und rundet erst in `hurt`, sonst gingen 20 % Höhe bei kleinen Werten verloren.
+- **`war.rs`:** Höhe, Flugbogen, Flucht und Pioniere. `Squad::stand` ist die Bodenhöhe, gemessen bis zum Beginn des Kampfs. `arc` folgt aus Boden und Entfernung und steht nicht im Spielstand. `step_flight` beendet jede Flucht: Der kürzeste Weg zur Burg (`flight_way`) kann nur kleiner werden; ohne Fortschritt verlässt der Trupp nach `LOST_AFTER` das Feld.
+- **Ruhe:** Liegen die Plätze zweier Trupps aufeinander, bleibt ein Mann stehen, statt endlos zu drängen (`settles` in `movement.rs`).
+- **Computergegner:** `Opponent::answer` wählt den Konter zum Heer, das er sieht; `answers` in `OpponentData` sagt, jeder wievielte Trupp das ist.
+- **Schnittstelle:** `sim_war_definitions` hängt als vierter Teil an den Definitionen und nennt alle Arten, Formationen und Regeln (`Definitions.war`), `sim_definitions` weiter nur die ersten drei. `sim_war` reist mit jedem Schnappschuss (`Snapshot.war`): Flucht, Höhe, Arbeit, Waffen und Boden je Trupp, Bogen je Pfeil in der Reihenfolge der Geschosse. `ALL_TROOPS` in `protocol.ts` nennt alle Arten, `TROOPS` die ersten drei.
+- **Oberfläche:** `src/ui/troops.ts` nennt Reihenfolge, Stärken, fehlende Gebäude und Wirkung der Formationen, `war-news.ts` macht aus zwei Schnappschüssen Meldungen, `parts/training-panel.ts` und `parts/squad-panel.ts` zeichnen. Fliehende Trupps überspringt `Match` bei jedem Befehl.
+- **Figuren:** Alle Männer und Pferde teilen sich eine Knochentextur (`joinTextures` in `skeleton.ts`). `horse-skeleton.ts` rechnet Schritt, Trab und Galopp mit gebeugten Beinen, damit Hufe nicht gleiten, `horse-model.ts` baut das Pferd. `figure-tracker.ts` wählt die Gangart nach dem Tempo. Neue Arten brauchen eine Kleidung in `figure-models.ts` und eine Zeile in `figure-look.ts`. `createCrowd` legt alle Stapel beim Laden an, darum wärmt `drawHidden` sie mit vor.
+- **Männer im Wald** sind um den Faktor `IN_FOREST` (`crowd.ts`) heller, sonst gingen sie im Schatten der Bäume unter.
+- **Zeichen und Pfeile:** Der Atlas (`sprite-atlas.ts`) misst 2048 x 1024 und hält je Haus sechs Artzeichen, dazu Höhe und Flucht. `arrow-path.ts` rechnet die Flughöhe aus Boden und Bogen der Simulation.
+- **Ton:** `src/sound/` gehört nur zur Anzeige. `voices.ts` rechnet die Wellen, `battle-ear.ts` entscheidet aus den Schnappschüssen, was am Ort der Kamera zu hören ist, `battle-sound.ts` spielt es ab der ersten Eingabe (vorher erlaubt der Browser nichts). `sound-settings.ts` merkt Schalter und Lautstärke (`localStorage`, `auenzwist.sound`).
+
 ## Simulation: Wege und andere Linien
 
 Vom Agenten entschieden (Auftrag vom 2026-12-25). Regeln und Preise: `docs/demo.md`, "Regeln".
@@ -234,6 +250,16 @@ Schlussmessung vom 25.12.2026, Intel UHD, WebGL2, "low", 1200 x 675, dieselbe ge
 - Nachmessung nach den letzten Korrekturen (Ruine, Rauch, Wege), wieder 3 Läufe: 11,1 / 12,0 / 10,4 / 13,9 / 9,5 / 11,1 ms, also 5 bis 13 % schneller als Demo 1 im selben Durchgang.
 - RTX, WebGPU, "high", 1600 x 900: 0,8 bis 1,0 ms (Demo 1 0,6 bis 0,7 ms).
 
+Gefecht 400 gegen 400 vom 27.12.2026 (`tests/pages/war.html`, WebGL2, 1200 x 675, 3 Läufe abwechselnd, ohne Bildratengrenze, ohne Simulation), vorher ist der Stand vor Task_12:
+
+| Szene | Intel UHD, "low" | RTX 4080, "high" | Zeichenaufrufe, Dreiecke auf "low" / "high" |
+| --- | --- | --- | --- |
+| drei alte Arten, vorher | 18,3 ms | 4,0 ms | 37, 462.720 / 45, 1.160.890 |
+| drei alte Arten, jetzt | 18,3 ms | 4,2 ms | gleich |
+| alle sechs Arten, jetzt | 20,8 ms | 4,4 ms | 45, 536.534 / 61, 1.308.518 |
+
+Seit dem 28.12.2026 zeichnet "low" höchstens 24 Figuren voll und 90 in der mittleren Stufe (`figureLimits` in `quality.ts`), "medium" und "high" wie bisher 60 und 220. Dieselbe Szene auf der Intel UHD, 3 Läufe: 15,1 bis 15,4 ms mit allen sechs Arten (43 Aufrufe, 321.045 Dreiecke), 13,2 bis 13,7 ms mit den drei alten (36, 283.996). Das liegt unter 16,7 ms, aber ohne Simulation und Oberfläche.
+
 ## Auslieferung
 
 `vite.config.ts` baut mit relativen Pfaden (`base: "./"`), damit das Spiel in jedem Unterordner läuft. Pfade zu Dateien aus `public/` im Code deshalb immer mit `import.meta.env.BASE_URL` beginnen. Der Workflow `check-and-publish.yml` prüft jeden Push; veröffentlicht wird genau der geprüfte Bau und nur nach Freigabe: [deployment.md](deployment.md).
@@ -252,7 +278,7 @@ Schlussmessung vom 25.12.2026, Intel UHD, WebGL2, "low", 1200 x 675, dieselbe ge
 
 | Ordner | Inhalt |
 | --- | --- |
-| `crates/sim/` | Simulation; Gebäude und Linien als reine Tabellen in `buildings.rs`, übrige Werte in `data.rs` |
+| `crates/sim/` | Simulation; Gebäude und Linien als reine Tabellen in `buildings.rs`, Truppen in `troops.rs`, übrige Werte in `data.rs` |
 | `src/sim/` | Vertrag, Worker, Taktung, Übersetzung der Puffer |
 | `src/world/` | 3D-Welt mit Babylon.js; Vertrag zur Oberfläche in `view.ts` |
 | `src/ui/`, `src/input/` | Oberfläche und Ablauf; Maus, Touch und Tastatur, siehe unten |

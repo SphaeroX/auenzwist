@@ -20,6 +20,9 @@ const DEMO = [
 	"**/trade-determinism.spec.ts",
 	"**/trade.spec.ts",
 	"**/way-field.spec.ts",
+	"**/war-determinism.spec.ts",
+	"**/war-pause.spec.ts",
+	"**/war.spec.ts",
 	"**/ways-determinism.spec.ts",
 	"**/ways.spec.ts",
 ];

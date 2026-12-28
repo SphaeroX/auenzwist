@@ -7,7 +7,8 @@ import {
 import { formatSeconds } from "../format";
 import type { Match } from "../match";
 import { h, type VNode } from "../vdom";
-import { bar, demolishButton } from "./building-panel";
+import { bar } from "./bar";
+import { demolishButton } from "./building-panel";
 import { closeButton, icon, nameField, prioritySwitch } from "./common";
 
 /** A chosen piece of a way. Board: `DeskWaySelected`. */

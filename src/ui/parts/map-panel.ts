@@ -3,9 +3,10 @@ import type { WorldView } from "../../world/view";
 import type { Match } from "../match";
 import { mapToTile } from "../minimap";
 import { h, type VNode } from "../vdom";
-import { TROOP_ICONS } from "./building-panel";
+
 import { button, closeButton, icon } from "./common";
 import { groupName } from "./squad-panel";
+import { TROOP_ICONS } from "./training-panel";
 
 /** Per press of a button. */
 const ZOOM_STEP = 0.12;

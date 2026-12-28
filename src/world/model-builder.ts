@@ -37,6 +37,19 @@ export interface LatheRing {
 	front?: Surface;
 }
 
+/** Ring of a body that lies along its way: across is x, `up` leads in the plane beside it. */
+export interface LoftRing {
+	at: Vec3;
+	up: readonly [y: number, z: number];
+	/** Radii across, upwards and downwards. */
+	rx: number;
+	top: number;
+	low: number;
+	surface: Surface;
+	/** Surface of the upper side, if different. */
+	back?: Surface;
+}
+
 /** Column-major 3x4: three axes and the origin. */
 type Frame = readonly number[];
 const IDENTITY: Frame = [1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0];
@@ -425,6 +438,60 @@ export class ModelBuilder {
 			}
 			const j = rings.length - 1;
 			this.indices.push(top, at(j, i), at(j, i + 1));
+		}
+		return this;
+	}
+
+	/** Body of rings along any way beside the middle plane, closed at both ends. */
+	loft(rings: readonly LoftRing[], segments: number): this {
+		const place = (ring: LoftRing, i: number): Vec3 => {
+			const angle = (2 * Math.PI * i) / segments;
+			const [s, c] = [Math.sin(angle), Math.cos(angle)];
+			const high = c * (c > 0 ? ring.top : ring.low);
+			const [uy, uz] = unit([0, ...ring.up]).slice(1) as [number, number];
+			const [x, y, z] = ring.at;
+			return [x + s * ring.rx, y + uy * high, z + uz * high];
+		};
+		const first = rings[0] as LoftRing;
+		const last = rings[rings.length - 1] as LoftRing;
+		const way = minus(last.at, first.at);
+		const [uy, uz] = first.up;
+		// Whether the rings turn to the right on their way.
+		const isRight = way[2] * uy - way[1] * uz > 0;
+		const start = this.vertexCount;
+		let along = 0;
+		for (const [j, ring] of rings.entries()) {
+			const before = rings[j - 1] ?? ring;
+			const after = rings[j + 1] ?? ring;
+			along += Math.hypot(...minus(ring.at, before.at));
+			for (let i = 0; i < segments; i++) {
+				const around = minus(place(ring, i + 1), place(ring, i - 1));
+				const on = minus(place(after, i), place(before, i));
+				const normal = unit(isRight ? cross(on, around) : cross(around, on));
+				const isBack = Math.cos((2 * Math.PI * i) / segments) > 0.6;
+				this.vertex(
+					place(ring, i),
+					normal,
+					((2 * Math.PI * i) / segments) * ring.rx,
+					along,
+					(isBack && ring.back) || ring.surface,
+					1,
+				);
+			}
+		}
+		const push = (a: number, b: number, c: number) =>
+			isRight ? this.indices.push(a, c, b) : this.indices.push(a, b, c);
+		const at = (j: number, i: number) => start + j * segments + (i % segments);
+		for (let j = 0; j < rings.length - 1; j++) {
+			for (let i = 0; i < segments; i++) {
+				push(at(j, i), at(j, i + 1), at(j + 1, i));
+				push(at(j + 1, i), at(j, i + 1), at(j + 1, i + 1));
+			}
+		}
+		for (let i = 1; i < segments - 1; i++) {
+			const j = rings.length - 1;
+			push(at(0, 0), at(0, i + 1), at(0, i));
+			push(at(j, 0), at(j, i), at(j, i + 1));
 		}
 		return this;
 	}

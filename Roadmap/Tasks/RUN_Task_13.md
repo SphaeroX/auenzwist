@@ -67,6 +67,8 @@ Der Task gilt erst als fertig, wenn alle Punkte erfüllt und durch Tests oder ei
 
 - **Aus Task_11 (2026-12-27):** Ebenen für Mauerkronen sind im Research-Dokument nur entworfen. Einstürze und Tore über `ways_changed` melden, dann reparieren sich die Felder selbst. Der Zug durch ein Tor ist nur mit dem Test `gate` geprüft, nicht mit 300 Mann.
 
+- **Aus Task_12 (2026-12-28):** Pioniere bauen und bessern aus (1 Holz je 40 Trefferpunkte); Mauern müssen dort einbezogen werden. Höhenvorteil ab 1 m Unterschied (20 % mehr Schaden) gilt nur für den Boden, nicht für Mauerkronen.
+
 Taskspezifische Informationen während der Arbeit hier festhalten. Taskübergreifendes gehört in `Roadmap/README.md`.
 
 ## Abschluss-Checkliste

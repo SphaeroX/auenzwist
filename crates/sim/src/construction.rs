@@ -277,6 +277,15 @@ impl Sim {
         if barracks.queue.len() >= QUEUE_LIMIT {
             return Err(Reason::QueueFull);
         }
+        // What is missing for good comes before what is missing at the moment.
+        for &kind in troop.data().needs {
+            if !self.finished(player).any(|building| building.kind == kind) {
+                return Err(match kind {
+                    Kind::Smithy => Reason::NeedsSmithy,
+                    _ => Reason::NeedsGrainField,
+                });
+            }
+        }
         if !self.can_pay(player, &troop.data().cost) {
             return Err(Reason::NotEnoughGoods);
         }

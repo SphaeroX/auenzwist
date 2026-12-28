@@ -14,6 +14,7 @@ use crate::sim::Sim;
 use crate::snapshot::{
     definition_words, folk_definition_words, map_words, places_words, works_definition_words,
 };
+use crate::war::war_definition_words;
 use std::cell::RefCell;
 
 #[derive(Default)]
@@ -36,6 +37,8 @@ struct Session {
     trade_definitions: Vec<i32>,
     trade: Vec<i32>,
     way_field: Vec<i32>,
+    war_definitions: Vec<i32>,
+    war: Vec<i32>,
 }
 
 impl Session {
@@ -45,6 +48,7 @@ impl Session {
         self.definitions = definition_words();
         self.folk_definitions = folk_definition_words();
         self.trade_definitions = works_definition_words();
+        self.war_definitions = war_definition_words();
         self.snapshot.clear();
         self.sim = Some(sim);
     }
@@ -274,6 +278,31 @@ pub extern "C" fn sim_trade() -> *const i32 {
 #[unsafe(no_mangle)]
 pub extern "C" fn sim_trade_len() -> u32 {
     with(|session| session.trade.len() as u32)
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn sim_war_definitions() -> *const i32 {
+    with(|session| session.war_definitions.as_ptr())
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn sim_war_definitions_len() -> u32 {
+    with(|session| session.war_definitions.len() as u32)
+}
+
+/// Layout: `Sim::war_words`.
+#[unsafe(no_mangle)]
+pub extern "C" fn sim_war() -> *const i32 {
+    with(|session| {
+        session.war = session.sim.as_ref().map(Sim::war_words).unwrap_or_default();
+        session.war.as_ptr()
+    })
+}
+
+/// Length of the last list of squads and arrows.
+#[unsafe(no_mangle)]
+pub extern "C" fn sim_war_len() -> u32 {
+    with(|session| session.war.len() as u32)
 }
 
 /// Only for finding mistakes. Layout: `Sim::way_field_words`.

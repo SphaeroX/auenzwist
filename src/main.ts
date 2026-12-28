@@ -8,6 +8,7 @@ import "./ui/styles/tokens.css";
 import "./ui/styles/design.css";
 import "./ui/styles/settings.css";
 import "./ui/styles/app.css";
+import "./ui/styles/war.css";
 import { startApp } from "./ui/app";
 
 const root = document.querySelector<HTMLElement>("#app");

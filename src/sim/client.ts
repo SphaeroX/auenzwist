@@ -5,6 +5,7 @@ import {
 	decodeMap,
 	decodeSnapshot,
 	decodeTrade,
+	decodeWar,
 	decodeWayField,
 	decodeWays,
 } from "./decode";
@@ -109,6 +110,7 @@ export function createSimClient(worker = startWorker()): WaySimClient {
 				latest = decodeSnapshot(data.data);
 				if (data.folk) latest.folk = decodeFolk(data.folk);
 				if (data.trade) latest.trade = decodeTrade(data.trade);
+				if (data.war) latest.war = decodeWar(data.war);
 				const wayField = data.wayField && decodeWayField(data.wayField);
 				if (wayField) latest.wayField = wayField;
 				for (const listener of snapshots) listener(latest);

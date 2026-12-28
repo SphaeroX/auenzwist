@@ -5,6 +5,7 @@ import type { MatchAction, MatchState } from "../input/keys";
 import type { Frame } from "../input/pointer";
 import {
 	ALL_BUILDINGS,
+	ALL_TROOPS,
 	type BuildingDefinition,
 	type BuildingKind,
 	type BuildingState,
@@ -27,7 +28,7 @@ import {
 	type SquadState,
 	type Stretch,
 	TICKS_PER_SECOND,
-	TROOPS,
+	type TroopDefinition,
 	type TroopKind,
 	tileOperand,
 	UNITS_PER_TILE,
@@ -54,7 +55,9 @@ import { buildBlock, formationBlock, goodsBlock, trainBlock } from "./rules";
 import { type SiteTrouble, siteTrouble, steepGround, steepTiles } from "./site";
 import { finishedMarket, isOpenMarket, offers, purposeOf } from "./trade";
 import { TradeNews } from "./trade-news";
+import { missingBuildings, needSentences } from "./troops";
 import { wallDistance } from "./wall";
+import { WarNews } from "./war-news";
 
 type Zone =
 	| { type: "rest" }
@@ -156,6 +159,10 @@ export class Match {
 	/** Selection frame on the screen while it is drawn. */
 	marquee: Frame | null = null;
 	groups: number[][] = [[], [], []];
+	/** The kind of troop that the barracks explain in words. */
+	touchedTroop: TroopKind | null = null;
+	/** What the player told his sappers to work on, by squad. */
+	private readonly works = new Map<number, number>();
 
 	private zoneNow: Zone = { type: "rest" };
 	private hidden = false;
@@ -182,6 +189,7 @@ export class Match {
 	private readonly world: WorldView;
 	private readonly now: () => number;
 	private readonly tradeNews: TradeNews;
+	private readonly warNews: WarNews;
 	private readonly lackMemory = new LackMemory();
 	private readonly unsubscribe: () => void;
 	private readonly unsubscribeWays: (() => void) | undefined;
@@ -197,6 +205,7 @@ export class Match {
 		this.guide = options.guide ? this.newGuide() : null;
 		this.income = new Income(options.definitions);
 		this.tradeNews = new TradeNews(this.news, options.definitions);
+		this.warNews = new WarNews(this.news, this.sizeOf);
 		this.unsubscribe = this.sim.onSnapshot((snapshot) =>
 			this.receive(snapshot),
 		);
@@ -378,6 +387,13 @@ export class Match {
 		);
 	}
 
+	/** Tiles from the wall of the own castle, or none without one. */
+	distanceToCastle(x: number, y: number): number {
+		const castle = this.ownBuildings.find(({ kind }) => kind === "castle");
+		if (!castle) return Number.POSITIVE_INFINITY;
+		return wallDistance(castle, this.sizeOf("castle"), x, y);
+	}
+
 	private frontAt(x: number, y: number): Front {
 		const distance = (building: BuildingState) =>
 			wallDistance(building, this.definition(building.kind).size, x, y);
@@ -440,7 +456,8 @@ export class Match {
 		this.snapshot = snapshot;
 		this.income.add(snapshot);
 		this.chronicle.add(snapshot);
-		this.news.add(snapshot.events, this.now());
+		const events = this.warNews.add(before, snapshot, this.now());
+		this.news.add(events, this.now());
 		this.tellComplete(before, snapshot);
 		this.tellWear(before, snapshot);
 		this.tellMovement(before, snapshot);
@@ -813,27 +830,85 @@ export class Match {
 		return reason;
 	}
 
-	/** Right click: attack the opponent or move there. */
+	/** Whether a squad runs for its life and hears nobody. */
+	isFleeing(id: number): boolean {
+		return this.snapshot?.war?.squads.get(id)?.flees ?? false;
+	}
+
+	/** The chosen squads that hear an order. Tells the reason when there are none. */
+	private hearing(): SquadState[] {
+		const squads = this.selectedSquads;
+		const able = squads.filter(({ id }) => !this.isFleeing(id));
+		if (squads.length > 0 && able.length === 0) {
+			this.refuse(t("reason.fleeing"));
+		}
+		return able;
+	}
+
+	/** Right click: attack the opponent, let sappers mend or build, or move there. */
 	order(x: number, y: number): void {
 		this.explanation = null;
 		if (this.state !== "Z5") return;
 		const pick = this.world.pick(x, y, true);
 		if (!pick) return;
+		const squads = this.hearing();
+		if (squads.length === 0) return;
 		const owner = this.ownerOf(pick);
 		if (pick.type !== "ground" && owner !== undefined && owner !== HUMAN) {
 			this.world.showOrder(pick.x, pick.y, "attack");
 			const kind = pick.type === "squad" ? "attackSquad" : "attackBuilding";
-			for (const a of this.squads) void this.send({ kind, a, b: pick.id });
+			for (const { id: a } of squads) {
+				this.works.delete(a);
+				void this.send({ kind, a, b: pick.id });
+			}
 			return;
 		}
 		this.world.showOrder(pick.x, pick.y, "move");
-		void this.move(pick.x, pick.y);
+		const needsHands = pick.type === "building" && this.needsHands(pick.id);
+		const isWorker = ({ kind }: SquadState) => needsHands && kind === "sapper";
+		for (const { id: a } of squads.filter(isWorker)) {
+			if (pick.type !== "building") break;
+			this.works.set(a, pick.id);
+			void this.send({ kind: "attackBuilding", a, b: pick.id });
+		}
+		const others = squads.filter((squad) => !isWorker(squad));
+		for (const { id } of others) this.works.delete(id);
+		if (others.length > 0) void this.move(others, pick.x, pick.y);
 	}
 
-	private async move(x: number, y: number): Promise<void> {
+	/** An own site, or damage that sappers may mend. A decaying castle is lost. */
+	private needsHands(id: number): boolean {
+		const building = this.building(id);
+		if (!building || !this.definitions.war) return false;
+		const { kind, progress, hp, maxHp } = building;
+		const isDecaying =
+			kind === "castle" && (this.snapshot?.tick ?? 0) >= DECAY_FROM_TICK;
+		return progress < 1 || (hp < maxHp && !isDecaying);
+	}
+
+	/** The own building at which chosen sappers work, if any. */
+	get workplace(): BuildingState | null {
+		const { snapshot } = this;
+		const squad = this.selectedSquads.find(
+			({ id }) => snapshot?.war?.squads.get(id)?.works,
+		);
+		if (!squad) return null;
+		const told = this.building(this.works.get(squad.id) ?? -1);
+		if (told && this.needsHands(told.id)) return told;
+		const distance = (one: BuildingState) =>
+			wallDistance(one, this.sizeOf(one.kind), squad.x, squad.y);
+		const all = this.ownBuildings.filter(({ id }) => this.needsHands(id));
+		return all.sort((a, b) => distance(a) - distance(b))[0] ?? null;
+	}
+
+	private async move(
+		squads: readonly SquadState[],
+		x: number,
+		y: number,
+	): Promise<void> {
 		const meant = tileOperand({ x: Math.floor(x), y: Math.floor(y) });
 		const answers = await Promise.all(
-			spread(this.selectedSquads, x, y).map(async (target) => {
+			spread(squads, x, y).map(async (target) => {
 				const beside = target.x !== x || target.y !== y;
 				const move = (tx: number, ty: number) =>
 					this.sim.command({
@@ -853,10 +928,12 @@ export class Match {
 	}
 
 	setFormation(formation: Formation): void {
-		const able = this.selectedSquads.filter(
-			({ kind }) => !formationBlock(kind, formation),
-		);
-		if (able.length === 0) this.refuse(t("squad.onlyLine"));
+		const squads = this.hearing();
+		const able = squads.filter(({ kind }) => !formationBlock(kind, formation));
+		const [first] = squads;
+		if (first && able.length === 0) {
+			this.refuse(formationBlock(first.kind, formation) ?? "");
+		}
 		for (const { id } of able) {
 			void this.send({
 				kind: "setFormation",
@@ -867,12 +944,18 @@ export class Match {
 	}
 
 	private nextFormation(): void {
-		const lead =
-			this.selectedSquads.find(({ kind }) => kind !== "archer") ??
-			this.selectedSquads[0];
+		const squads = this.hearing();
+		const isFree = ({ kind }: SquadState) => !formationBlock(kind, "wedge");
+		const lead = squads.find(isFree) ?? squads[0];
 		if (!lead) return;
-		const next = (FORMATIONS.indexOf(lead.formation) + 1) % FORMATIONS.length;
-		this.setFormation(FORMATIONS[next] ?? "line");
+		const from = FORMATIONS.indexOf(lead.formation);
+		const others = [1, 2].map(
+			(by) => FORMATIONS[(from + by) % FORMATIONS.length] ?? "line",
+		);
+		const next = others.find((one) => !formationBlock(lead.kind, one));
+		// Whoever has no choice hears why.
+		const isOnlyLine = !isFree(lead) && lead.formation === "line";
+		this.setFormation((isOnlyLine ? others[0] : next) ?? "line");
 	}
 
 	get isHolding(): boolean {
@@ -882,21 +965,35 @@ export class Match {
 
 	private toggleHold(): void {
 		const b = this.isHolding ? 0 : 1;
-		for (const a of this.squads) void this.send({ kind: "hold", a, b });
+		for (const { id: a } of this.hearing())
+			void this.send({ kind: "hold", a, b });
 	}
 
 	private retreat(): void {
-		for (const a of this.squads) void this.send({ kind: "retreat", a });
+		for (const { id: a } of this.hearing()) {
+			void this.send({ kind: "retreat", a });
+		}
 	}
 
 	// ---------- Strength of the squads ----------
 
 	private readonly sizeOf = (kind: BuildingKind) => this.definition(kind).size;
 
+	/** All kinds that this simulation knows. */
+	get troops(): readonly TroopDefinition[] {
+		const { war, troops } = this.definitions;
+		return war?.troops ?? troops;
+	}
+
+	private troopDefinition(kind: TroopKind): TroopDefinition | undefined {
+		return this.troops.find((troop) => troop.kind === kind);
+	}
+
 	private refillBlockOf(squad: SquadState): string | null {
-		const troop = this.definitions.troops[TROOPS.indexOf(squad.kind)];
+		const troop = this.troopDefinition(squad.kind);
 		const { player, snapshot } = this;
 		if (!troop || !player || !snapshot) return null;
+		if (this.isFleeing(squad.id)) return t("reason.fleeing");
 		return refillBlock(squad, troop, player, snapshot.buildings, this.sizeOf);
 	}
 
@@ -940,12 +1037,40 @@ export class Match {
 
 	/** Why the chosen squads cannot be merged, or `null`. */
 	get mergeBlock(): string | null {
-		const steps = mergeSteps(this.selectedSquads);
+		const steps = this.mergeSteps;
 		return typeof steps === "string" ? t(steps) : null;
 	}
 
+	private get mergeSteps(): ReturnType<typeof mergeSteps> {
+		const squads = this.selectedSquads;
+		const able = squads.filter(({ id }) => !this.isFleeing(id));
+		const isLost = squads.length > 0 && able.length === 0;
+		return isLost ? "reason.fleeing" : mergeSteps(able);
+	}
+
+	/** What merging leaves of the squads that take part, or `null` if it is not possible. */
+	get mergeOutcome(): { squads: number; men: number; most: number } | null {
+		const steps = this.mergeSteps;
+		if (typeof steps === "string") return null;
+		const men = new Map<number, number>();
+		let most = 0;
+		for (const { a, b } of steps) {
+			const [taker, giver] = [this.squad(a), this.squad(b)];
+			if (!taker || !giver) return null;
+			most = taker.maxFigures;
+			const has = men.get(a) ?? taker.figures;
+			const gives = men.get(b) ?? giver.figures;
+			const moved = Math.min(taker.maxFigures - has, gives);
+			men.set(a, has + moved);
+			men.set(b, gives - moved);
+		}
+		const left = [...men.values()].filter((count) => count > 0);
+		const sum = left.reduce((all, count) => all + count, 0);
+		return { squads: left.length, men: sum, most };
+	}
+
 	private async merge(): Promise<void> {
-		const steps = mergeSteps(this.selectedSquads);
+		const steps = this.mergeSteps;
 		if (typeof steps === "string") {
 			this.refuse(t(steps));
 			return;
@@ -957,6 +1082,7 @@ export class Match {
 	}
 
 	private dismissBlockOf(squad: SquadState): string | null {
+		if (this.isFleeing(squad.id)) return t("reason.fleeing");
 		return this.snapshot && dismissBlock(squad, this.snapshot, this.sizeOf);
 	}
 
@@ -1339,17 +1465,24 @@ export class Match {
 		void this.sendAndClear({ kind: "forge", a: smithy, b });
 	}
 
+	/** The barracks explain the kind that was touched last. */
+	touchTroop(kind: TroopKind): void {
+		this.touchedTroop = kind;
+	}
+
 	train(kind: TroopKind): void {
 		const { selectedBuilding: barracks, player } = this;
-		const troop = this.definitions.troops[TROOPS.indexOf(kind)];
+		const troop = this.troopDefinition(kind);
 		if (!barracks || !player || !troop) return;
-		const block = trainBlock(troop, player, barracks);
+		const missing = missingBuildings(troop, this.ownBuildings);
+		const block =
+			needSentences(missing)[0] ?? trainBlock(troop, player, barracks);
 		if (block) this.refuse(block);
 		else {
 			void this.send({
 				kind: "train",
 				a: barracks.id,
-				b: TROOPS.indexOf(kind),
+				b: ALL_TROOPS.indexOf(kind),
 			});
 		}
 	}

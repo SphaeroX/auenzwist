@@ -87,6 +87,8 @@ Der Task gilt erst als fertig, wenn alle Punkte erfüllt und durch Tests oder ei
 
 - **Aus Task_11 (2026-12-27):** Auf 256 Feldern stockt das Spiel einmal kurz, wenn alle Trupps zugleich losziehen (75 bis 151 ms). `memory.spec.ts` ist im Gesamtlauf gelegentlich rot (46 bis 53 MB nach der ersten, 16 MB nach der dritten Partie), auch schon vor Task_11; warum die erste Welt manchmal länger bleibt, ist ungeklärt. `trade.spec.ts` war in einem von fünf Läufen rot (190 statt 189 Münzen); vermutlich kommt zwischen Pause-Taste und Ablesen noch eine Münze an. Beide Tests nur mit Freigabe des Nutzers ändern.
 
+- **Aus Task_12 (2026-12-28):** Kampfgeräusche einmal anhören lassen. Bei rund 100 Trupps auf engem Raum verdecken die Truppzeichen aus der Ferne das Gefecht. Bildzeit 400 gegen 400 auf der Intel UHD im laufenden Spiel nachmessen.
+
 Taskspezifische Informationen während der Arbeit hier festhalten. Taskübergreifendes gehört in `Roadmap/README.md`.
 
 ## Abschluss-Checkliste

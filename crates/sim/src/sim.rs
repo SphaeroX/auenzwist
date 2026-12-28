@@ -297,6 +297,13 @@ pub struct Squad {
     pub(crate) ordered: i32,
     pub(crate) last_fight: i32,
     pub(crate) shot_by: Option<i32>,
+    /// Routed: runs for the castle and obeys nobody.
+    pub flees: bool,
+    /// Shortest way home since the flight began, and when it last got shorter.
+    pub(crate) flight_way: i32,
+    pub(crate) flight_since: i32,
+    /// Height of the ground in centimetres where the squad stood before the fight.
+    pub(crate) stand: i32,
     pub(crate) chase_tile: usize,
     pub(crate) waited: i32,
     /// Fought another squad in the last step.
@@ -322,6 +329,10 @@ stored!(Squad {
     ordered,
     last_fight,
     shot_by,
+    flees,
+    flight_way,
+    flight_since,
+    stand,
     chase_tile,
     waited,
     is_engaged
@@ -372,6 +383,7 @@ pub struct Projectile {
     pub to: Point,
     pub flown: i32,
     pub duration: i32,
+    /// In hundredths.
     pub damage: i32,
     pub(crate) mark: Mark,
     /// Squad that shot, 0 for buildings.
@@ -700,10 +712,12 @@ impl Sim {
 
     pub(crate) fn own_squad(&self, player: usize, id: i32) -> Result<usize, Reason> {
         let at = self.squad_index(id).ok_or(Reason::UnknownTarget)?;
-        if self.squads[at].owner == player {
-            Ok(at)
-        } else {
+        if self.squads[at].owner != player {
             Err(Reason::NotYours)
+        } else if self.squads[at].flees {
+            Err(Reason::Fleeing)
+        } else {
+            Ok(at)
         }
     }
 

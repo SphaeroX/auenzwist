@@ -10,7 +10,7 @@ export interface Engine {
 	/** Without a land on the first one. Throws if there is no such land. */
 	create(seed: number, difficulty: number, land?: Land): void;
 	map(): Int32Array;
-	/** DEFINITIONS with FOLK_DEFINITIONS and WORKS_DEFINITIONS behind them. */
+	/** DEFINITIONS, FOLK_DEFINITIONS, WORKS_DEFINITIONS and WAR_DEFINITIONS in this order. */
 	definitions(): Int32Array;
 	command(
 		player: number,
@@ -67,6 +67,11 @@ export interface TradeAccess {
 	trade(): Int32Array;
 }
 
+/** What the display has to know about squads in a fight and arrows. */
+export interface WarAccess {
+	war(): Int32Array;
+}
+
 /** For finding mistakes in the ways of squads. */
 export interface WayFieldAccess {
 	wayField(squad: number): Int32Array;
@@ -107,6 +112,10 @@ interface SimExports {
 	sim_trade_definitions_len(): number;
 	sim_trade(): number;
 	sim_trade_len(): number;
+	sim_war_definitions(): number;
+	sim_war_definitions_len(): number;
+	sim_war(): number;
+	sim_war_len(): number;
 	sim_way_field(squad: number): number;
 	sim_way_field_len(): number;
 	sim_tick(): void;
@@ -139,6 +148,7 @@ export async function loadEngine(
 		WayAccess &
 		FolkAccess &
 		TradeAccess &
+		WarAccess &
 		WayFieldAccess
 > {
 	const { instance } = await WebAssembly.instantiate(wasm);
@@ -172,6 +182,7 @@ export async function loadEngine(
 				...copy(sim.sim_definitions(), sim.sim_definitions_len()),
 				...copy(sim.sim_folk_definitions(), sim.sim_folk_definitions_len()),
 				...copy(sim.sim_trade_definitions(), sim.sim_trade_definitions_len()),
+				...copy(sim.sim_war_definitions(), sim.sim_war_definitions_len()),
 			),
 		command: (...args) => sim.sim_command(...args),
 		canPlace: (...args) => sim.sim_can_place(...args),
@@ -188,6 +199,10 @@ export async function loadEngine(
 		trade: () => {
 			const pointer = sim.sim_trade();
 			return copy(pointer, sim.sim_trade_len());
+		},
+		war: () => {
+			const pointer = sim.sim_war();
+			return copy(pointer, sim.sim_war_len());
 		},
 		wayField: (squad) => {
 			const pointer = sim.sim_way_field(squad);

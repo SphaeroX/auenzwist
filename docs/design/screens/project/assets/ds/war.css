@@ -1,0 +1,102 @@
+/* Truppen und Kampf (part-war.cjs, Task_12). Vom Agenten entschieden (Auftrag vom 2026-12-25). Baut auf folk.css und trade.css auf. */
+.azs-war-stack { align-items: flex-start; }
+
+/* Ausbildung: links sechs Arten, rechts die Erklärung der zuletzt berührten */
+.azs-game-tafel.azs-war-train { align-items: stretch; gap: 20px; padding: 12px 20px 16px 16px; }
+.azs-war-pick h1 { margin: 0 0 8px; }
+.azs-war-grid { display: grid; grid-template-columns: repeat(3, 280px); gap: var(--space-2); }
+.az-btn.azs-war-troop { flex-direction: column; align-items: stretch; justify-content: space-between; gap: 5px; width: 100%; min-height: 92px; padding: 8px 12px 7px; text-align: left; }
+.az-btn.azs-war-troop.az-is-hover:not([aria-disabled="true"]) { background: var(--woad-100); border-color: var(--ink); }
+.az-btn.azs-war-troop.az-is-hover[aria-disabled="true"] { border-color: var(--ink); }
+.azs-war-troop__top { display: flex; align-items: center; gap: 10px; }
+.azs-war-troop img { display: block; flex: none; }
+.azs-war-troop__top > img { width: 38px; height: 38px; }
+.azs-war-troop .azs-lines { gap: 4px; }
+.azs-war-men { margin-left: 4px; }
+.azs-war-price { display: inline-flex; align-items: center; gap: 10px; font: 700 16px/1 var(--font-sans); font-variant-numeric: lining-nums; }
+.azs-war-price > span { display: inline-flex; align-items: center; gap: 3px; }
+.azs-war-price [data-short] { color: var(--madder-600); }
+.azs-war-vs, .azs-war-why { display: flex; align-items: center; gap: 5px; min-height: 22px; white-space: nowrap; }
+.azs-war-vs { color: var(--iron-600); }
+.azs-war-vs img + span { margin-left: auto; }
+.azs-war-why { font-weight: 700; }
+.azs-war-about { display: flex; flex-direction: column; gap: 8px; width: 284px; }
+.azs-war-train .azs-war-about { padding-left: 20px; border-left: 1px solid var(--limestone-400); }
+.azs-war-about :is(h2, h3, p, dl, dd, ul) { margin: 0; padding: 0; list-style: none; }
+.azs-war-about .body { line-height: 1.25; }
+.azs-war-dl { display: grid; grid-template-columns: auto 1fr; gap: 6px 12px; align-items: start; }
+.azs-war-dl dt { line-height: 22px; color: var(--iron-600); }
+.azs-war-dl dd > span { display: flex; align-items: center; gap: 6px; }
+.azs-war-dl dd > span + span { margin-top: 3px; }
+.azs-war-miss { display: grid; gap: 5px; font-weight: 700; }
+.azs-war-miss li { display: flex; gap: 5px; }
+.azs-war-queue .azs-lines { width: 230px; }
+
+/* Balken, der Strich zeigt das Ziel */
+.azs-war-bar { position: relative; display: block; width: 210px; height: 10px; background: var(--parchment-300); border: 1px solid var(--edge); border-radius: var(--radius-sm); }
+.azs-war-bar > span { display: block; height: 100%; background: var(--woad-600); }
+.azs-war-bar > i { position: absolute; top: -4px; bottom: -4px; width: 2px; background: var(--ink); }
+
+/* Hinweise über den Tafeln */
+.azs-war-page .az-tooltip__reason { margin-top: 4px; gap: 6px; }
+.azs-war-notes { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.azs-war-note { display: flex; align-items: center; gap: 8px; padding-block: 4px 5px; }
+.azs-war-note[data-tone="good"] { border-color: var(--green-600); }
+.azs-war-note[data-tone="warn"] { border-color: var(--madder-600); }
+.azs-war-low { transform: scaleX(-1); }
+
+/* Mannstärke über dem Truppfenster */
+.azs-game-tafel.azs-war-strength { gap: 0; padding: 8px 16px; }
+.azs-game-tafel.azs-war-strength .azs-row { min-height: 60px; padding: 0 16px 0 0; border: 0; }
+.azs-war-lines { justify-content: center; gap: 6px; min-height: 60px; }
+.azs-war-strength .azs-war-lines { min-width: 262px; padding-inline: 16px; border-left: 1px solid var(--limestone-400); }
+.azs-war-strength .azs-war-form { padding-right: 0; }
+.azs-war-miss1 { display: flex; align-items: center; gap: 12px; }
+:is(.azs-war-form, .azs-war-effect) [data-sign="1"] { color: var(--green-600); }
+:is(.azs-war-form, .azs-war-effect) [data-sign="-1"] { color: var(--madder-600); }
+.azs-war-form .caption[data-sign="1"], .azs-war-form .caption[data-sign="-1"] { font-weight: 700; }
+.azs-game-name [data-flees] { color: var(--madder-600); font-weight: 700; }
+
+/* Erklärung der Formation */
+.azs-war-join > .az-tooltip-host:not(:first-child) .az-btn { margin-left: -1px; }
+.azs-war-join > .az-tooltip-host .az-btn { border-radius: 0; }
+.azs-war-join > .az-tooltip-host:first-child .az-btn { border-radius: var(--radius-md) 0 0 var(--radius-md); }
+.azs-war-join > .az-tooltip-host:last-child .az-btn { border-radius: 0 var(--radius-md) var(--radius-md) 0; }
+.az-tooltip.azs-war-tip { width: 270px; max-width: none; }
+.azs-war-effect { display: grid; grid-template-columns: 1fr auto; gap: 3px 12px; margin: 8px 0 0; padding-top: 7px; border-top: 1px solid var(--limestone-400); }
+.azs-war-effect dd { margin: 0; text-align: right; }
+
+/* Rückfrage beim Entlassen */
+.azs-war-ask { width: 460px; padding: 24px 28px 28px; gap: 12px; }
+.azs-war-ask .body { line-height: 1.4; }
+.azs-war-ask .azs-menuw__row { gap: var(--space-4); margin-top: 8px; }
+
+/* Schalter im Kopf der Einstellungen */
+/* Um 4 px gehoben: überdeckt den Schalter darunter nicht und kostet keine Höhe */
+.azs-set .azs-war-sound { position: relative; top: -4px; justify-content: flex-start; width: 267px; margin: 0; }
+
+/* Übersicht */
+.azs-war-page .azs-war-about { width: auto; }
+.azs-war-card { display: flex; gap: 14px; }
+.azs-war-card > img { flex: none; }
+.azs-war-tipbox { padding: var(--space-2) var(--space-3) 10px; border: 1px solid var(--ink); border-radius: var(--radius-sm); }
+.azs-war-tipbox > .body:not(.az-tooltip__reason) { display: block; }
+.azs-war-page h3.caption { margin-bottom: 4px; }
+.azs-war-page .azs-war-notes { margin-top: 12px; }
+.azs-war-page .azs-war-notes p, .azs-war-page p.body { margin: 0; }
+.azs-war-page .azs-war-signs { display: flex; justify-content: space-between; margin-top: 10px; }
+.azs-war-signs li { display: grid; grid-template-columns: auto auto; align-items: end; justify-items: center; gap: 4px 6px; }
+.azs-war-signs .caption { grid-column: 1 / -1; }
+
+/* Kleiner Laptop */
+@media (max-width: 1360px) {
+  .azs-war-grid { grid-template-columns: repeat(3, 268px); }
+  .az-btn.azs-war-troop { padding-inline: 9px; }
+  .azs-game-tafel.azs-war-train { gap: 14px; }
+  .azs-war-train .azs-war-about { padding-left: 14px; }
+}
+@media (max-height: 800px) {
+  .az-btn.azs-war-troop { min-height: 84px; padding-block: 5px; gap: 3px; }
+  .azs-game-tafel.azs-war-train { padding-block: 8px 12px; }
+  .azs-war-pick h1 { margin-bottom: 4px; }
+}

@@ -76,6 +76,19 @@ Auftrag des Nutzers vom 24.12.2026: selbständig weiterarbeiten, bis es eine ers
 
   Vom Agenten entschieden (Auftrag vom 2026-12-25): Nur auf "schwer" antwortet der Computer auf einen Markt mit einem eigenen. Mehr Ritter bildet er erst aus, wenn der Spieler Eisen gekauft hat: ab 40 und ab 120 Stück je ein Trupp mehr unter vieren. Stehen beim Spieler Markt und Festwiese, baut auch er ab 60 Bewohnern eine Festwiese; ohne das gewänne der Spieler mit beidem 72 %.
 
+  Mit den sechs Truppenarten, Höhe, Flucht und Pionieren (28.12.2026, Siege von je 120: Aufbauer, wer auffüllt, Anfänger; diese drei nutzen nur die ersten drei Arten). Eingestellt ist mit 5000 und 11000, die beiden anderen Reihen sind die Gegenprobe:
+
+  | Startwerte | mittel, vorher | mittel, jetzt | schwer, vorher | schwer, jetzt |
+  |---|---|---|---|---|
+  | 5000 bis 5119 | 106, 103, 82 = 81 % | 107, 104, 67 = 77 % | 72, 49, 25 = 41 % | 69, 62, 22 = 43 % |
+  | 11000 bis 11119 | nicht verglichen | 109, 104, 61 = 76 % | nicht verglichen | 74, 63, 17 = 43 % |
+  | 7000 bis 7119 | 97, 92, 69 = 72 % | 104, 98, 57 = 72 % | 63, 50, 28 = 39 % | 67, 50, 16 = 37 % |
+  | 13000 bis 13119 | nicht verglichen | 107, 100, 57 = 73 % | nicht verglichen | 78, 70, 18 = 46 % |
+
+  Über alle vier Reihen sind das 75 % auf "mittel" und 42 % auf "schwer". Im Mittel dauert es beim Aufbauer 21 bis 23 und 31 bis 33 Minuten. Auf "leicht" gewinnt der Spieler 359 von 360 (7000 bis 7119). Vom Agenten entschieden (Auftrag vom 2026-12-25): Der Computer richtet auf neuen Ländern nur jeden achten Trupp ("mittel") oder fünften ("schwer") gegen das Heer des Spielers, mit 52 und 68 Bewohnern als Ziel (`Difficulty::data_on`).
+
+  Ein Aufbauer, der zusätzlich die neuen Arten einsetzt (`war_balance.rs`, dieselben vier Reihen), gewinnt auf "schwer" 301 statt 288 von 480, auf "mittel" 392 statt 427. Der Vorteil auf "schwer" liegt im Bereich der Streuung; auf "mittel" kosten Schmiede und Kornfeld ihn mehr, als die neuen Arten bringen. Bekannte Abweichung: Der Anfänger verliert öfter als vor den neuen Arten, auf "schwer" gewinnt er noch 15 %, weil der Computer auf sein Heer antwortet.
+
   Bekannte Abweichungen, für die Wirtschaft des Computers in Task_15:
   - Das Ziel auf "schwer" sind rund 40 %. Der Markt allein liegt darüber, Sorge um das Volk mit Markt deutlich, und diese Partien dauern 26 statt 33 Minuten. Mit den Startwerten 2000 bis 2119, auf die der Computer eingestellt ist, sind es 40 und 54 %, mit 7000 bis 7119 41 und 51 %.
   - Der Anfänger ohne Ritter verliert auf "mittel" durch den Markt, obwohl der Computer dort nicht antwortet: Steinbruch und Markt kosten ihn früh Holz und Leute. Auf "schwer" schadet ihm der Markt nicht mehr.
@@ -151,13 +164,46 @@ Auftrag des Nutzers vom 24.12.2026: selbständig weiterarbeiten, bis es eine ers
 - **Zuzug und Wegzug:** Ab Stimmung 45 ziehen Leute zu, wenn Betten frei sind. Von 35 bis 44 kommt und geht niemand. Unter 35 zieht nach 20 Sekunden der erste fort, dann alle 15 Sekunden einer, aber nie einer der letzten 6, die nicht Soldat sind. Steigt die Stimmung vorher auf 35, beginnt die Frist neu. Leben 2 Minuten lang mehr Leute im Ort, als Betten da sind, zieht auch bei guter Stimmung alle 15 Sekunden einer fort, bis jeder ein Bett hat. Auch dann bleiben die letzten 6, und Soldaten gehen nie.
 - **Burgtor:** Die Marktburg ist nur durch das Tor in der Südmauer erreichbar. Träger gehen hinein, laden im Torgang ab und kommen wieder heraus; neue Arbeiter kommen aus dem Hof. Der Computer lässt den Platz davor (6 x 4 Felder) frei, solange er anderswo bauen kann. Ist das Tor verbaut, zählt jedes freie Feld an der Burg, damit keine Ware liegen bleibt.
 - **Rohstoffe** versiegen in der Demo nicht.
-- **Trupps** entstehen im Waffenhaus aus Bewohnern und Waren: Spießknechte (billig, stark gegen Ritter), Bogenschützen (Fernkampf, schwach im Nahkampf), Ritter zu Fuß (teuer, stark). Befehligt werden Trupps, nie Einzelne. Trupps greifen Feinde in der Nähe selbst an, außer beim Rückzug.
+- **Trupps** entstehen im Waffenhaus aus Bewohnern und Waren. Sechs Arten, jede mit einer Aufgabe und mindestens einem Konter (vom Agenten entschieden, Auftrag vom 2026-12-25):
+
+  | Art | Mann | Kosten | Konter | Aufgabe | Braucht |
+  |---|---|---|---|---|---|
+  | Spießknechte | 12 | 30 Holz, 20 Nahrung, 15 Münzen | Schildknechte | 250 % gegen Ritter zu Fuß, 170 % gegen Reiter | |
+  | Bogenschützen | 10 | 35 Holz, 20 Nahrung, 20 Münzen | Ritter zu Pferd | schießen 7 Felder weit | |
+  | Ritter zu Fuß | 8 | 40 Eisen, 30 Nahrung, 40 Münzen | Spießknechte | 165 % gegen Schildknechte, halber Pfeilschaden | |
+  | Pioniere | 10 | 40 Holz, 20 Nahrung, 15 Münzen | Bogenschützen | bauen, ausbessern, 220 % gegen Gebäude | |
+  | Schildknechte | 10 | 15 Holz, 10 Eisen, 20 Nahrung, 15 Münzen | Ritter zu Fuß | 38 % Pfeilschaden, 150 % gegen Spießknechte | Schmiede |
+  | Ritter zu Pferd | 6 | 10 Holz, 35 Eisen, 40 Nahrung, 50 Münzen | Spießknechte | schnell, 290 % gegen Bogenschützen, Schildknechte treffen sie nur mit 26 % | Schmiede, Kornfeld |
+
+  Siege in Prozent bei fast gleichen Kosten (Zeile gegen Spalte, 400 bis 900 Münzen Warenwert, höchstens 5 % Unterschied, meist unter 2; bei Ritter zu Fuß gegen Pferd sind es 6 %; je 80 Gefechte in Linie, Seiten vertauscht, `war_mixed.rs`):
+
+  | | Spieß | Bogen | Fuß | Pionier | Schild | Pferd |
+  |---|---|---|---|---|---|---|
+  | Spießknechte | 48 | 41 | 100 | 100 | 0 | 100 |
+  | Bogenschützen | 57 | 57 | 100 | 100 | 1 | 0 |
+  | Ritter zu Fuß | 0 | 0 | 57 | 100 | 100 | 31 |
+  | Pioniere | 0 | 0 | 0 | 56 | 0 | 0 |
+  | Schildknechte | 100 | 96 | 0 | 100 | 47 | 0 |
+  | Ritter zu Pferd | 0 | 100 | 57 | 100 | 100 | 47 |
+
+  Gemischte Heere (61 Heere aus ein oder zwei Arten zu rund 820 Münzen, in Linie, ohne Pioniere): Heere mit Rittern zu Pferd gewinnen im Mittel 33 %, das beste steht mit 49 % auf Rang 35. Vorher waren es 24 % und Rang 36. Stark sind sie gegen reine Schützen und reine Schildknechte, gegen beide zusammen verlieren sie, weil Pfeile sie treffen. Mit 250 statt 170 Lebenspunkten und 180 % gegen Schildknechte kämen sie auf 45 % und Rang 19; zwei Tests legen die Werte aber fest, das braucht eine Freigabe. Ritter zu Fuß sind mit 26 % die schwächste Beigabe; sie lohnen gegen Schildknechte. Alle Werte stehen in `troops.rs`. Befehligt werden Trupps, nie Einzelne. Trupps greifen Feinde in der Nähe selbst an, außer beim Rückzug.
 - **Verteidigung:** Untätige Trupps, die höchstens 16 Felder von der Mitte der eigenen Marktburg stehen (12 vor der Mauer), greifen jeden Feind in diesem Umkreis selbst an und kehren danach zurück. "Halten" verhindert das. Ein befohlener Angriff auf einen Trupp endet, wenn der Feind 6 Felder weiter weg ist als beim Befehl; der Trupp kehrt dann an seinen Platz zurück.
 - **Zersprengte Trupps:** Als Ort eines Trupps gilt seine größte Gruppe. Gegner achten auf den nächsten Mann, nicht auf die Mitte. Im Gedränge tauschen eigene Trupps die Plätze, damit niemand eine Brücke versperrt. Getauscht wird nur mit jemandem, der näher am nächsten Wegziel steht und es in gerader Linie erreicht; sonst tauschten zwei an einer Hausecke endlos hin und her. Wer etwa 4 Sekunden eingeschlossen ist, kommt auch an kämpfenden Kameraden vorbei.
 - **Im Kampf bleiben:** Wer kämpft, geht auf den nächsten Feind los, auch wenn der auf einer anderen Seite steht als das befohlene Ziel. Er lässt erst ab, wenn 5,5 Felder weit kein Feind mehr steht. Vorher lief ein Trupp zwischen zwei Feinden unter Beschuss hin und her.
 - **Abstand im Kampf:** Zwei Männer stehen nie näher als 0,6 m beieinander. Im Kampf rücken sie auf etwa 1,2 m auseinander, solange sie den Gegner noch erreichen.
-- **Moral** sinkt durch Verluste; unter 20 zieht sich der Trupp zurück und erholt sich an der Burg.
-- **Formation:** Der Keil ist schneller und bricht die Linie, ist aber verwundbarer. Am Schildwall läuft er sich fest. Der Schildwall ist langsamer und schützt vor Pfeilen, außer beim Sturm auf eine Mauer; die Linie umgeht ihn. Keine Formation ist gegen alle die beste. Bogenschützen kennen nur Linie.
+- **Moral** sinkt durch Verluste. Unter 20 **flieht** der Trupp zur Burg und hört keine Befehle. Dort sammelt er sich ab 40. Kommt er 30 Sekunden lang nicht näher, verlässt er das Feld: Die Männer sind fort, zählen aber nicht als gefallen. Ist der Weg nur kurz versperrt, läuft er danach weiter.
+- **Höhe:** Steht ein Trupp zu Beginn des Kampfs mindestens 1 m höher als sein Gegner, richtet er 20 % mehr Schaden an, auch mit Pfeilen. Das bleibt so bis zum Ende des Kampfs. Waffen aus der Schmiede wirken zusätzlich. Bei großen Heeren von Bogenschützen bringt die Höhe wenig, weil viele auf denselben Mann schießen und der Überschuss verfällt.
+- **Pfeile** fliegen im Bogen, von der Schulter des Schützen oder der Turmspitze zur Brust des Ziels; der Scheitel liegt ein Achtel der Strecke über der Geraden, mindestens 60 cm. Wer inzwischen weitergegangen ist, wird nicht getroffen.
+- **Pioniere** bessern eigene Gebäude aus (1 Holz je 40 Trefferpunkte, ohne Holz warten sie) und bauen an Baustellen mit. Das ist kein Kampf und löst keinen Alarm aus. Ab Minute 40 lässt sich eine verfallende Burg nicht mehr ausbessern, sonst endete die Partie nie.
+- **Formation**, in Prozent:
+
+  | | Tempo | Angriff | Schaden im Nahkampf | Schaden durch Pfeile |
+  |---|---|---|---|---|
+  | Linie | 100 | 100 | 100 | 100 |
+  | Keil | 115 | 130 | 125 | 130 |
+  | Schildwall | 65 | 86 | 88 | 25 |
+
+  Ein Keil richtet gegen einen Schildwall nur 78 % an. Pioniere kennen wie Bogenschützen nur die Linie, Ritter zu Pferd keinen Schildwall. Der Keil ist schneller und bricht die Linie, ist aber verwundbarer. Am Schildwall läuft er sich fest. Der Schildwall ist langsamer und schützt vor Pfeilen, außer beim Sturm auf eine Mauer; die Linie umgeht ihn. Keine Formation ist gegen alle die beste. Bogenschützen kennen nur Linie.
 - **Gemeinsamer Marsch:** Trupps, die zusammen einen Befehl erhalten, gehen im Schritt des langsamsten und kommen zusammen an.
 - **Auffüllen (U), Zusammenlegen (J), Entlassen (Entf):** Geschwächte Trupps nehmen höchstens 7 Felder von der Burg oder einem Waffenhaus einzeln neue Männer auf und bezahlen je Mann. Sind mehrere Trupps ausgewählt, füllen sich alle zugleich auf, jeder im eigenen Takt. Das ist gewollt: Es kostet je Mann dasselbe, und die Burg genügt dafür, ein Waffenhaus ist nicht nötig. Zwei Trupps derselben Art lassen sich bis 6 Felder Abstand zusammenlegen. Entlassene Soldaten werden wieder Bewohner; das geht nur nahe der eigenen Burg und nicht im Kampf. Die Oberfläche sagt das, bevor sie nachfragt. Nur ein Kampf, der vor weniger als 8 Sekunden endete, ist ihr unbekannt; dann lehnt erst die Simulation ab. Das Bild zeigt für sie keine Gefallenen.
 - **Wachturm** schießt auf Feinde bis 7 Felder vor seiner Mauer. Auch die Marktburg (5000 Trefferpunkte) wehrt sich mit 2 Pfeilen zu je 11 Schaden, bis 5 Felder vor ihrer Mauer. Gemessen wird ab der Außenmauer, damit keine Ecke im toten Winkel liegt.
@@ -169,7 +215,7 @@ Auftrag des Nutzers vom 24.12.2026: selbständig weiterarbeiten, bis es eine ers
 - **Meldungen**, die nur einmal kommen (Fehdebrief, mürbe Mauern, Verfall), warten bis zu 60 Sekunden, wenn gerade eine andere Meldung zu sehen ist.
 - **Steiler Boden:** Beim Platzieren sind Felder im Umkreis, die zu steil sind, rötlich getönt. Fluss, Furt und Brücke bleiben ohne Tönung, dort baut ohnehin niemand.
 - **Abriss** erstattet 50 %, eine Baustelle 100 %, auch bei Wegen (abgerundet). An der eigenen Burg erholen sich auch die Trefferpunkte der Trupps.
-- **Computergegner:** handelt nur über dieselben Befehle, ohne geschenkte Waren. Schwierigkeit ändert Reaktionszeit, Angriffszeitpunkt, Truppstärke und Anteil der Ritter (`knights`, auf "schwer" höchstens zwei von vier neuen Trupps), nicht die Regeln. Ein Angriff ist nie größer als `first_wave` plus bisherige Angriffe, höchstens `largest_wave`. Nach `patience` ohne Angriff zieht er auch mit einem kleineren Heer los. Einen laufenden Sturm bricht er nicht ab, um neu zu sammeln.
+- **Computergegner:** handelt nur über dieselben Befehle, ohne geschenkte Waren. Schwierigkeit ändert Reaktionszeit, Angriffszeitpunkt, Truppstärke und Anteil der Ritter (`knights`, auf "schwer" höchstens zwei von vier neuen Trupps), nicht die Regeln. Ab dem fünften Trupp antwortet er auf das Heer, das er sieht (vom Agenten entschieden, Auftrag vom 2026-12-25): auf "mittel" ist jeder vierte, auf "schwer" jeder dritte Trupp der Konter der stärksten oder zweitstärksten Art. Schmiede und Kornfeld baut er nur, wenn der Konter sie braucht, dann aber auch vor weiteren Trupps, sonst blieb das Eisen liegen. Auf "leicht" bleibt er bei den ersten drei Arten. Ein Angriff ist nie größer als `first_wave` plus bisherige Angriffe, höchstens `largest_wave`. Nach `patience` ohne Angriff zieht er auch mit einem kleineren Heer los. Einen laufenden Sturm bricht er nicht ab, um neu zu sammeln.
 
 ## Bilder
 
@@ -189,7 +235,7 @@ Vom 25.12.2026, Grafikstufe "high": [Start](demo/1-start.jpg), [Siedlung](demo/2
 
 ## Noch nicht enthalten
 
-Speichern, Online, Forschung, Jahreszeiten, Mauern, Belagerungsgerät, Marktrechte, Ton. Nicht zeigen, auch nicht gesperrt.
+Speichern, Online, Forschung, Jahreszeiten, Mauern, Belagerungsgerät, Marktrechte, Musik. Nicht zeigen, auch nicht gesperrt.
 
 ## Vorläufige Ansichten
 
@@ -252,6 +298,20 @@ Waren, Markt und Flöße (Tafeln `DeskGoods`, `DeskMarket`, `DeskMill`, `DeskSmi
 | Mühle und Anlegestelle | drehen sich selbst zum Wasser. Das Mühlrad steht, wenn niemand mahlt oder der Spieler weniger Bewegung wünscht |
 | Boote im Weg der Flöße | Lastkahn, Ruderboote, Schiffsmühle und Fischer verschwinden, sobald eine Anlegestelle steht, deren Flöße dort vorbeikommen |
 | Leute am Markt, Felder ohne ausgetretenen Rand | reine Anzeige |
+
+Truppen und Kampf (Tafeln `DeskTraining*`, `DeskTroops*`, `DeskSapper`, `DeskSettingsSound`, `WarMarks`), vom Agenten entschieden (Auftrag vom 2026-12-25), vom Nutzer noch nicht abgenommen:
+
+| Punkt | Stand |
+|---|---|
+| Ausbildung | wie die Tafel: sechs Arten mit Preis, "stark" und "schwach" mit allen Arten, gegen die das gilt, rechts die berührte Art, gesperrt mit Grund. "Vorrang" fehlt am Waffenhaus, weil dort niemand arbeitet |
+| "stark gegen" | nach den gemessenen Gefechten: Bogenschützen gegen Ritter zu Fuß statt umgekehrt, wie die Tafel es zeigt |
+| Truppfenster | Mannstärke, Wirkung der Formation, Höhe, Bewaffnung, Arbeit der Pioniere und Flucht wie auf den Tafeln. Der Baubeitrag heißt "So wächst der Bau viel schneller.", weil der Faktor von der Zahl der Leute abhängt |
+| Flucht bei mehreren Trupps | "2 von 5 Trupps fliehen." Moral und Befehle gelten den übrigen, erst wenn alle fliehen, ist das Fenster gesperrt |
+| Meldungen | Flucht, Sammeln, verlassenes Feld und fehlendes Holz der Pioniere, jede einmal je Ereignis |
+| Einführung | ein Satz mehr beim letzten Schritt: Pioniere reißen Mauern am schnellsten ein |
+| Zeichen am Trupp | eigenes Zeichen je Art, dazu Pfeile nach oben bei Höhe und rote Fahne bei Flucht |
+| Kampfgeräusche | im Spiel berechnet, keine Dateien: Klinge, Schild, Bogen, Pfeil, Hufe, Mauer. Höchstens 12 in der Sekunde und 8 zugleich, leiser mit Abstand und Höhe der Kamera, still bei Pause. Schalter und, zusätzlich zur Tafel, Lautstärke in den Einstellungen; auch voll aufgedreht bleiben sie leise |
+| Kopfleiste | Zahlen laufen nie ineinander; bei 1280 Pixel Breite sind die Bilder voller Waren dafür kleiner |
 
 ## Große Marktburg
 

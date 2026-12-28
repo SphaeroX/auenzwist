@@ -1,0 +1,257 @@
+/* Arming squads and the panel of a squad in war. From docs/design/screens/panels/war.src.css, without the rules of the boards. */
+.azs-game-tafel.azs-war-train {
+	align-items: stretch;
+	gap: 20px;
+	padding: 12px 20px 16px 16px;
+}
+.azs-desk .azs-war-pick h2 {
+	margin: 0 0 8px;
+}
+.azs-war-grid {
+	display: grid;
+	grid-template-columns: repeat(3, 280px);
+	gap: var(--space-2);
+}
+.az-btn.azs-war-troop {
+	flex-direction: column;
+	align-items: stretch;
+	justify-content: space-between;
+	gap: 5px;
+	width: 100%;
+	height: auto;
+	min-height: 92px;
+	padding: 8px 12px 7px;
+	text-align: left;
+}
+.azs-war-troop__top {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+}
+.azs-war-troop img {
+	display: block;
+	flex: none;
+}
+.azs-war-troop .azs-lines {
+	gap: 4px;
+}
+.azs-war-men {
+	margin-left: 4px;
+}
+.azs-war-troop .ui-price {
+	gap: 10px;
+	font: 700 16px / 1 var(--font-sans);
+	font-variant-numeric: lining-nums;
+}
+.azs-war-vs,
+.azs-war-why {
+	display: flex;
+	align-items: center;
+	gap: 5px;
+	min-height: 22px;
+	white-space: nowrap;
+}
+.azs-war-vs {
+	color: var(--iron-600);
+}
+.azs-war-vs__weak {
+	margin-left: auto;
+}
+.azs-war-why {
+	font-weight: 700;
+}
+.azs-war-about {
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+	width: 284px;
+	padding-left: 20px;
+	border-left: 1px solid var(--limestone-400);
+}
+.azs-war-about :is(h3, p, dl, dd, ul) {
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+.azs-war-about .body {
+	min-height: 2.5em;
+	line-height: 1.25;
+}
+.azs-war-dl {
+	display: grid;
+	grid-template-columns: auto 1fr;
+	gap: 6px 12px;
+	align-items: start;
+}
+.azs-war-dl dt {
+	line-height: 22px;
+	color: var(--iron-600);
+}
+.azs-war-dl dd > span {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+}
+.azs-war-dl dd > span + span {
+	margin-top: 3px;
+}
+.azs-war-miss {
+	display: grid;
+	gap: 5px;
+	font-weight: 700;
+}
+.azs-war-miss li {
+	display: flex;
+	gap: 5px;
+}
+.azs-war-queue .azs-lines {
+	width: 230px;
+}
+.azs-war-queue .ui-bar,
+.azs-war-strength .ui-bar {
+	width: 210px;
+}
+.azs-war-free .azs-lines {
+	max-width: 230px;
+}
+
+/* Notes above the panels */
+.azs-war-notes {
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--space-2);
+}
+.azs-game-hint.azs-war-note {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	padding-block: 4px 5px;
+}
+.azs-war-note[data-tone="good"] {
+	border-color: var(--green-600);
+}
+.azs-war-note[data-tone="warn"] {
+	border-color: var(--madder-600);
+}
+.azs-war-low {
+	transform: scaleX(-1);
+}
+
+/* Strength of the squad, above its panel. The size stays while the text changes. */
+.azs-game-tafel.azs-war-strength {
+	gap: 0;
+	padding: 8px 16px;
+}
+.azs-game-tafel.azs-war-strength .azs-row {
+	min-height: 60px;
+	padding: 0 16px 0 0;
+	border: 0;
+}
+.azs-war-lines {
+	justify-content: center;
+	gap: 6px;
+	min-height: 60px;
+}
+.azs-war-strength .azs-war-lines {
+	min-width: 262px;
+	padding-inline: 16px;
+	border-left: 1px solid var(--limestone-400);
+}
+.azs-war-strength .azs-war-form {
+	padding-right: 0;
+}
+.azs-war-lines > .label {
+	display: flex;
+	align-items: center;
+	gap: 12px;
+}
+:is(.azs-war-form, .azs-war-effect) [data-sign="1"] {
+	color: var(--green-600);
+}
+:is(.azs-war-form, .azs-war-effect) [data-sign="-1"] {
+	color: var(--madder-600);
+}
+.azs-war-form .caption[data-sign] {
+	font-weight: 700;
+}
+.azs-game-name [data-flees] {
+	color: var(--madder-600);
+	font-weight: 700;
+}
+
+/* Explanation of a formation */
+.az-tooltip.azs-war-tip {
+	width: 270px;
+	max-width: none;
+}
+.azs-war-effect {
+	display: grid;
+	grid-template-columns: 1fr auto;
+	gap: 3px 12px;
+	margin-top: 8px;
+	padding-top: 7px;
+	border-top: 1px solid var(--limestone-400);
+}
+.azs-war-effect .label {
+	text-align: right;
+}
+
+/* Sounds of battle in the head of the settings */
+.azs-set-sound {
+	display: flex;
+	align-items: center;
+	gap: var(--space-3);
+}
+.azs-set-sound .azs-set-switch {
+	margin: 0;
+}
+.azs-set-sound input {
+	width: 150px;
+	height: 44px;
+	margin: 0;
+	accent-color: var(--woad-600);
+	cursor: pointer;
+}
+.azs-set-sound input:disabled {
+	cursor: not-allowed;
+	opacity: 0.5;
+}
+.azs-set-sound input:focus-visible {
+	outline: var(--focus-width) solid var(--focus-color);
+	outline-offset: 2px;
+}
+
+/* Small laptop */
+@media (max-width: 1360px) {
+	.azs-war-grid {
+		grid-template-columns: repeat(3, 268px);
+	}
+	.az-btn.azs-war-troop {
+		padding-inline: 9px;
+	}
+	.azs-game-tafel.azs-war-train {
+		gap: 14px;
+	}
+	.azs-war-about {
+		padding-left: 14px;
+	}
+}
+@media (max-height: 800px) {
+	.az-btn.azs-war-troop {
+		min-height: 84px;
+		padding-block: 5px;
+		gap: 3px;
+	}
+	.azs-game-tafel.azs-war-train {
+		padding-block: 8px 12px;
+	}
+	.azs-desk .azs-war-pick h2 {
+		margin-bottom: 4px;
+	}
+}
+
+/* A pressed button that looks like the switch below it. */
+.azs-set-sound [aria-pressed="true"] .azs-switch__track {
+	background: var(--woad-600);
+	border-color: var(--woad-900);
+}

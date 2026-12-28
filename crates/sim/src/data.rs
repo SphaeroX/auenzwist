@@ -9,6 +9,10 @@ pub use crate::buildings::{
     BuildingData, CARRIER_ON_WAY, CASTLE_EXTRA, CASTLE_SIZE, LONGEST_LINE, LineData, Recipe,
     Shooter, Site, Trade,
 };
+pub use crate::troops::{
+    FormationData, HEIGHT_PERCENT, HELP, HIGHER_BY, LOST_AFTER, MEND, MEND_PER_WOOD, RALLY_MORALE,
+    Troop, TroopData, WEDGE_ON_SHIELDS, formation_matchup,
+};
 
 pub const PROTOCOL_VERSION: i32 = 1;
 pub const SECOND: i32 = 10;
@@ -171,12 +175,6 @@ ids!(
     }
 );
 
-ids!(Troop {
-    Spearman,
-    Archer,
-    FootKnight
-});
-
 ids!(Reason {
     Ok,
     OutsideMap,
@@ -208,6 +206,11 @@ ids!(Reason {
     /// Buying and selling need a finished market.
     NeedsMarket,
     StoreFull,
+    /// Some troops need a finished building besides the barracks.
+    NeedsSmithy,
+    NeedsGrainField,
+    /// A routed squad obeys nobody.
+    Fleeing,
 });
 
 ids!(
@@ -326,136 +329,6 @@ pub fn output_per_minute(trade: &Trade, workers: i32, way: i32) -> i32 {
 
 /// About eight tiles.
 pub(crate) const AVERAGE_WAY: i32 = 64;
-
-#[derive(Clone, Copy, Debug)]
-pub struct TroopData {
-    pub cost: Goods,
-    pub train_ticks: i32,
-    pub figures: i32,
-    pub hp: i32,
-    /// Fixed point.
-    pub range: i32,
-    /// Fixed point per tick.
-    pub speed: i32,
-    pub damage: i32,
-    pub cooldown: i32,
-    /// Damage against buildings in percent.
-    pub siege: i32,
-    /// Only for archers: strike with the knife when an enemy stands next to them.
-    pub close_damage: i32,
-}
-
-/// Index = `Troop`.
-const TROOPS: [TroopData; 3] = [
-    // Spearman
-    TroopData {
-        cost: [30, 0, 0, 20, 15],
-        train_ticks: 25 * SECOND,
-        figures: 12,
-        hp: 60,
-        range: 420,
-        speed: 112,
-        damage: 9,
-        cooldown: 12,
-        siege: 60,
-        close_damage: 9,
-    },
-    // Archer
-    TroopData {
-        cost: [35, 0, 0, 20, 20],
-        train_ticks: 28 * SECOND,
-        figures: 10,
-        hp: 45,
-        range: 7 * UNIT,
-        speed: 116,
-        damage: 14,
-        cooldown: 17,
-        siege: 20,
-        close_damage: 4,
-    },
-    // FootKnight
-    TroopData {
-        cost: [0, 0, 40, 30, 40],
-        train_ticks: 40 * SECOND,
-        figures: 8,
-        hp: 130,
-        range: 340,
-        speed: 98,
-        damage: 17,
-        cooldown: 12,
-        siege: 60,
-        close_damage: 17,
-    },
-];
-
-impl Troop {
-    pub fn data(self) -> &'static TroopData {
-        &TROOPS[self as usize]
-    }
-}
-
-/// Damage in percent by attacker and defender in close combat.
-pub fn close_matchup(attacker: Troop, defender: Troop) -> i32 {
-    match (attacker, defender) {
-        (Troop::Spearman, Troop::FootKnight) => 250,
-        _ => 100,
-    }
-}
-
-/// Damage of an arrow in percent.
-pub fn arrow_matchup(defender: Troop) -> i32 {
-    match defender {
-        Troop::FootKnight => 50,
-        _ => 100,
-    }
-}
-
-/// All values in percent.
-#[derive(Clone, Copy, Debug)]
-pub struct FormationData {
-    pub speed: i32,
-    pub attack: i32,
-    pub close_harm: i32,
-    pub arrow_harm: i32,
-}
-
-/// Index = `Formation`.
-const FORMATIONS: [FormationData; 3] = [
-    FormationData {
-        speed: 100,
-        attack: 100,
-        close_harm: 100,
-        arrow_harm: 100,
-    },
-    FormationData {
-        speed: 115,
-        attack: 125,
-        close_harm: 130,
-        arrow_harm: 130,
-    },
-    FormationData {
-        speed: 65,
-        attack: 88,
-        close_harm: 85,
-        arrow_harm: 35,
-    },
-];
-
-impl Formation {
-    pub fn data(self) -> &'static FormationData {
-        &FORMATIONS[self as usize]
-    }
-}
-
-/// Damage in percent by the formations of attacker and defender in close combat.
-pub fn formation_matchup(attacker: Formation, defender: Formation) -> i32 {
-    match (attacker, defender) {
-        // The wedge has to break in. Closed shields do not let it.
-        (Formation::Wedge, Formation::ShieldWall) => WEDGE_ON_SHIELDS,
-        _ => 100,
-    }
-}
-const WEDGE_ON_SHIELDS: i32 = 97;
 
 pub const START_GOODS: Goods = [130, 30, 0, 60, 40];
 pub const START_RESIDENTS: i32 = 12;
@@ -580,6 +453,10 @@ pub struct OpponentData {
     pub iron_mines: i32,
     /// Squads of knights among four new ones at most, one is always archers.
     pub knights: i32,
+    /// Every so many squads one is chosen against the hostile army, 0 for never.
+    pub answers: i32,
+    /// Keeps its iron for these instead of sending for own knights.
+    pub saves_iron: bool,
     /// Answers a market of the other side with one of its own, and iron
     /// bought there with more knights.
     pub trades: bool,
@@ -609,6 +486,8 @@ const OPPONENTS: [OpponentData; 3] = [
         barracks: 1,
         iron_mines: 0,
         knights: 3,
+        answers: 0,
+        saves_iron: false,
         trades: false,
         squad_pace: 5 * MINUTE,
         late_growth: 0,
@@ -627,6 +506,8 @@ const OPPONENTS: [OpponentData; 3] = [
         barracks: 1,
         iron_mines: 1,
         knights: 3,
+        answers: 4,
+        saves_iron: false,
         trades: false,
         squad_pace: 2 * MINUTE + 50 * SECOND,
         late_growth: 2,
@@ -645,6 +526,8 @@ const OPPONENTS: [OpponentData; 3] = [
         barracks: 1,
         iron_mines: 2,
         knights: 2,
+        answers: 3,
+        saves_iron: false,
         trades: true,
         squad_pace: 2 * MINUTE + 30 * SECOND,
         late_growth: 4,
@@ -665,9 +548,18 @@ impl Difficulty {
         }
         match self {
             Self::Easy => {}
-            Self::Medium => data.residents = 54,
-            // Fewer knights among his squads.
-            Self::Hard => data.knights = 1,
+            Self::Medium => {
+                data.answers = 8;
+                data.residents = 52;
+            }
+            // Fewer knights among his squads, and none while he has an answer to the hostile army.
+            // Seldom an answer and fewer people: with every third squad he won two of three matches.
+            Self::Hard => {
+                data.knights = 1;
+                data.saves_iron = true;
+                data.answers = 5;
+                data.residents = 68;
+            }
         }
         data
     }

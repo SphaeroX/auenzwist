@@ -15,6 +15,9 @@ export const FIGURE_KINDS = [
 	"spearman",
 	"archer",
 	"footKnight",
+	"sapper",
+	"shieldBearer",
+	"mountedKnight",
 ] as const;
 export type FigureKind = (typeof FIGURE_KINDS)[number];
 
@@ -26,8 +29,6 @@ export interface FigureLevel {
 	influences: 1 | 2;
 	/** Least height of a man on the screen in pixels. */
 	pixels: number;
-	/** Most figures drawn in this level. */
-	limit: number;
 }
 
 export const FIGURE_LEVELS: readonly FigureLevel[] = [
@@ -37,18 +38,33 @@ export const FIGURE_LEVELS: readonly FigureLevel[] = [
 		rings: 7,
 		influences: 2,
 		pixels: 52,
-		limit: 60,
 	},
-	{ name: "mid", segments: 7, rings: 4, influences: 2, pixels: 24, limit: 220 },
+	{ name: "mid", segments: 7, rings: 4, influences: 2, pixels: 24 },
 	{
 		name: "far",
 		segments: 4,
 		rings: 2,
 		influences: 1,
 		pixels: 0,
-		limit: Number.POSITIVE_INFINITY,
 	},
 ];
+
+/** Level for a man of this height, when so many are drawn already in each level. */
+export function figureLevelOf(
+	pixels: number,
+	drawn: ArrayLike<number>,
+	limits: ArrayLike<number>,
+): number {
+	let level = 0;
+	while (
+		level < FIGURE_LEVELS.length - 1 &&
+		(pixels < (FIGURE_LEVELS[level]?.pixels ?? 0) ||
+			(drawn[level] as number) >= (limits[level] as number))
+	) {
+		level++;
+	}
+	return level;
+}
 
 export interface SkinnedMesh extends ModelMesh {
 	/** 4 floats per vertex: matrix index in the bone texture. */
@@ -74,6 +90,8 @@ const LINEN: Surface = { layer: "cloth", color: [0.84, 0.78, 0.63] };
 const LEATHER: Surface = { layer: "plain", color: [0.33, 0.22, 0.13] };
 const BOOT: Surface = { layer: "plain", color: [0.27, 0.19, 0.13] };
 const WOOD: Surface = { layer: "oak", color: [1.05, 0.95, 0.85] };
+const BRASS: Surface = { layer: "plain", color: [0.75, 0.58, 0.3] };
+const APRON: Surface = { layer: "plain", color: [0.47, 0.32, 0.19] };
 const SILVER: Surface = { layer: "plain", color: [0.86, 0.84, 0.78] };
 
 interface Outfit {
@@ -83,6 +101,8 @@ interface Outfit {
 	sleeve: Surface;
 	glove: Surface;
 	leg: Surface;
+	/** Upper leg, if clothed otherwise. */
+	thigh?: Surface;
 	head: (b: Body) => void;
 	gear: (b: Body) => void;
 }
@@ -255,7 +275,7 @@ function man(b: Body, outfit: Outfit): void {
 				[0.72, 0.076, 0.082, 0.1 * sign, 0],
 				[0.92, 0.074, 0.078, 0.095 * sign, 0],
 			],
-			() => leg,
+			() => outfit.thigh ?? leg,
 			{ low: `shin-${side}`, high: "hips" },
 		);
 		b.limb(
@@ -355,6 +375,82 @@ function pointedHelm(b: Body): void {
 		solid.round([0, 1.63, 0], 0.1, 0.108, 0.1, n, STEEL, null);
 		solid.round([0, 1.73, 0], 0.17, 0.1, 0, n, STEEL, null);
 		if (!b.far) solid.box([0, 1.6, 0.112], [0.025, 0.12, 0.016], STEEL);
+	});
+}
+
+/** Broad brim, seen first from above. */
+function kettleHat(b: Body, brim: number): void {
+	b.rigid("head", (solid) => {
+		const n = b.far ? 6 : b.level.segments + 1;
+		solid.round([0, 1.65, 0], 0.05, brim, 0.12, n, STEEL, null);
+		solid.round([0, 1.7, 0], 0.12, 0.118, 0.055, n, STEEL);
+	});
+}
+
+/** Axe with its edge to the front; the hand holds it near the end. */
+function axe(b: Body, length: number, blade: number): void {
+	b.rigid("hand-right", (solid) => {
+		const [x, z] = [-0.255, 0.05];
+		const top = 0.78 + length;
+		if (b.far) {
+			solid.box([x, 0.78 + length / 2, z], [0.045, length, 0.045], WOOD, {
+				open: true,
+			});
+		} else {
+			solid.bar([x, 0.72, z], [x, top, z], 0.019, 5, WOOD);
+			solid.box([x, top - 0.07, z - 0.05], [0.035, 0.07, 0.07], STEEL);
+		}
+		solid.box(
+			[x, top - 0.07, z + blade / 2],
+			[0.03, blade, blade * 0.9],
+			BLADE,
+			{ turn: [0, 0, 0], taper: b.far ? 1 : 0.9 },
+		);
+	});
+}
+
+/** Tall shield that covers from the chin to the knee, with a boss of iron. */
+function greatShield(b: Body): void {
+	b.rigid("hand-left", (solid) => {
+		const [x, z] = [0.2, 0.12];
+		// Three boards around the arm.
+		const boards = b.far
+			? ([[0, 0, 0.66]] as const)
+			: ([
+					[-0.21, -0.035, 0.24],
+					[0, 0, 0.24],
+					[0.21, -0.035, 0.24],
+				] as const);
+		for (const [dx, dz, width] of boards) {
+			const turn = [0, dx * 1.6, 0] as const;
+			solid.box([x + dx, 0.88, z + dz], [width, 1.12, 0.035], DYED, { turn });
+			if (b.far) continue;
+			for (const y of [0.33, 1.43]) {
+				solid.box([x + dx, y, z + dz], [width, 0.05, 0.05], STEEL, { turn });
+			}
+		}
+		if (b.far) {
+			solid.box([x, 0.9, z + 0.03], [0.16, 0.16, 0.05], STEEL, { open: true });
+			return;
+		}
+		solid.box([x, 0.9, z + 0.02], [0.07, 0.98, 0.012], SILVER);
+		solid.box([x, 0.9, z + 0.045], [0.17, 0.17, 0.06], STEEL, {
+			turn: [0, 0, Math.PI / 4],
+		});
+	});
+}
+
+/** Closed helm with a cross of brass and a slit for the eyes. */
+function greatHelm(b: Body): void {
+	face(b, MAIL);
+	b.rigid("head", (solid) => {
+		const n = b.far ? 5 : b.level.segments + 1;
+		solid.round([0, 1.5, 0.008], 0.17, 0.122, 0.135, n, STEEL, null);
+		solid.round([0, 1.67, 0.008], 0.16, 0.135, 0.1, n, STEEL);
+		if (b.far) return;
+		solid.box([0, 1.673, 0.134], [0.14, 0.016, 0.012], BOOT);
+		solid.box([0, 1.61, 0.137], [0.024, 0.2, 0.012], BRASS);
+		solid.box([0, 1.695, 0.137], [0.13, 0.016, 0.014], BRASS);
 	});
 }
 
@@ -502,6 +598,100 @@ const OUTFITS: Record<FigureKind, Outfit> = {
 					}),
 				);
 			}
+		},
+	},
+	sapper: {
+		tunic: DYED,
+		hem: 0.62,
+		sleeve: LINEN,
+		glove: LEATHER,
+		leg: HOSE,
+		head(b) {
+			face(b, LINEN);
+			b.rigid("head", (solid) =>
+				solid.round(
+					[0, 1.7, -0.005],
+					0.09,
+					0.105,
+					0.05,
+					b.far ? 5 : b.level.segments,
+					APRON,
+				),
+			);
+		},
+		gear(b) {
+			axe(b, 0.95, 0.2);
+			// Apron of hide, from the chest to the knees.
+			b.rigid("chest", (solid) =>
+				solid.box([0, 1.2, 0.13], [0.25, 0.32, 0.03], APRON, { open: b.far }),
+			);
+			b.rigid("hips", (solid) =>
+				solid.box([0, 0.79, 0.172], [0.34, 0.56, 0.03], APRON, {
+					turn: [-0.1, 0, 0],
+					taper: 0.8,
+					open: b.far,
+				}),
+			);
+			// Spade across the back.
+			b.rigid("chest", (solid) => {
+				if (b.far) {
+					solid.box([0, 1.2, -0.17], [0.05, 1.1, 0.04], WOOD, {
+						turn: [0, 0, 0.6],
+						open: true,
+					});
+				} else {
+					solid.bar([-0.3, 0.76, -0.17], [0.27, 1.6, -0.17], 0.017, 5, WOOD);
+				}
+				solid.box([0.32, 1.67, -0.17], [0.19, 0.28, 0.025], STEEL, {
+					turn: [0, 0, -0.6],
+					taper: 0.75,
+				});
+			});
+			if (!b.near) return;
+			b.rigid("hips", (solid) => {
+				solid.box([-0.19, 0.9, 0], [0.08, 0.14, 0.14], LEATHER);
+				solid.bar([0.19, 0.72, 0.02], [0.2, 1.0, 0.02], 0.016, 5, WOOD);
+				solid.box([0.195, 0.73, 0.02], [0.05, 0.07, 0.14], STEEL);
+			});
+		},
+	},
+	shieldBearer: {
+		tunic: DYED,
+		hem: 0.52,
+		sleeve: MAIL,
+		glove: LEATHER,
+		leg: HOSE,
+		head(b) {
+			face(b, MAIL);
+			kettleHat(b, 0.215);
+		},
+		gear(b) {
+			axe(b, 0.62, 0.17);
+			greatShield(b);
+		},
+	},
+	mountedKnight: {
+		tunic: DYED,
+		hem: 0.74,
+		sleeve: MAIL,
+		glove: MAIL,
+		leg: MAIL,
+		thigh: DYED,
+		head: greatHelm,
+		gear(b) {
+			b.rigid("hand-right", (solid) => {
+				const [x, z] = [-0.26, 0.05];
+				if (b.far) {
+					solid.box([x, 1.55, z], [0.05, 3, 0.05], WOOD, { open: true });
+				} else {
+					solid.bar([x, 0.1, z], [x, 3.05, z], 0.022, 6, WOOD);
+					solid.round([x, 1, z], 0.1, 0.075, 0.03, 7, STEEL, null);
+				}
+				solid.box([x, 3.18, z], [0.075, 0.3, 0.024], BLADE, { taper: 0.08 });
+				// Pennon in the color of the house.
+				solid.box([x, 2.83, z - 0.24], [0.012, 0.24, 0.44], DYED);
+			});
+			shield(b);
 		},
 	},
 };

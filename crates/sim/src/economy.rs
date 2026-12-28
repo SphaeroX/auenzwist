@@ -555,7 +555,7 @@ impl Sim {
         }
     }
 
-    fn build_on(&mut self, index: usize) {
+    pub(crate) fn build_on(&mut self, index: usize) {
         let building = &mut self.buildings[index];
         building.built += 1;
         let (needed, full) = (building.work_needed(), building.kind.data().hp);

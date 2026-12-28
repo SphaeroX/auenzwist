@@ -27,6 +27,8 @@
  *                                                        last list, so ask for it afterwards
  *   sim_trade_definitions(), sim_trade_definitions_len() layout: WORKS_DEFINITIONS
  *   sim_trade() -> ptr, sim_trade_len() -> u32           layout: TRADE_HEADER, length as for sim_folk
+ *   sim_war_definitions(), sim_war_definitions_len()     layout: WAR_DEFINITIONS
+ *   sim_war() -> ptr, sim_war_len() -> u32               layout: WAR_HEADER, length as for sim_folk
  *   sim_tick()                                           one step, 1/10 s
  *   sim_snapshot() -> ptr, sim_snapshot_len() -> u32     layout: SNAPSHOT, clears the events
  *   sim_checksum() -> u32                                one sum over all parts except the map
@@ -112,8 +114,19 @@ export const ALL_BUILDINGS = [...BUILDINGS, ...WORKS] as const;
 export type BuildingKind = (typeof ALL_BUILDINGS)[number];
 
 /** Index = id. */
-export const TROOPS = ["spearman", "archer", "footKnight"] as const;
-export type TroopKind = (typeof TROOPS)[number];
+export const ALL_TROOPS = [
+	"spearman",
+	"archer",
+	"footKnight",
+	"sapper",
+	"shieldBearer",
+	"mountedKnight",
+] as const;
+export type TroopKind = (typeof ALL_TROOPS)[number];
+/** Those of the first tasks. DEFINITIONS tells only them. */
+export const TROOPS: readonly TroopKind[] = ALL_TROOPS.slice(0, 3);
+/** Their ids follow those of `TROOPS`. */
+export const LATER_TROOPS: readonly TroopKind[] = ALL_TROOPS.slice(3);
 
 /** Order of the goods in every layout. */
 export const GOODS = ["wood", "stone", "iron", "food", "coins"] as const;
@@ -240,6 +253,12 @@ export const REASONS = [
 	"needsMarket",
 	/** Not everything that was ordered fits into the store. */
 	"storeFull",
+	/** These troops need a finished smithy. */
+	"needsSmithy",
+	/** These troops need a finished field of grain. */
+	"needsGrainField",
+	/** The squad has lost heart and obeys nobody. */
+	"fleeing",
 ] as const;
 export type Reason = (typeof REASONS)[number];
 
@@ -810,6 +829,84 @@ export const LACK = {
 } as const;
 
 /**
+ * Behind WORKS_DEFINITIONS in the same message: header, then each kind of troops as `WAR_TROOP`, then for each of `FORMATIONS` four values in
+ * percent: speed, attack, harm in close combat, harm from arrows.
+ */
+export const WAR_DEFINITIONS = {
+	version: 0,
+	kinds: 1,
+	/** In cm. */
+	higherBy: 2,
+	heightPercent: 3,
+	rallyMorale: 4,
+	lostAfter: 5,
+	mend: 6,
+	help: 7,
+	mendPerWood: 8,
+	wedgeOnShields: 9,
+	troops: 10,
+	formationStride: 4,
+} as const;
+
+/** Begins like a troop in DEFINITIONS. */
+export const WAR_TROOP = {
+	damage: TROOP_DEFINITION_STRIDE,
+	/** Ticks between two blows or shots. */
+	cooldown: 11,
+	closeDamage: 12,
+	siege: 13,
+	arrowHarm: 14,
+	shoots: 15,
+	/** A bit for each of `FORMATIONS`. */
+	formations: 16,
+	counter: 17,
+	/** Two buildings or -1. */
+	needs: 18,
+	/** One for each of `ALL_TROOPS`. */
+	against: 20,
+	stride: 26,
+} as const;
+
+/** Header, then `squads` entries as `WAR_SQUAD` and `arrows` entries as `ARROW`. */
+export const WAR_HEADER = {
+	version: 0,
+	squads: 1,
+	arrows: 2,
+	length: 3,
+} as const;
+
+export const WAR_SQUAD = {
+	id: 0,
+	/** Bits of `WAR_FLAGS`. */
+	flags: 1,
+	/** Ground under the squad in cm. */
+	ground: 2,
+	stride: 3,
+} as const;
+
+export const WAR_FLAGS = {
+	flees: 1,
+	isHigher: 2,
+	isLower: 4,
+	works: 8,
+	isArmed: 16,
+} as const;
+
+/**
+ * Heights in cm above the water, in the order of the projectiles in SNAPSHOT. At the share `t`
+ * of the way an arrow is `start + (end - start) * t + 4 * apex * t * (1 - t)` high.
+ */
+export const ARROW = {
+	/** That of the projectile. */
+	id: 0,
+	start: 1,
+	end: 2,
+	/** Above the straight line, half way. */
+	apex: 3,
+	stride: 4,
+} as const;
+
+/**
  * Empty, or tiles per side of the land and then for each tile its distance to the target of the
  * squad and the number of the next tile, -1 for what is not known. Only for finding mistakes.
  */
@@ -912,13 +1009,90 @@ export interface TroopDefinition {
 	tilesPerSecond: number;
 }
 
+/** Percents are 100 where nothing changes. */
+export interface WarTroopDefinition extends TroopDefinition {
+	damage: number;
+	/** From one blow or shot to the next. */
+	attackSeconds: number;
+	/** Archers draw the knife on whoever stands next to them. */
+	closeDamage: number;
+	/** Damage against buildings. */
+	siegePercent: number;
+	/** How much of an arrow gets through. */
+	arrowHarmPercent: number;
+	shoots: boolean;
+	formations: readonly Formation[];
+	/** Whom to send against them. */
+	counter: TroopKind;
+	/** Finished buildings without which nobody can be trained. */
+	needs: readonly BuildingKind[];
+	/** Damage in close combat by the kind of the defender. */
+	against: Readonly<Record<TroopKind, number>>;
+}
+
+/** All values in percent. */
+export interface FormationDefinition {
+	speed: number;
+	attack: number;
+	/** Damage taken in close combat. */
+	closeHarm: number;
+	/** Damage taken from arrows. */
+	arrowHarm: number;
+}
+
+export interface WarDefinition {
+	/** Index = id of `ALL_TROOPS`. */
+	troops: readonly WarTroopDefinition[];
+	formations: Readonly<Record<Formation, FormationDefinition>>;
+	/** Whoever stands so much higher than his foe does `heightPercent` of the damage. */
+	higherByMeters: number;
+	heightPercent: number;
+	/** At the castle a fleeing squad obeys again from this morale on. */
+	rallyMorale: number;
+	/** It leaves the field when it has got no nearer to the castle for so long. */
+	lostAfterTicks: number;
+	/** Hit points that one blow of a sapper gives back to a building. */
+	mend: number;
+	/** Steps of a builder that one blow of a sapper is worth. */
+	help: number;
+	/** Hit points that one piece of wood is good for. */
+	mendPerWood: number;
+	/** Damage of a wedge against a shield wall, on top of the values of both. */
+	wedgeOnShieldsPercent: number;
+}
+
 export interface Definitions {
 	buildings: readonly BuildingDefinition[];
+	/** Only `TROOPS`. All of them are in `war`. */
 	troops: readonly TroopDefinition[];
 	/** From the real simulation always. */
 	folk?: FolkDefinition;
 	/** From the real simulation always. */
 	works?: WorksDefinition;
+	/** From the real simulation always. */
+	war?: WarDefinition;
+}
+
+export interface WarSquadState {
+	/** Runs to its castle and obeys nobody. */
+	flees: boolean;
+	/** Stands higher than the squad it fights and does more damage. */
+	isHigher: boolean;
+	/** Stands lower than the squad it fights and takes more damage. */
+	isLower: boolean;
+	/** Mends or helps to build. */
+	works: boolean;
+	/** At least half of the men have arms from the smithy. */
+	isArmed: boolean;
+	groundMeters: number;
+}
+
+export interface War {
+	/** By id of the squad. */
+	squads: ReadonlyMap<number, WarSquadState>;
+	/** `ARROW` layout, in the order of `Snapshot.projectiles`. */
+	arrows: Int32Array;
+	arrowCount: number;
 }
 
 export interface PlayerState {
@@ -1119,6 +1293,8 @@ export interface Snapshot {
 	folk?: Folk;
 	/** From the real simulation always. */
 	trade?: Trade;
+	/** From the real simulation always. */
+	war?: War;
 	/** Only after `watchWay`. */
 	wayField?: WayField;
 }
@@ -1247,6 +1423,8 @@ export type FromWorker =
 			folk?: Int32Array;
 			/** Layout: TRADE_HEADER. */
 			trade?: Int32Array;
+			/** Layout: WAR_HEADER. */
+			war?: Int32Array;
 			/** Layout: WAY_FIELD. Only after `watchWay`. */
 			wayField?: Int32Array;
 	  }

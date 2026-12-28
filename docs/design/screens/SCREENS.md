@@ -422,7 +422,7 @@ Alles Übrige in diesem Dokument und in `CONTROLS.md`, sofern es nicht unter 12.
 | Kürzel aus | statt der Anleitung „Schalte die Tastenkürzel ein, um Tasten zu ändern.“; „Mit Umschalt merkst du sie.“ entfällt |
 | Gruppenwahl | „Merken als“, „Eine belegte Gruppe wird ersetzt.“, ganz leer „Mit der Ziffer rufst du sie später ab.“, „Noch frei“, „gerade gewählt“, Kreuz `aria-label` „Gruppenwahl schließen“ |
 
-„Auffüllen“ (U), „Zusammenlegen“ (J) und „Entlassen“ (Entf) stehen im Spiel, aber noch nicht in der Tabelle `CONTROLS.md` 2.2 (`docs/demo.md`).
+„Auffüllen“ (U), „Zusammenlegen“ (J) und „Entlassen“ (Entf) stehen seit Task_12 in der Tabelle `CONTROLS.md` 2.2.
 
 ## 14. Weg, Palisade und Mauer ziehen
 
@@ -591,3 +591,66 @@ Zustand je Kette: „läuft“, „stockt“, „noch nicht gebaut“. Eine Kett
 - Die sechs Warenzeichen (Korn, Mehl, Flachs, Tuch, Werkzeug, Waffen) lagen schon in `assets/Icons/`. Neu sind `trade-goods`, `trade-market` und `trade-raft`.
 - Alle Bilder sind selbst gerendert, die Zeichen selbst gezeichnet.
 - Für den Spielbau: Das Mühlrad ragt im Bild über den Sockel; im Spiel muss es in den 3 x 3 Feldern bleiben.
+
+## 17. Truppen und Kampf
+
+**Vom Agenten entschieden (Auftrag vom 2026-12-25), nicht vom Nutzer abgenommen.** Entstanden in Task_12, nur für den Computer. Verhalten: `CONTROLS.md` 2.2, 3.3 und 3.4. Quelle: `panels/part-war.cjs`.
+
+| Tafel | Zeigt |
+|---|---|
+| `DeskTraining` | Waffenhaus gewählt, sechs Arten, Schildknechte berührt, Ritter zu Fuß ohne genug Eisen |
+| `DeskTrainingLocked` | Schmiede und Kornfeld fehlen, kein Auftrag |
+| `DeskTroopsForm` | Schildwall gewählt, Erklärung der Formation offen |
+| `DeskTroopsHeight` | Trupp steht höher und ist bewaffnet |
+| `DeskTroopsFlee` | Trupp flieht, Moral 17 % |
+| `DeskTroopsRefill` | nach dem Sammeln, wird aufgefüllt |
+| `DeskTroopsMerge` | zwei geschwächte Trupps gewählt |
+| `DeskTroopsDismiss` | Rückfrage beim Entlassen |
+| `DeskSapper` | Pioniere bessern ein Gebäude aus |
+| `DeskSettingsSound` | Einstellungen mit dem Schalter „Kampfgeräusche“; der Regler daneben kam beim Bauen dazu |
+| `WarMarks` | alle Arten, Formationen, Sperrgründe, Hinweise, Meldungen und Zeichen |
+
+Eigener Augenblick, 19:40: Vorräte wie in Abschnitt 16, Volk 86 von 92, 14 frei, Stimmung 74 %. Der Beispielstand aus Abschnitt 0 (Friede, Ritter mit 12 Mann) gilt hier nicht.
+
+### 17.1 Arten
+
+| Art | Mann | Holz | Eisen | Nahrung | Münzen | Dauer | Braucht | Stark gegen | Schwach gegen |
+|---|---|---|---|---|---|---|---|---|---|
+| Spießknechte | 12 | 30 | – | 20 | 15 | 25 s | – | Ritter zu Fuß, Ritter zu Pferd | Schildknechte |
+| Bogenschützen | 10 | 35 | – | 20 | 20 | 28 s | – | Ritter zu Fuß, Pioniere | Ritter zu Pferd, Schildknechte |
+| Pioniere | 10 | 40 | – | 20 | 15 | 25 s | – | Gebäude | Bogenschützen, Ritter zu Pferd |
+| Schildknechte | 10 | 15 | 10 | 20 | 15 | 30 s | Schmiede | Spießknechte, Bogenschützen | Ritter zu Fuß, Ritter zu Pferd |
+| Ritter zu Fuß | 8 | – | 40 | 30 | 40 | 40 s | – | Schildknechte | Spießknechte, Bogenschützen |
+| Ritter zu Pferd | 6 | 10 | 35 | 40 | 50 | 50 s | Schmiede, Kornfeld | Bogenschützen, Schildknechte, Pioniere | Spießknechte |
+
+Kein Preis enthält Stein. `part-war.cjs` bricht ab, wenn sich „stark“ und „schwach“ widersprechen. Die Aussagen müssen zur Simulation passen; ändert deren Prüfung einen Wert, ändert sich auch diese Tabelle.
+
+### 17.2 Formationen
+
+| Formation | Tempo | Angriff | Schaden an euch, Nahkampf | Schaden an euch, Pfeile |
+|---|---|---|---|---|
+| Linie | wie sonst | wie sonst | wie sonst | wie sonst |
+| Keil | +15 % | +30 % | +25 % | +30 % |
+| Schildwall | −35 % | −14 % | −12 % | −75 % |
+
+Trifft ein Keil auf einen Schildwall, sinkt sein Angriff zusätzlich um 22 %. Sätze: „Ausgewogen. Umgeht den Schildwall, weicht aber dem Keil.“ / „Bricht die Linie. Am Schildwall läuft er sich fest.“ / „Hält den Keil auf. Die Linie umgeht ihn.“
+
+### 17.3 Texte
+
+| Stelle | Text |
+|---|---|
+| Aufgaben | „Halten Ritter und Pferde auf.“, „Treffen aus der Ferne, schwach im Nahkampf.“, „Bauen und bessern aus, reißen Gebäude ein. Schwach im Gefecht.“, „Halten Pfeile und Spieße aus.“, „Teuer und zäh, brechen Schildknechte.“, „Schnell, reiten Schützen und Schildknechte nieder.“ |
+| Hinweise | „Ihr steht höher: 20 % mehr Schaden.“, „Der Gegner steht höher: 20 % mehr Schaden.“, „Bewaffnet: 10 % mehr Schaden“, „Der Trupp flieht und hört keine Befehle.“, bei mehreren gewählten „2 von 5 Trupps fliehen.“ |
+| Flucht | „Ab 40 % an der Burg sammelt er sich.“, „Sammelt sich an der Burg.“, unterwegs dazu „Weg versperrt? Kommt er 30 Sekunden nicht näher, verlässt er das Feld.“, an der Burg stattdessen „Ab 40 % Moral hört er wieder auf dich.“ |
+| Mannstärke | „Vollzählig“, „Es fehlt 1 Mann“, „Es fehlen 4 Mann“, „Nächster Mann zu 60 % gerüstet“, „Wartet: Dafür fehlen Bewohner.“, „Bezahlt wird erst beim Auffüllen, je Mann.“ |
+| Pioniere | „Rechtsklick auf ein eigenes Gebäude: ausbessern oder mitbauen.“, „Bessert das Waffenhaus aus“, „1 Holz je 40 Trefferpunkte“, „Baut mit: Wachturm“ |
+| Entlassen | „Spießknechte entlassen?“, „Die Männer legen die Waffen nieder und sind wieder Bewohner. Waren bekommst du nicht zurück.“, „Entlassen“, „Behalten“ |
+| Meldungen | „Deine Spießknechte fliehen zur Burg.“, „… haben sich gesammelt.“, „… haben das Feld verlassen.“, „Deine Pioniere warten auf Holz.“ |
+
+Der Preis der fehlenden Männer folgt `src/sim/refill.ts`: vier von zwölf Spießknechten kosten 10 Holz, 7 Nahrung und 5 Münzen.
+
+### 17.4 Bilder und Zeichen
+
+- Sieben Weltbilder `war-*.jpg`, selbst gerendert (`render-source/war/`). Figuren und Häuser stammen aus „gefecht“; neu sind Waffenhaus mit Auswahlring, Hügel, Gerüst und die Stellungen der Trupps.
+- Drei Zeichen `war-height`, `war-flee`, `war-rally`, selbst gezeichnet, geprüft bei 24 und 48 px. Alles Übrige sind vorhandene Zeichen und Bausteine.
+- Das Zeichen `folk-house` steht für „Gebäude“.

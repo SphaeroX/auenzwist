@@ -33,6 +33,11 @@ Tasten sind so genannt, wie sie auf der deutschen Tastatur beschriftet sind. „
 | Formation wechseln | Knopf „Linie“, „Keil“ oder „Schildwall“ | F schaltet weiter | Knopf „Linie“, „Keil“ oder „Schildwall“ |
 | Halten (an/aus) | Knopf „Halten“ | H | Knopf „Halten“ |
 | Zurückziehen (zur eigenen Burg) | Knopf „Rückzug“ | X | Knopf „Rückzug“ |
+| Auffüllen (an/aus) | Knopf „Auffüllen“ | U | nur am Computer gezeichnet |
+| Zusammenlegen | Knopf „Zusammenlegen“ | J | nur am Computer gezeichnet |
+| Trupp entlassen | Knopf „Entlassen“, dann Rückfrage | Entf, dann Rückfrage | nur am Computer gezeichnet |
+| Trupp ausrüsten | Waffenhaus wählen, Art anklicken | Tab zur Art, Eingabe | nur am Computer gezeichnet |
+| Ausbessern oder mitbauen (Pioniere) | Rechtsklick auf das eigene Gebäude | Pfeiltasten zum Gebäude, Eingabe | nur am Computer gezeichnet |
 | Bauen öffnen | Knopf „Bauen“ | B | Knopf „Bauen“ |
 | Gebäude platzieren | Kachel klicken, Vorschau folgt dem Zeiger | Kachel mit Tab und Eingabe, dann Pfeiltasten | Kachel antippen, Vorschau ziehen oder Bauplatz antippen |
 | Vorschau drehen (90 Grad) | Knopf „Drehen“ | R | Knopf „Drehen“ |
@@ -115,8 +120,10 @@ Belegung über die **physische Taste** (`KeyboardEvent.code`), nicht über das Z
 | F | KeyF | – | – | – | – | – | nächste Formation | nächste Formation | – | – | – |
 | H | KeyH | – | – | – | – | – | Halten an/aus | Halten an/aus | – | – | – |
 | X | KeyX | – | – | – | – | – | Rückzug | Rückzug | – | – | – |
+| U | KeyU | – | – | – | – | – | Auffüllen an/aus | Auffüllen an/aus | – | – | – |
+| J | KeyJ | – | – | – | – | – | Zusammenlegen | Zusammenlegen | – | – | – |
 | O | KeyO | – | – | – | – | Vorrang an/aus | – | – | – | – | – |
-| Entf | Delete | – | – | – | – | Abriss anfragen | – | – | – | – | – |
+| Entf | Delete | – | – | – | – | Abriss anfragen | Entlassen anfragen | Entlassen anfragen | – | – | – |
 | V | KeyV | Mehrere an | – | – | – | – | Mehrere an | Mehrere aus | – | – | – |
 | I | KeyI | Erklärung | Erklärung | Erklärung | Erklärung | Erklärung | Erklärung | Erklärung | – | – | – |
 | C | KeyC | zur Burg | zur Burg | zur Burg | zur Burg | zur Burg | zur Burg | zur Burg | – | – | – |
@@ -138,7 +145,7 @@ Beleg: Jeder `code` steht in genau einer Zeile, je Zelle steht eine Wirkung. `Ke
 
 **M in der Forschung (Z8):** Das Menü legt sich über die Forschung. Schließen führt in die Forschung zurück.
 
-**Z6:** F, H und X wirken wie die sichtbaren Knöpfe in Z5 und nur, wenn ein Trupp gewählt ist; ohne Trupp geschieht nichts. „Mehrere“ bleibt dabei an. B öffnet Bauen und beendet „Mehrere“.
+**Z6:** F, H, X, U, J und Entf wirken wie die sichtbaren Knöpfe in Z5 und nur, wenn ein Trupp gewählt ist; ohne Trupp geschieht nichts. „Mehrere“ bleibt dabei an. B öffnet Bauen und beendet „Mehrere“.
 
 **Fokus Oberfläche:** Tab, Umschalt + Tab, Eingabe, Leertaste und Pfeile gehören dem fokussierten Bedienelement. Buchstaben, Ziffern, Entf und Abbrechen wirken wie in der Tabelle. In Textfeldern sind alle Spielkürzel aus. In Z7, Z8 und Z9 bleibt der Fokus im Fenster. Die Leertaste hat in der Welt keine Funktion, damit sie nicht zugleich „Pause“ und „Knopf drücken“ bedeutet.
 
@@ -367,6 +374,15 @@ Feste beginnen von selbst, es gibt keinen Knopf dafür.
 - **Markt:** Ein Klick auf das Gebäude wählt es und öffnet das Marktfenster (3.8). Es hat keine Arbeiter und keinen „Vorrang“.
 - **Fokus:** Name, „Vorrang“, „Abreißen“, Kreuz, dann die untere Zeile von links nach rechts. Verbundene Knöpfe sind einzeln mit Tab erreichbar und tragen `aria-pressed`. Neue Tasten gibt es nicht.
 
+**Waffenhaus am Computer, vom Agenten entschieden (Auftrag vom 2026-12-25).** Tafeln `DeskTraining`, `DeskTrainingLocked`, weitere Zustände in `WarMarks`, Zahlen in `SCREENS.md` 17.
+
+- **Über der Gebäudetafel** steht „Trupp ausrüsten“: sechs Knöpfe in zwei Reihen (Spießknechte, Bogenschützen, Pioniere / Schildknechte, Ritter zu Fuß, Ritter zu Pferd). Jeder zeigt Zeichen, Name, Mannzahl, Preis und die Zeichen für „stark“ und „schwach“ (gegen welche Arten).
+- **Rechts daneben** steht dieselbe Angabe in Worten samt Aufgabe und Dauer, immer für die Art unter dem Zeiger oder mit Fokus, sonst für die zuletzt berührte. Der Platz bleibt gleich groß, nichts springt.
+- **Klick** stellt sofort einen Auftrag in die Reihe, ohne Rückfrage. Der Knopf bleibt fokussiert.
+- **Gesperrt** (`aria-disabled`, mit Tab erreichbar): An Stelle der Stärken steht der Grund. Reihenfolge: Gebäude („Schmiede fehlt“, „Kornfeld fehlt“, „Schmiede und Kornfeld fehlen“), Waren („Es fehlen 4 Eisen“, die Zahl im Preis ist rot), Bewohner („Es fehlen 3 freie Bewohner“). Rechts steht der ganze Satz: „Dafür brauchst du eine fertige Schmiede.“
+- **Gebäudetafel:** Feld 2 zeigt den laufenden Auftrag mit Balken, die Zahl in der Reihe und ein Kreuz („Letzten Auftrag streichen“); leer: „Kein Auftrag“. Feld 3 zeigt die freien Bewohner. „Vorrang“ entfällt.
+- **Fokus:** die sechs Arten zeilenweise, dann Name, Kreuz des Auftrags, „Abreißen“, Kreuz.
+
 ### 3.4 Zone „Trupp“ (Z5)
 
 Die Zone passt auf der Tafel ohne Überlauf in 752 px. Kreuz 48 x 48 px, Abstände 8 px. Knöpfe zeigen Icon über Wort.
@@ -374,7 +390,7 @@ Die Zone passt auf der Tafel ohne Überlauf in 752 px. Kreuz 48 x 48 px, Abstän
 | Nr. | Element | Gesperrt, Grund |
 |---|---|---|
 | 1 | Namensfeld mit Wappen: „Ritter zu Fuß“, „12 von 12 Mann“, „Moral 82 %, standhaft“; öffnet die Erklärung | nie |
-| 2 | Formation, drei verbundene Knöpfe: „Linie“, „Keil“, „Schildwall“ (genau einer gewählt) | Schildwall: „Ohne Schilde kein Schildwall.“ (Bogenschützen, Spießknechte, Pioniere). Alle drei: „Auf der Mauer ist kein Platz dafür.“ |
+| 2 | Formation, drei verbundene Knöpfe: „Linie“, „Keil“, „Schildwall“ (genau einer gewählt) | Keil und Schildwall: „Bogenschützen stehen nur in Linie.“, „Pioniere stehen nur in Linie.“ Schildwall: „Zu Pferd gibt es keinen Schildwall.“ Alle drei: „Auf der Mauer ist kein Platz dafür.“ (Gründe seit Task_12 vom Agenten entschieden, Auftrag vom 2026-12-25; vorher war der Schildwall auch für Spießknechte gesperrt) |
 | 3 | „Halten“, Schalter. Der Trupp bleibt stehen und kämpft nur in Reichweite | siehe unten |
 | 4 | „Rückzug“ | „Der Trupp steht schon an der Burg.“ / „Der Weg zur Burg ist versperrt.“ |
 | 5 | „Mehrere“, Schalter | nie |
@@ -392,6 +408,19 @@ Bewegen und Angreifen haben keinen Knopf, weil Antippen der Grundbefehl ist. Bis
 - Ein Klick merkt, schließt die Auflage und meldet „Gruppe 3 gemerkt: Ritter zu Fuß.“ Ein Trupp darf in mehreren Gruppen stehen. Aufgeriebene Gruppen sind wieder frei.
 - Öffnen setzt den Fokus auf „1“, danach 2, 3, Kreuz. Esc, das Kreuz oder „Gruppe“ schließen, der Fokus geht an „Gruppe“ zurück.
 - 1, 2 und 3 rufen auch bei offener Auflage ab (2.2), nur mit Umschalt merken sie. Darum zeigt der Kopf „Umschalt + 1 2 3“ mit den gewählten Tasten; bei „Tastenkürzel aus“ entfällt das.
+
+**Mannstärke, Formation, Flucht und Höhe am Computer, vom Agenten entschieden (Auftrag vom 2026-12-25).** Tafeln `DeskTroopsForm`, `DeskTroopsHeight`, `DeskTroopsFlee`, `DeskTroopsRefill`, `DeskTroopsMerge`, `DeskTroopsDismiss`, `DeskSapper`, Zustände in `WarMarks`, Texte in `SCREENS.md` 17.
+
+- **Über der Trupptafel** liegt die Tafel „Mannstärke“ mit drei Teilen: „Entlassen“ Entf, „Auffüllen“ U (Schalter), „Zusammenlegen“ J; dann Stärke, Preis der fehlenden Männer und Balken für den nächsten Mann; dann der Nutzen und Preis der gewählten Formation. Bei arbeitenden Pionieren steht im dritten Teil die Arbeit, auf der Flucht der Hinweis auf den versperrten Weg.
+- **Formation:** Jeder Knopf erklärt sich beim Überfahren und bei Fokus mit allen Werten. Die Erklärung darf die Mannstärke kurz verdecken; Esc schließt sie. Grün und Rot stehen nie allein, das Vorzeichen steht immer dabei.
+- **Hinweiszeile:** Höhe, „Bewaffnet“ und Flucht ersetzen den Bedienhinweis und stehen nebeneinander. Höhe erscheint nur im Gefecht und nur bei mindestens 1 m Unterschied. Der Höhenhinweis und die Flucht stehen auch als Zeichen über dem Trupp.
+- **Flucht:** beginnt unter 20 Moral. Felder 2 bis 4 und die drei Knöpfe der Mannstärke sind gesperrt, „Mehrere“, „Gruppe“ und Kreuz bleiben frei. Der Balken hat einen Strich bei 40: Ab da sammelt sich der Trupp an der Burg und gehorcht wieder. Kommt er 30 Sekunden nicht näher, verlässt er das Feld. Ein selbst befohlener Rückzug ist keine Flucht.
+- **Zusammenlegen:** Vorher steht das Ergebnis da („Zusammenlegen ergibt 1 Trupp mit 11 von 12 Mann.“), darum gibt es keine Rückfrage.
+- **Entlassen (Z7):** Rückfrage wie beim Abreißen, Fokus auf „Behalten“, Esc behält. Entf bestätigt nicht.
+- **Fokus:** erst die Trupptafel wie oben, dann die drei Knöpfe der Mannstärke.
+- **Vorlesen:** Höhe, Flucht und „gesammelt“ melden sich von selbst (`role="status"`), Prozentwerte nicht.
+
+**Kampfgeräusche, vom Agenten entschieden (Auftrag vom 2026-12-25).** Tafel `DeskSettingsSound`: ein Schalter im Kopf der Einstellungen, an ist Standard, daneben ein Regler für die Lautstärke (0 bis 100 in Fünferschritten, zuerst 50, gesperrt bei ausgeschaltetem Ton), keine Taste. Sonst gleicht das Fenster `DeskSettings`.
 
 Moralstufen **[Annahme]**: ab 70 % „standhaft“, 40 bis 69 % „unruhig“, 20 bis 39 % „wankt“, darunter „flieht“.
 
@@ -522,7 +551,7 @@ Festes Fenster (Z7) mit Abdunklung. Tafeln `PhoneMenu`, `DeskMenu`, `PhoneMenuOn
 **Offen, vom Nutzer oder in Folge-Tasks zu klären:**
 
 1. Gilt bis zum Fristende wirklich Friede, und was passiert ohne Antwort? Keine Roadmap-Datei regelt das (Task 16 oder 20).
-2. Wo wird ausgebildet (Task 12) und ausgebessert (Task 13)? Vorschlag: in der Zone „Gebäude“ an Stelle der Felder 2 und 3. Noch nicht gezeichnet.
+2. Entschieden vom Agenten (Auftrag vom 2026-12-25): Ausgebildet wird im Waffenhaus in einer eigenen Tafel über der Zone „Gebäude“ (3.3), ausgebessert von Pionieren per Rechtsklick (3.4).
 3. Mauerpreis: Die Bauleiste nennt 140 Stein ohne Länge. Hier gedeutet als 20 m, also 7 Stein je Meter, mindestens 20 m **[Annahme]**.
 4. Eisen fällt um 2 je Minute, obwohl die Schmiede gesperrt ist. Gedeutet als Ausbesserung der Rüstungen in der Marktburg **[Annahme]**.
 5. Siegstand „jederzeit sichtbar“ (Task 17): hier nur in der Karte. Vorschlag: Lasche, sobald jemand drei Marktrechte hält.

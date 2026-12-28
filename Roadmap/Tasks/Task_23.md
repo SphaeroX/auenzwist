@@ -89,6 +89,8 @@ Der Task gilt erst als fertig, wenn alle Punkte erfüllt und durch Tests oder ei
 
 - **Aus Task_05 (2026-12-25):** `schedule` nimmt Befehle mit Zieltakt an und `firstDivergence` nennt Takt und Teilsystem. Es fehlen die Worker-Nachrichten für beides. Die Zahl wartender Befehle je Spieler begrenzen, bisher ist nur der Vorlauf auf 3.000 Takte begrenzt. Prüfsummen kosten rund 0,02 ms bei 800 Soldaten (Agentenmessung).
 
+- **Aus Task_12 (2026-12-28):** Die Formation lässt sich ohne Wartezeit in jedem Takt wechseln; ein Skript hat davon einen klaren Vorteil. Vor dem Spiel gegen Menschen eine Umstellzeit von 2 bis 3 Sekunden einbauen (neues Zustandsfeld, Anzeige).
+
 Taskspezifische Informationen während der Arbeit hier festhalten. Taskübergreifendes gehört in `Roadmap/README.md`.
 
 ## Abschluss-Checkliste

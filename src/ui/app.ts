@@ -4,6 +4,8 @@ import { KeyBindings } from "../input/bindings";
 import { WorldInput } from "../input/world-input";
 import { createSimClient } from "../sim/client";
 import { DIFFICULTIES, type WaySimClient, type Ways } from "../sim/protocol";
+import { createBattleSound } from "../sound/battle-sound";
+import { SoundSettings } from "../sound/sound-settings";
 import { createWorldView } from "../world/create-view";
 import { finishSlowly } from "../world/steps";
 import type { WorldView } from "../world/view";
@@ -76,7 +78,10 @@ export function startApp(root: HTMLElement): void {
 		showsKeys: false,
 		showsSettings: false,
 	};
-	const settings = new KeySettings(new KeyBindings(keyStorage));
+	const settings = new KeySettings(
+		new KeyBindings(keyStorage),
+		new SoundSettings(keyStorage),
+	);
 	let stopMatch: (() => void) | null = null;
 
 	const show = (nodes: VNode[]) => {
@@ -270,9 +275,11 @@ async function runMatch(
 		keys,
 		showsWayField: wayField,
 	});
-	const stopSnapshots = sim.onSnapshot((snapshot) =>
-		world.setSnapshot(snapshot, now()),
-	);
+	const sound = createBattleSound(settings.sound);
+	const stopSnapshots = sim.onSnapshot((snapshot) => {
+		world.setSnapshot(snapshot, now());
+		sound.hear(snapshot, world.camera());
+	});
 	const stopWays = sim.onWays((ways) => world.setWays?.(ways));
 	sim.onFailure((message) => exits.failed(t("failed.text"), message));
 	const hud = new Hud(layer, canvas, match, world, drawn, settings, exits);
@@ -317,6 +324,7 @@ async function runMatch(
 		resized.disconnect();
 		input.dispose();
 		stopSnapshots();
+		sound.dispose();
 		stopWays();
 		match.dispose();
 		sim.dispose();

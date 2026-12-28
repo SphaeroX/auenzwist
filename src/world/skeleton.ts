@@ -3,6 +3,7 @@
  * In the rest pose both arms hang down.
  */
 
+import { type HorseClip, swayOf } from "./horse-skeleton";
 import type { Vec3 } from "./model-builder";
 import { smoothstep } from "./noise";
 
@@ -63,6 +64,18 @@ export const CLIPS = {
 	swordWalk: 12,
 	swordFight: 13,
 	fall: 14,
+	shieldStand: 15,
+	shieldWalk: 16,
+	shieldFight: 17,
+	axeStand: 18,
+	axeWalk: 19,
+	axeFight: 20,
+	rideStand: 21,
+	rideWalk: 22,
+	rideTrot: 23,
+	rideCanter: 24,
+	rideFight: 25,
+	rideFall: 26,
 } as const;
 export type Clip = keyof typeof CLIPS;
 
@@ -117,6 +130,48 @@ function braced(pose: Pose): void {
 	pose["shin-left"] = [0.4, 0, 0];
 	pose["foot-left"] = [0.02, 0, 0];
 	pose.shift = [0, -0.05, 0];
+}
+
+/** Shield before the body, edge under the eyes. */
+function guard(pose: Pose, lift = 0): void {
+	arm(pose, "left", 0.72 + lift, 1.05 - lift * 0.4, -0.18, -0.06);
+}
+
+/** Height of the hips above the saddle of a standing horse. */
+const SADDLE = 1.64;
+const SEAT = -0.1;
+
+/** Legs around the horse, left hand at the reins, the lance as `couch` tells. */
+function ride(horse: HorseClip, t: number, couch = 0): Pose {
+	const pose: Pose = {};
+	const { rise, pitch } = swayOf(horse, t);
+	// He sits on the back that rises and tips, and gives way in the hips.
+	const [y, z] = [SADDLE - 1.15, SEAT];
+	pose.shift = [
+		0,
+		1.15 + rise + y * Math.cos(pitch) - z * Math.sin(pitch) - 0.95,
+		y * Math.sin(pitch) + z * Math.cos(pitch),
+	];
+	const lean = horse === "canter" ? 0.16 : horse === "trot" ? 0.06 : 0;
+	pose.hips = [pitch * 0.5 - 0.04, 0, 0];
+	pose.chest = [lean - pitch * 0.5 + 0.1 * couch, -0.2 * couch, 0];
+	pose.head = [-lean * 0.7, 0, 0];
+	for (const side of ["right", "left"] as const) {
+		const sign = side === "right" ? -1 : 1;
+		pose[`thigh-${side}`] = [-0.72, 0, sign * 0.72];
+		pose[`shin-${side}`] = [0.78, 0, -sign * 0.55];
+		pose[`foot-${side}`] = [-0.12, sign * 0.15, 0];
+	}
+	arm(pose, "left", 0.42, 0.95, 0.02);
+	arm(
+		pose,
+		"right",
+		0.12 - 0.35 * couch,
+		0.95 + 0.25 * couch,
+		0.2,
+		0.22 + 1.28 * couch,
+	);
+	return pose;
 }
 
 const POSES: Record<Clip, (t: number) => Pose> = {
@@ -263,6 +318,124 @@ const POSES: Record<Clip, (t: number) => Pose> = {
 		pose["hand-right"] = [0, 0, -0.6 * down];
 		return pose;
 	},
+	shieldStand(t) {
+		const pose: Pose = {};
+		pose.chest = [0.06, -0.18, 0];
+		pose.head = [0, 0.18 + 0.1 * Math.sin(TURN * t), 0];
+		pose["thigh-left"] = [-0.22, 0, 0.04];
+		pose["shin-left"] = [0.24, 0, 0];
+		pose["thigh-right"] = [0.12, 0, -0.06];
+		pose["foot-right"] = [-0.12, 0, 0];
+		pose.shift = [0, -0.015, 0];
+		guard(pose);
+		arm(pose, "right", 0.1, 0.95, 0.16, -0.2);
+		return pose;
+	},
+	shieldWalk(t) {
+		const pose: Pose = {};
+		legs(pose, t, 0.44);
+		pose.chest = [0.1, -0.12 - 0.05 * Math.sin(TURN * t), 0];
+		guard(pose, 0.03 * Math.sin(2 * TURN * t));
+		arm(pose, "right", -0.1 * Math.sin(TURN * t), 1.05, 0.14, -0.25);
+		return pose;
+	},
+	shieldFight(t) {
+		const lift = smoothstep(0, 0.38, t) - smoothstep(0.46, 0.6, t);
+		const push = smoothstep(0.55, 0.7, t) - smoothstep(0.78, 1, t);
+		const pose: Pose = {};
+		braced(pose);
+		pose.hips = [0.1, 0, 0];
+		pose.chest = [0.16, -0.3 + 0.4 * (1 - lift) * push, 0];
+		pose.head = [0, 0.2, 0];
+		guard(pose, 0.12 + 0.2 * push);
+		arm(
+			pose,
+			"right",
+			0.8 + 1.55 * lift,
+			0.55 + 0.5 * lift,
+			0.12,
+			1.3 - 1.9 * lift,
+		);
+		return pose;
+	},
+	axeStand(t) {
+		const pose: Pose = {};
+		pose.head = [0, 0.2 * Math.sin(TURN * t), 0];
+		arm(pose, "right", 0.35, 1.75, 0.1, -0.75);
+		arm(pose, "left", 0.02, 0.25);
+		return pose;
+	},
+	axeWalk(t) {
+		const pose: Pose = {};
+		legs(pose, t, 0.52);
+		arm(pose, "right", 0.38 + 0.04 * Math.sin(TURN * t), 1.75, 0.1, -0.75);
+		arm(pose, "left", 0.42 * Math.sin(TURN * t), 0.35);
+		return pose;
+	},
+	axeFight(t) {
+		const lift = smoothstep(0, 0.42, t) - smoothstep(0.5, 0.64, t);
+		const pose: Pose = {};
+		braced(pose);
+		pose.hips = [0.12, 0, 0];
+		pose.chest = [0.3 - 0.36 * lift, 0.3 - 0.5 * lift, 0];
+		arm(
+			pose,
+			"right",
+			0.7 + 1.7 * lift,
+			0.5 + 0.7 * lift,
+			-0.12,
+			1.45 - 2.1 * lift,
+		);
+		arm(pose, "left", 0.75 + 1.5 * lift, 0.7 + 0.5 * lift, -0.42);
+		return pose;
+	},
+	rideStand(t) {
+		const pose = ride("stand", t);
+		pose.head = [0, 0.2 * Math.sin(TURN * t), 0];
+		return pose;
+	},
+	rideWalk: (t) => ride("walk", t),
+	rideTrot: (t) => ride("trot", t),
+	rideCanter: (t) => ride("canter", t, 1),
+	rideFight(t) {
+		const thrust = smoothstep(0.3, 0.46, t) - smoothstep(0.6, 0.95, t);
+		const pose = ride("fight", t, 1);
+		pose.chest = [0.1 + 0.22 * thrust, -0.45 + 0.5 * thrust, 0];
+		arm(
+			pose,
+			"right",
+			-0.3 + 0.95 * thrust,
+			1.25 - 0.7 * thrust,
+			0.16,
+			1.62 + 0.1 * thrust,
+		);
+		return pose;
+	},
+	rideFall(t) {
+		// Out of the saddle to his right, down beside the horse.
+		const down = smoothstep(0, 0.7, t);
+		const pose = ride("stand", 0);
+		const [, height = 0] = pose.shift ?? [];
+		pose.shift = [
+			-1.15 * smoothstep(0, 0.6, t),
+			height + (-0.8 - height) * down * down,
+			SEAT - 0.3 * down,
+		];
+		pose.hips = [-1.5 * down, 0.4 * down, 0.5 * Math.sin(Math.PI * down)];
+		const left = 1 - down;
+		for (const side of ["right", "left"] as const) {
+			const sign = side === "right" ? -1 : 1;
+			pose[`thigh-${side}`] = [-0.72 * left - 0.2 * down, 0, sign * 0.6 * left];
+			pose[`shin-${side}`] = [0.78 * left + 0.25 * down, 0, -sign * 0.5 * left];
+			pose[`upper-arm-${side}`] = [0, 0, sign * 0.9 * down];
+		}
+		pose["hand-right"] = [0.2, 0, -0.6 * down];
+		// The shield arm goes limp, and the shield comes to lie beside him.
+		pose["upper-arm-left"] = [0.2 * down, 0, 0.55 * down];
+		pose["forearm-left"] = [-0.95 * left, 0, 0];
+		pose["hand-left"] = [1.37 * left, 0, 0];
+		return pose;
+	},
 };
 
 /** RGBA32F, one row per frame, four texels (columns) per matrix. */
@@ -364,8 +537,28 @@ export function createBoneTexture(): BoneTexture {
 	for (const [name, clip] of clips) {
 		for (let frame = 0; frame < CLIP_FRAMES; frame++) {
 			// The fall ends on its last frame, everything else runs in circles.
-			const t = frame / (name === "fall" ? CLIP_FRAMES - 1 : CLIP_FRAMES);
+			const t =
+				frame /
+				(name === "fall" || name === "rideFall"
+					? CLIP_FRAMES - 1
+					: CLIP_FRAMES);
 			writePose(data, (clip * CLIP_FRAMES + frame) * width * 4, POSES[name](t));
+		}
+	}
+	return { width, height, data };
+}
+
+/** One texture below the other; narrow rows end with empty texels. */
+export function joinTextures(parts: readonly BoneTexture[]): BoneTexture {
+	const width = Math.max(...parts.map((part) => part.width));
+	const height = parts.reduce((sum, part) => sum + part.height, 0);
+	const data = new Float32Array(width * height * 4);
+	let row = 0;
+	for (const part of parts) {
+		const length = part.width * 4;
+		for (let i = 0; i < part.height; i++, row++) {
+			const line = part.data.subarray(i * length, (i + 1) * length);
+			data.set(line, row * width * 4);
 		}
 	}
 	return { width, height, data };

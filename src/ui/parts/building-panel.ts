@@ -4,12 +4,11 @@ import {
 	type FolkState,
 	type HomeState,
 	HUMAN,
-	type TroopDefinition,
 } from "../../sim/protocol";
 import { formatSeconds, formatTicks } from "../format";
 import type { Match } from "../match";
-import { costText, trainBlock } from "../rules";
 import { h, type VNode } from "../vdom";
+import { bar, percent } from "./bar";
 import {
 	button,
 	closeButton,
@@ -17,18 +16,16 @@ import {
 	fact,
 	icon,
 	nameField,
-	price,
 	prioritySwitch,
 	value,
 	WARE_ICONS,
 	warning,
 	withTip,
 } from "./common";
+import { orders, training } from "./training-panel";
 import { workLine } from "./work-panel";
 
 export { warning } from "./common";
-
-export const percent = (share: number) => Math.floor(share * 100);
 
 export function buildingPanel(match: Match, building: BuildingState): VNode {
 	const { kind } = building;
@@ -55,18 +52,20 @@ export function buildingPanel(match: Match, building: BuildingState): VNode {
 		!isFinished && construction(match, building),
 		isFinished && !more && output(match, building),
 		...(isFinished ? folkFacts(match, building) : []),
+		...(isFinished && kind === "barracks" ? orders(match, building) : []),
 		isFinished && building.maxWorkers > 0 && crew(match, building),
 		h(
 			"div",
 			{ class: "azs-row azs-end" },
 			kind === "market"
 				? isFinished && tradeButton(match)
-				: prioritySwitch({
-						isOn: building.priority,
-						isBlocked: building.maxWorkers === 0,
-						key: match.keys.sign("togglePriority"),
-						onClick: () => match.act("togglePriority"),
-					}),
+				: kind !== "barracks" &&
+						prioritySwitch({
+							isOn: building.priority,
+							isBlocked: building.maxWorkers === 0,
+							key: match.keys.sign("togglePriority"),
+							onClick: () => match.act("togglePriority"),
+						}),
 			demolishButton(match, kind === "castle"),
 			closeButton(t("deselect"), () => match.act("cancel")),
 		),
@@ -109,19 +108,6 @@ export function demolishButton(match: Match, isKept = false): VNode {
 	return isKept
 		? withTip(control, t("building.demolish"), t("building.castleStays"))
 		: control;
-}
-
-export function bar(share: number, label: string): VNode {
-	return h(
-		"span",
-		{
-			class: "ui-bar",
-			role: "progressbar",
-			"aria-label": label,
-			"aria-valuenow": percent(share),
-		},
-		h("span", { style: `width: ${percent(share)}%` }),
-	);
 }
 
 /** Two men build as fast as planned; without anybody no time can be told. */
@@ -326,102 +312,3 @@ function crew(match: Match, building: BuildingState): VNode {
 		),
 	);
 }
-
-function training(match: Match, barracks: BuildingState): VNode {
-	const { queue, trainingProgress } = barracks;
-	const running =
-		barracks.training &&
-		t("training.running", {
-			name: t(`troop.${barracks.training}.name`),
-			amount: percent(trainingProgress),
-		});
-	return h(
-		"section",
-		{ class: "azs-game-tafel ui-training", "aria-label": t("training.title") },
-		h("h2", { class: "title-sm" }, t("training.title")),
-		h(
-			"div",
-			{ class: "azs-row" },
-			match.definitions.troops.map((troop) =>
-				troopButton(match, barracks, troop),
-			),
-		),
-		h(
-			"div",
-			{ class: "azs-game-fact ui-queue" },
-			h(
-				"span",
-				{ class: "azs-lines" },
-				h("span", { class: "label" }, running ?? t("training.idle")),
-				h("span", { class: "caption azs-dim" }, freeText(match)),
-				running && bar(trainingProgress, running),
-				queue > 1 &&
-					h(
-						"span",
-						{ class: "caption azs-dim" },
-						t("training.waiting", { amount: queue - 1 }),
-					),
-			),
-			queue > 0 &&
-				closeButton(t("training.cancel"), () => match.cancelTraining()),
-		),
-	);
-}
-
-export const TROOP_ICONS = {
-	spearman: "welt-spiess",
-	archer: "bow",
-	footKnight: "troops",
-} as const;
-
-function troopButton(
-	match: Match,
-	barracks: BuildingState,
-	troop: TroopDefinition,
-): VNode {
-	const { kind, cost, figures } = troop;
-	const name = t(`troop.${kind}.name`);
-	const does = t(`troop.${kind}.does`);
-	const block = match.player && trainBlock(troop, match.player, barracks);
-	const control = h(
-		"button",
-		{
-			type: "button",
-			class: "az-btn az-btn--secondary ui-troop",
-			"aria-label": t("training.troop", {
-				name,
-				does,
-				figures,
-				cost: costText(cost),
-			}),
-			"aria-disabled": block ? "true" : null,
-			onClick: () => match.train(kind),
-		},
-		icon(TROOP_ICONS[kind], 32),
-		h(
-			"span",
-			{ class: "azs-lines" },
-			h(
-				"span",
-				{ class: "label" },
-				name,
-				h(
-					"span",
-					{ class: "caption azs-dim" },
-					` ${t("training.men", { amount: figures })}`,
-				),
-			),
-			h("span", { class: "caption" }, price(cost, 18, match.player?.goods)),
-		),
-	);
-	return withTip(control, name, does, ...(block ? [block] : []));
-}
-
-/** Houses only help when they are full; otherwise open workplaces take everybody who comes. */
-function freeText({ player }: Match): string {
-	const { freeWorkers: amount, residents, housing } = player ?? NOBODY;
-	const isBound = amount === 0 && residents < housing;
-	return t(isBound ? "training.bound" : "training.free", { amount });
-}
-
-const NOBODY = { freeWorkers: 0, residents: 0, housing: 0 };

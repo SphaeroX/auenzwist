@@ -1,9 +1,10 @@
 import { t } from "../../i18n";
 import type { Match } from "../match";
 import { h, type VNode } from "../vdom";
-import { TROOP_ICONS } from "./building-panel";
+
 import { button, icon, line } from "./common";
 import { groupName } from "./squad-panel";
+import { TROOP_ICONS } from "./training-panel";
 
 /** Buttons over the world while nothing is chosen. */
 export function restBar(match: Match): VNode {

@@ -4,6 +4,8 @@ import type { TroopKind } from "../sim/protocol";
 import { fractalNoise } from "./noise";
 
 const SIZE = 1024;
+/** The signs of the later troops need a second sheet to the right. */
+const WIDTH = 2048;
 
 /** Place in the atlas as u, v of the lower left corner, then of the upper right one. */
 export type Rect = readonly [number, number, number, number];
@@ -46,13 +48,21 @@ const PLACES = {
 	dash: [384, 896, 256, 64],
 	stroke: [384, 960, 256, 32],
 	signWater: [768, 896, 128, 128],
+	sapper0: [1024, 0, 128, 192],
+	shieldBearer0: [1152, 0, 128, 192],
+	mountedKnight0: [1280, 0, 128, 192],
+	sapper1: [1408, 0, 128, 192],
+	shieldBearer1: [1536, 0, 128, 192],
+	mountedKnight1: [1664, 0, 128, 192],
+	signHigher: [1792, 0, 128, 128],
+	signFlee: [1920, 0, 128, 128],
 } as const satisfies Record<string, readonly [number, number, number, number]>;
 export type SpriteName = keyof typeof PLACES;
 
 export const SPRITES = Object.fromEntries(
 	Object.entries(PLACES).map(([name, [x, y, w, h]]): [string, Rect] => [
 		name,
-		[(x + 1) / SIZE, (y + h - 1) / SIZE, (x + w - 1) / SIZE, (y + 1) / SIZE],
+		[(x + 1) / WIDTH, (y + h - 1) / SIZE, (x + w - 1) / WIDTH, (y + 1) / SIZE],
 	]),
 ) as Record<SpriteName, Rect>;
 
@@ -91,6 +101,10 @@ function shieldPath(pen: Pen): void {
 	pen.closePath();
 }
 
+export function signOf(kind: TroopKind, owner: number): SpriteName {
+	return `${kind}${owner === 0 ? 0 : 1}`;
+}
+
 const TROOP_SIGNS: Record<TroopKind, (pen: Pen) => void> = {
 	spearman(pen) {
 		pen.moveTo(-34, 0);
@@ -120,6 +134,44 @@ const TROOP_SIGNS: Record<TroopKind, (pen: Pen) => void> = {
 		pen.lineTo(35, 0);
 		pen.lineTo(26, 3);
 		pen.lineTo(-18, 3);
+	},
+	// Axe and spade, crossed.
+	sapper(pen) {
+		pen.moveTo(-26, 15);
+		pen.lineTo(22, -12);
+		pen.moveTo(12, -17);
+		pen.quadraticCurveTo(28, -22, 31, -7);
+		pen.lineTo(20, -5);
+		pen.closePath();
+		pen.moveTo(26, 15);
+		pen.lineTo(-16, -9);
+		pen.moveTo(-13, -14);
+		pen.lineTo(-29, -19);
+		pen.lineTo(-22, -4);
+		pen.closePath();
+	},
+	// Tall shield with its boss.
+	shieldBearer(pen) {
+		pen.moveTo(-15, -17);
+		pen.lineTo(15, -17);
+		pen.lineTo(15, 6);
+		pen.quadraticCurveTo(11, 15, 0, 18);
+		pen.quadraticCurveTo(-11, 15, -15, 6);
+		pen.closePath();
+		pen.moveTo(4, -2);
+		pen.arc(0, -2, 4, 0, 7);
+	},
+	// Head and neck of a horse.
+	mountedKnight(pen) {
+		pen.moveTo(-15, 18);
+		pen.quadraticCurveTo(-15, -8, 2, -14);
+		pen.lineTo(5, -20);
+		pen.lineTo(9, -12);
+		pen.lineTo(25, 1);
+		pen.lineTo(20, 8);
+		pen.lineTo(5, 3);
+		pen.quadraticCurveTo(3, 10, 11, 18);
+		pen.closePath();
 	},
 };
 
@@ -232,6 +284,33 @@ function drawPlate(pen: Pen): void {
 		pen.stroke(path);
 	}
 	pen.translate(-16, -59);
+}
+
+/** Hill with an arrow upwards: this squad stands higher. */
+function drawHigher(pen: Pen): void {
+	drawPlate(pen);
+	pen.fillStyle = "#4a5c32";
+	pen.fill(new Path2D("M1 29.5Q9 29 14 21Q18 15.5 22 21Q26 28.5 31 29.5Z"));
+	pen.strokeStyle = "#4a5c32";
+	pen.lineCap = pen.lineJoin = "round";
+	pen.lineWidth = 4;
+	pen.stroke(new Path2D("M17 13V3.5M10.5 9L17 2.5L23.5 9"));
+}
+
+/** White flag: this squad flees. */
+function drawFlee(pen: Pen): void {
+	drawPlate(pen);
+	pen.lineCap = pen.lineJoin = "round";
+	pen.strokeStyle = INK;
+	pen.lineWidth = 2.6;
+	pen.stroke(new Path2D("M7 2.5V30"));
+	pen.fillStyle = MADDER;
+	const cloth = new Path2D(
+		"M7 4Q14 0 19 4T30 4L25.5 11L30 18Q24 22 19 18T7 18Z",
+	);
+	pen.fill(cloth);
+	pen.lineWidth = 1.6;
+	pen.stroke(cloth);
 }
 
 /** Pail of water: this house gets some. As `folk-water.svg` of the interface. */
@@ -484,6 +563,14 @@ function drawAll(
 		spearman1: sign("spearman", 1),
 		archer1: sign("archer", 1),
 		footKnight1: sign("footKnight", 1),
+		sapper0: sign("sapper", 0),
+		shieldBearer0: sign("shieldBearer", 0),
+		mountedKnight0: sign("mountedKnight", 0),
+		sapper1: sign("sapper", 1),
+		shieldBearer1: sign("shieldBearer", 1),
+		mountedKnight1: sign("mountedKnight", 1),
+		signHigher: () => drawHigher(pen),
+		signFlee: () => drawFlee(pen),
 		gripRest: () => drawGrip(pen, { isActive: false }),
 		gripRestHover: () => drawGrip(pen, { isActive: false, ring: "dashed" }),
 		gripActive: () => drawGrip(pen, { isActive: true }),
@@ -560,12 +647,14 @@ async function loadCrest(file: string): Promise<HTMLImageElement | null> {
 
 /** Pixels from the top, colors multiplied by their alpha. */
 export async function drawAtlas(): Promise<{
-	size: number;
+	width: number;
+	height: number;
 	pixels: Uint8Array<ArrayBuffer>;
 }> {
 	const crests = await Promise.all(CREST_FILES.map(loadCrest));
 	const canvas = document.createElement("canvas");
-	canvas.width = canvas.height = SIZE;
+	canvas.width = WIDTH;
+	canvas.height = SIZE;
 	const pen = canvas.getContext("2d", { willReadFrequently: true });
 	if (!pen) throw new Error("No 2D canvas");
 	const drawings = drawAll(pen, crests);
@@ -578,12 +667,14 @@ export async function drawAtlas(): Promise<{
 		drawings[name as SpriteName]();
 		pen.restore();
 	}
-	const pixels = new Uint8Array(pen.getImageData(0, 0, SIZE, SIZE).data.buffer);
+	const pixels = new Uint8Array(
+		pen.getImageData(0, 0, WIDTH, SIZE).data.buffer,
+	);
 	for (let i = 0; i < pixels.length; i += 4) {
 		const alpha = (pixels[i + 3] as number) / 255;
 		for (let c = 0; c < 3; c++) {
 			pixels[i + c] = Math.round((pixels[i + c] as number) * alpha);
 		}
 	}
-	return { size: SIZE, pixels };
+	return { width: WIDTH, height: SIZE, pixels };
 }

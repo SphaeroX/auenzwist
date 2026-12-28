@@ -4,6 +4,7 @@ import type { KeyBindings } from "../input/bindings";
 import { isAssignable } from "../input/bindings";
 import { signOf } from "../input/key-names";
 import { DEFAULT_CODES, type KeyId } from "../input/keys";
+import { SoundSettings } from "../sound/sound-settings";
 
 const FIXED = [
 	"Enter",
@@ -31,7 +32,12 @@ export class KeySettings {
 	/** Told after every change, for pages that are not drawn all the time. */
 	onChange: () => void = () => {};
 
-	constructor(readonly keys: KeyBindings) {}
+	constructor(
+		readonly keys: KeyBindings,
+		readonly sound = new SoundSettings(),
+	) {
+		sound.onChange = () => this.onChange();
+	}
 
 	listen(id: KeyId): void {
 		if (this.keys.off) return;

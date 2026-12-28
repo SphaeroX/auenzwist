@@ -77,7 +77,12 @@ impl Opponent {
         self.join_remnants(sim);
         self.fill_up(sim);
         if self.needs_army(sim) {
-            self.train(sim, None);
+            // Whoever is always short of men would never get round to the smithy.
+            let missing = self.missing_for_answer(sim);
+            if let Some(kind) = missing {
+                self.build(sim, kind);
+            }
+            self.train(sim, missing);
         } else {
             let next = self.next_building(sim);
             if let Some(kind) = next {
@@ -140,7 +145,7 @@ impl Opponent {
         const LOWEST_PRICE: i32 = -5;
         const ENOUGH_IRON: i32 = 80;
         /// Against somebody who only owns a market.
-        const FIRST_IRON: i32 = 40;
+        const FIRST_IRON: i32 = 60;
         const DEAREST: i32 = 5;
         /// For a squad of knights.
         const COINS_LEFT: i32 = 60;
@@ -200,6 +205,10 @@ impl Opponent {
             && sim
                 .finished(1 - self.player)
                 .any(|building| building.kind == Kind::Green);
+        let answer = self.answer(sim);
+        let is_lacking = |kind| {
+            count(kind) < 1 && answer.is_some_and(|troop| troop.data().needs.contains(&kind))
+        };
         let plan = [
             (count(Kind::Woodcutter) < 1, Kind::Woodcutter),
             (fishers < 1 && has_shore, Kind::Fisher),
@@ -220,6 +229,8 @@ impl Opponent {
                 count(Kind::IronMine) < data.iron_mines.min(1),
                 Kind::IronMine,
             ),
+            (is_lacking(Kind::Smithy), Kind::Smithy),
+            (is_lacking(Kind::GrainField), Kind::GrainField),
             (count(Kind::Storehouse) < 1, Kind::Storehouse),
             (count(Kind::IronMine) < data.iron_mines, Kind::IronMine),
             (
@@ -356,7 +367,46 @@ impl Opponent {
         }
     }
 
+    /// The kind that beats what the other side has most of, or every other time what it has
+    /// second most of. The first squads always follow the plan.
+    fn answer(&self, sim: &Sim) -> Option<Troop> {
+        const FIRST_SQUADS: i32 = 4;
+        let every = self.data(sim).answers;
+        if every == 0 || self.trained < FIRST_SQUADS {
+            return None;
+        }
+        let mut strength = [0; Troop::EVERY.len()];
+        for man in sim.soldiers.iter().filter(|man| man.owner != self.player) {
+            strength[man.kind as usize] += man.kind.data().hp;
+        }
+        let mut hostile: Vec<Troop> = Troop::EVERY.to_vec();
+        hostile.retain(|&kind| strength[kind as usize] > 0);
+        hostile.sort_by_key(|&kind| (-strength[kind as usize], kind));
+        let turn = (self.trained / every) as usize % 2;
+        let feared = hostile.get(turn).or(hostile.first())?;
+        Some(feared.data().counter)
+    }
+
+    /// A building without which the answer cannot be trained. Needs iron as well.
+    fn missing_for_answer(&self, sim: &Sim) -> Option<Kind> {
+        if self.count(sim, Kind::IronMine) < 1 {
+            return None;
+        }
+        let mut needs = self.answer(sim)?.data().needs.iter().copied();
+        needs.find(|&kind| self.count(sim, kind) < 1)
+    }
+
     fn next_troop(&self, sim: &Sim) -> Troop {
+        let data = self.data(sim);
+        let answer = self.answer(sim);
+        let is_turn = data.answers > 0 && self.trained % data.answers == data.answers - 1;
+        let is_possible = |troop: &Troop| {
+            let mut needs = troop.data().needs.iter();
+            needs.all(|&kind| sim.finished(self.player).any(|b| b.kind == kind))
+        };
+        if let Some(troop) = answer.filter(|troop| is_turn && is_possible(troop)) {
+            return troop;
+        }
         let goods = &sim.players[self.player].goods;
         let knight = Troop::FootKnight.data().cost;
         let has_iron = goods[IRON] >= knight[IRON] && goods[COINS] >= knight[COINS];
@@ -366,7 +416,12 @@ impl Opponent {
         } else {
             0
         };
-        let knights = self.data(sim).knights + answers;
+        let own = if data.saves_iron && answer.is_some() {
+            0
+        } else {
+            data.knights
+        };
+        let knights = own + answers;
         match self.trained % 4 {
             1 => Troop::Archer,
             // The third, the fourth and the first squad, in this order.
@@ -619,12 +674,12 @@ impl Opponent {
         let own: Vec<(i32, Formation)> = sim
             .squads
             .iter()
-            .filter(|squad| squad.owner == self.player && squad.kind != Troop::Archer)
+            .filter(|squad| squad.owner == self.player && !squad.kind.data().shoots)
             .filter_map(|squad| {
                 let wanted = match squad.foe {
                     Some(Foe::Squad(id)) => {
                         let foe = sim.squad(id)?;
-                        if foe.kind == Troop::Archer || power(sim, squad) >= power(sim, foe) {
+                        if foe.kind.data().shoots || power(sim, squad) >= power(sim, foe) {
                             Formation::Wedge
                         } else {
                             Formation::ShieldWall
@@ -632,6 +687,8 @@ impl Opponent {
                     }
                     _ => Formation::Line,
                 };
+                let is_possible = squad.kind.data().formations.contains(&wanted);
+                let wanted = if is_possible { wanted } else { Formation::Line };
                 (squad.formation != wanted).then_some((squad.id, wanted))
             })
             .collect();

@@ -190,11 +190,11 @@ export interface SpriteLayers {
 }
 
 export async function createSprites(scene: Scene): Promise<SpriteLayers> {
-	const { size, pixels } = await drawAtlas();
+	const { width, height, pixels } = await drawAtlas();
 	const atlas = RawTexture.CreateRGBATexture(
 		pixels,
-		size,
-		size,
+		width,
+		height,
 		scene,
 		true,
 		false,

@@ -1,10 +1,18 @@
 import { t } from "../../i18n";
-import { FORMATIONS, HUMAN, type SquadState } from "../../sim/protocol";
+import {
+	FORMATIONS,
+	type Formation,
+	HOME_REACH_TILES,
+	HUMAN,
+	type SquadState,
+	TICKS_PER_SECOND,
+} from "../../sim/protocol";
 import type { Match } from "../match";
 import { refillPrice } from "../reinforce";
 import { formationBlock, moraleLevel } from "../rules";
+import { difference, effectsOf } from "../troops";
 import { h, type VNode } from "../vdom";
-import { bar, percent, TROOP_ICONS, warning } from "./building-panel";
+import { bar, percent } from "./bar";
 import {
 	button,
 	closeButton,
@@ -13,8 +21,13 @@ import {
 	keySign,
 	price,
 	tool,
+	warning,
 	withTip,
 } from "./common";
+import { TROOP_ICONS } from "./training-panel";
+
+/** A squad that has stopped this near to the wall of its castle still counts as at home. */
+const ALARM_TILES = 12;
 
 const FORMATION_ICONS = {
 	line: "line",
@@ -23,15 +36,12 @@ const FORMATION_ICONS = {
 } as const;
 
 export function squadPanel(match: Match, squads: SquadState[]): VNode {
+	const isLost = squads.every(({ id }) => match.isFleeing(id));
+	const fleeing = t("reason.fleeing");
 	return h(
 		"div",
 		{ class: "azs-game-stack" },
-		!match.overlay &&
-			h(
-				"p",
-				{ class: "azs-game-hint label" },
-				t(match.several ? "several.hint" : "squad.hint"),
-			),
+		!match.overlay && notes(match, squads),
 		match.overlay === "groups" && groupChoice(match),
 		strength(match, squads),
 		h(
@@ -40,7 +50,7 @@ export function squadPanel(match: Match, squads: SquadState[]): VNode {
 				class: "azs-game-tafel azs-game-tafel--trupp",
 				"aria-label": nameOf(squads),
 			},
-			summary(squads),
+			summary(match, squads),
 			formations(match, squads),
 			h(
 				"div",
@@ -51,20 +61,22 @@ export function squadPanel(match: Match, squads: SquadState[]): VNode {
 						icon: icon("hold", 30),
 						key: match.keys.sign("toggleHold"),
 						pressed: match.isHolding,
+						blocked: isLost,
 						onClick: () => match.act("toggleHold"),
 					}),
 					t("squad.hold"),
-					t("squad.holdHint"),
+					isLost ? fleeing : t("squad.holdHint"),
 				),
 				withTip(
 					tool({
 						label: t("squad.retreat"),
 						icon: icon("retreat", 30),
 						key: match.keys.sign("retreat"),
+						blocked: isLost,
 						onClick: () => match.act("retreat"),
 					}),
 					t("squad.retreat"),
-					t("squad.retreatHint"),
+					isLost ? fleeing : t("squad.retreatHint"),
 				),
 				tool({
 					label: t("several"),
@@ -86,6 +98,66 @@ export function squadPanel(match: Match, squads: SquadState[]): VNode {
 	);
 }
 
+/** What matters most right now; in peace how to give orders. */
+function notes(match: Match, squads: SquadState[]): VNode {
+	const war = match.definitions.war;
+	const states = squads.flatMap(
+		({ id }) => match.snapshot?.war?.squads.get(id) ?? [],
+	);
+	const more = (war?.heightPercent ?? 100) - 100;
+	const list: VNode[] = [];
+	const note = (sign: string, text: string, tone?: string, turned = false) =>
+		h(
+			"p",
+			{
+				class: "azs-game-hint azs-war-note label",
+				"data-tone": tone,
+				role: "status",
+			},
+			icon(sign, 26, turned ? "azs-war-low" : undefined),
+			h("span", {}, text),
+		);
+	const count = squads.filter(({ id }) => match.isFleeing(id)).length;
+	if (count > 0) {
+		const all = squads.length;
+		let text = t("reason.fleeing");
+		if (count < all) {
+			text =
+				count === 1
+					? t("squad.flight.one", { all })
+					: t("squad.flight.some", { count, all });
+		}
+		list.push(note("war-flee", text, "warn"));
+	}
+	if (states.some(({ isHigher }) => isHigher)) {
+		const text = t("squad.higher", { amount: more });
+		list.push(note("war-height", text, "good"));
+	}
+	if (states.some(({ isLower }) => isLower)) {
+		const text = t("squad.lower", { amount: more });
+		list.push(note("war-height", text, "warn", true));
+	}
+	if (states.some(({ isArmed }) => isArmed)) {
+		list.push(note("weapons", t("squad.armed")));
+	}
+	const outcome = squads.length > 1 ? match.mergeOutcome : null;
+	if (outcome) {
+		const { squads: count, men: figures, most: max } = outcome;
+		const text =
+			count === 1
+				? t("squad.merged", { figures, max })
+				: t("squad.mergedMany", { count, figures });
+		list.push(note("war-rally", text));
+	}
+	if (list.length === 0 || match.several) {
+		const isSapper = squads.every(({ kind }) => kind === "sapper");
+		const hint = isSapper && war ? "squad.hint.sapper" : "squad.hint";
+		const text = t(match.several ? "several.hint" : hint);
+		list.unshift(h("p", { class: "azs-game-hint label" }, text));
+	}
+	return h("div", { class: "azs-war-notes" }, list);
+}
+
 /** Its troop, or the number of squads and men. */
 export function nameOf(squads: SquadState[]): string {
 	const [first] = squads;
@@ -95,10 +167,14 @@ export function nameOf(squads: SquadState[]): string {
 	return t("squad.several", { count: squads.length, figures });
 }
 
-function summary(squads: SquadState[]): VNode {
+function summary(match: Match, squads: SquadState[]): VNode {
 	const [first] = squads;
-	const morale = Math.min(...squads.map((squad) => squad.morale));
-	const level = moraleLevel(morale);
+	const able = squads.filter(({ id }) => !match.isFleeing(id));
+	const flees = able.length === 0;
+	// Those that flee have their own line above the panel.
+	const morale = Math.min(...(flees ? squads : able).map((one) => one.morale));
+	const level = flees ? "flees" : moraleLevel(morale);
+	const kinds = new Set(squads.map(({ kind }) => kind));
 	return h(
 		"div",
 		{ class: "azs-game-name" },
@@ -114,9 +190,13 @@ function summary(squads: SquadState[]): VNode {
 					{ class: "label" },
 					t("squad.men", { figures: first.figures, max: first.maxFigures }),
 				),
+			squads.length > 1 &&
+				first &&
+				kinds.size === 1 &&
+				h("span", { class: "label" }, t(`troop.${first.kind}.name`)),
 			h(
 				"span",
-				{ class: "body" },
+				{ class: "body", "data-flees": flees ? "true" : null },
 				t("squad.morale", {
 					amount: morale,
 					level: t(`squad.morale.${level}`),
@@ -137,7 +217,7 @@ function strength(match: Match, squads: SquadState[]): VNode {
 	return h(
 		"section",
 		{
-			class: "azs-game-tafel ui-strength",
+			class: "azs-game-tafel ui-strength azs-war-strength",
 			"aria-label": t("squad.strength"),
 		},
 		h(
@@ -179,7 +259,106 @@ function strength(match: Match, squads: SquadState[]): VNode {
 				match.mergeBlock,
 			),
 		),
-		h("div", { class: "azs-lines" }, ...strengthLines(match, squads)),
+		h(
+			"div",
+			{ class: "azs-lines azs-war-lines" },
+			...(flightLines(match, squads) ?? strengthLines(match, squads)),
+		),
+		work(match, squads) ?? effect(match, squads),
+	);
+}
+
+const lines = (...children: (VNode | false)[]) =>
+	h("div", { class: "azs-lines azs-war-lines azs-war-form" }, ...children);
+const dim = (text: string) => h("span", { class: "caption azs-dim" }, text);
+
+/** Where the simulation no longer lets a squad leave the field: `is_safe` in `war.rs`. */
+function isAtRefuge(match: Match, { order, x, y }: SquadState): boolean {
+	const reach = order === "retreat" ? HOME_REACH_TILES : ALARM_TILES;
+	return match.distanceToCastle(x, y) <= reach;
+}
+
+/** If nobody else is chosen: morale of the first squad that flees, and when it obeys again. */
+function flightLines(match: Match, squads: SquadState[]): VNode[] | null {
+	const squad = squads.every(({ id }) => match.isFleeing(id)) && squads[0];
+	const goal = match.definitions.war?.rallyMorale;
+	if (!squad || goal === undefined) return null;
+	const text = t("squad.flight.morale", { amount: squad.morale });
+	return [
+		h("span", { class: "label" }, text),
+		bar(squad.morale / 100, text, goal / 100),
+		dim(
+			isAtRefuge(match, squad)
+				? t("squad.flight.home")
+				: t("squad.flight.goal", { amount: goal }),
+		),
+	];
+}
+
+/** What sappers do, or what becomes of a squad without a way home. */
+function work(match: Match, squads: SquadState[]): VNode | null {
+	const { war } = match.definitions;
+	if (!war) return null;
+	const [first] = squads;
+	if (first && squads.every(({ id }) => match.isFleeing(id))) {
+		if (isAtRefuge(match, first)) {
+			const text = t("squad.flight.obeys", { amount: war.rallyMorale });
+			return lines(h("span", { class: "label" }, text));
+		}
+		const seconds = Math.round(war.lostAfterTicks / TICKS_PER_SECOND);
+		return lines(
+			h("span", { class: "label" }, t("squad.flight.blocked")),
+			dim(t("squad.flight.wait", { seconds })),
+			dim(t("squad.flight.lost")),
+		);
+	}
+	const place = match.workplace;
+	if (!place) return null;
+	const name = t(`building.${place.kind}.name`);
+	const isSite = place.progress < 1;
+	const text = t(isSite ? "squad.helps" : "squad.mends", { name });
+	return lines(
+		h("span", { class: "label" }, text),
+		bar(isSite ? place.progress : place.hp / place.maxHp, text),
+		dim(
+			isSite
+				? t("squad.helpSpeed")
+				: t("squad.mendPrice", { amount: war.mendPerWood }),
+		),
+	);
+}
+
+/** Use and price of the chosen formation, always in sight. */
+function effect(match: Match, squads: SquadState[]): VNode | null {
+	const formation = squads[0]?.formation;
+	const values = formation && match.definitions.war?.formations[formation];
+	const isSame = squads.every((squad) => squad.formation === formation);
+	if (!values || !isSame) return null;
+	if (formation === "line") {
+		return lines(
+			h("span", { class: "label" }, t("squad.effect.line")),
+			dim(t("squad.effect.none")),
+		);
+	}
+	const amounts = {
+		speed: difference(values.speed),
+		attack: difference(values.attack),
+		close: difference(values.closeHarm),
+		arrows: difference(values.arrowHarm),
+	};
+	const name = t(`squad.formation.${formation}`);
+	return lines(
+		h("span", { class: "label" }, t("squad.effect.other", { name })),
+		h(
+			"span",
+			{ class: "caption", "data-sign": 1 },
+			t(`squad.effect.gain.${formation}`, amounts),
+		),
+		h(
+			"span",
+			{ class: "caption", "data-sign": -1 },
+			t(`squad.effect.price.${formation}`, amounts),
+		),
 	);
 }
 
@@ -195,7 +374,7 @@ function strengthLines(match: Match, squads: SquadState[]): VNode[] {
 		missing === 1
 			? t("squad.missingOne")
 			: t("squad.missing", { amount: missing });
-	const cost = refillPrice(squads, match.definitions.troops);
+	const cost = refillPrice(squads, match.troops);
 	const lines = [
 		h(
 			"span",
@@ -214,6 +393,8 @@ function strengthLines(match: Match, squads: SquadState[]): VNode[] {
 			bar(progress, text),
 			h("span", { class: "caption azs-dim" }, text),
 		);
+	} else if (squads.length > 1 && match.mergeBlock === null) {
+		lines.push(dim(t("squad.mergePrice")));
 	} else if (waitsFor && waitsFor !== "ok") {
 		lines.push(warning(t("squad.waits", { reason: t(`reason.${waitsFor}`) })));
 	}
@@ -234,27 +415,63 @@ function formations(match: Match, squads: SquadState[]): VNode {
 		h(
 			"div",
 			{ class: "azs-join ui-join" },
-			FORMATIONS.map((formation) => {
-				const isBlocked = squads.every(({ kind }) =>
-					formationBlock(kind, formation),
-				);
-				const name = t(`squad.formation.${formation}`);
-				return withTip(
-					tool({
-						label: name,
-						icon: icon(FORMATION_ICONS[formation], 30),
-						pressed: squads.some((squad) => squad.formation === formation),
-						blocked: isBlocked,
-						onClick: () => match.setFormation(formation),
-					}),
-					name,
-					isBlocked
-						? t("squad.onlyLine")
-						: t(`squad.formation.${formation}Hint`),
-				);
-			}),
+			FORMATIONS.map((formation) => formationTool(match, squads, formation)),
 		),
 		sign && keySign(sign.label),
+	);
+}
+
+/** A button that explains itself with every value of the formation. */
+function formationTool(
+	match: Match,
+	squads: SquadState[],
+	formation: Formation,
+): VNode {
+	const name = t(`squad.formation.${formation}`);
+	const isLost = squads.every(({ id }) => match.isFleeing(id));
+	const reasons = squads.map(({ kind }) => formationBlock(kind, formation));
+	const reason = isLost
+		? t("reason.fleeing")
+		: reasons.includes(null)
+			? null
+			: (reasons[0] ?? null);
+	const { war } = match.definitions;
+	const effects = war
+		? effectsOf(formation, war.formations[formation], war.wedgeOnShieldsPercent)
+		: [];
+	return h(
+		"span",
+		{ class: "az-tooltip-host" },
+		tool({
+			label: name,
+			icon: icon(FORMATION_ICONS[formation], 30),
+			pressed: squads.some((squad) => squad.formation === formation),
+			blocked: reason !== null,
+			onClick: () => match.setFormation(formation),
+		}),
+		h(
+			"span",
+			{ class: "az-tooltip azs-war-tip", role: "tooltip" },
+			h("span", { class: "az-tooltip__title title-sm" }, name),
+			reason
+				? h(
+						"span",
+						{ class: "az-tooltip__reason body" },
+						icon("error", 22),
+						h("span", {}, reason),
+					)
+				: h("span", { class: "body" }, t(`squad.formation.${formation}Hint`)),
+			!reason &&
+				effects.length > 0 &&
+				h(
+					"span",
+					{ class: "azs-war-effect" },
+					effects.flatMap(({ name: what, amount, sign: helps }) => [
+						h("span", { class: "body" }, `${what} `),
+						h("span", { class: "label", "data-sign": helps }, `${amount} `),
+					]),
+				),
+		),
 	);
 }
 

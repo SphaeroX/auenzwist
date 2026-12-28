@@ -2,6 +2,8 @@
 
 import {
 	ALL_BUILDINGS,
+	ALL_TROOPS,
+	ARROW,
 	BUILDING,
 	BUILDING_DEFINITION_STRIDE,
 	BUILDINGS,
@@ -59,13 +61,20 @@ import {
 	TRADE_HEADER,
 	TRADER,
 	TROOP_DEFINITION_STRIDE,
-	TROOPS,
 	type Trade,
 	type TroopDefinition,
 	UNITS_PER_TILE,
+	WAR_DEFINITIONS,
+	WAR_FLAGS,
+	WAR_HEADER,
+	WAR_SQUAD,
+	WAR_TROOP,
 	WARES,
 	WAY_FIELD,
 	WAYS,
+	type War,
+	type WarDefinition,
+	type WarTroopDefinition,
 	type WayField,
 	type Ways,
 	WELL,
@@ -214,7 +223,8 @@ function workDefinition(id: number, read: Read): WorkDefinition {
 	};
 }
 
-function worksDefinition(data: Int32Array): WorksDefinition {
+/** Fields and workshops, and behind them the troops. */
+function worksAndWar(data: Int32Array): Pick<Definitions, "works" | "war"> {
 	checkVersion(data, "works definitions");
 	const read = reader(data, 0);
 	const count = read(WORKS_DEFINITIONS.count);
@@ -222,7 +232,9 @@ function worksDefinition(data: Int32Array): WorksDefinition {
 	const ladder = read(WORKS_DEFINITIONS.steps) + 1;
 	const stride = 1 + 2 * ladder;
 	const first = WORKS_DEFINITIONS.buildings + count * WORK_DEFINITION_STRIDE;
-	check(data, first + wares * stride, "works definitions");
+	const end = first + wares * stride;
+	const war = data.subarray(end);
+	if (war.length === 0) check(data, end, "works definitions");
 	const prices: WorksDefinition["prices"] = Object.fromEntries(
 		WARES.flatMap((ware, id) => {
 			const at = first + id * stride;
@@ -234,7 +246,7 @@ function worksDefinition(data: Int32Array): WorksDefinition {
 			return [[ware, { raft, buy: from(at + 1), sell }]];
 		}),
 	);
-	return {
+	const works: WorksDefinition = {
 		buildings: Array.from({ length: count }, (_, id) =>
 			workDefinition(
 				id,
@@ -249,17 +261,73 @@ function worksDefinition(data: Int32Array): WorksDefinition {
 		toolTicks: read(WORKS_DEFINITIONS.toolTicks),
 		armedPercent: read(WORKS_DEFINITIONS.armedPercent),
 	};
+	return { works, ...(war.length > 0 && { war: decodeWarDefinitions(war) }) };
 }
 
 function troopDefinition(id: number, read: Read): TroopDefinition {
 	return {
-		kind: named(TROOPS, id),
+		kind: named(ALL_TROOPS, id),
 		cost: goodsAt(read, 0),
 		trainSeconds: read(5) / TICKS_PER_SECOND,
 		figures: read(6),
 		hp: read(7),
 		rangeTiles: read(8) / UNITS_PER_TILE,
 		tilesPerSecond: (read(9) * TICKS_PER_SECOND) / UNITS_PER_TILE,
+	};
+}
+
+function warTroopDefinition(id: number, read: Read): WarTroopDefinition {
+	const formations = read(WAR_TROOP.formations);
+	const needs = [read(WAR_TROOP.needs), read(WAR_TROOP.needs + 1)];
+	return {
+		...troopDefinition(id, read),
+		damage: read(WAR_TROOP.damage),
+		attackSeconds: read(WAR_TROOP.cooldown) / TICKS_PER_SECOND,
+		closeDamage: read(WAR_TROOP.closeDamage),
+		siegePercent: read(WAR_TROOP.siege),
+		arrowHarmPercent: read(WAR_TROOP.arrowHarm),
+		shoots: read(WAR_TROOP.shoots) !== 0,
+		formations: FORMATIONS.filter((_, i) => formations & (1 << i)),
+		counter: named(ALL_TROOPS, read(WAR_TROOP.counter)),
+		needs: needs.flatMap((kind) => namedOrNull(ALL_BUILDINGS, kind) ?? []),
+		against: valuesAt(ALL_TROOPS, read, WAR_TROOP.against),
+	};
+}
+
+export function decodeWarDefinitions(data: Int32Array): WarDefinition {
+	checkVersion(data, "war definitions");
+	const read = reader(data, 0);
+	const kinds = read(WAR_DEFINITIONS.kinds);
+	const formations = WAR_DEFINITIONS.troops + kinds * WAR_TROOP.stride;
+	const { formationStride } = WAR_DEFINITIONS;
+	const end = formations + FORMATIONS.length * formationStride;
+	check(data, end, "war definitions");
+	const formation = (id: number) =>
+		valuesAt(
+			["speed", "attack", "closeHarm", "arrowHarm"],
+			read,
+			formations + id * formationStride,
+		);
+	return {
+		troops: Array.from({ length: kinds }, (_, id) =>
+			warTroopDefinition(
+				id,
+				reader(data, WAR_DEFINITIONS.troops + id * WAR_TROOP.stride),
+			),
+		),
+		formations: {
+			line: formation(0),
+			wedge: formation(1),
+			shieldWall: formation(2),
+		},
+		higherByMeters: read(WAR_DEFINITIONS.higherBy) / 100,
+		heightPercent: read(WAR_DEFINITIONS.heightPercent),
+		rallyMorale: read(WAR_DEFINITIONS.rallyMorale),
+		lostAfterTicks: read(WAR_DEFINITIONS.lostAfter),
+		mend: read(WAR_DEFINITIONS.mend),
+		help: read(WAR_DEFINITIONS.help),
+		mendPerWood: read(WAR_DEFINITIONS.mendPerWood),
+		wedgeOnShieldsPercent: read(WAR_DEFINITIONS.wedgeOnShields),
 	};
 }
 
@@ -292,7 +360,7 @@ function withFolk(definitions: Definitions, data: Int32Array): Definitions {
 			arrivalMood: read(FOLK_DEFINITIONS.arrivalMood),
 			wellReachTiles: read(FOLK_DEFINITIONS.wellReach) / UNITS_PER_TILE,
 		},
-		...(works.length > 0 && { works: worksDefinition(works) }),
+		...(works.length > 0 && worksAndWar(works)),
 	};
 }
 
@@ -353,7 +421,7 @@ function building(read: Read): BuildingState {
 		maxWorkers: read(BUILDING.maxWorkers),
 		priority: read(BUILDING.priority) !== 0,
 		stall: named(STALLS, read(BUILDING.stall)),
-		training: namedOrNull(TROOPS, read(BUILDING.training)),
+		training: namedOrNull(ALL_TROOPS, read(BUILDING.training)),
 		trainingProgress: read(BUILDING.trainingProgress) / 1000,
 		queue: read(BUILDING.queue),
 		output: read(BUILDING.output),
@@ -364,7 +432,7 @@ function squad(read: Read): SquadState {
 	return {
 		id: read(SQUAD.id),
 		owner: read(SQUAD.owner),
-		kind: named(TROOPS, read(SQUAD.kind)),
+		kind: named(ALL_TROOPS, read(SQUAD.kind)),
 		x: read(SQUAD.x) / UNITS_PER_TILE,
 		y: read(SQUAD.y) / UNITS_PER_TILE,
 		figures: read(SQUAD.figures),
@@ -575,6 +643,34 @@ export function decodeTrade(data: Int32Array): Trade {
 		})),
 		sites: new Map(sites),
 		rafts,
+	};
+}
+
+export function decodeWar(data: Int32Array): War {
+	checkVersion(data, "war");
+	const head = reader(data, 0);
+	const squads = head(WAR_HEADER.squads);
+	const arrowCount = head(WAR_HEADER.arrows);
+	const arrows = WAR_HEADER.length + squads * WAR_SQUAD.stride;
+	check(data, arrows + arrowCount * ARROW.stride, "war");
+	return {
+		squads: new Map(
+			Array.from({ length: squads }, (_, i) => {
+				const read = reader(data, WAR_HEADER.length + i * WAR_SQUAD.stride);
+				const flags = read(WAR_SQUAD.flags);
+				const state = {
+					flees: (flags & WAR_FLAGS.flees) !== 0,
+					isHigher: (flags & WAR_FLAGS.isHigher) !== 0,
+					isLower: (flags & WAR_FLAGS.isLower) !== 0,
+					works: (flags & WAR_FLAGS.works) !== 0,
+					isArmed: (flags & WAR_FLAGS.isArmed) !== 0,
+					groundMeters: read(WAR_SQUAD.ground) / 100,
+				};
+				return [read(WAR_SQUAD.id), state] as const;
+			}),
+		),
+		arrows: data.subarray(arrows),
+		arrowCount,
 	};
 }
 

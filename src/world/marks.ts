@@ -9,8 +9,11 @@ import {
 	METERS_PER_TILE,
 	PROJECTILE,
 	type Snapshot,
+	type SquadState,
 	UNITS_PER_TILE,
+	type WarSquadState,
 } from "../sim/protocol";
+import { type ArrowHeights, arrowHeights } from "./arrow-path";
 import { Batch, createMesh } from "./batch";
 import type { Eye } from "./camera-rig";
 import type { FigureTracker } from "./figure-tracker";
@@ -20,7 +23,7 @@ import { clamp, smoothstep } from "./noise";
 import { raftCourse } from "./raft-course";
 import { createGroundSigns, pixelAt, plate } from "./sign-tools";
 import { arrowModel } from "./site-models";
-import type { SpriteName } from "./sprite-atlas";
+import { type SpriteName, signOf } from "./sprite-atlas";
 import type { SpriteLayers } from "./sprites";
 import type { Preview, Selection } from "./view";
 import { housesToServe, reachRing } from "./water-reach";
@@ -34,6 +37,15 @@ const ORDER_MS = 1100;
 const BAR = { width: 46, height: 6 };
 /** Upper edge of the picture that the bar of the page covers, with room for a health bar. */
 const COVERED = 74;
+
+/** What the player should see on the squad itself: flight goes before the height. */
+export function stateSigns(
+	{ owner }: SquadState,
+	state: WarSquadState | undefined,
+): SpriteName[] {
+	if (state?.flees) return ["signFlee"];
+	return owner === HUMAN && state?.isHigher ? ["signHigher"] : [];
+}
 
 interface OrderMark {
 	x: number;
@@ -355,7 +367,7 @@ export function createMarks(
 						WHITE,
 					);
 				}
-				const sign = `${squad.kind}${squad.owner === 0 ? 0 : 1}` as SpriteName;
+				const sign = signOf(squad.kind, squad.owner);
 				plate(
 					input,
 					sign,
@@ -369,6 +381,11 @@ export function createMarks(
 					SIGN.height,
 					WHITE,
 				);
+				const states = stateSigns(squad, snapshot?.war?.squads.get(squad.id));
+				for (const state of states) {
+					const [right, up] = [SIGN.width / 2 + 10, middle + SIGN.height / 2];
+					plate(input, state, wx, wy, wz, pixel, right, up - 6, 26, 26, WHITE);
+				}
 				if (selected || squad.health < 0.999) {
 					healthBar(input, wx, wy, wz, 5, squad.health, 0.78);
 				}
@@ -456,6 +473,7 @@ export function createMarks(
 						projectiles,
 						at,
 						from + (reached - from) * share,
+						arrowHeights(snapshot, i, id),
 						// Too thin to be seen from far away.
 						1 + 1.1 * smoothstep(40, 170, eye.distance),
 					);
@@ -487,18 +505,20 @@ function writeArrow(
 	data: Int32Array,
 	at: number,
 	share: number,
+	/** Without it the arrow flies from chest to chest. */
+	path: ArrowHeights | null,
 	size: number,
 ): void {
 	const tile = (offset: number): number =>
 		(data[at + offset] as number) / UNITS_PER_TILE;
 	const [x0, y0] = [tile(PROJECTILE.fromX), tile(PROJECTILE.fromY)];
 	const [x1, y1] = [tile(PROJECTILE.toX), tile(PROJECTILE.toY)];
-	const from = ground.heightAt(x0, y0) + CHEST;
-	const to = ground.heightAt(x1, y1) + CHEST;
+	const from = path?.start ?? ground.heightAt(x0, y0) + CHEST;
+	const to = path?.end ?? ground.heightAt(x1, y1) + CHEST;
 	const dx = (x1 - x0) * METERS_PER_TILE;
 	const dz = (y1 - y0) * METERS_PER_TILE;
 	const flat = Math.hypot(dx, dz) || 1;
-	const arch = flat * 0.14;
+	const arch = path?.apex ?? flat * 0.14;
 	const rise = to - from + arch * 4 * (1 - 2 * share);
 	const length = Math.hypot(flat, rise);
 	const [fx, fy, fz] = [dx / length, rise / length, dz / length];

@@ -342,15 +342,7 @@ pub fn definition_words() -> Vec<i32> {
         write_kind(kind, &mut out);
     }
     for troop in Troop::ALL {
-        let data = troop.data();
-        out.extend(data.cost);
-        out.extend([
-            data.train_ticks,
-            data.figures,
-            data.hp,
-            data.range,
-            data.speed,
-        ]);
+        troop.write_words(&mut out);
     }
     out
 }

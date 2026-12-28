@@ -259,10 +259,6 @@ body,
 .azs-game-stack {
 	align-items: flex-start;
 }
-.azs-game-tafel.ui-training .azs-row {
-	padding-left: 0;
-	border-left: 0;
-}
 .ui-tip-line {
 	display: block;
 }
@@ -289,6 +285,7 @@ body,
 	flex: 1 1 0;
 }
 .ui-bar {
+	position: relative;
 	display: block;
 	width: 180px;
 	height: 10px;
@@ -296,30 +293,18 @@ body,
 	border-radius: var(--radius-sm);
 	background: var(--parchment-300);
 }
+/* The stroke marks the goal. */
+.ui-bar > i {
+	position: absolute;
+	top: -4px;
+	bottom: -4px;
+	width: 2px;
+	background: var(--ink);
+}
 .ui-bar > span {
 	display: block;
 	height: 100%;
 	background: var(--woad-600);
-}
-.azs-game-tafel.ui-training {
-	display: grid;
-	grid-template-columns: auto auto;
-	row-gap: var(--space-2);
-	padding-right: 16px;
-}
-.ui-training h2 {
-	grid-column: 1 / -1;
-}
-.ui-troop .label .caption {
-	margin-left: 5px;
-}
-.az-btn.ui-troop {
-	justify-content: flex-start;
-	height: 64px;
-	text-align: left;
-}
-.ui-queue .azs-lines {
-	width: 230px;
 }
 .ui-join > .az-tooltip-host:not(:first-child) .az-btn {
 	border-left-width: 0;
@@ -611,6 +596,20 @@ body,
 }
 
 /* "Lager voll" stays on one line, or the header would grow over the news. */
+/* Four full stores and a large folk still fit beside "Waren" at 1280 and 1440 pixels. */
+@container (max-width: 1020px) {
+	.azs-dhead .az-res-item[data-state="full"] .az-res-icon {
+		width: 18px;
+		height: 18px;
+	}
+	.azs-dhead .az-res-btn {
+		padding-inline: 2px;
+	}
+}
+/* No amount may run into the next one; names wrap first. */
+.azs-dhead :is(.az-res-item, .az-res-text) {
+	min-width: min-content;
+}
 .azs-dhead .az-res-item[data-state] {
 	min-width: max-content;
 }
@@ -618,15 +617,6 @@ body,
 	flex-wrap: nowrap;
 }
 
-/* Strength of the squad, above its panel. The size stays while the text changes. */
-.azs-game-tafel.ui-strength {
-	padding-block: 8px;
-}
-.azs-game-tafel.ui-strength .azs-row {
-	min-height: 60px;
-	padding-left: 0;
-	border-left: 0;
-}
 /* The panel opens under the mouse; the second half of a double click must not press it. */
 .azs-game-stack .azs-game-tafel {
 	animation: ui-opening 350ms;
@@ -637,23 +627,6 @@ body,
 		pointer-events: none;
 	}
 }
-.ui-strength .azs-lines {
-	justify-content: center;
-	gap: 5px;
-	min-height: 60px;
-	min-width: 330px;
-	padding-left: var(--space-4);
-	border-left: 1px solid var(--limestone-400);
-}
-.ui-strength .azs-lines > .label {
-	display: flex;
-	align-items: center;
-	gap: var(--space-3);
-}
-.ui-queue .azs-lines .caption {
-	white-space: normal;
-}
-
 /* Words about something in the world, at its place on the screen */
 .ui-explain {
 	position: absolute;

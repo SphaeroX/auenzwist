@@ -1,6 +1,7 @@
 import { t } from "../../i18n";
 import { escapeSign } from "../../input/key-names";
 import { DEFAULT_CODES, KEY_IDS, type KeyId } from "../../input/keys";
+import type { SoundSettings } from "../../sound/sound-settings";
 import { type KeySettings, nameOfAction } from "../settings";
 import { h, type VNode } from "../vdom";
 import { button, icon } from "./common";
@@ -54,6 +55,7 @@ export function settingsWindow(
 					},
 					t("settings.title"),
 				),
+				soundFields(settings.sound),
 			),
 			h(
 				"div",
@@ -136,6 +138,44 @@ export function settingsWindow(
 			),
 			foot(settings, onClose),
 		),
+	);
+}
+
+/** Switch and volume of the sounds of battle. Board: `DeskSettingsSound`. */
+function soundFields(sound: SoundSettings): VNode {
+	const { isOn, volume } = sound;
+	const amount = t("settings.volumeValue", { amount: volume });
+	return h(
+		"div",
+		{ class: "azs-set-sound" },
+		h(
+			"button",
+			{
+				type: "button",
+				class: "azs-set-switch label",
+				"aria-pressed": String(isOn),
+				onClick: () => sound.toggle(),
+			},
+			h(
+				"span",
+				{ class: "azs-switch__track" },
+				h("span", { class: "azs-switch__knob" }),
+			),
+			icon(isOn ? "sound-on" : "sound-off", 24),
+			t("settings.sound"),
+		),
+		h("input", {
+			type: "range",
+			min: 0,
+			max: 100,
+			step: 5,
+			value: String(volume),
+			disabled: !isOn,
+			"aria-label": t("settings.volume"),
+			"aria-valuetext": amount,
+			onInput: ({ target }) =>
+				sound.setVolume(Number((target as HTMLInputElement).value)),
+		}),
 	);
 }
 

@@ -106,12 +106,16 @@ export function recruitBlock(
 		: t("training.missingPeople", { amount: people });
 }
 
+/** Why a kind cannot stand like this, or `null`. The simulation refuses the same. */
 export function formationBlock(
 	troop: TroopKind,
 	formation: Formation,
 ): string | null {
-	return troop === "archer" && formation !== "line"
-		? t("squad.onlyLine")
+	if (formation === "line") return null;
+	if (troop === "archer") return t("squad.onlyLine");
+	if (troop === "sapper") return t("squad.onlyLine.sapper");
+	return troop === "mountedKnight" && formation === "shieldWall"
+		? t("squad.noShieldWall")
 		: null;
 }
 

@@ -94,6 +94,8 @@ Der Task gilt erst als fertig, wenn alle Punkte erfüllt und durch Tests oder ei
 
 - **Aus Task_11 (2026-12-27):** Zieht ein Heer auf 256 Feldern im selben Takt los, dauert dieser Takt bis 151 ms. Der Computer sollte seine Trupps nacheinander losschicken.
 
+- **Aus Task_12 (2026-12-28):** Ritter zu Pferd bleiben in gemischten Heeren schwach (bestes Heer mit ihnen Rang 35 von 61). 250 Trefferpunkte und 180 % gegen Schildknechte brächten Rang 19; die festen Werte in `war_layout.rs` und `sim-war.test.ts` müssten dann mit. Der Computer sollte ihr Tempo nutzen.
+
 Taskspezifische Informationen während der Arbeit hier festhalten. Taskübergreifendes gehört in `Roadmap/README.md`.
 
 ## Abschluss-Checkliste

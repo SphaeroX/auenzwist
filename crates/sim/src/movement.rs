@@ -137,6 +137,9 @@ impl Sim {
     pub(crate) fn slot_point(&self, squad: usize, count: usize, slot: usize) -> Point {
         let squad = &self.squads[squad];
         let (right, back) = slot_offset(squad.formation, count, slot);
+        // Horses need more room.
+        let spacing = squad.kind.data().spacing;
+        let (right, back) = (right * spacing / 100, back * spacing / 100);
         squad
             .anchor
             .offset(squad.facing + TURN / 4, right)
@@ -326,6 +329,8 @@ impl Sim {
         const CROWDED: i32 = UNIT;
         /// Beyond this distance he has lost his squad.
         const STRAY: i32 = 2 * UNIT;
+        /// In a squad at rest nobody looks for a way to his place for longer than this.
+        const GIVES_UP: i32 = 100;
         let count = self.members(self.squads[squad].id).len();
         let state = &self.squads[squad];
         let (anchor, facing) = (state.anchor, state.facing);
@@ -333,7 +338,14 @@ impl Sim {
         let pos = soldier.pos;
         let slot = self.slot_point(squad, count, soldier.slot);
         let gap = pos.dist(slot);
-        if gap <= LOOSE || (soldier.blocked > 20 && gap <= CROWDED) {
+        // Two squads can have their places on the same spot. Then not everybody gets his own,
+        // and men who push each other away for it would never come to rest.
+        let settles = gap <= STRAY
+            && state.foe.is_none()
+            && anchor == state.target
+            && matches!(state.order, Order::Idle | Order::Hold);
+        let gives_up = soldier.blocked > 20 && gap <= CROWDED;
+        if gap <= LOOSE || gives_up || (settles && soldier.blocked > GIVES_UP) {
             let soldier = &mut self.soldiers[at];
             soldier.heading = facing;
             soldier.activity = Activity::Stand;
@@ -357,11 +369,12 @@ impl Sim {
         };
         let speed = self.pace(squad, ground) * hurry / 100;
         let before = self.soldiers[at].blocked;
-        let has_moved = self.step_soldier(at, goal, speed, crowd);
+        let has_moved = self.step_around(at, goal, speed, !settles, crowd);
         let soldier = &mut self.soldiers[at];
-        if has_moved && soldier.blocked > before && gap > STRAY {
+        if has_moved && soldier.blocked > before && (gap > STRAY || settles) {
             // At the edge of a tile the next step ahead may lead straight back. So for a straggler
-            // a side step weighs more than a step ahead, or he would never count as stuck.
+            // a side step weighs more than a step ahead, or he would never count as stuck. The
+            // same holds for a man at rest who steps to and fro before his place.
             soldier.blocked += 1;
         }
     }
@@ -459,12 +472,18 @@ impl Sim {
         self.soldiers[at].pos = pos;
     }
 
-    /// One step around others. False if there is no room on any side.
-    pub(crate) fn step_soldier(
+    pub(crate) fn step_soldier(&mut self, at: usize, goal: Point, speed: i32, crowd: &mut Crowd) {
+        self.step_around(at, goal, speed, true, crowd);
+    }
+
+    /// One step around others. False if there is no room on any side. Whoever `pushes` changes
+    /// places with a comrade once he is stuck.
+    fn step_around(
         &mut self,
         at: usize,
         goal: Point,
         speed: i32,
+        pushes: bool,
         crowd: &mut Crowd,
     ) -> bool {
         const DETOURS: [i32; 9] = [0, 80, -80, 160, -160, 250, -250, 340, -340];
@@ -490,7 +509,7 @@ impl Sim {
                 pos.offset(direct + detour * side, length)
             }
         };
-        if soldier.blocked >= POLITE {
+        if pushes && soldier.blocked >= POLITE {
             // Around the corner of a wall the way ahead is not the straight one.
             let ahead = DETOURS
                 .into_iter()
@@ -572,7 +591,9 @@ impl Sim {
         let id = self.new_id();
         let enemy = self.castle_center(1 - owner);
         let facing = heading(enemy.x - near.x, enemy.y - near.y);
-        let start = self.walk.tile_of(near).unwrap_or(0);
+        // The door of a barracks can lie deep under another building.
+        let start = self.walk.nearest_open(near);
+        let start = start.or(self.walk.tile_of(near)).unwrap_or(0);
         // Every tile by walking distance; the first ones with room are taken.
         let ground = &self.fields.ground;
         let mut field = Field::new(ground, vec![ground.place(0, start)]);

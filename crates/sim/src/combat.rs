@@ -25,10 +25,10 @@ const LET_GO: i32 = 11 * UNIT / 2;
 /// After a new order squads get away from the enemy for a moment.
 const BREAK_AWAY_TICKS: i32 = 3 * SECOND;
 /// Range around the castle where squads recover and do not flee.
-const REFUGE: i32 = 9 * UNIT + CASTLE_EXTRA;
+pub(crate) const REFUGE: i32 = 9 * UNIT + CASTLE_EXTRA;
 const RECOVER_AFTER: i32 = 8 * SECOND;
 /// Around the castle: idle squads with their place in here attack every enemy in here.
-const CASTLE_ALARM: i32 = 14 * UNIT + CASTLE_EXTRA;
+pub(crate) const CASTLE_ALARM: i32 = 14 * UNIT + CASTLE_EXTRA;
 /// An ordered attack ends when the enemy gets this much further away than he was.
 const PURSUIT: i32 = 6 * UNIT;
 /// Soldiers within this distance of each other form a group.
@@ -62,6 +62,10 @@ impl Sim {
             ordered: 0,
             last_fight: -RECOVER_AFTER,
             shot_by: None,
+            flees: false,
+            flight_way: 0,
+            flight_since: 0,
+            stand: self.ground_at(anchor),
             chase_tile: 0,
             waited: 0,
             is_engaged: false,
@@ -105,7 +109,7 @@ impl Sim {
                 .map(|building| (building.owner, building.center())),
         }
         .ok_or(Reason::UnknownTarget)?;
-        if owner == player {
+        if owner == player && !self.can_work_at(at, goal) {
             return Err(Reason::UnknownTarget);
         }
         if !self.has_way_to(at, goal) && !self.can_shoot_at(at, goal) {
@@ -116,6 +120,14 @@ impl Sim {
         self.squads[at].post = post;
         self.squads[at].pursuit = post.dist(self.foe_place(goal, post)) + PURSUIT;
         Ok(())
+    }
+
+    /// Sappers mend own buildings and help on own sites.
+    fn can_work_at(&self, at: usize, goal: Foe) -> bool {
+        let Foe::Building(id) = goal else {
+            return false;
+        };
+        self.squads[at].kind == Troop::Sapper && self.needs_hands(id)
     }
 
     fn has_way_to(&mut self, at: usize, foe: Foe) -> bool {
@@ -141,7 +153,7 @@ impl Sim {
     /// Archers do not need a way to whoever stands on the other bank.
     fn can_shoot_at(&self, at: usize, foe: Foe) -> bool {
         let Squad { kind, anchor, .. } = self.squads[at];
-        kind == Troop::Archer && anchor.within(self.foe_place(foe, anchor), kind.data().range)
+        kind.data().shoots && anchor.within(self.foe_place(foe, anchor), kind.data().range)
     }
 
     pub(crate) fn order_hold(&mut self, player: usize, id: i32, hold: bool) -> Result<(), Reason> {
@@ -166,9 +178,7 @@ impl Sim {
     ) -> Result<(), Reason> {
         let at = self.own_squad(player, id)?;
         let formation = Formation::from_id(formation)
-            .filter(|&formation| {
-                formation == Formation::Line || self.squads[at].kind != Troop::Archer
-            })
+            .filter(|formation| self.squads[at].kind.data().formations.contains(formation))
             .ok_or(Reason::UnknownTarget)?;
         self.squads[at].formation = formation;
         self.assign_slots(at);
@@ -197,11 +207,20 @@ impl Sim {
         self.assign_slots(at);
     }
 
-    fn retreat(&mut self, at: usize) {
+    /// A place before the castle, if there is a way to one.
+    fn refuge(&self, at: usize) -> Option<Point> {
         let squad = &self.squads[at];
         let castle = self.castle_center(squad.owner);
-        let refuge = castle.towards(squad.anchor, 4 * UNIT + CASTLE_EXTRA);
-        let target = self.free_target(at, refuge).unwrap_or(castle);
+        self.free_target(at, castle.towards(squad.anchor, 4 * UNIT + CASTLE_EXTRA))
+    }
+
+    pub(crate) fn has_refuge(&self, at: usize) -> bool {
+        self.refuge(at).is_some()
+    }
+
+    pub(crate) fn retreat(&mut self, at: usize) {
+        let castle = self.castle_center(self.squads[at].owner);
+        let target = self.refuge(at).unwrap_or(castle);
         self.give_order(at, Order::Retreat, None, target);
     }
 
@@ -311,6 +330,7 @@ impl Sim {
         for soldier in &mut self.soldiers {
             soldier.cooldown = (soldier.cooldown - 1).max(0);
         }
+        self.survey_ground(&centers);
         // Nobody always strikes first.
         let count = self.squads.len();
         for turn in 0..count {
@@ -328,6 +348,7 @@ impl Sim {
         self.shoot_from_buildings();
         self.fly_projectiles();
         self.bury();
+        self.step_flight();
     }
 
     fn foe_is_gone(&self, at: usize) -> bool {
@@ -341,11 +362,16 @@ impl Sim {
         }
     }
 
+    fn has_purpose(&self, owner: usize, goal: Foe) -> bool {
+        self.exists(goal) && self.is_work_left(owner, goal)
+    }
+
     fn choose_foe(&mut self, at: usize, centers: &[Point]) {
         let squad = &self.squads[at];
         let center = centers[at];
         let foe = match squad.order {
             Order::Retreat | Order::Hold => None,
+            _ if squad.flees => None,
             Order::Move if self.tick < squad.no_fight_before => None,
             Order::Move => self.enemy_in_sight(at, centers, MARCH_SIGHT),
             Order::Idle => {
@@ -362,7 +388,10 @@ impl Sim {
                     .or_else(|| on_leash(self, self.building_in_sight(at, center)))
                     .or_else(|| self.attacker_of_castle(at, centers))
             }
-            Order::Attack => match squad.goal.filter(|&goal| self.exists(goal)) {
+            Order::Attack => match squad
+                .goal
+                .filter(|&goal| self.has_purpose(squad.owner, goal))
+            {
                 None => {
                     // The work is done, stay here.
                     self.give_order(at, Order::Idle, None, center);
@@ -405,7 +434,7 @@ impl Sim {
 
     fn enemy_in_sight(&self, at: usize, centers: &[Point], sight: i32) -> Option<Foe> {
         let squad = &self.squads[at];
-        let is_archer = squad.kind == Troop::Archer;
+        let is_archer = squad.kind.data().shoots;
         let sight = if is_archer {
             sight.max(squad.kind.data().range)
         } else {
@@ -481,7 +510,7 @@ impl Sim {
                     && path::walkable_line(&self.walk, centers[at], place);
                 // Around a corner, but already among each other.
                 let in_melee = centers[at].within(place, 2 * UNIT);
-                let in_range = self.squads[at].kind == Troop::Archer
+                let in_range = self.squads[at].kind.data().shoots
                     && centers[at].within(place, self.squads[at].kind.data().range);
                 // In a fight everybody goes for the nearest enemy, who may stand on another side
                 // than the foe. Without this the squad would turn around at every step.
@@ -720,7 +749,7 @@ impl Sim {
             let pos = self.soldiers[soldier].pos;
             let range = self.soldiers[soldier].kind.data().range;
             let nearest = target.nearest_point(pos);
-            let shoots = self.soldiers[soldier].kind == Troop::Archer;
+            let shoots = self.soldiers[soldier].kind.data().shoots;
             let is_hemmed_in = self.soldiers[soldier].blocked >= HEMMED_IN;
             let range = if is_hemmed_in {
                 range.max(SECOND_ROW)
@@ -770,7 +799,7 @@ impl Sim {
         let kind = self.squads[squad].kind;
         let data = kind.data();
         let (pos, goal) = (self.soldiers[soldier].pos, self.soldiers[enemy].pos);
-        let shoots = kind == Troop::Archer && !pos.within(goal, UNIT / 2);
+        let shoots = data.shoots && !pos.within(goal, UNIT / 2);
         self.squads[squad].last_fight = self.tick;
         let attacker = &mut self.soldiers[soldier];
         attacker.heading = heading(goal.x - pos.x, goal.y - pos.y);
@@ -785,10 +814,11 @@ impl Sim {
         }
         attacker.cooldown = data.cooldown + self.rng.range(-2, 2);
         let id = self.squads[squad].id;
+        let height = self.height_percent(squad, self.soldiers[enemy].squad);
         if shoots {
             let owner = self.squads[squad].owner;
             let mark = Mark::Soldier(self.soldiers[enemy].id);
-            let damage = self.with_arms(soldier, data.damage);
+            let damage = self.with_arms(soldier, data.damage * height);
             self.shoot(owner, id, pos, goal, mark, damage);
             return;
         }
@@ -802,18 +832,21 @@ impl Sim {
         let formations =
             ours.data().attack * theirs.data().close_harm * data::formation_matchup(ours, theirs)
                 / 10_000;
-        let damage = data.close_damage * data::close_matchup(kind, defender) * formations / 10_000;
-        self.hurt(enemy, self.with_arms(soldier, damage));
+        let damage = data.close_damage * data.against[defender as usize] * formations / 100;
+        self.hurt(enemy, self.with_arms(soldier, damage * height / 100));
     }
 
     fn attack_building(&mut self, squad: usize, soldier: usize, building: i32, wall: Point) {
         let kind = self.squads[squad].kind;
         let data = kind.data();
         let pos = self.soldiers[soldier].pos;
-        self.squads[squad].last_fight = self.tick;
+        let is_work = self.is_own_building(self.squads[squad].owner, building);
+        if !is_work {
+            self.squads[squad].last_fight = self.tick;
+        }
         let attacker = &mut self.soldiers[soldier];
         attacker.heading = heading(wall.x - pos.x, wall.y - pos.y);
-        attacker.activity = if kind == Troop::Archer {
+        attacker.activity = if data.shoots {
             Activity::Shoot
         } else {
             Activity::Fight
@@ -823,14 +856,18 @@ impl Sim {
             return;
         }
         attacker.cooldown = data.cooldown + self.rng.range(-2, 2);
+        if is_work {
+            self.lend_a_hand(building);
+            return;
+        }
         let worn_minutes = (self.tick - WEAR_FROM).max(0) / MINUTE;
         let wear = (worn_minutes * WEAR_PERCENT_PER_MINUTE).min(WEAR_MOST_PERCENT);
         let storm = self.storm_percent(self.squads[squad].owner, building);
         let damage = data.damage * data.siege * (100 + wear) / 100 * storm;
         let damage = (damage / 10_000).max(1);
-        if kind == Troop::Archer {
+        if data.shoots {
             let (owner, id) = (self.squads[squad].owner, self.squads[squad].id);
-            self.shoot(owner, id, pos, wall, Mark::Building(building), damage);
+            self.shoot(owner, id, pos, wall, Mark::Building(building), damage * 100);
         } else {
             self.hurt_building(building, damage);
         }
@@ -854,6 +891,7 @@ impl Sim {
         (FEW_MEN_STORM_PERCENT + more).min(FULL_STORM_PERCENT)
     }
 
+    /// `damage` in hundredths.
     fn shoot(&mut self, owner: usize, squad: i32, from: Point, to: Point, mark: Mark, damage: i32) {
         let id = self.new_id();
         self.projectiles.push(Projectile {
@@ -904,7 +942,7 @@ impl Sim {
                     self.soldiers[soldier].pos,
                     Mark::Soldier(self.soldiers[soldier].id),
                 );
-                self.shoot(owner, 0, center, to, mark, shooter.damage);
+                self.shoot(owner, 0, center, to, mark, shooter.damage * 100);
             }
         }
     }
@@ -920,7 +958,7 @@ impl Sim {
         let landed: Vec<Projectile> = landed;
         for arrow in landed {
             match arrow.mark {
-                Mark::Building(id) => self.hurt_building(id, arrow.damage),
+                Mark::Building(id) => self.hurt_building(id, arrow.damage / 100),
                 Mark::Soldier(id) => {
                     // Not sorted by id, because men change their squad.
                     let Some(at) = self.soldiers.iter().position(|s| s.id == id) else {
@@ -941,7 +979,7 @@ impl Sim {
                         if is_at_wall {
                             harm = harm.max(100);
                         }
-                        let damage = arrow.damage * data::arrow_matchup(soldier.kind) * harm;
+                        let damage = arrow.damage * soldier.kind.data().arrow_harm * harm;
                         self.hurt(at, damage / 10_000);
                     }
                 }
@@ -949,9 +987,9 @@ impl Sim {
         }
     }
 
-    /// Damage varies by a fifth.
+    /// Damage in hundredths varies by a fifth. Only here it is rounded.
     fn hurt(&mut self, soldier: usize, damage: i32) {
-        let damage = (damage * self.rng.range(80, 120) / 100).max(1);
+        let damage = ((damage * self.rng.range(80, 120) + 5_000) / 10_000).max(1);
         let victim = &mut self.soldiers[soldier];
         let was_alive = victim.hp > 0;
         victim.hp -= damage;
@@ -1032,7 +1070,7 @@ impl Sim {
                 && !squad.anchor.within(castle, REFUGE);
             self.assign_slots(at);
             if flees {
-                self.retreat(at);
+                self.rout(at);
             }
         }
     }

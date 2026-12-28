@@ -12,6 +12,8 @@ export interface QualitySettings {
 	shadowEvery: number;
 	/** Figure levels that cast a shadow, from near on. */
 	shadowLevels: number;
+	/** Most figures drawn in the near and in the middle level. */
+	figureLimits: readonly [number, number];
 	/** Metres up to which trees show all leaves, at the middle zoom. */
 	treeDistance: number;
 	softShadows: boolean;
@@ -28,6 +30,7 @@ export const QUALITY_SETTINGS: Record<Quality, QualitySettings> = {
 		shadowMap: 1024,
 		shadowEvery: 2,
 		shadowLevels: 1,
+		figureLimits: [24, 90],
 		treeDistance: 70,
 		softShadows: false,
 		fineDetail: false,
@@ -39,6 +42,7 @@ export const QUALITY_SETTINGS: Record<Quality, QualitySettings> = {
 		shadowMap: 2048,
 		shadowEvery: 1,
 		shadowLevels: 2,
+		figureLimits: [60, 220],
 		treeDistance: 130,
 		softShadows: false,
 		fineDetail: true,
@@ -50,6 +54,7 @@ export const QUALITY_SETTINGS: Record<Quality, QualitySettings> = {
 		shadowMap: 4096,
 		shadowEvery: 1,
 		shadowLevels: 3,
+		figureLimits: [60, 220],
 		treeDistance: 260,
 		softShadows: true,
 		fineDetail: true,

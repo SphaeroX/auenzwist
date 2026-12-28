@@ -301,3 +301,71 @@ path = "../../tests/sim/at_rest.rs"
 [[test]]
 name = "closed_ground"
 path = "../../tests/sim/closed_ground.rs"
+
+[[test]]
+name = "war_counters"
+path = "../../tests/sim/war_counters.rs"
+
+[[test]]
+name = "war_damage"
+path = "../../tests/sim/war_damage.rs"
+
+[[test]]
+name = "war_flight"
+path = "../../tests/sim/war_flight.rs"
+
+[[test]]
+name = "war_arrows"
+path = "../../tests/sim/war_arrows.rs"
+
+[[test]]
+name = "war_sapper"
+path = "../../tests/sim/war_sapper.rs"
+
+[[test]]
+name = "war_training"
+path = "../../tests/sim/war_training.rs"
+
+[[test]]
+name = "war_mixed"
+path = "../../tests/sim/war_mixed.rs"
+
+[[test]]
+name = "war_rules"
+path = "../../tests/sim/war_rules.rs"
+
+[[test]]
+name = "war_opponent"
+path = "../../tests/sim/war_opponent.rs"
+
+[[test]]
+name = "war_layout"
+path = "../../tests/sim/war_layout.rs"
+
+[[test]]
+name = "war_save"
+path = "../../tests/sim/war_save.rs"
+
+[[test]]
+name = "war_field"
+path = "../../tests/sim/war_field.rs"
+
+[[test]]
+name = "war_recording"
+path = "../../tests/sim/war_recording.rs"
+
+[[test]]
+name = "shared_place"
+path = "../../tests/sim/shared_place.rs"
+
+[[test]]
+name = "war_performance"
+path = "../../tests/sim/war_performance.rs"
+
+[[test]]
+name = "war_balance"
+path = "../../tests/sim/war_balance.rs"
+
+[[test]]
+name = "lost_recruits"
+path = "../../tests/sim/lost_recruits.rs"

@@ -82,6 +82,8 @@ Der Task gilt erst als fertig, wenn alle Punkte erfüllt und durch Tests oder ei
 
 ## Notizen zu diesem Task
 
+- **Aus Task_12 (2026-12-28):** Pioniere richten 220 % Schaden an Gebäuden an, zwei Trupps nahmen im Prototyp eine Burg in 38 Sekunden. Belagerungsgerät daran messen.
+
 Taskspezifische Informationen während der Arbeit hier festhalten. Taskübergreifendes gehört in `Roadmap/README.md`.
 
 ## Abschluss-Checkliste

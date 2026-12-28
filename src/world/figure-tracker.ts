@@ -7,9 +7,14 @@ import {
 	ACTIVITIES,
 	FIGURE,
 	type Snapshot,
+	TICKS_PER_SECOND,
 	UNITS_PER_TILE,
 } from "../sim/protocol";
+import { gaitOf } from "./figure-look";
+import type { Gait } from "./horse-skeleton";
 import { clamp } from "./noise";
+
+export const GAIT_NAMES: readonly Gait[] = ["walk", "trot", "canter"];
 
 /** Tiles in one step from which on a figure jumps. */
 const JUMP = 3;
@@ -46,6 +51,10 @@ export class FigureTracker {
 	cos: Floats;
 	/** Tiles covered, drives the legs. */
 	walked: Floats;
+	/** Smoothed speed in tiles per second. */
+	pace: Floats;
+	/** Index of `GAIT_NAMES`, for horses. */
+	gait: Uint8Array<ArrayBuffer>;
 	/** Milliseconds since the figure fell, 0 while it stands. */
 	fallen: Floats;
 
@@ -87,6 +96,8 @@ export class FigureTracker {
 		this.sin = floats();
 		this.cos = floats();
 		this.walked = floats();
+		this.pace = floats();
+		this.gait = new Uint8Array(capacity);
 		this.fallen = floats();
 		this.fromX = floats();
 		this.fromY = floats();
@@ -120,6 +131,8 @@ export class FigureTracker {
 		this.sin = larger(this.sin);
 		this.cos = larger(this.cos);
 		this.walked = larger(this.walked);
+		this.pace = larger(this.pace);
+		this.gait = larger(this.gait);
 		this.fallen = larger(this.fallen);
 		this.fromX = larger(this.fromX);
 		this.fromY = larger(this.fromY);
@@ -138,6 +151,8 @@ export class FigureTracker {
 		this.alive[slot] = 1;
 		this.id[slot] = id;
 		this.walked[slot] = 0;
+		this.pace[slot] = 0;
+		this.gait[slot] = 0;
 		this.fallen[slot] = 0;
 		this.fellAt[slot] = 0;
 		return slot;
@@ -158,6 +173,7 @@ export class FigureTracker {
 			this.interval += (passed - this.interval) * 0.25;
 		}
 		this.receivedAt = receivedAt;
+		const lastTick = this.toTick;
 		this.fromTick = this.tick;
 		this.toTick = snapshot.tick;
 		this.round++;
@@ -178,6 +194,18 @@ export class FigureTracker {
 				Math.abs(y - (this.y[slot] as number)) > JUMP;
 			this.fromX[slot] = far ? x : (this.x[slot] as number);
 			this.fromY[slot] = far ? y : (this.y[slot] as number);
+			if (!far && snapshot.tick > lastTick) {
+				const way = Math.hypot(
+					x - (this.toX[slot] as number),
+					y - (this.toY[slot] as number),
+				);
+				const speed = (way * TICKS_PER_SECOND) / (snapshot.tick - lastTick);
+				const pace = this.pace[slot] as number;
+				this.pace[slot] = pace + (speed - pace) * 0.3;
+				const before = GAIT_NAMES[this.gait[slot] as number] ?? "walk";
+				const gait = gaitOf(this.pace[slot] as number, before);
+				this.gait[slot] = GAIT_NAMES.indexOf(gait);
+			}
 			this.toX[slot] = x;
 			this.toY[slot] = y;
 			const from = isNew ? heading : (this.heading[slot] as number);
