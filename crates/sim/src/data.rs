@@ -220,6 +220,18 @@ ids!(Reason {
     WallIsWhole,
     NoRoomOnWall,
     NoRoomForFormation,
+    /// From here on sieges: `SIEGE_REASONS`.
+    NeedsSappers,
+    NoRoomForGear,
+    TooNearWall,
+    LadderNeedsStone,
+    TooFarAway,
+    TooFewMen,
+    BurnedJustNow,
+    BeesStillHere,
+    NothingBurns,
+    TooFewOnPiece,
+    RidersServeNoGear,
 });
 
 ids!(
@@ -296,7 +308,30 @@ ids!(EventKind {
     WallMended,
     /// Goods for mending have run out.
     SappersWait,
+    /// From here on sieges: `SIEGE_EVENTS`. `value` is the kind of the gear.
+    GearReady,
+    GearLost,
+    GearBurns,
+    GearDecays,
+    LadderFell,
+    /// `value` is the part of the wall.
+    WallBurns,
+    FireOut,
+    MenOnWall,
+    /// Gear of the enemy, `value` is its number.
+    LadderAtWall,
+    RamAtWall,
+    SlingAtWall,
 });
+
+ids!(GearKind {
+    Ladder,
+    Ram,
+    Sling,
+    Shelter
+});
+
+ids!(Thrown { Pitch, Bees });
 
 ids!(
     /// What stands on one tile of a wall.
@@ -356,6 +391,14 @@ pub mod command {
     pub const SET_GATE: i32 = 23;
     pub const ATTACK_WALL: i32 = 24;
     pub const MEND_WALL: i32 = 25;
+    pub const BUILD_GEAR: i32 = 26;
+    pub const TAKE_GEAR: i32 = 27;
+    pub const USE_GEAR: i32 = 28;
+    pub const ATTACK_GEAR: i32 = 29;
+    pub const THROW: i32 = 30;
+    pub const DOUSE: i32 = 31;
+    pub const DROP_STONES: i32 = 32;
+    pub const BUILD_POSTERN: i32 = 33;
 }
 
 impl Kind {

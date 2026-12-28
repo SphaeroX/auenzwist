@@ -203,6 +203,16 @@ Vom Agenten entschieden (Auftrag vom 2026-12-25). Regeln und Preise: `docs/demo.
 - **Schnittstelle:** `sim_walls` nach dem Muster von `sim_ways`: im ersten Schnappschuss und danach nur, wenn sich `sim_walls_revision` ändert. `WallSimClient` bietet `onWalls` und `planPart`, `planLine` nennt zusätzlich `locksIn`. Neue Gründe stehen in `WALL_REASONS` hinter `REASONS`, zusammen `ALL_REASONS`. Der Schnappschuss selbst wuchs nicht.
 - **Spielstand:** Mauern haben eigene Felder in `store.rs`; Ansichten und Kronenebenen entstehen beim Laden neu.
 
+## Simulation: Belagerung
+
+Vom Agenten entschieden (Auftrag vom 2026-12-25). Regeln, Preise und Messwerte: `docs/demo.md`, "Regeln". Bild und Bedienung: "Belagerung im Bild".
+
+- **`siege.rs`:** Gerät, Feuer, Bienen, Steine und Löschen stehen in `Walls::craft` (gespeichert, nur geschrieben, wenn etwas da ist). Werte je Gerät in `GEAR`, Regelwerte als Konstanten daneben. Feuer und Bienen kennen die Seite, die sie geworfen hat: Den Abstand zum nächsten Wurf hält jede Seite nur zu den eigenen, sonst schützte eigenes Pech die Ramme. `step_siege` läuft einmal je Schritt.
+- **Wege:** Eine stehende Leiter verbindet Boden und fremde Krone in der Ansicht des Angreifers, Feuer sperrt Felder in beiden. Beides geht durch `ways_changed`; `siege_fields.rs` vergleicht die ausgebesserten Felder mit der vollen Rechnung.
+- **Niemand hängt fest:** Wer am Fuß der Leiter ansteht, wartet, solange die Krone sein Ziel ist. `tend_gear` führt Vertriebene jede Sekunde zu ihrem Gerät zurück; ein neuer Marschbefehl löst sie davon.
+- **Computer:** `answer_siege` in `opponent.rs` greift Gerät an, löscht und lässt Steine werfen.
+- **Schnittstelle:** `sim_siege` nach dem Muster von `sim_walls`: im ersten Schnappschuss und danach nur, wenn sich `sim_siege_revision` ändert. Die Regelwerte stehen hinter den anderen in `definitions`, gelesen als `Definitions.siege`. `SiegeSimClient` bietet `onSiege` und `planSiege`, das jede Antwort eines Belagerungsbefehls vorab nennt. Neue Gründe (`SIEGE_REASONS`) und Ereignisse (`SIEGE_EVENTS`) stehen hinter den alten, zusammen `ANSWERS` und `ALL_EVENTS`.
+
 ## Simulation: Weg in die Burg
 
 `Sim::gate` in `sim.rs` nennt Schwelle und Hof der Burg. Das Wegefeld `FieldKey::Storages` führt nur durch die beiden mittleren Felder der Südmauer, bei verbautem Tor ersatzweise zu jedem Feld der Burg. `economy.rs` lässt Träger durch das Tor gehen.
@@ -238,6 +248,15 @@ Vom Agenten entschieden (Auftrag vom 2026-12-25). Regeln und Preise: `docs/demo.
 - `wall-models.ts` baut die Teile, `wall-view.ts` setzt sie als Instanzen. Jedes Stück wird von Feldkante zu Feldkante geschert, darum bleibt am Hang keine Lücke. Die Modelle stehen in `warm-up.ts`.
 - `crown.ts` hebt Männer auf Treppe, Krone und Turm; `crowd.ts`, `marks.ts` und `picking.ts` fragen dort nach.
 - Auf "low" ohne Geländer, feine Modelle und Schatten; sonst feine Modelle bis 150 m.
+
+### Belagerung im Bild
+
+- `siege-models.ts` baut Gerät, Wurfgut und Trümmer, `siege-motion.ts` rechnet ohne 3D Schleuderarm, Flugbahn, Leiter und Fußpunkt. `siege-view.ts` setzt alles als Instanzen, dazu Feuer, Bienen, Steine, Löschwasser, Vorschau und Schilder. Die Modelle stehen in `warm-up.ts` (`WARM_SIEGE`).
+- `crown.ts` stellt die Bedienung an ihre Griffe und lässt Männer klettern. Wer auf der Leiter ist, bleibt es, bis er oben ist. Wer von der Krone vor das Tor tritt, kommt innen herab und läuft hindurch (`passes`), so lange zeigt sich das Tor offen. Das ist nur Bild, die Simulation kennt diese Plätze nicht. Pfeile beginnen und enden in der Höhe, die `topAt` nennt, am Turm also oben.
+- `siegeView.places()` nennt Gerät und Vorschau, `land.ts` lichtet dort die Bäume.
+- `flags.ts` hisst Fahnen für Burg und Mauerturm.
+- Oberfläche: `src/ui/siege.ts` (Ablauf und Befehle), `src/ui/parts/siege-panel.ts` (Tafel), `src/ui/styles/siege.css`. Die Vorschau nutzt den Zustand Z2.
+- `Match.look` springt mit der Kamera und löscht das Fadenkreuz, sonst zöge die nächste Pfeiltaste zurück.
 
 ### Tempo auf einfacher Grafik
 
@@ -287,6 +306,15 @@ Seit dem 28.12.2026 zeichnet "low" höchstens 24 Figuren voll und 90 in der mitt
 | Probeseite, WebGL2, Zoom 0 / 0,35 / 0,7 | 14,5 / 11,8 / 7,4 | 14,4 / 10,8 / 9,5 |
 | laufendes Spiel, Start / ganz fern | 12,0 / 14,4 | 12,9 / 15,5 |
 | Probeseite mit 800 Kämpfern, Zoom 0,35 | 19,1 | 17,4 |
+
+Belagerung vom 28.12.2026 (Intel UHD, laufendes Spiel mit Simulation, 1440 x 900, ohne Bildratengrenze, Mauer, Gerät und 400 Mann, derselbe Spielstand, fern je 2 Läufe, nah 2 bis 4). "Vorher" ist der Stand ohne Bilder für die Belagerung:
+
+| Blick | vorher, Mittel | jetzt, Mittel | 95 % unter, vorher | 95 % unter, jetzt |
+| --- | --- | --- | --- | --- |
+| nah | 11,6 bis 11,9 ms | 11,9 bis 12,3 ms | 13 bis 22 ms | 13 bis 22 ms |
+| fern | 16,3 bis 17,1 ms | 17,6 bis 17,8 ms | 20 ms | 20 ms |
+
+Fern liegt das Mittel damit knapp über 16,7 ms. Bis zu 35 ms lange Bilder kamen fern vom Schatten der Geräte: Jedes Modell kostet im Schattenbild einen Aufruf. Auf "low" tritt ab 110 m Abstand der Kamera ein dunkler Fleck an seine Stelle (`shadowOf` in `siege-motion.ts`).
 
 Die Mauern halten 16,7 ms, das große Gefecht hält sie bei dieser Bildgröße auch ohne Mauern nicht. Mit Mauern ist es stellenweise schneller, weil sie Boden verdecken und Bäume auf ihren Feldern wegfallen. Fern im laufenden Spiel kamen 95 % der Bilder unter 17 bis 26 ms, mit und ohne Mauern.
 

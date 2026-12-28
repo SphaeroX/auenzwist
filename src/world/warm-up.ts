@@ -1,6 +1,7 @@
 /** Draws hidden models once while loading: the graphics card prepares each on its first drawing. */
 
 import { type BuildingKind, WORKS } from "../sim/protocol";
+import { SIEGE_MODELS, type SiegeModelName } from "./siege-models";
 import { WALL_MODELS, type WallModelName } from "./wall-models";
 
 /** Buildings that no match begins with; their models are made and drawn while loading. */
@@ -13,6 +14,9 @@ export const WARM_BUILDINGS: readonly BuildingKind[] = [
 
 /** No match begins with walls. */
 export const WARM_WALLS: readonly WallModelName[] = WALL_MODELS;
+
+/** Nor with siege gear. */
+export const WARM_SIEGE: readonly SiegeModelName[] = SIEGE_MODELS;
 
 export interface HiddenMesh {
 	readonly hasThinInstances: boolean;

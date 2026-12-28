@@ -33,6 +33,7 @@ export const WALL_PICTURES = {
 	palisadeGate: "palisadeGate",
 	gate: "gate",
 	tower: "wallTower",
+	postern: "postern",
 } as const;
 
 const MODE_ICONS = {
@@ -47,29 +48,31 @@ export function wallPanel(match: Match, chosen: WallPiece): VNode | null {
 	if (!walls) return null;
 	const { part } = chosen;
 	const line = match.wallLine(chosen);
-	const name = t(`wall.${part}.name`);
+	const shown = match.nameOfPart(chosen);
+	const hasModes = isGate(part) && shown !== "postern";
+	const name = t(`wall.${shown}.name`);
 	const left = match.wallSecondsLeft(line);
 	const isLine = isPlain(part);
 	const { heightMeters: height } = walls.parts[part];
 	return h(
 		"div",
 		{ class: "azs-game-stack" },
-		isGate(part) && modeNote(chosen),
+		hasModes && modeNote(chosen),
 		h(
 			"section",
 			{ class: "azs-game-tafel", "aria-label": name },
 			nameField({
 				label: t("building.explain", { name }),
-				picture: `buildings/${WALL_PICTURES[part]}.jpg`,
+				picture: `buildings/${WALL_PICTURES[shown]}.jpg`,
 				lines: [
 					h("span", { class: "title-sm" }, name),
 					h(
 						"span",
 						{ class: "body azs-dim" },
-						t(`wall.${part}.does`, { height }),
+						t(`wall.${shown}.does`, { height }),
 					),
 				],
-				onExplain: (x, y) => match.explainWall(part, x, y),
+				onExplain: (x, y) => match.explainWall(shown, x, y),
 			}),
 			left > 0 ? construction(walls, line, left) : strength(walls, line),
 			isLine &&
@@ -80,7 +83,7 @@ export function wallPanel(match: Match, chosen: WallPiece): VNode | null {
 						? t("wall.piecesOne")
 						: t("wall.pieces", { count: line.length }),
 				),
-			isGate(part) && left === 0 && modes(match, chosen),
+			hasModes && left === 0 && modes(match, chosen),
 			...(part === "tower" && left === 0 ? crew(match, walls, chosen) : []),
 			h(
 				"div",

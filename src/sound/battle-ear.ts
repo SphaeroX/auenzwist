@@ -5,6 +5,7 @@ import {
 	ALL_TROOPS,
 	FIGURE,
 	PROJECTILE,
+	type Siege,
 	type Snapshot,
 	TICKS_PER_SECOND,
 	UNITS_PER_TILE,
@@ -47,7 +48,15 @@ const MOST: Readonly<Record<Voice, number>> = {
 	timber: 2,
 	mason: 1.4,
 	collapse: 1,
+	sling: 1,
+	impact: 1,
+	ram: 1.5,
+	fire: 1.2,
+	bees: 1.1,
 };
+/** Single great sounds, which nobody nearby misses, and seconds until the same may follow. */
+const CERTAIN = { collapse: 1, sling: 0.3, impact: 0.3, ram: 0.3 } as const;
+type Certain = keyof typeof CERTAIN;
 /** Hammers of masons and carpenters at one site. */
 const HAMMERS = 1.2;
 
@@ -71,7 +80,11 @@ export class BattleEar {
 	private health = new Map<number, number>();
 	private pieces: readonly WallPiece[] = [];
 	private wallHealth = new Map<number, number>();
-	private lastFall = Number.NEGATIVE_INFINITY;
+	private siege: Siege | null = null;
+	/** Work and hit points of every device. */
+	private gear = new Map<number, { work: number; hp: number; site: number }>();
+	private stones = new Map<number, readonly [number, number]>();
+	private readonly last = new Map<Certain, number>();
 	/** Sounds that may still follow at once. */
 	private left = 3;
 
@@ -80,6 +93,11 @@ export class BattleEar {
 	/** The walls as they stand now. They change seldom and come on their own. */
 	hearWalls({ pieces }: Walls): void {
 		this.pieces = pieces;
+	}
+
+	/** Gear, fires, bees and stones as they are now. */
+	hearSiege(siege: Siege): void {
+		this.siege = siege;
 	}
 
 	hear(snapshot: Snapshot, listener: Listener): Heard[] {
@@ -93,12 +111,15 @@ export class BattleEar {
 		this.left = Math.min(3, this.left + MOST_PER_SECOND * seconds);
 		const heard: Heard[] = [];
 		// Nobody misses a wall that falls beside him.
-		const fall = choirs.get("collapse");
-		choirs.delete("collapse");
-		if (fall && this.tick - this.lastFall >= TICKS_PER_SECOND) {
-			this.lastFall = this.tick;
-			const { strength, pan } = fall;
-			heard.push({ voice: "collapse", gain: Math.min(1, strength), pan });
+		for (const voice of Object.keys(CERTAIN) as Certain[]) {
+			const single = choirs.get(voice);
+			choirs.delete(voice);
+			const last = this.last.get(voice) ?? Number.NEGATIVE_INFINITY;
+			const pause = CERTAIN[voice] * TICKS_PER_SECOND;
+			if (!single || this.tick - last < pause) continue;
+			this.last.set(voice, this.tick);
+			const { strength, pan } = single;
+			heard.push({ voice, gain: Math.min(1, strength), pan });
 		}
 		for (const [voice, { expected, strength, pan }] of choirs) {
 			const chance = Math.min(expected, MOST[voice] * seconds);
@@ -209,6 +230,44 @@ export class BattleEar {
 			add(voice, atX + 0.5, atY + 0.5, HAMMERS * seconds);
 		}
 		this.wallHealth = wallHealth;
+		if (this.siege) this.gatherSiege(this.siege, add, seconds);
 		return choirs;
+	}
+
+	private gatherSiege(
+		{ gear, fires, swarms, stones }: Siege,
+		add: (voice: Voice, x: number, y: number, often: number) => void,
+		seconds: number,
+	): void {
+		const known = new Map<number, { work: number; hp: number; site: number }>();
+		for (const { id, kind, x, y, hp, work, workLeft: site } of gear) {
+			known.set(id, { work, hp, site });
+			const before = this.gear.get(id);
+			if (!before) continue;
+			if (site < before.site) add("timber", x, y, HAMMERS * seconds);
+			if (hp < before.hp) add("timber", x, y, 1.5 * seconds);
+			// A full stroke begins anew only after it hit.
+			const isBlow = kind === "ram" && work < before.work && site === 0;
+			if (isBlow) add("ram", x, y, 1);
+		}
+		this.gear = known;
+		const flying = new Map<number, readonly [number, number]>();
+		for (const { id, from, to } of stones) {
+			flying.set(id, [to.x, to.y]);
+			if (!this.stones.has(id)) add("sling", from.x, from.y, 1);
+		}
+		for (const [id, [x, y]] of this.stones) {
+			if (!flying.has(id)) add("impact", x, y, 1);
+		}
+		this.stones = flying;
+		for (const { x, y, ticksLeft } of fires) {
+			if (ticksLeft > 0) add("fire", x + 0.5, y + 0.5, 1.2 * seconds);
+		}
+		for (const { x, y, burnTicks } of gear) {
+			if (burnTicks > 0) add("fire", x, y, 1.2 * seconds);
+		}
+		for (const { x, y, ticksLeft } of swarms) {
+			if (ticksLeft > 0) add("bees", x, y, 1.1 * seconds);
+		}
 	}
 }

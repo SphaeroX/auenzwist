@@ -217,8 +217,9 @@ export class WorldInput {
 		y: number,
 		frame: boolean,
 	): void {
-		const { zone } = this.match;
-		const isPreview = zone.type === "preview" || zone.type === "line";
+		const { zone, siege } = this.match;
+		const isPreview =
+			zone.type === "preview" || zone.type === "line" || !!siege?.aim;
 		if (isPreview && now < this.nextPreviewStep) return;
 		this.nextPreviewStep = now + PREVIEW_STEP_MS;
 		const step = isPreview ? 1 : AIM_SPEED * seconds;

@@ -10,7 +10,10 @@ export interface Engine {
 	/** Without a land on the first one. Throws if there is no such land. */
 	create(seed: number, difficulty: number, land?: Land): void;
 	map(): Int32Array;
-	/** DEFINITIONS, FOLK_DEFINITIONS, WORKS_DEFINITIONS and WAR_DEFINITIONS in this order. */
+	/**
+	 * DEFINITIONS, FOLK_DEFINITIONS, WORKS_DEFINITIONS, WAR_DEFINITIONS and SIEGE_DEFINITIONS in
+	 * this order.
+	 */
 	definitions(): Int32Array;
 	command(
 		player: number,
@@ -66,6 +69,15 @@ export interface WallAccess {
 	planPart(player: number, part: number, tile: number): number;
 }
 
+/** What the display has to know about siege gear, fire and bees. */
+export interface SiegeAccess {
+	siege(): Int32Array;
+	/** Another number after every change of `siege`. */
+	siegeRevision(): number;
+	/** Kind and operands as for `command`. Result: index of `ANSWERS`. */
+	planSiege: Engine["command"];
+}
+
 /** What the display has to know about the people. */
 export interface FolkAccess {
 	folk(): Int32Array;
@@ -117,6 +129,12 @@ interface SimExports {
 	sim_walls_len(): number;
 	sim_walls_revision(): number;
 	sim_plan_part(player: number, part: number, tile: number): number;
+	sim_plan_siege: Engine["command"];
+	sim_siege_definitions(): number;
+	sim_siege_definitions_len(): number;
+	sim_siege(): number;
+	sim_siege_len(): number;
+	sim_siege_revision(): number;
 	sim_folk_definitions(): number;
 	sim_folk_definitions_len(): number;
 	sim_folk(): number;
@@ -160,6 +178,7 @@ export async function loadEngine(
 		LandAccess &
 		WayAccess &
 		WallAccess &
+		SiegeAccess &
 		FolkAccess &
 		TradeAccess &
 		WarAccess &
@@ -197,6 +216,7 @@ export async function loadEngine(
 				...copy(sim.sim_folk_definitions(), sim.sim_folk_definitions_len()),
 				...copy(sim.sim_trade_definitions(), sim.sim_trade_definitions_len()),
 				...copy(sim.sim_war_definitions(), sim.sim_war_definitions_len()),
+				...copy(sim.sim_siege_definitions(), sim.sim_siege_definitions_len()),
 			),
 		command: (...args) => sim.sim_command(...args),
 		canPlace: (...args) => sim.sim_can_place(...args),
@@ -212,6 +232,12 @@ export async function loadEngine(
 		},
 		wallsRevision: () => sim.sim_walls_revision(),
 		planPart: (...args) => sim.sim_plan_part(...args),
+		siege: () => {
+			const pointer = sim.sim_siege();
+			return copy(pointer, sim.sim_siege_len());
+		},
+		siegeRevision: () => sim.sim_siege_revision(),
+		planSiege: (...args) => sim.sim_plan_siege(...args),
 		folk: () => {
 			const pointer = sim.sim_folk();
 			return copy(pointer, sim.sim_folk_len());

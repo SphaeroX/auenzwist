@@ -14,7 +14,7 @@ import {
 import { refundOf } from "./rules";
 
 /** Parts that are set into a wall instead of being drawn. */
-export type SetPart = "gate" | "tower";
+export type SetPart = "gate" | "postern" | "tower";
 
 export const isPlain = (part: WallPart): boolean =>
 	part === "palisade" || part === "wall";
@@ -106,6 +106,7 @@ export function canCarry(
 ): boolean {
 	if (!isUp || becomes || !isPlain(part)) return false;
 	if (wanted === "tower") return part === "wall";
+	if (wanted === "postern" && part !== "wall") return false;
 	const has = (dx: number, dy: number) =>
 		walls.pieces.some(
 			(other) =>

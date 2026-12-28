@@ -5,7 +5,13 @@ import { FloatingOriginCurrentScene } from "@babylonjs/core/Materials/floatingOr
 import { Matrix, Vector3 } from "@babylonjs/core/Maths/math.vector";
 import { Mesh } from "@babylonjs/core/Meshes/mesh";
 import { Scene } from "@babylonjs/core/scene";
-import type { BuildingKind, Snapshot, Walls } from "../sim/protocol";
+import type {
+	BuildingKind,
+	Siege,
+	Snapshot,
+	Tile,
+	Walls,
+} from "../sim/protocol";
 import { bystanders, hasResidents, undisturbed, visitors } from "./bystanders";
 import { CameraRig, FIELD_OF_VIEW } from "./camera-rig";
 import { createCrowd } from "./crowd";
@@ -29,6 +35,7 @@ import {
 } from "./quality";
 import { createRafts, raftPlaces } from "./rafts";
 import { createScenery } from "./scenery-view";
+import { createSiegeView } from "./siege-view";
 import { createSprites } from "./sprites";
 import { breathe, finishSlowly } from "./steps";
 import { createStructures } from "./structures";
@@ -225,6 +232,34 @@ export const createWorldView: CreateWorldView = async ({
 		settings(),
 	);
 	let walls: Walls | null = null;
+	let siege: Siege | null = null;
+	await breathe();
+	const siegeView = createSiegeView(
+		scene,
+		ground,
+		surfaces,
+		matt,
+		lighting.shadows,
+		homes,
+		crown,
+		definitions.siege,
+		settings(),
+	);
+	/** A postern stands open only while men of its house go through. */
+	wallView.opens = ({ x, y }: Tile) => {
+		if (crown.passes(x, y)) return true;
+		const owner = walls?.pieces.find(
+			(one) => one.x === x && one.y === y,
+		)?.owner;
+		for (let slot = 0; slot < figures.slots; slot++) {
+			if (!figures.alive[slot] || figures.owner[slot] !== owner) continue;
+			if ((crown.lift[slot] as number) > 1) continue;
+			const dx = (figures.x[slot] as number) - x - 0.5;
+			const dy = (figures.y[slot] as number) - y - 0.5;
+			if (dx * dx + dy * dy < 0.72) return true;
+		}
+		return false;
+	};
 
 	const wayField = createWayFieldView(ground);
 
@@ -263,6 +298,7 @@ export const createWorldView: CreateWorldView = async ({
 		crown.update(Math.min(0.2, Math.max(0, seconds - drawnAt)), figures);
 		drawnAt = seconds;
 		for (const layer of Object.values(sprites)) layer.begin(seconds);
+		land.show(siegeView.places());
 		land.update(eye, seconds, settings());
 		scenery.update(eye, seconds, settings(), lessMotion.matches);
 		structures.update(eye, now, seconds, sprites, lessMotion.matches);
@@ -286,6 +322,18 @@ export const createWorldView: CreateWorldView = async ({
 			settings: settings(),
 			isStill: lessMotion.matches,
 		});
+		siegeView.update(
+			{
+				eye,
+				now,
+				seconds,
+				viewHeight,
+				sprites,
+				settings: settings(),
+				isStill: lessMotion.matches,
+			},
+			figures,
+		);
 		marks.update({
 			eye,
 			now,
@@ -334,6 +382,7 @@ export const createWorldView: CreateWorldView = async ({
 			land.watch(next);
 			lines.watch(next.tick);
 			wallView.watch(next.tick);
+			siegeView.watch(next, at);
 		},
 		render(now) {
 			const passed = clock.tick(now);
@@ -347,6 +396,8 @@ export const createWorldView: CreateWorldView = async ({
 			marks.selection = selection;
 			lines.selected = selection.stretch ?? null;
 			wallView.selected = selection.walls ?? [];
+			siegeView.squads = selection.squads;
+			siegeView.selected = selection.gear ?? null;
 		},
 		setPreview(preview) {
 			marks.preview = preview;
@@ -363,6 +414,15 @@ export const createWorldView: CreateWorldView = async ({
 			if (isMoved) land.setWalls([...next.pieces, ...next.rubble]);
 			wallView.setWalls(next, performance.now());
 			crown.setWalls(next, homes);
+			siegeView.setWalls(next);
+		},
+		setSiege(next) {
+			siege = next;
+			siegeView.setSiege(next, performance.now());
+			wallView.setPosterns(next.posterns);
+		},
+		setSiegePreview(preview) {
+			siegeView.preview = preview;
 		},
 		setWallPart(part) {
 			wallView.part = part;
@@ -371,6 +431,7 @@ export const createWorldView: CreateWorldView = async ({
 			marks.hovered = target?.type === "building" ? target.id : null;
 			lines.hovered = target?.type === "stretch" ? target.id : null;
 			wallView.hovered = target?.type === "wall" ? target.id : null;
+			siegeView.hovered = target?.type === "gear" ? target.id : null;
 		},
 		showOrder(x, y, kind) {
 			marks.showOrder(x, y, kind, performance.now());
@@ -388,6 +449,7 @@ export const createWorldView: CreateWorldView = async ({
 					shapeOf,
 					crown,
 					walls,
+					siege,
 				},
 				x,
 				y,

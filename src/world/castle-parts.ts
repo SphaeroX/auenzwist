@@ -179,8 +179,8 @@ export interface GateShape {
 	/** Half width of the passage and height where the arch begins. */
 	radius: number;
 	spring: number;
-	/** Lower edge of the raised grate. */
-	grate: number;
+	/** Lower edge of the raised grate, `null` without one. */
+	grate: number | null;
 }
 
 const ARCH_STEPS = 12;
@@ -308,6 +308,7 @@ export function gateBlock(b: ModelBuilder, shape: GateShape): void {
 		);
 		run = next;
 	}
+	if (grate === null) return;
 	// Raised grate, cut to the arch.
 	const back = z - 0.55;
 	const bars = 8;

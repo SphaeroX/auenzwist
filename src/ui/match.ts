@@ -19,12 +19,14 @@ import {
 	GATE_MODES,
 	type GameMap,
 	type GateMode,
+	type GearState,
 	type Goods,
 	HUMAN,
 	LINES,
 	METERS_PER_TILE,
 	type PlayerState,
 	type Reason,
+	type SiegeSimClient,
 	type SimClient,
 	type Snapshot,
 	type Speed,
@@ -58,6 +60,7 @@ import { LineWork, type ShownLine } from "./line-work";
 import { type Front, News } from "./news";
 import { dismissBlock, isThin, mergeSteps, refillBlock } from "./reinforce";
 import { buildBlock, formationBlock, goodsBlock, trainBlock } from "./rules";
+import { SiegeWork } from "./siege";
 import { type SiteTrouble, siteTrouble, steepGround, steepTiles } from "./site";
 import { finishedMarket, isOpenMarket, offers, purposeOf } from "./trade";
 import { TradeNews } from "./trade-news";
@@ -88,6 +91,8 @@ type Zone =
 	| { type: "line"; line: ShownLine }
 	/** `line` of a plain wall, which is chosen as a whole; `null` for gate and tower. */
 	| { type: "wall"; id: number; line: number | null }
+	/** Siege gear that nobody serves. */
+	| { type: "gear"; id: number }
 	| SettingPart
 	| Placing;
 
@@ -147,7 +152,8 @@ export type Outcome = "won" | "lost" | "surrendered";
 /** A simulation without ways, as in tests, offers none. */
 type MatchSim = SimClient &
 	Partial<globalThis.Pick<WaySimClient, "planLine" | "onWays" | "watchWay">> &
-	Partial<globalThis.Pick<WallSimClient, "planPart" | "onWalls">>;
+	Partial<globalThis.Pick<WallSimClient, "planPart" | "onWalls">> &
+	Partial<globalThis.Pick<SiegeSimClient, "planSiege" | "onSiege">>;
 
 export interface MatchOptions {
 	sim: MatchSim;
@@ -178,7 +184,14 @@ const GRIP = 22;
 const UNDER_ORDERS = 3;
 
 export class Match {
-	readonly news = new News((x, y) => this.frontAt(x, y));
+	readonly news = new News(
+		(x, y) => this.frontAt(x, y),
+		(gear) => {
+			const goal = this.siege?.device(gear)?.goal ?? 0;
+			const piece = this.wallPiece(goal);
+			return piece !== undefined && isGate(piece.part);
+		},
+	);
 	readonly chronicle = new Chronicle((x, y) => this.frontAt(x, y));
 	readonly income: Income;
 	readonly map: GameMap;
@@ -222,6 +235,8 @@ export class Match {
 	ways: Ways | null = null;
 	/** `null` for a simulation without walls. */
 	walls: Walls | null = null;
+	/** `null` for a simulation without sieges. */
+	readonly siege: SiegeWork | null;
 	/** Keys were used last, not the mouse: only then a ring shows what they steer. */
 	byKeys = false;
 	private isBuildingLine = false;
@@ -235,6 +250,7 @@ export class Match {
 	private readonly unsubscribe: () => void;
 	private readonly unsubscribeWays: (() => void) | undefined;
 	private readonly unsubscribeWalls: (() => void) | undefined;
+	private readonly unsubscribeSiege: (() => void) | undefined;
 	private partAllowed = false;
 
 	constructor(options: MatchOptions) {
@@ -249,6 +265,7 @@ export class Match {
 		this.income = new Income(options.definitions);
 		this.tradeNews = new TradeNews(this.news, options.definitions);
 		this.warNews = new WarNews(this.news, this.sizeOf);
+		this.siege = this.newSiege();
 		this.unsubscribe = this.sim.onSnapshot((snapshot) =>
 			this.receive(snapshot),
 		);
@@ -264,10 +281,38 @@ export class Match {
 			this.line?.refresh();
 			void this.askPart();
 		});
+		this.unsubscribeSiege = this.siege
+			? this.sim.onSiege?.((siege) => {
+					this.siege?.change(siege);
+					this.forgetLost();
+				})
+			: undefined;
 		this.applySpeed();
 	}
 
+	private newSiege(): SiegeWork | null {
+		const { siege: rules } = this.definitions;
+		const { planSiege } = this.sim;
+		if (!rules || !planSiege) return null;
+		return new SiegeWork({
+			planSiege: (command) => planSiege.call(this.sim, command),
+			send: (command) => this.send(command),
+			refuse: (text) => this.refuse(text),
+			succeed: () => this.news.succeed(),
+			world: this.world,
+			map: this.map,
+			rules,
+			snapshot: () => this.snapshot,
+			walls: () => this.walls,
+			player: () => this.player,
+			chosen: () => this.selectedSquads,
+			hearing: () => this.hearing(),
+			isOnWall: (squad) => this.isOnWall(squad),
+		});
+	}
+
 	dispose(): void {
+		this.unsubscribeSiege?.();
 		this.unsubscribeWays?.();
 		this.unsubscribeWalls?.();
 		this.unsubscribe();
@@ -292,6 +337,7 @@ export class Match {
 	get state(): MatchState {
 		if (this.snapshot && this.snapshot.winner !== null) return "Z9";
 		if (this.dialog) return "Z7";
+		if (this.siege?.aim) return "Z2";
 		if (this.several) return "Z6";
 		switch (this.zoneNow.type) {
 			case "build":
@@ -304,6 +350,7 @@ export class Match {
 			case "stretch":
 			case "building":
 			case "wall":
+			case "gear":
 				return "Z4";
 			case "squads":
 				return "Z5";
@@ -349,6 +396,17 @@ export class Match {
 				isPlain(part) && owner === HUMAN && line === zone.line,
 		);
 		return line.find(({ id }) => id === zone.id) ?? line[0];
+	}
+
+	/** Chosen gear that nobody serves. */
+	get selectedGear(): GearState | undefined {
+		const { zoneNow: zone } = this;
+		return zone.type === "gear" ? this.siege?.device(zone.id) : undefined;
+	}
+
+	/** Whether a gate is only for the own people. */
+	isPostern({ id }: WallPiece): boolean {
+		return this.siege?.state?.posterns.has(id) ?? false;
 	}
 
 	wallPiece(id: number): WallPiece | undefined {
@@ -526,7 +584,7 @@ export class Match {
 			case "nothingToBuild":
 				return t("wall.towerStands");
 			case "notEnoughGoods": {
-				const cost = setting && this.walls?.parts[setting].cost;
+				const cost = setting && this.partCost(part, setting);
 				const missing = player && cost && goodsBlock(player.goods, cost);
 				return missing || t("reason.notEnoughGoods");
 			}
@@ -544,10 +602,17 @@ export class Match {
 		const zone = this.zoneNow;
 		if (zone.type !== "wallPart") return null;
 		if (zone.part === "tower") return "tower";
+		if (zone.part === "postern") return "gate";
 		const below = this.pieceBelow(zone)?.part;
 		return below === "palisade" || below === "palisadeGate"
 			? "palisadeGate"
 			: "gate";
+	}
+
+	/** Price of what a piece becomes. */
+	partCost(part: SetPart, becomes: WallPiece["part"]): Goods | undefined {
+		if (part === "postern") return this.siege?.rules.postern;
+		return this.walls?.parts[becomes].cost;
 	}
 
 	/** What became of the gate or tower that was ordered at the preview, or `null`. */
@@ -661,6 +726,9 @@ export class Match {
 			this.askPlace();
 			this.line?.refresh();
 		}
+		this.siege?.refresh(
+			second !== Math.floor((before?.tick ?? 0) / TICKS_PER_SECOND),
+		);
 	}
 
 	/** Filling up ends without an event of its own. */
@@ -742,6 +810,11 @@ export class Match {
 		if (this.zoneNow.type === "wall" && !this.selectedWall) {
 			this.setZone({ type: "rest" });
 		}
+		if (this.zoneNow.type === "gear") {
+			const { selectedGear: gear } = this;
+			if (!gear) this.setZone({ type: "rest" });
+			else if (gear.squad !== null) this.chooseSquads([gear.squad]);
+		}
 		const { dialog } = this;
 		const isPointless =
 			(dialog?.type === "demolish" &&
@@ -786,6 +859,7 @@ export class Match {
 		this.explanation = null;
 		this.zoneNow = zone;
 		this.placeRequest += 1;
+		if (zone.type !== "squads") this.siege?.leave();
 		if (zone.type !== "squads" && this.overlay === "groups")
 			this.overlay = null;
 		const isMarket =
@@ -809,6 +883,7 @@ export class Match {
 			squads: this.squads,
 			...(zone.type === "stretch" && { stretch: zone.id }),
 			...(wall && { walls: this.wallLine(wall).map(({ id }) => id) }),
+			...(zone.type === "gear" && { gear: zone.id }),
 		};
 		const shown = JSON.stringify(selection);
 		if (shown !== this.shownSelection) this.world.setSelection(selection);
@@ -848,6 +923,7 @@ export class Match {
 
 	/** Own things to which chosen squads go: a wall, or work for sappers. */
 	private isGoalForChosen(pick: Pick): boolean {
+		if (this.siege?.isGoal(pick)) return true;
 		if (pick.type === "wall") return true;
 		return (
 			pick.type === "building" &&
@@ -869,6 +945,11 @@ export class Match {
 			void this.setPart();
 			return;
 		}
+		if (this.siege?.aim) {
+			this.siege.hover(x, y);
+			void this.siege.confirm();
+			return;
+		}
 		if (this.line) {
 			this.line.click(x, y);
 			return;
@@ -882,6 +963,8 @@ export class Match {
 			this.chooseSquad(pick.id, add || this.several);
 		} else if (this.several) {
 			return;
+		} else if (pick?.type === "gear" && own) {
+			this.chooseGear(pick.id);
 		} else if (pick?.type === "building" && own) {
 			this.setZone({ type: "building", id: pick.id });
 			const chosen = this.building(pick.id);
@@ -897,6 +980,19 @@ export class Match {
 		} else if (this.zoneNow.type !== "build") {
 			this.setZone({ type: "rest" });
 		}
+	}
+
+	/** Gear belongs to whoever serves it, so his squad is chosen with it. */
+	private chooseGear(id: number): void {
+		const gear = this.siege?.device(id);
+		if (!this.siege || !gear) return;
+		if (gear.squad === null) {
+			this.setZone({ type: "gear", id });
+			return;
+		}
+		this.chooseSquads([gear.squad]);
+		this.siege.isOpen = false;
+		this.siege.shown = id;
 	}
 
 	private chooseSquad(id: number, add: boolean): void {
@@ -922,6 +1018,7 @@ export class Match {
 	private ownerOf(pick: Pick): number | undefined {
 		if (pick.type === "ground") return undefined;
 		if (pick.type === "wall") return this.wallPiece(pick.id)?.owner;
+		if (pick.type === "gear") return this.siege?.device(pick.id)?.owner;
 		return pick.type === "squad"
 			? this.squad(pick.id)?.owner
 			: this.building(pick.id)?.owner;
@@ -930,6 +1027,7 @@ export class Match {
 	private describe(pick: Pick): { title: string; text: string } | null {
 		if (pick.type === "ground") return this.describeWay(pick.x, pick.y);
 		if (pick.type === "wall") return this.describeWall(pick.id);
+		if (pick.type === "gear") return this.describeGear(pick.id);
 		const squad = pick.type === "squad" ? this.squad(pick.id) : undefined;
 		const building =
 			pick.type === "building" ? this.building(pick.id) : undefined;
@@ -950,9 +1048,19 @@ export class Match {
 	private describeWall(id: number) {
 		const piece = this.wallPiece(id);
 		if (!piece) return null;
-		const name = t(`wall.${piece.part}.name`);
+		const name = t(`wall.${this.nameOfPart(piece)}.name`);
 		const text = t(piece.isUp ? `wall.stage.${piece.stage}` : "wall.isSite");
 		return piece.owner === HUMAN
+			? { title: name, text }
+			: { title: t("squad.enemy", { name }), text };
+	}
+
+	private describeGear(id: number) {
+		const gear = this.siege?.device(id);
+		if (!gear) return null;
+		const name = t(`siege.${gear.kind}.name`);
+		const text = t(`siege.${gear.kind}.does`);
+		return gear.owner === HUMAN
 			? { title: name, text }
 			: { title: t("squad.enemy", { name }), text };
 	}
@@ -1007,8 +1115,25 @@ export class Match {
 		this.explanation = { title, text, x, y, stays: true };
 	}
 
+	/** Words for a piece: a postern is a gate to the simulation. */
+	nameOfPart(piece: WallPiece): WallPiece["part"] | "postern" {
+		return this.isPostern(piece) ? "postern" : piece.part;
+	}
+
+	/** The same for siege gear. */
+	explainGear(kind: GearState["kind"], x: number, y: number): void {
+		if (this.explanation?.stays) {
+			this.explanation = null;
+			return;
+		}
+		this.overlay = null;
+		const title = t(`siege.${kind}.name`);
+		const text = `${t(`siege.${kind}.does`)} ${t(`siege.${kind}.advice`)}`;
+		this.explanation = { title, text, x, y, stays: true };
+	}
+
 	/** The same for a part of a wall. */
-	explainWall(part: WallPiece["part"], x: number, y: number): void {
+	explainWall(part: WallPiece["part"] | "postern", x: number, y: number): void {
 		if (this.explanation?.stays) {
 			this.explanation = null;
 			return;
@@ -1019,7 +1144,7 @@ export class Match {
 		this.explanation = { title, text, x, y, stays: true };
 	}
 
-	wallAdvice(part: WallPiece["part"]): string {
+	wallAdvice(part: WallPiece["part"] | "postern"): string {
 		const { menPerPiece = 0, reachMeters = 0 } = this.walls?.rules ?? {};
 		return t(`wall.${part}.advice`, { men: menPerPiece, reach: reachMeters });
 	}
@@ -1095,7 +1220,9 @@ export class Match {
 		if (this.state !== "Z5") return;
 		const pick = this.world.pick(x, y, true);
 		if (!pick) return;
-		const squads = this.hearing();
+		const heard = this.hearing();
+		if (heard.length === 0) return;
+		const squads = this.siege?.order(pick, heard) ?? heard;
 		if (squads.length === 0) return;
 		const owner = this.ownerOf(pick);
 		if (pick.type !== "ground" && owner !== undefined && owner !== HUMAN) {
@@ -1104,6 +1231,7 @@ export class Match {
 				squad: "attackSquad",
 				building: "attackBuilding",
 				wall: "attackWall",
+				gear: "attackGear",
 			} as const;
 			for (const { id: a } of squads) {
 				this.works.delete(a);
@@ -1452,7 +1580,7 @@ export class Match {
 		if (block) this.refuse(block);
 		if (block || !first) return;
 		this.chooseSquads(group);
-		this.world.lookAt(first.x, first.y);
+		this.look(first.x, first.y);
 	}
 
 	// ---------- Buildings ----------
@@ -1549,7 +1677,7 @@ export class Match {
 		const piece =
 			nearestPiece({ ...walls, pieces }, x, y) ?? nearestPiece(walls, x, y);
 		if (block || !piece) {
-			const needs = part === "tower" ? "needsStoneWall" : "needsStraightWall";
+			const needs = part === "gate" ? "needsStraightWall" : "needsStoneWall";
 			this.refuse(block ?? t(`reason.${needs}`));
 			return;
 		}
@@ -1565,6 +1693,10 @@ export class Match {
 		const { walls, player } = this;
 		if (!walls || !player) return null;
 		const { tower, gate, palisadeGate } = walls.parts;
+		if (part === "postern") {
+			const { siege } = this;
+			return siege && goodsBlock(player.goods, siege.rules.postern);
+		}
 		const kinds = part === "tower" ? [tower] : [palisadeGate, gate];
 		const blocks = kinds.map(({ cost }) => goodsBlock(player.goods, cost));
 		return blocks.includes(null) ? null : (blocks[0] ?? null);
@@ -1583,10 +1715,16 @@ export class Match {
 		const zone = this.zoneNow;
 		const { planPart } = this.sim;
 		if (zone.type !== "wallPart" || zone.isSet || !planPart) return;
+		const { part, at } = zone;
+		const { planSiege } = this.sim;
 		this.showSetting();
 		this.placeRequest += 1;
 		const request = this.placeRequest;
-		const reason = await planPart.call(this.sim, zone.part, zone.at);
+		const reason =
+			part !== "postern"
+				? await planPart.call(this.sim, part, at)
+				: ((await planSiege?.call(this.sim, partOrder(part, at))) ??
+					"unknownTarget");
 		if (request !== this.placeRequest) return;
 		this.zoneNow = { ...zone, reason };
 		this.partAllowed = reason === "ok";
@@ -1596,7 +1734,12 @@ export class Match {
 	private showSetting(): void {
 		const { zoneNow: zone, setting: part } = this;
 		if (zone.type !== "wallPart" || !part) return;
-		this.world.setWallPart?.({ ...zone.at, part, isAllowed: this.partAllowed });
+		this.world.setWallPart?.({
+			...zone.at,
+			part,
+			isAllowed: this.partAllowed,
+			...(zone.part === "postern" && { isPostern: true }),
+		});
 	}
 
 	private async setPart(): Promise<void> {
@@ -1606,10 +1749,7 @@ export class Match {
 			this.refuse(this.previewBlock ?? "");
 			return;
 		}
-		const reason = await this.send({
-			kind: zone.part === "gate" ? "buildGate" : "buildTower",
-			a: tileOperand(zone.at),
-		});
+		const reason = await this.send(partOrder(zone.part, zone.at));
 		if (reason !== "ok") return;
 		this.news.succeed();
 		const now = this.zoneNow;
@@ -1625,6 +1765,7 @@ export class Match {
 	setGate(mode: GateMode): void {
 		const { selectedWall: gate } = this;
 		if (!gate || !isGate(gate.part) || gate.mode === mode) return;
+		if (this.isPostern(gate)) return;
 		void this.sendAndClear({
 			kind: "setGate",
 			a: gate.id,
@@ -1709,6 +1850,11 @@ export class Match {
 				? { type: "wall", id: pick.id }
 				: null;
 		}
+		if (pick.type === "gear") {
+			return this.ownerOf(pick) === HUMAN
+				? { type: "gear", id: pick.id }
+				: null;
+		}
 		const stretch = this.ownStretchAt(pick.x, pick.y);
 		return stretch ? { type: "stretch", id: stretch.id } : null;
 	}
@@ -1718,6 +1864,10 @@ export class Match {
 		if (this.world.setHover) this.showHover(this.targetAt(x, y));
 		this.setCrosshair(null);
 		this.line?.hover(x, y);
+		if (this.siege?.aim) {
+			this.siege.hover(x, y);
+			return;
+		}
 		if (this.zoneNow.type === "wallPart" && this.walls) {
 			const pick = this.world.pick(x, y);
 			const on = pick?.type === "wall" && this.wallPiece(pick.id);
@@ -1980,6 +2130,11 @@ export class Match {
 				this.setZone({ type: "rest" });
 				break;
 			case "rotatePreview":
+				if (this.siege?.aim) {
+					this.siege.next();
+					break;
+				}
+				if (this.zoneNow.type === "squads") this.toggleSiege();
 				this.rotatePreview();
 				this.line?.switchEnd();
 				this.nextGateMode();
@@ -2056,6 +2211,12 @@ export class Match {
 		}
 	}
 
+	private toggleSiege(): void {
+		this.explanation = null;
+		if (this.overlay === "groups") this.overlay = null;
+		this.siege?.toggle();
+	}
+
 	toggleOverlay(overlay: Overlay): void {
 		this.overlay = this.overlay === overlay ? null : overlay;
 		this.explanation = null;
@@ -2072,8 +2233,10 @@ export class Match {
 		const wasExplained = this.explanation?.stays;
 		this.explanation = null;
 		if (wasExplained) return;
-		if (this.overlay) this.overlay = null;
+		if (this.siege?.aim) this.siege.back();
+		else if (this.overlay) this.overlay = null;
 		else if (this.several) this.several = false;
+		else if (this.siege?.back()) return;
 		else {
 			this.setZone({
 				type: this.state === "Z2" || this.line ? "build" : "rest",
@@ -2090,6 +2253,7 @@ export class Match {
 		const step = castleZoom(size) - this.world.camera().zoom;
 		// A zoom would stop the way there, so it comes first.
 		if (step < 0) this.world.zoom(step);
+		this.setCrosshair(null);
 		const { angle } = this.world.camera();
 		// The orders of a squad cover the lower part of the picture.
 		const down = this.squads.length > 0 ? UNDER_ORDERS : 0;
@@ -2101,6 +2265,12 @@ export class Match {
 	}
 
 	// ---------- Playing without a mouse ----------
+
+	/** Jumps there. The next arrow key begins in the middle of the new picture. */
+	look(x: number, y: number): void {
+		this.setCrosshair(null);
+		this.world.lookAt(x, y);
+	}
 
 	private setCrosshair(position: { x: number; y: number } | null): void {
 		if (!position && !this.crosshair) return;
@@ -2118,6 +2288,9 @@ export class Match {
 		const cos = Math.cos(angle);
 		const sin = Math.sin(angle);
 		const step = { x: x * cos - y * sin, y: x * sin + y * cos };
+		if (this.siege?.aim) {
+			return this.siege.step(Math.round(step.x), Math.round(step.y));
+		}
 		if (this.line) {
 			this.line.step(Math.round(step.x), Math.round(step.y));
 			const end = this.line.activeEnd;
@@ -2180,6 +2353,10 @@ export class Match {
 			void this.setPart();
 			return;
 		}
+		if (this.siege?.aim) {
+			void this.siege.confirm();
+			return;
+		}
 		if (this.line) {
 			void this.buildLine(this.line);
 			return;
@@ -2197,6 +2374,16 @@ export class Match {
 			this.select(screen.x, screen.y, true);
 		}
 	}
+}
+
+/** The order that sets a part into the piece on a tile. */
+function partOrder(part: SetPart, at: { x: number; y: number }): Command {
+	const kind = {
+		gate: "buildGate",
+		postern: "buildPostern",
+		tower: "buildTower",
+	} as const;
+	return { kind: kind[part], a: tileOperand(at) };
 }
 
 /** Whether a tile belongs to the plot of a building. */

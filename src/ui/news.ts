@@ -4,6 +4,7 @@ import {
 	ALL_TROOPS,
 	type EventKind,
 	type GameEvent,
+	GEAR,
 	HUMAN,
 	WALL_PARTS,
 } from "../sim/protocol";
@@ -40,6 +41,8 @@ const READ_MS = 4000;
 /** Where the own side is hit. */
 export type Front = "castle" | "town" | "field";
 export type FrontAt = (x: number, y: number) => Front;
+/** Whether this device stands before a gate. */
+export type IsAtGate = (gear: number) => boolean;
 
 /** People leave one by one, and a whole army can stand before the same closed way. */
 const REPEATED: ReadonlySet<EventKind> = new Set([
@@ -47,6 +50,11 @@ const REPEATED: ReadonlySet<EventKind> = new Set([
 	"noWay",
 	"wallAttacked",
 	"sappersWait",
+	"gearBurns",
+	"wallBurns",
+	"fireOut",
+	"menOnWall",
+	"ladderAtWall",
 ]);
 
 /** News of the whole land: there is nothing to look at. */
@@ -62,6 +70,7 @@ const RANK: Record<Tone, number> = {
 function describe(
 	event: GameEvent,
 	frontAt: FrontAt,
+	isAtGate: IsAtGate,
 ): { tone: Tone; text: string } | null {
 	const building = ALL_BUILDINGS[event.a];
 	const troop = ALL_TROOPS[event.a];
@@ -141,6 +150,50 @@ function describe(
 					}
 				: null;
 		default:
+			return describeSiege(event, own, isAtGate);
+	}
+}
+
+function describeSiege(
+	event: GameEvent,
+	own: boolean,
+	isAtGate: IsAtGate,
+): { tone: Tone; text: string } | null {
+	if (event.kind === "menOnWall") {
+		return own
+			? { tone: "success", text: t("news.ownMenOnWall") }
+			: { tone: "warning", text: t("news.menOnWall") };
+	}
+	if (!own) return null;
+	const gear = GEAR[event.a] ?? "ladder";
+	switch (event.kind) {
+		case "gearReady":
+			return { tone: "success", text: t(`news.gearReady.${gear}`) };
+		case "gearLost":
+			return { tone: "warning", text: t(`news.gearLost.${gear}`) };
+		case "gearBurns":
+			return { tone: "warning", text: t(`news.gearBurns.${gear}`) };
+		case "gearDecays":
+			return { tone: "warning", text: t(`news.gearDecays.${gear}`) };
+		case "ladderFell":
+			return { tone: "warning", text: t("news.ladderFell") };
+		case "wallBurns": {
+			const isPalisade = WALL_PARTS[event.a] === "palisade";
+			const key = isPalisade ? "news.palisadeBurns" : "news.gateBurns";
+			return { tone: "warning", text: t(key) };
+		}
+		case "fireOut":
+			return { tone: "success", text: t("news.fireOut") };
+		case "ladderAtWall":
+			return { tone: "warning", text: t("news.ladderAtWall") };
+		case "ramAtWall":
+			return {
+				tone: "warning",
+				text: t(isAtGate(event.a) ? "news.ramAtGate" : "news.ramAtWall"),
+			};
+		case "slingAtWall":
+			return { tone: "warning", text: t("news.slingAtWall") };
+		default:
 			return null;
 	}
 }
@@ -162,11 +215,14 @@ export class News {
 	/** When each repeated sentence was told. */
 	private readonly told = new Map<string, number>();
 
-	constructor(private readonly frontAt: FrontAt = () => "town") {}
+	constructor(
+		private readonly frontAt: FrontAt = () => "town",
+		private readonly isAtGate: IsAtGate = () => false,
+	) {}
 
 	add(events: readonly GameEvent[], now: number): void {
 		for (const event of events) {
-			const news = describe(event, this.frontAt);
+			const news = describe(event, this.frontAt, this.isAtGate);
 			if (!news) continue;
 			if (event.kind === "underAttack" && news.tone === "info") {
 				if (now - this.lastFight < FIELD_PAUSE_MS) continue;

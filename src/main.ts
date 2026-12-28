@@ -10,6 +10,7 @@ import "./ui/styles/settings.css";
 import "./ui/styles/app.css";
 import "./ui/styles/war.css";
 import "./ui/styles/wall.css";
+import "./ui/styles/siege.css";
 import { startApp } from "./ui/app";
 
 const root = document.querySelector<HTMLElement>("#app");

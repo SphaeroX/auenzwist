@@ -2,6 +2,7 @@
 
 import {
 	ALL_BUILDINGS,
+	ALL_EVENTS,
 	ALL_REASONS,
 	ALL_TROOPS,
 	ARROW,
@@ -15,7 +16,6 @@ import {
 	type Definitions,
 	DISHES,
 	EVENT,
-	EVENTS,
 	FIGURE,
 	FOLK,
 	FOLK_DEFINITIONS,
@@ -26,6 +26,9 @@ import {
 	GATE_MODES,
 	type GameEvent,
 	type GameMap,
+	GEAR,
+	GEAR_STATE,
+	type GearState,
 	GOODS,
 	type Goods,
 	HOME,
@@ -47,7 +50,13 @@ import {
 	REFILL,
 	type RefillState,
 	SHORTAGES,
+	SIEGE,
+	SIEGE_DEFINITIONS,
+	SIEGE_GEAR,
+	SIEGE_STONE,
 	SITE,
+	type Siege,
+	type SiegeRules,
 	type SiteState,
 	SNAPSHOT_HEADER,
 	type Snapshot,
@@ -233,7 +242,9 @@ function workDefinition(id: number, read: Read): WorkDefinition {
 }
 
 /** Fields and workshops, and behind them the troops. */
-function worksAndWar(data: Int32Array): Pick<Definitions, "works" | "war"> {
+function worksAndWar(
+	data: Int32Array,
+): Pick<Definitions, "works" | "war" | "siege"> {
 	checkVersion(data, "works definitions");
 	const read = reader(data, 0);
 	const count = read(WORKS_DEFINITIONS.count);
@@ -270,7 +281,7 @@ function worksAndWar(data: Int32Array): Pick<Definitions, "works" | "war"> {
 		toolTicks: read(WORKS_DEFINITIONS.toolTicks),
 		armedPercent: read(WORKS_DEFINITIONS.armedPercent),
 	};
-	return { works, ...(war.length > 0 && { war: decodeWarDefinitions(war) }) };
+	return { works, ...(war.length > 0 && warAndSiege(war)) };
 }
 
 function troopDefinition(id: number, read: Read): TroopDefinition {
@@ -300,6 +311,19 @@ function warTroopDefinition(id: number, read: Read): WarTroopDefinition {
 		counter: named(ALL_TROOPS, read(WAR_TROOP.counter)),
 		needs: needs.flatMap((kind) => namedOrNull(ALL_BUILDINGS, kind) ?? []),
 		against: valuesAt(ALL_TROOPS, read, WAR_TROOP.against),
+	};
+}
+
+/** The values of a siege follow those of the war. */
+function warAndSiege(data: Int32Array): Pick<Definitions, "war" | "siege"> {
+	const { troops, formationStride } = WAR_DEFINITIONS;
+	const kinds = reader(data, 0)(WAR_DEFINITIONS.kinds);
+	const end =
+		troops + kinds * WAR_TROOP.stride + FORMATIONS.length * formationStride;
+	const siege = data.subarray(end);
+	return {
+		war: decodeWarDefinitions(data.subarray(0, end)),
+		...(siege.length > 0 && { siege: decodeSiegeRules(siege) }),
 	};
 }
 
@@ -465,7 +489,7 @@ function refill(read: Read): RefillState {
 
 function event(read: Read): GameEvent {
 	return {
-		kind: named(EVENTS, read(EVENT.kind)),
+		kind: named(ALL_EVENTS, read(EVENT.kind)),
 		owner: read(EVENT.owner),
 		x: read(EVENT.x) / UNITS_PER_TILE,
 		y: read(EVENT.y) / UNITS_PER_TILE,
@@ -770,6 +794,144 @@ export function decodeWalls(data: Int32Array): Walls {
 		rubble,
 		menOnTop,
 	};
+}
+
+/** Fixed point to metres. */
+function meters(units: number): number {
+	return (units / UNITS_PER_TILE) * METERS_PER_TILE;
+}
+
+export function decodeSiegeRules(data: Int32Array): SiegeRules {
+	checkVersion(data, "siege definitions");
+	const read = reader(data, 0);
+	const at = SIEGE_DEFINITIONS;
+	if (read(at.gear) !== GEAR.length) {
+		throw new Error(`siege definitions: ${read(at.gear)} devices`);
+	}
+	check(data, at.length + GEAR.length * SIEGE_GEAR.stride, "siege definitions");
+	const gear: Partial<SiegeRules["gear"]> = {};
+	GEAR.forEach((kind, i) => {
+		const one = reader(data, at.length + i * SIEGE_GEAR.stride);
+		gear[kind] = {
+			cost: goodsAt(one, SIEGE_GEAR.cost),
+			work: one(SIEGE_GEAR.work),
+			hp: one(SIEGE_GEAR.hp),
+		};
+	});
+	return {
+		gear: gear as SiegeRules["gear"],
+		pitch: {
+			cost: goodsAt(read, at.pitchCost),
+			ticks: read(at.fire),
+			restTicks: read(at.fireRest),
+		},
+		bees: {
+			cost: goodsAt(read, at.beesCost),
+			ticks: read(at.bees),
+			restTicks: read(at.beesRest),
+			reachMeters: meters(read(at.beesReach)),
+		},
+		postern: goodsAt(read, at.posternCost),
+		crewMin: read(at.crewMin),
+		crewMost: read(at.crewMost),
+		decayTicks: read(at.decay),
+		raiseTicks: read(at.raise),
+		climbTicks: read(at.climbEvery),
+		ram: { work: read(at.ramWork), hit: read(at.ramHit) },
+		slingTicks: read(at.slingEvery),
+		slingHit: read(at.slingHit),
+		slingNearMeters: meters(read(at.slingNear)),
+		slingFarMeters: meters(read(at.slingFar)),
+		throwMeters: meters(read(at.throwReach)),
+		crownMeters: meters(read(at.crownReach)),
+		stones: {
+			ticks: read(at.stonesEvery),
+			men: read(at.stonesMen),
+			harm: read(at.stonesHarm),
+		},
+		douseTicks: read(at.douse),
+		douseMeters: meters(read(at.douseReach)),
+	};
+}
+
+function decodeGear(read: Read): GearState {
+	return {
+		id: read(GEAR_STATE.id),
+		owner: read(GEAR_STATE.owner),
+		kind: named(GEAR, read(GEAR_STATE.kind)),
+		squad: read(GEAR_STATE.squad) || null,
+		x: read(GEAR_STATE.x) / UNITS_PER_TILE,
+		y: read(GEAR_STATE.y) / UNITS_PER_TILE,
+		hp: read(GEAR_STATE.hp),
+		workLeft: read(GEAR_STATE.workLeft),
+		crew: read(GEAR_STATE.crew),
+		work: read(GEAR_STATE.work),
+		goal: read(GEAR_STATE.goal) || null,
+		side: named(WALL_SIDES, read(GEAR_STATE.side)),
+		burnTicks: read(GEAR_STATE.burn),
+		push: read(GEAR_STATE.push),
+		pushLimit: read(GEAR_STATE.pushLimit),
+		climbers: read(GEAR_STATE.climbers),
+		decaysInTicks: read(GEAR_STATE.decaysIn),
+		isStung: read(GEAR_STATE.isStung) !== 0,
+		isStanding: read(GEAR_STATE.isStanding) !== 0,
+	};
+}
+
+export function decodeSiege(data: Int32Array): Siege {
+	const head = reader(data, 0);
+	const size = head(SIEGE.size);
+	let at: number = SIEGE.length;
+	const list = <T>(stride: number, entry: (read: Read) => T): T[] => {
+		const count = at < data.length ? head(at) : -1;
+		const from = at + 1;
+		at = from + count * stride;
+		if (count < 0 || at > data.length) {
+			throw new Error("siege: list is too short");
+		}
+		return Array.from({ length: count }, (_, i) =>
+			entry(reader(data, from + i * stride)),
+		);
+	};
+	const siege: Siege = {
+		gear: list(GEAR_STATE.stride, decodeGear),
+		fires: list(4, (read) => ({
+			...tileAt(read(0), size),
+			ticksLeft: read(1),
+			restTicks: read(2),
+			owner: read(3) < 0 ? null : read(3),
+		})),
+		swarms: list(4, (read) => ({
+			x: read(0) / UNITS_PER_TILE,
+			y: read(1) / UNITS_PER_TILE,
+			ticksLeft: read(2),
+			restTicks: read(3),
+		})),
+		stones: list(SIEGE_STONE.stride, (read) => ({
+			id: read(SIEGE_STONE.id),
+			owner: read(SIEGE_STONE.owner),
+			from: {
+				x: read(SIEGE_STONE.fromX) / UNITS_PER_TILE,
+				y: read(SIEGE_STONE.fromY) / UNITS_PER_TILE,
+			},
+			to: {
+				x: read(SIEGE_STONE.toX) / UNITS_PER_TILE,
+				y: read(SIEGE_STONE.toY) / UNITS_PER_TILE,
+			},
+			startTick: read(SIEGE_STONE.start),
+			landTick: read(SIEGE_STONE.land),
+		})),
+		burningPieces: new Map(list(2, (read) => [read(0), read(1)] as const)),
+		dousing: list(3, (read) => ({
+			squad: read(0),
+			...tileAt(read(1), size),
+			ticks: read(2),
+		})),
+		posterns: new Set(list(1, (read) => read(0))),
+		stoneSquads: new Set(list(1, (read) => read(0))),
+	};
+	check(data, at, "siege");
+	return siege;
 }
 
 export function decodeWays(data: Int32Array): Ways {

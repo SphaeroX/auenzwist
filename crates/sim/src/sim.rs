@@ -269,12 +269,14 @@ pub enum Foe {
     Squad(i32),
     Building(i32),
     Wall(i32),
+    Gear(i32),
 }
 
 stored_choice!(Foe {
     Squad,
     Building,
-    Wall
+    Wall,
+    Gear
 });
 
 #[derive(Clone, Debug)]
@@ -378,12 +380,14 @@ pub enum Mark {
     Soldier(i32),
     Building(i32),
     Wall(i32),
+    Gear(i32),
 }
 
 stored_choice!(Mark {
     Soldier,
     Building,
-    Wall
+    Wall,
+    Gear
 });
 
 #[derive(Clone, Debug)]
@@ -585,6 +589,7 @@ impl Sim {
         }
         self.look(0);
         self.step_walls();
+        self.step_siege();
         self.step_lines();
         if let Some(mut opponent) = self.opponent.take() {
             opponent.think(self);
@@ -635,6 +640,14 @@ impl Sim {
             command::ATTACK_SQUAD => self.order_attack(player, a, Foe::Squad(b)),
             command::ATTACK_BUILDING => self.order_attack(player, a, Foe::Building(b)),
             command::ATTACK_WALL => self.order_attack(player, a, Foe::Wall(b)),
+            command::ATTACK_GEAR => self.order_attack(player, a, Foe::Gear(b)),
+            command::BUILD_GEAR => self.order_gear(player, a, b, c, d),
+            command::TAKE_GEAR => self.order_crew(player, a, b),
+            command::USE_GEAR => self.use_gear(player, a, b),
+            command::THROW => self.throw(player, a, b, c),
+            command::DOUSE => self.order_douse(player, a, b),
+            command::DROP_STONES => self.order_stones(player, a, b != 0),
+            command::BUILD_POSTERN => self.build_postern(player, a),
             command::MEND_WALL => self.order_mend(player, a, b),
             command::BUILD_GATE => self.build_gate(player, a),
             command::BUILD_TOWER => self.build_tower(player, a),

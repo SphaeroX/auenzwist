@@ -47,6 +47,12 @@ Tasten sind so genannt, wie sie auf der deutschen Tastatur beschriftet sind. „
 | Torstellung wechseln (Task_13) | Tor wählen, Knopf „Selbsttätig“, „Offen“ oder „Zu“ | R schaltet weiter | nur am Computer gezeichnet |
 | Trupp auf die Mauer schicken | Rechtsklick auf die eigene Mauer | Pfeiltasten zur Mauer, Eingabe | Eigene Mauer antippen |
 | Mauer ausbessern (Pioniere, Task_13) | Rechtsklick auf die beschädigte Mauer | Pfeiltasten zur Mauer, Eingabe | nur am Computer gezeichnet |
+| Belagerung öffnen (Task_14) | Trupp wählen, Knopf „Belagerung“ | R, das erste Tab danach führt auf die erste Kachel | nur am Computer gezeichnet |
+| Gerät bauen (Pioniere, Task_14) | Kachel klicken, Vorschau folgt dem Zeiger, Linksklick baut | R, Tab und Eingabe wählen die Kachel, Pfeiltasten bewegen die Vorschau, R schaltet zum nächsten Gerät, Eingabe baut | nur am Computer gezeichnet |
+| Gerät übernehmen, einsetzen, angreifen (Task_14) | Rechtsklick auf Gerät, Mauer oder Tor | Pfeiltasten zum Ziel, Eingabe | nur am Computer gezeichnet |
+| Pech oder Bienen werfen (Task_14) | Kachel klicken, Linksklick auf das Ziel | Pfeiltasten zielen, R wechselt den Wurf, Eingabe wirft | nur am Computer gezeichnet |
+| Löschen (Task_14) | Rechtsklick auf Feuer oder Knopf „Löschen“ | Pfeiltasten zum Feuer, Eingabe | nur am Computer gezeichnet |
+| Steine werfen (Task_14) | Schalter „Steine“ in der Tafel „Belagerung“ | Tab und Leertaste oder Eingabe | nur am Computer gezeichnet |
 | Abbrechen, Auswahl aufheben | Knopf mit Kreuz, bei Vorschau „Abbrechen“, bei Mauern „Fertig“ | Esc oder Rücktaste | wie Maus |
 | Abriss | Knopf „Abreißen“, dann Rückfrage | Entf, dann Rückfrage | Knopf „Abreißen“, dann Rückfrage |
 | Vorrang ändern (an/aus) | Knopf „Vorrang“ | O | Knopf „Vorrang“ |
@@ -97,7 +103,7 @@ Es gilt immer genau **ein** Zustand.
 
 **Fokus** ist die zweite Achse: *Welt* oder *Oberfläche*. Nur Eingabe, Leertaste und Pfeiltasten hängen davon ab. Kachel wählen setzt den Fokus in die Welt. Tab wechselt zwischen Welt und Knöpfen, die Welt ist ein einzelner Halt.
 
-**Erstes Tab nach dem Öffnen einer Zone** (vom Agenten entschieden, Auftrag vom 2026-12-25): Es führt aus der Welt direkt in die Zone, beim Bauen auf die zuletzt gewählte Kachel, sonst auf das erste Gebäude („Weg“ davor erreicht Umschalt + Tab), bei Gebäude und Trupp auf den ersten Knopf der Tafel. Das gilt auch nach jedem Bau. Danach gilt wieder die übliche Reihenfolge ab der Kopfzeile.
+**Erstes Tab nach dem Öffnen einer Zone** (vom Agenten entschieden, Auftrag vom 2026-12-25): Es führt aus der Welt direkt in die Zone, beim Bauen auf die zuletzt gewählte Kachel, sonst auf das erste Gebäude („Weg“ davor erreicht Umschalt + Tab), bei Gebäude und Trupp auf den ersten Knopf der Tafel, in der Tafel „Belagerung“ auf die erste Kachel (Leiter oder Steine). Das gilt auch nach jedem Bau. Danach gilt wieder die übliche Reihenfolge ab der Kopfzeile.
 
 **Fokus im Brief:** L oder die Lasche öffnet den Brief und setzt den Fokus auf seine Überschrift; danach folgen Kreuz, „Fehde annehmen“, „Weiden abtreten“. Der Brief steht in der Reihenfolge vor den unteren Knöpfen. Schließen gibt den Fokus an die Lasche zurück, wenn er von dort kam, sonst an die Welt.
 
@@ -120,7 +126,7 @@ Belegung über die **physische Taste** (`KeyboardEvent.code`), nicht über das Z
 | 1 2 3 | Digit1 Digit2 Digit3 | Gruppe abrufen | Gruppe abrufen | – | – | Gruppe abrufen | Gruppe abrufen | Gruppe abrufen | – | – | – |
 | Umschalt + 1 2 3 | Shift+Digit1 Shift+Digit2 Shift+Digit3 | – | – | – | – | – | Gruppe merken | Gruppe merken | – | – | – |
 | B | KeyB | Bauen öffnen | Bauen schließen | – | – | Bauen öffnen | Bauen öffnen | Bauen öffnen | – | – | – |
-| R | KeyR | – | – | Vorschau drehen | Mauerende wechseln | Torstellung wechseln (nur Tor) | – | – | – | – | – |
+| R | KeyR | – | – | Vorschau drehen | Mauerende wechseln | Torstellung wechseln (nur Tor) | Belagerung auf und zu, in der Vorschau weiterschalten | wie Z5, nur mit gewähltem Trupp | – | – | – |
 | F | KeyF | – | – | – | – | – | nächste Formation | nächste Formation | – | – | – |
 | H | KeyH | – | – | – | – | – | Halten an/aus | Halten an/aus | – | – | – |
 | X | KeyX | – | – | – | – | – | Rückzug | Rückzug | – | – | – |
@@ -144,6 +150,8 @@ Belegung über die **physische Taste** (`KeyboardEvent.code`), nicht über das Z
 Beleg: Jeder `code` steht in genau einer Zeile, je Zelle steht eine Wirkung. `KeyN` war vorher frei. Umschalttasten bilden nur bei Pfeilen, Eingabe und Ziffern eine eigene Belegung; sonst wird Umschalt ignoriert. „An/aus“ ist ein Schalter, dessen Stand sichtbar ist.
 
 **R am Tor** (vom Agenten entschieden, Auftrag vom 2026-12-25): In Z4 war R frei. Es wirkt nur bei gewähltem Tor, sonst geschieht nichts. Es gehört zur änderbaren Aktion „Drehen“, eine neue Zeile in den Einstellungen gibt es nicht. Beim Setzen von Tor und Turm (Z2) hat R keine Wirkung, das Mauerstück gibt die Richtung vor.
+
+**R beim Trupp** (vom Agenten entschieden (Auftrag vom 2026-12-25)): In Z5 und Z6 war R frei. Es öffnet und schließt die Tafel „Belagerung“ und schaltet in der Vorschau zum nächsten Gerät oder Wurf. Auch das gehört zur änderbaren Aktion „Drehen“, es gibt keine neue Zeile in den Einstellungen. Reiter haben den Knopf nicht, R tut dort nichts.
 
 „Wie Antippen am Zielkreuz“ (Z5) folgt der Zielregel in 2.3.
 
@@ -450,6 +458,20 @@ Bewegen und Angreifen haben keinen Knopf, weil Antippen der Grundbefehl ist. Bis
 **Trupp auf der Mauer, Ausbessern und Einsturz am Computer, vom Agenten entschieden (Auftrag vom 2026-12-25).** Tafeln `DeskWallTop`, `DeskWallMend`, `DeskWallFall`, Zustände in `WallMarks`, Texte in `SCREENS.md` 18.
 
 - **Rechtsklick auf die eigene Mauer:** der Trupp geht über den nächsten Aufgang hinauf. Pioniere bessern eine beschädigte Mauer aus, auf eine unversehrte steigen sie. Feindliche Mauer: angreifen. Geht der Befehl nicht, ersetzt der Grund die Hinweiszeile.
+
+**Belagerung am Computer, vom Agenten entschieden (Auftrag vom 2026-12-25).** Tafeln `DeskSiege*`, Zustände in `SiegeMarks`, Werte und Texte in `SCREENS.md` 19.
+
+- **Eine Tafel „Belagerung“** am Platz der Mannstärke. Zu ist sie der Knopf „Belagerung“ neben „Zusammenlegen“. Sie bleibt beim Wechsel des Trupps offen, bis R, Kreuz oder Esc sie schließt.
+- **Inhalt je Trupp:** Pioniere sehen Leiter, Ramme, Schleuder, Schutzdach. Jeder Fußtrupp sieht Pech, Bienen, Löschen. Auf der eigenen Mauer kommt der Schalter „Steine“ dazu, anfangs aus.
+- **Kachel:** Zeichen, Name, Preis, darunter „schwach“ mit den Zeichen der Gegenmittel. Gesperrt stehen dort Schloss und Grund. Aufgabe, Bedienung, Bauzeit und Gegenmittel stehen im Hinweis bei Zeiger oder Fokus.
+- **Vorschau:** ersetzt die Tafel und zeigt Bild, Preis, Satz mit Häkchen oder Kreuz, Dauer, „Anderes Gerät R“, „Abbrechen Esc“ und den Hauptknopf mit Eingabe. Frei ist das Feld blau, gesperrt rot schraffiert mit Zeichen. Beim Werfen zeigt ein Bogen die Weite, Pech markiert fünf Felder.
+- **Rechtsklick mit gewähltem Fußtrupp:** eigenes Gerät übernehmen; feindliches Gerät angreifen; mit Leiter auf die feindliche Mauer anlegen; mit Ramme Tor oder Mauer rammen; mit Schleuder Mauer, Turm oder Gerät beschießen; Feuer löschen.
+- **Gewähltes Gerät:** Klick auf bedientes Gerät wählt den Trupp dazu. Seine Tafel steht am Platz der Mannstärke: Name, Stufe mit Trefferpunkten, laufende Arbeit mit Balken, „Verlassen“, bei Brand „Löschen“. Ohne Mannschaft steht dort „Zerfällt in 0:42“.
+- **Leitern umstoßen** Trupps auf der Mauer von selbst. Die Mannstärke zeigt Restzeit und Mannzahl am Stück.
+- **Restzeit in der Welt:** Schild mit Zeichen und Uhr über Feuer und Bienen, nie nur Farbe.
+- **Nebentor:** Kachel in „Verteidigung“ zwischen Tor und Mauerturm, gesetzt wie das Tor (Z2). Es öffnet sich von selbst, nur für eigene Leute, und hat keine Torstellung.
+- **Esc-Reihenfolge:** Vorschau, dann Tafel „Belagerung“, dann Auswahl.
+- **Im Spiel anders als auf den Tafeln** (vom Agenten entschieden (Auftrag vom 2026-12-25)): Die Tafel des Geräts hat zusätzlich den Knopf „Belagerung“. Nach dem Bau schließt die Tafel, nach einem Wurf bleibt sie offen. Ein Klick löscht Feuer bis 1 Feld daneben. Nach einem Kartensprung beginnt das Fadenkreuz in der Bildmitte.
 - **Oben:** Hinweise zu Höhe und Zinnen ersetzen die Hinweiszeile; der Höhenhinweis steht hier auch ohne Gefecht. Im dritten Teil der Mannstärke stehen Reichweite und Platz. Alle drei Formationen sind gesperrt, die Linie bleibt als gewählt sichtbar.
 - **Ausbessern:** wie bei Gebäuden (`DeskSapper`), der Balken zeigt das Stück, an dem gearbeitet wird.
 - **Einsturz:** Meldung als Warnung (`role="status"`) und Zeichen über der Bresche. Kamera und Auswahl bleiben, wo sie sind.

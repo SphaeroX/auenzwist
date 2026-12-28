@@ -238,6 +238,43 @@ Auftrag des Nutzers vom 24.12.2026: selbständig weiterarbeiten, bis es eine ers
     Schlagen drei Trupps Spießknechte alle auf dasselbe Stück, hält Stein 61 Sekunden (`walls_strength.rs`). Trümmer lassen jeden langsam durch. Wer beim Einsturz oben steht, fällt und verliert die Hälfte seiner vollen Lebenspunkte.
   - **Ausbessern:** Pioniere bessern 40 Trefferpunkte je Holz oder Stein aus und gehen dann zum nächsten Stück.
   - **Abriss** nimmt die gezogene Mauer als Ganzes, Tore und Türme einzeln; Erstattung wie bei Gebäuden.
+- **Belagerung** (vom Agenten entschieden, Auftrag vom 2026-12-25). Pioniere bauen Gerät vor Ort, mindestens 3 Felder von einer feindlichen Mauer entfernt; das Holz zahlt die Burg. Alle Werte stehen in `siege.rs`.
+
+  | | Kosten | Bauzeit mit 10 Mann | Haltung | Wirkung | Was hilft dagegen |
+  |---|---|---|---|---|---|
+  | Leiter | 10 Holz | 15 s | 100 | Fußvolk steigt auf eine Steinmauer, 1 Mann je Sekunde | umstoßen, wer daneben auf der Krone steht |
+  | Ramme | 90 Holz | 45 s | 600 | 200 je Stoß, 8 Mann stoßen alle 3 s | Steine und Pech zusammen, Ausfall |
+  | Schleuder | 80 Holz | 60 s | 300 | 300 je Wurf alle 20 s, 20 bis 48 m weit, 6 von 10 treffen | Ausfall, am besten Reiter |
+  | Schutzdach | 30 Holz | 25 s | 400 | hält Pfeile ab, am Boden kommt kaum einer durch, auf der Krone ein Viertel | Brand, Steine, Schleuder |
+
+  - **Mannschaft:** 4 Mann sind nötig, mehr als 8 helfen nicht, Reiter bedienen nichts. Gerät ohne Leute zerfällt nach 60 s. Feinde hauen es um oder schießen auf seine Leute.
+  - **Leiter:** steht nach 3 s. Umgestoßen sperrt sie den Weg sofort; wer noch auf ihr ist, stürzt. Wer oben ist, kämpft weiter und kommt hinunter, sobald es einen Weg gibt.
+  - **Pechkrug** (5 Holz, 4 Münzen, 20 m weit): brennt 15 s auf fünf Feldern, sperrt sie so lange und setzt Gerät, Palisaden und alle Tore in Brand, auch das Tor in einer Steinmauer. Trifft eines der fünf Felder ein eigenes Tor oder eine eigene Palisade, warnt die Vorschau („Dein Tor fängt Feuer.“), verbietet es aber nicht. Danach brennt es dort 10 s lang nicht wieder; eigenes Pech und eigene Bienen halten nur eigene Würfe fern, nie die des Gegners. Steinmauern brennen nicht.
+  - **Bienenkorb** (12 Nahrung): vertreibt 12 s lang alle im Umkreis von 6 m, danach 20 s Ruhe an dieser Stelle. Vertriebene kehren von selbst zu ihrem Gerät zurück.
+  - **Löschen:** Ein Trupp braucht 3 s. Der Knopf wählt zuerst eigenes Gerät und eigene Mauern, dann Feuer am Boden, nie das eigene Pech. Pech allein hält eine Ramme deshalb nur auf, wenn niemand löscht.
+  - **Steine:** Je Stück Mauer werfen 3 Mann alle 6 s, solange jemand darunter steht. Sie kosten nichts.
+  - **Nebentor** (10 Holz, 20 Stein, in der Steinmauer): lässt nur eigene Leute hindurch, für den Ausfall.
+
+  Eine Ramme mit 8 Mann bricht ein Tor, das niemand verteidigt, 34 s nach dem Befehl. Drei Trupps Spießknechte brauchen für Stein 61 s.
+
+  Balance (`siege_balance.rs`, 210 Belagerungen, fünf Vorgehen der Angreifer gegen drei der Verteidiger): Angreifer mit 930 Münzen Warenwert gegen 930 Münzen Heer hinter Mauern für 518 Münzen, die Burg der Verteidiger streut um 15 %. Jedes Gerät hat eine eigene Mannschaft. Vier Startwertreihen:
+
+  | Startwerte ab | gesamt | ohne Gerät | Leitern | Ramme | Schleuder | gemischt | Median |
+  |---|---|---|---|---|---|---|---|
+  | 0 | 50 % | 66 | 26 | 64 | 59 | 38 | 302 s |
+  | 500 | 51 % | 64 | 30 | 64 | 59 | 38 | 305 s |
+  | 1000 | 53 % | 66 | 38 | 59 | 69 | 35 | 304 s |
+  | 2000 | 59 % | 73 | 28 | 71 | 71 | 50 | 304 s |
+
+  Gegen bloße Schützen gewinnen Angreifer 50 bis 65 %, gegen einen Ausfall 55 bis 67 %, gegen gemischte Verteidiger 38 bis 44 %. Keine Belagerung lief an die Zeitgrenze. 52 % dauern 300 bis 480 s; ein Sturm ohne Gerät ist oft schon nach 110 bis 170 s entschieden. Einzelne Paare aus Vorgehen und Abwehr liegen weiter auseinander, von etwa 2 bis 13 Siegen aus 14.
+
+  Der Computer baut noch kein Gerät. Er greift fremdes an, löscht und wirft Steine. Die Siegquoten auf 128 Feldern blieben dadurch gleich (vier Startwertreihen, Aufbauer, Auffüller und Anfänger, je 120 Partien): leicht 100 % (nur Aufbauer), mittel 76 %, schwer 44 %, im Median 24 bis 25 und 29 bis 31 Minuten beim Aufbauer. Ein Schritt mit 800 Mann und 12 Geräten kostet in Chrome im Mittel 1,1 bis 4,0 ms.
+
+  Bedienung (vom Agenten entschieden, Auftrag vom 2026-12-25), ganz mit der Maus oder ganz mit Tasten:
+
+  - Fußtrupp wählen, "Belagerung" oder R öffnet die Tafel. Gerät, Pech und Bienen zeigen eine Vorschau: Linksklick oder Eingabe führt aus, Pfeiltasten schieben, R schaltet weiter, Esc bricht ab.
+  - Gerät, Mauer, Leiter oder Feuer per Rechtsklick, mit Tasten über das Fadenkreuz. Leitern stoßen Trupps auf der Mauer von selbst um, "Steine" ist ein Schalter in der Tafel.
+  - Im Bild zündet ein Krug erst beim Aufschlag, die Simulation schon beim Wurf.
 - **Moral** sinkt durch Verluste. Unter 20 **flieht** der Trupp zur Burg und hört keine Befehle. Dort sammelt er sich ab 40. Kommt er 30 Sekunden lang nicht näher, verlässt er das Feld: Die Männer sind fort, zählen aber nicht als gefallen. Ist der Weg nur kurz versperrt, läuft er danach weiter.
 - **Höhe:** Steht ein Trupp zu Beginn des Kampfs mindestens 1 m höher als sein Gegner, richtet er 20 % mehr Schaden an, auch mit Pfeilen. Das bleibt so bis zum Ende des Kampfs. Waffen aus der Schmiede wirken zusätzlich. Bei großen Heeren von Bogenschützen bringt die Höhe wenig, weil viele auf denselben Mann schießen und der Überschuss verfällt.
 - **Pfeile** fliegen im Bogen, von der Schulter des Schützen oder der Turmspitze zur Brust des Ziels; der Scheitel liegt ein Achtel der Strecke über der Geraden, mindestens 60 cm. Wer inzwischen weitergegangen ist, wird nicht getroffen.
@@ -282,7 +319,7 @@ Vom 25.12.2026, Grafikstufe "high": [Start](demo/1-start.jpg), [Siedlung](demo/2
 
 ## Noch nicht enthalten
 
-Speichern, Online, Forschung, Jahreszeiten, Belagerungsgerät, Marktrechte, Musik. Nicht zeigen, auch nicht gesperrt.
+Speichern, Online, Forschung, Jahreszeiten, Marktrechte, Musik. Nicht zeigen, auch nicht gesperrt.
 
 ## Vorläufige Ansichten
 

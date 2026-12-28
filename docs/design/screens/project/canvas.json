@@ -716,6 +716,118 @@
    "w": 1440,
    "h": 3600,
    "title": "Mauern: Texte und Zustände"
+  },
+  "DeskSiegeTiles.dc.html": {
+   "x": 0,
+   "y": 50340,
+   "w": 1440,
+   "h": 900,
+   "title": "Belagerungsgerät wählen"
+  },
+  "DeskSiegeBuild.dc.html": {
+   "x": 1520,
+   "y": 50340,
+   "w": 1440,
+   "h": 900,
+   "title": "Ramme setzen"
+  },
+  "DeskSiegeBlocked.dc.html": {
+   "x": 3040,
+   "y": 50340,
+   "w": 1440,
+   "h": 900,
+   "title": "Bauplatz gesperrt"
+  },
+  "DeskSiegeLadder.dc.html": {
+   "x": 0,
+   "y": 51380,
+   "w": 1440,
+   "h": 900,
+   "title": "Leiter an der Mauer"
+  },
+  "DeskSiegeRam.dc.html": {
+   "x": 1520,
+   "y": 51380,
+   "w": 1440,
+   "h": 900,
+   "title": "Ramme am Tor"
+  },
+  "DeskSiegeSling.dc.html": {
+   "x": 3040,
+   "y": 51380,
+   "w": 1440,
+   "h": 900,
+   "title": "Schleuder schießt"
+  },
+  "DeskSiegeRoof.dc.html": {
+   "x": 0,
+   "y": 52420,
+   "w": 1440,
+   "h": 900,
+   "title": "Schutzdach unter Pfeilen"
+  },
+  "DeskSiegePitch.dc.html": {
+   "x": 1520,
+   "y": 52420,
+   "w": 1440,
+   "h": 900,
+   "title": "Pechkrug zielen"
+  },
+  "DeskSiegeFire.dc.html": {
+   "x": 3040,
+   "y": 52420,
+   "w": 1440,
+   "h": 900,
+   "title": "Ramme brennt"
+  },
+  "DeskSiegeBees.dc.html": {
+   "x": 0,
+   "y": 53460,
+   "w": 1440,
+   "h": 900,
+   "title": "Bienen auf der Mauer"
+  },
+  "DeskSiegePush.dc.html": {
+   "x": 1520,
+   "y": 53460,
+   "w": 1440,
+   "h": 900,
+   "title": "Leiter umstoßen"
+  },
+  "DeskSiegeDefend.dc.html": {
+   "x": 3040,
+   "y": 53460,
+   "w": 1440,
+   "h": 900,
+   "title": "Steine auf die Ramme"
+  },
+  "DeskSiegeDouse.dc.html": {
+   "x": 0,
+   "y": 54500,
+   "w": 1440,
+   "h": 900,
+   "title": "Löschwasser"
+  },
+  "DeskSiegePostern.dc.html": {
+   "x": 1520,
+   "y": 54500,
+   "w": 1440,
+   "h": 900,
+   "title": "Nebentor setzen"
+  },
+  "DeskSiegeSally.dc.html": {
+   "x": 3040,
+   "y": 54500,
+   "w": 1440,
+   "h": 900,
+   "title": "Ausfall durch das Nebentor"
+  },
+  "SiegeMarks.dc.html": {
+   "x": 0,
+   "y": 55540,
+   "w": 1440,
+   "h": 3740,
+   "title": "Belagerung: Texte und Zustände"
   }
  },
  "order": [
@@ -819,7 +931,23 @@
   "DeskWallTop.dc.html",
   "DeskWallMend.dc.html",
   "DeskWallFall.dc.html",
-  "WallMarks.dc.html"
+  "WallMarks.dc.html",
+  "DeskSiegeTiles.dc.html",
+  "DeskSiegeBuild.dc.html",
+  "DeskSiegeBlocked.dc.html",
+  "DeskSiegeLadder.dc.html",
+  "DeskSiegeRam.dc.html",
+  "DeskSiegeSling.dc.html",
+  "DeskSiegeRoof.dc.html",
+  "DeskSiegePitch.dc.html",
+  "DeskSiegeFire.dc.html",
+  "DeskSiegeBees.dc.html",
+  "DeskSiegePush.dc.html",
+  "DeskSiegeDefend.dc.html",
+  "DeskSiegeDouse.dc.html",
+  "DeskSiegePostern.dc.html",
+  "DeskSiegeSally.dc.html",
+  "SiegeMarks.dc.html"
  ],
  "notes": {
   "t1": {
@@ -923,6 +1051,13 @@
    "x": 0,
    "y": 41840,
    "text": "Mauer, Tor und Turm (vom Agenten entschieden, Auftrag vom 2026-12-25)",
+   "kind": "title1",
+   "maxW": 3440
+  },
+  "t15": {
+   "x": 0,
+   "y": 50040,
+   "text": "Belagerung (vom Agenten entschieden, Auftrag vom 2026-12-25)",
    "kind": "title1",
    "maxW": 3440
   }

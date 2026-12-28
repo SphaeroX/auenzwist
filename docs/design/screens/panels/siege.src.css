@@ -1,0 +1,51 @@
+/* Belagerung (part-siege.cjs, Task_14). Vom Agenten entschieden (Auftrag vom 2026-12-25). Baut auf folk.css, trade.css, war.css, line.css und wall.css auf. */
+/* Tafel „Belagerung“ am Platz der Mannstärke: links Gerät, rechts Wurfgut */
+.azs-game-tafel.azs-siege-tafel { align-items: stretch; gap: 14px; padding: 10px 12px 12px 14px; }
+.azs-siege-tafel > .azs-siege-row { display: flex; gap: var(--space-2); }
+.azs-siege-tafel > .azs-siege-row + .azs-siege-row { padding-left: 14px; border-left: 1px solid var(--limestone-400); }
+.azs-siege-tafel > .azs-iconbtn, .azs-siege-tafel > .az-btn { align-self: center; }
+.azs-siege-tafel .azs-war-troop { width: 172px; padding-inline: 10px; }
+.azs-siege-tafel .azs-siege-throw { width: 138px; }
+.azs-siege-tafel .azs-war-troop__top { gap: 8px; }
+.azs-siege-tafel .azs-war-troop__top > img { width: 34px; height: 34px; }
+.azs-siege-tafel .azs-war-troop[aria-pressed="true"] { background: var(--woad-100); border-color: var(--ink); box-shadow: var(--shadow-selected); }
+.azs-siege-tafel .azs-war-tip { width: 300px; }
+.azs-siege-row:first-of-type > :first-child .azs-war-tip { --az-shift: 64px; }
+.azs-siege-tafel .azs-war-tip .az-tooltip__reason { margin-top: 4px; gap: 6px; }
+
+/* Vorschau beim Setzen und Zielen */
+.azs-siege-aim .azs-lines { gap: 6px; }
+.azs-siege-aim .azs-siege-say { width: 288px; padding-left: var(--space-4); border-left: 1px solid var(--limestone-400); }
+.azs-siege-aim .azs-siege-say .azs-game-ok { margin: 0; }
+.azs-siege-name { display: flex; align-items: center; gap: var(--space-3); min-height: 72px; }
+
+/* Gewähltes Gerät */
+.azs-siege-work { min-width: 206px; }
+.azs-siege-work .azs-war-bar { width: 190px; }
+.azs-siege-work [data-bad] { color: var(--madder-600); }
+.azs-siege-gear .azs-wall-hp .azs-war-bar { width: 160px; }
+
+/* Übersicht */
+.azs-siege-page .azs-siege-cards { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.azs-siege-page .azs-wall-parts dd { text-align: left; }
+.azs-siege-page .azs-siege-do { display: grid; grid-template-columns: 44px 1fr; gap: 2px 12px; align-content: start; align-items: start; }
+.azs-siege-page .azs-siege-do > img { grid-row: 1 / span 3; }
+.azs-siege-page .azs-siege-do > .body { margin: 0; }
+.azs-siege-page .azs-siege-why { gap: 10px 24px; }
+.azs-siege-page .azs-siege-why .azs-game-ok { margin: 0; }
+.azs-siege-page .azs-war-signs { gap: 34px; justify-content: space-between; }
+.azs-siege-page .azs-game-tafel { position: static; width: max-content; box-shadow: none; }
+.azs-siege-page .azs-siege-tafels { display: grid; gap: 14px; margin-top: 10px; }
+.azs-siege-times { width: 100%; margin-top: 8px; border-collapse: collapse; }
+.azs-siege-times :is(th, td) { padding: 7px 12px 7px 0; border-bottom: 1px solid var(--limestone-400); text-align: left; }
+
+@media (max-width: 1360px) {
+  /* Sieben Kacheln der Rubrik „Verteidigung“ passen ohne Scrollen */
+  .azs-game-band .azs-wall-tiles[data-few] { grid-template-columns: repeat(var(--n), minmax(0, 1fr)); }
+  .azs-game-tafel.azs-siege-tafel { gap: 10px; padding-inline: 10px; }
+  .azs-siege-tafel > .azs-siege-row { gap: 6px; }
+  .azs-siege-tafel > .azs-siege-row + .azs-siege-row { padding-left: 10px; }
+  .azs-siege-tafel .azs-war-troop { width: 160px; padding-inline: 8px; }
+  .azs-siege-tafel .azs-siege-throw { width: 128px; }
+  .azs-siege-aim .azs-siege-say { width: 262px; padding-left: 12px; }
+}

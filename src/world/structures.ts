@@ -16,6 +16,7 @@ import { type BuildingModel, buildingModel, VARIANTS } from "./building-models";
 import { type Eye, type Obstacle, sphereInView } from "./camera-rig";
 import { castleSolids } from "./castle-model";
 import { castleRuinModel } from "./castle-ruin";
+import { hoistFlag, WIND } from "./flags";
 import type { Ground } from "./ground";
 import { clothOf } from "./houses";
 import { writePlacement } from "./instance-list";
@@ -44,9 +45,7 @@ const SMOULDERING = [
 	[0.1, 1.4],
 ] as const;
 /** The wind blows to the right and a little towards the viewer. */
-const WIND = [0.94, 0, 0.34] as const;
 const UP = [0, 1, 0] as const;
-const ACROSS_WIND = [-0.34, 0, 0.94] as const;
 /** Painted shields are as dim as the cloth they hang on; farther away nobody can read them. */
 const CREST_TONE = 0.86;
 const CREST_SHAPE = 280 / 240;
@@ -239,26 +238,10 @@ export function createStructures(
 		sprites: SpriteLayers,
 	): void => {
 		const { model, state, damage } = site;
-		const cloth = state.owner === 0 ? "cloth0" : "cloth1";
-		// Flags grow a little with the distance: they tell the owner.
-		const size = 1 + Math.min(0.8, eye.distance / 260);
 		for (const top of model.flags) {
 			toWorld(site, top, point);
-			sprites.flags.add(
-				cloth,
-				(point[0] as number) + WIND[0] * 1.15 * size,
-				(point[1] as number) - 0.72 * size,
-				(point[2] as number) + WIND[2] * 1.15 * size,
-				WIND,
-				2.3 * size,
-				UP,
-				1.45 * size,
-				1.05,
-				1.05,
-				1.05,
-				1,
-				ACROSS_WIND,
-			);
+			const [x, y, z] = point as unknown as [number, number, number];
+			hoistFlag(sprites, state.owner, x, y, z, eye.distance);
 		}
 		if (eye.distance < CREST_VISIBLE_TO) {
 			const { sin, cos } = site;

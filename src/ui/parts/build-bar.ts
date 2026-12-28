@@ -34,7 +34,11 @@ import {
 import { WALL_PICTURES } from "./wall-panel";
 
 const CATEGORIES: Record<
-	ShownLine | "gate" | "wallTower" | Exclude<BuildingKind, "castle">,
+	| ShownLine
+	| "gate"
+	| "postern"
+	| "wallTower"
+	| Exclude<BuildingKind, "castle">,
 	Exclude<Category, "all">
 > = {
 	way: "supply",
@@ -60,6 +64,7 @@ const CATEGORIES: Record<
 	palisade: "defence",
 	wall: "defence",
 	gate: "defence",
+	postern: "defence",
 	wallTower: "defence",
 	barracks: "defence",
 	tower: "defence",
@@ -72,9 +77,12 @@ const FILTERS: Category[] = ["all", "supply", "craft", "trade", "defence"];
 export function buildBand(match: Match): VNode {
 	const { zone, category } = match;
 	const kinds = ORDER.filter((kind) =>
-		WALL_TILES.includes(kind)
-			? match.walls
-			: match.definitions.works || !(WORKS as readonly string[]).includes(kind),
+		kind === "postern"
+			? match.walls && match.siege
+			: WALL_TILES.includes(kind)
+				? match.walls
+				: match.definitions.works ||
+					!(WORKS as readonly string[]).includes(kind),
 	);
 	const isShown = (kind: Tile) =>
 		category === "all" || category === CATEGORIES[kind];
@@ -140,6 +148,8 @@ function tileOf(match: Match, kind: Tile): VNode {
 			return lineTile(match, kind);
 		case "gate":
 			return partTile(match, "gate");
+		case "postern":
+			return partTile(match, "postern");
 		case "wallTower":
 			return partTile(match, "tower");
 		default:
@@ -272,13 +282,14 @@ function lineTile(match: Match, line: ShownLine): VNode {
 	);
 }
 
-/** Gate or tower. One tile for both gates: the wall below decides which it becomes. */
+/** Gate, postern or tower. One tile for both gates: the wall below decides which it becomes. */
 function partTile(match: Match, part: SetPart): VNode {
 	const { player, walls, zone } = match;
 	const parts = walls?.parts;
 	const isGate = part === "gate";
 	const name = t(`wall.${part}.name`);
-	const cost = parts?.[isGate ? "palisadeGate" : part].cost ?? NOTHING;
+	const cost =
+		match.partCost(part, isGate ? "palisadeGate" : "tower") ?? NOTHING;
 	const prices = isGate
 		? t("wall.gate.prices", {
 				palisade: goodsInWords(cost),
@@ -296,7 +307,7 @@ function partTile(match: Match, part: SetPart): VNode {
 		{
 			type: "button",
 			class: "az-build-tile",
-			"data-kind": isGate ? "gate" : "wallTower",
+			"data-kind": part === "tower" ? "wallTower" : part,
 			title: words.slice(1).join(". "),
 			"aria-label": words.join(". "),
 			"aria-pressed": String(zone.type === "wallPart" && zone.part === part),
@@ -321,13 +332,14 @@ function partTile(match: Match, part: SetPart): VNode {
 
 /** The band while a gate or tower looks for its place. Boards: `DeskWallGate`, `DeskWallTower`. */
 function setting(match: Match, { part, reason }: SettingPart): VNode {
-	const becomes = match.setting ?? part;
-	const name = t(`wall.${becomes}.name`);
+	const becomes = match.setting ?? "gate";
+	const isPostern = part === "postern";
+	const name = t(`wall.${isPostern ? part : becomes}.name`);
 	const block = match.previewBlock;
 	const news = match.settingNews;
-	const cost = goodsList(match.walls?.parts[becomes].cost ?? NOTHING);
+	const cost = goodsList(match.partCost(part, becomes) ?? NOTHING);
 	const praise = match.isSettingOnCorner ? "corner" : "tower";
-	const fits = part === "gate" ? "gate" : praise;
+	const fits = part === "tower" ? praise : part;
 	return h(
 		"div",
 		{

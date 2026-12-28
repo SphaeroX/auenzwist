@@ -20,6 +20,7 @@ import { marketPanel } from "./parts/market-panel";
 import { moodPanel } from "./parts/mood-panel";
 import { newsBar } from "./parts/news";
 import { restBar, viewBar } from "./parts/rest-bar";
+import { gearPanel } from "./parts/siege-panel";
 import { squadPanel } from "./parts/squad-panel";
 import { stretchPanel } from "./parts/stretch-panel";
 import { wallPanel } from "./parts/wall-panel";
@@ -98,6 +99,7 @@ export class Hud {
 	private lastTile = "";
 	/** The next Tab in the world leads to the panel that just opened. */
 	private leadsToPanel = false;
+	private hadSiege = false;
 
 	constructor(
 		private readonly root: HTMLElement,
@@ -192,6 +194,11 @@ export class Hud {
 		if (stretch) return [stretchPanel(match, stretch), viewBar(match)];
 		const { selectedWall: wall } = match;
 		if (wall) return [wallPanel(match, wall), viewBar(match)];
+		const { selectedGear: gear, siege } = match;
+		if (siege && gear) {
+			const panel = gearPanel(match, siege, gear);
+			return [h("div", { class: "azs-game-stack" }, panel), viewBar(match)];
+		}
 		if (zone.type === "squads") {
 			return [squadPanel(match, match.selectedSquads), viewBar(match)];
 		}
@@ -237,8 +244,12 @@ export class Hud {
 		if (zone.type === "preview") this.lastTile = zone.building;
 		if (zone.type === "line") this.lastTile = zone.line;
 		if (zone.type === "wallPart") {
-			this.lastTile = zone.part === "gate" ? "gate" : "wallTower";
+			this.lastTile = zone.part === "tower" ? "wallTower" : zone.part;
 		}
+		const { siege } = this.match;
+		const hasSiege = !!siege?.isOpen && !siege.aim;
+		if (hasSiege && !this.hadSiege) this.leadsToPanel = true;
+		this.hadSiege = hasSiege;
 		if (zone.type === this.shownZone) return;
 		this.shownZone = zone.type;
 		this.leadsToPanel = zone.type !== "rest";
@@ -263,6 +274,7 @@ export class Hud {
 			`${tiles}[data-kind="${this.lastTile}"]`,
 			`${tiles}:not([data-kind="way"])`,
 			tiles,
+			".azs-siege-tafel .azs-war-troop",
 			".azs-game-stack > .azs-game-tafel:not(.ui-strength) button",
 		];
 		let target: HTMLElement | null = null;
@@ -289,7 +301,9 @@ export class Hud {
 				? "preview"
 				: zone.type === "wallPart"
 					? "part"
-					: null;
+					: this.match.siege?.aim
+						? "siege"
+						: null;
 		// A chosen building is set in the world, not on its tile.
 		if (placing && placing !== this.placing) this.canvas.focus();
 		const wasLaying =
@@ -360,6 +374,7 @@ export class Hud {
 				isReady: match.secondsLeft(stretch) === 0,
 			})),
 			walls: match.walls?.pieces ?? [],
+			gear: match.siege?.state?.gear ?? [],
 			view: view.length === 4 ? view : [],
 			marker: document.activeElement === picture ? this.keyboard.marker : null,
 		});

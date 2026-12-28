@@ -93,6 +93,8 @@ Der Task gilt erst als fertig, wenn alle Punkte erfüllt und durch Tests oder ei
 
 - **Aus Task_13 (2026-12-28):** Torstellungen wirken sofort und ohne Sperrzeit. Gegen den Computer ist das entschärft, gegen Menschen prüfen.
 
+- **Aus Task_14 (2026-12-28):** Steine, Werfen und Löschen wirken sofort beim Befehl; im Bild fliegt der Krug noch. Gegen Menschen prüfen, ob das unfair wirkt.
+
 Taskspezifische Informationen während der Arbeit hier festhalten. Taskübergreifendes gehört in `Roadmap/README.md`.
 
 ## Abschluss-Checkliste

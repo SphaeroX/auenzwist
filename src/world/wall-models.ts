@@ -13,7 +13,14 @@ import {
 	RUBBLE,
 	RUBBLE_DARK,
 } from "./building-parts";
-import { ASHLAR, gateBlock, plate, shieldStone, slit } from "./castle-parts";
+import {
+	ASHLAR,
+	castlePole,
+	gateBlock,
+	plate,
+	shieldStone,
+	slit,
+} from "./castle-parts";
 import {
 	ModelBuilder,
 	type ModelMesh,
@@ -43,6 +50,8 @@ export const WALL_MODELS = [
 	"gateOpen",
 	"gateShut",
 	"gateScars",
+	"posternShut",
+	"posternOpen",
 	"tower",
 	"towerDamaged",
 	"towerBrittle",
@@ -75,6 +84,9 @@ export const WALL = {
 	armFrom: 1.05,
 } as const;
 const TOWER = { walk: 8, radius: 2.42, room: 2.85 } as const;
+/** Of the flag that tells the owner. */
+export const TOWER_POLE = 4.6;
+export const TOWER_FLAG = TOWER.walk + TOWER_POLE - 0.15;
 const GATE = { width: 4, depth: 3.3, radius: 1.12, spring: 1.95 } as const;
 /** How far a piece reaches into the ground: slopes leave no gap. */
 const DEEP = 1.6;
@@ -700,6 +712,42 @@ function gate(b: ModelBuilder, isFine: boolean, state: Leaves): void {
 	if (isFine) railing(b, width, -z + 0.1);
 }
 
+/** A small door in the wall, just wide enough for a man; the walk leads on above it. */
+const POSTERN = { radius: 0.62, spring: 1.45 } as const;
+
+function postern(b: ModelBuilder, isFine: boolean, isOpen: boolean): void {
+	const { radius, spring } = POSTERN;
+	const y = WALL.walk;
+	gateBlock(b, {
+		width: METERS_PER_TILE,
+		height: y,
+		depth: WALL.thickness,
+		radius,
+		spring,
+		grate: null,
+	});
+	course(b, -HALF, HALF, OUT, isFine);
+	battlement(b, METERS_PER_TILE, y, OUT, TWO, 1.16, isFine);
+	const at = -radius + 0.02;
+	b.at(at, 0, OUT - 0.42, isOpen ? 1.45 : 0, () => {
+		const boards = 4;
+		const wide = (2 * radius - 0.04) / boards;
+		for (let i = 0; i < boards; i++) {
+			const x = wide * (i + 0.5);
+			const off = (x - radius) / radius;
+			const top = spring + Math.sqrt(1 - off * off) * radius - 0.05;
+			b.box([x, top / 2, 0], [wide - 0.015, top, 0.1], {
+				layer: "planks",
+				color: i % 2 ? [0.62, 0.52, 0.44] : [0.7, 0.58, 0.48],
+			});
+		}
+		for (const height of [0.45, 1.35]) {
+			b.box([radius, height, 0], [2 * radius - 0.1, 0.1, 0.16], IRON_BAND);
+		}
+	});
+	if (isFine) railing(b, METERS_PER_TILE, -OUT + 0.08);
+}
+
 /** Lies over a gate that has suffered. */
 function gateScars(b: ModelBuilder): void {
 	const z = GATE.depth / 2;
@@ -791,6 +839,7 @@ function tower(b: ModelBuilder, isFine: boolean, stage: Stage): void {
 	] as const) {
 		onFacet(b, direction, radius, segments, () => slit(b, 0, y, 0.85));
 	}
+	if (stage !== "brittle") castlePole(b, [0, walk, 0], TOWER_POLE);
 	if (stage === "intact") return;
 	for (const [direction, y, size] of [
 		[1, 4.9, 0.6],
@@ -1045,6 +1094,8 @@ const BUILDERS: Record<
 	gateOpen: (b, isFine) => gate(b, isFine, "open"),
 	gateShut: (b, isFine) => gate(b, isFine, "shut"),
 	gateScars,
+	posternShut: (b, isFine) => postern(b, isFine, false),
+	posternOpen: (b, isFine) => postern(b, isFine, true),
 	tower: (b, isFine) => tower(b, isFine, "intact"),
 	towerDamaged: (b, isFine) => tower(b, isFine, "damaged"),
 	towerBrittle: (b, isFine) => tower(b, isFine, "brittle"),

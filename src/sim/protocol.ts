@@ -25,6 +25,11 @@
  *   sim_plan_part(player, part, tile: i32) -> i32        a gate or tower on this tile. Result: Reason
  *   sim_walls() -> ptr, sim_walls_len() -> u32           layout: WALLS, length as for sim_folk
  *   sim_walls_revision() -> u32                          another number after every change of WALLS
+ *   sim_plan_siege(player, kind, a, b, c, d: i32) -> i32   what a siege order would be answered
+ *                                                        with. Changes nothing. Result: Reason
+ *   sim_siege_definitions(), sim_siege_definitions_len() layout: SIEGE_DEFINITIONS
+ *   sim_siege() -> ptr, sim_siege_len() -> u32           layout: SIEGE, length as for sim_folk
+ *   sim_siege_revision() -> u32                          another number after every change of SIEGE
  *   sim_folk_definitions(), sim_folk_definitions_len()   layout: FOLK_DEFINITIONS
  *   sim_folk() -> ptr, sim_folk_len() -> u32             layout: FOLK. The length holds for the
  *                                                        last list, so ask for it afterwards
@@ -279,7 +284,25 @@ export const WALL_REASONS = [
 ] as const;
 /** Index = id. */
 export const ALL_REASONS = [...REASONS, ...WALL_REASONS] as const;
-export type Reason = (typeof ALL_REASONS)[number];
+/** Only orders of a siege are answered with these. Their ids go on behind `ALL_REASONS`. */
+export const SIEGE_REASONS = [
+	"needsSappers",
+	"noRoomForGear",
+	"tooNearWall",
+	"ladderNeedsStone",
+	"tooFarAway",
+	/** A device needs four men. */
+	"tooFewMen",
+	"burnedJustNow",
+	"beesStillHere",
+	"nothingBurns",
+	/** Stones need three men on one piece of the wall. */
+	"tooFewOnPiece",
+	"ridersServeNoGear",
+] as const;
+/** Everything an order can be answered with. Index = id. */
+export const ANSWERS = [...ALL_REASONS, ...SIEGE_REASONS] as const;
+export type Reason = (typeof ANSWERS)[number];
 
 /** Command id and the meaning of a, b, c, d. */
 export const COMMANDS = {
@@ -339,6 +362,22 @@ export const COMMANDS = {
 	attackWall: 24,
 	/** a squad of sappers, b damaged piece of an own wall. They go on to the next one. */
 	mendWall: 25,
+	/** a squad of sappers, b id of `GEAR`, c tile as `tileOperand`, d what it is for or 0 */
+	buildGear: 26,
+	/** a squad on foot, b own device, 0 to leave what it has */
+	takeGear: 27,
+	/** a own device, b piece of a hostile wall. For a sling also a squad or device. */
+	useGear: 28,
+	/** a squad, b hostile device */
+	attackGear: 29,
+	/** a squad on foot, b id of `THROWN`, c tile as `tileOperand` */
+	throw: 30,
+	/** a squad on foot, b tile as `tileOperand` */
+	douse: 31,
+	/** a squad on an own wall, b 0 or 1 */
+	dropStones: 32,
+	/** a tile of an own stone wall as `tileOperand`. A gate for own men only. */
+	buildPostern: 33,
 } as const;
 export type CommandKind = keyof typeof COMMANDS;
 
@@ -503,7 +542,26 @@ export const EVENTS = [
 	/** a the ware that sappers need: wood or stone */
 	"sappersWait",
 ] as const;
-export type EventKind = (typeof EVENTS)[number];
+/** Their ids go on behind `EVENTS`. Where nothing else is said, a = id of `GEAR`. */
+export const SIEGE_EVENTS = [
+	"gearReady",
+	"gearLost",
+	"gearBurns",
+	/** nobody serves it any more */
+	"gearDecays",
+	"ladderFell",
+	/** a wall part */
+	"wallBurns",
+	"fireOut",
+	/** the first man of the owner of the event has come up a ladder */
+	"menOnWall",
+	/** For the owner of the wall, a = number of the device. */
+	"ladderAtWall",
+	"ramAtWall",
+	"slingAtWall",
+] as const;
+export const ALL_EVENTS = [...EVENTS, ...SIEGE_EVENTS] as const;
+export type EventKind = (typeof ALL_EVENTS)[number];
 
 /** Reasons for the mood, as bits of `moodFlags`. */
 export const MOOD_FLAGS = {
@@ -772,6 +830,97 @@ export const WALL_PIECE = {
 
 export const WALL_SIDES = ["south", "east", "north", "west"] as const;
 export type WallSide = (typeof WALL_SIDES)[number];
+
+/** Index = id. */
+export const GEAR = ["ladder", "ram", "sling", "shelter"] as const;
+export type GearKind = (typeof GEAR)[number];
+/** Index = id. */
+export const THROWN = ["pitch", "bees"] as const;
+export type ThrownKind = (typeof THROWN)[number];
+
+/** Values of a siege. Behind them the number of devices and each as SIEGE_GEAR. */
+export const SIEGE_DEFINITIONS = {
+	version: 0,
+	crewMin: 1,
+	crewMost: 2,
+	decay: 3,
+	raise: 4,
+	climbEvery: 5,
+	ramWork: 6,
+	ramHit: 7,
+	slingEvery: 8,
+	slingHit: 9,
+	slingNear: 10,
+	slingFar: 11,
+	throwReach: 12,
+	/** What men on a wall reach farther. */
+	crownReach: 13,
+	fire: 14,
+	fireRest: 15,
+	bees: 16,
+	beesRest: 17,
+	beesReach: 18,
+	stonesEvery: 19,
+	stonesMen: 20,
+	stonesHarm: 21,
+	douse: 22,
+	douseReach: 23,
+	/** Prices, one word for each of GOODS. */
+	pitchCost: 24,
+	beesCost: 29,
+	posternCost: 34,
+	gear: 39,
+	length: 40,
+} as const;
+
+export const SIEGE_GEAR = { cost: 0, work: 5, hp: 6, stride: 7 } as const;
+
+/**
+ * Header, then eight lists, each behind its number of entries: devices as GEAR_STATE; fires as
+ * tile, ticks they burn, ticks until the place may burn again, side that threw the pitch or -1;
+ * swarms as x, y and the same two ticks;
+ * stones in the air as SIEGE_STONE; burning pieces of walls as piece, ticks; squads that put
+ * out a fire as squad, tile, ticks; small gates as piece; squads that drop stones.
+ * The number of devices is part of the header.
+ */
+export const SIEGE = { size: 0, tick: 1, length: 2 } as const;
+
+export const GEAR_STATE = {
+	id: 0,
+	owner: 1,
+	kind: 2,
+	/** 0 without a crew */
+	squad: 3,
+	x: 4,
+	y: 5,
+	hp: 6,
+	workLeft: 7,
+	crew: 8,
+	work: 9,
+	goal: 10,
+	/** Index in WALL_SIDES */
+	side: 11,
+	burn: 12,
+	push: 13,
+	pushLimit: 14,
+	climbers: 15,
+	decaysIn: 16,
+	isStung: 17,
+	isStanding: 18,
+	stride: 19,
+} as const;
+
+export const SIEGE_STONE = {
+	id: 0,
+	owner: 1,
+	fromX: 2,
+	fromY: 3,
+	toX: 4,
+	toY: 5,
+	start: 6,
+	land: 7,
+	stride: 8,
+} as const;
 
 /**
  * Then the trodden ways, each as its number of tiles and the tiles. Then the number of
@@ -1196,6 +1345,8 @@ export interface Definitions {
 	works?: WorksDefinition;
 	/** From the real simulation always. */
 	war?: WarDefinition;
+	/** From the real simulation always. */
+	siege?: SiegeRules;
 }
 
 export interface WarSquadState {
@@ -1569,6 +1720,8 @@ export type ToWorker =
 	| { type: "planLine"; request: number; line: LineKind; from: Tile; to: Tile }
 	/** Answer: `answer`. */
 	| { type: "planPart"; request: number; part: "gate" | "tower"; at: Tile }
+	/** Answer: `answer`, what the order would be answered with. */
+	| { type: "planSiege"; request: number; command: Command }
 	/** Answer: from now on every snapshot has the field of this squad. */
 	| { type: "watchWay"; squad: number | null }
 	/** Answer: a snapshot and `saved`, or `notSaved`. */
@@ -1601,6 +1754,8 @@ export type FromWorker =
 			ways?: Int32Array;
 			/** Layout: WALLS. Only in the first one and whenever something about them changed. */
 			walls?: Int32Array;
+			/** Layout: SIEGE. Only in the first one and whenever something about it changed. */
+			siege?: Int32Array;
 			/** Layout: FOLK. */
 			folk?: Int32Array;
 			/** Layout: TRADE_HEADER. */
@@ -1673,9 +1828,94 @@ export interface WaySimClient extends LandSimClient {
 	watchWay?(squad: number | null): void;
 }
 
+export interface SiegeRules {
+	/** `work` in ticks of one man. */
+	gear: Record<GearKind, { cost: Goods; work: number; hp: number }>;
+	pitch: { cost: Goods; ticks: number; restTicks: number };
+	bees: { cost: Goods; ticks: number; restTicks: number; reachMeters: number };
+	postern: Goods;
+	crewMin: number;
+	crewMost: number;
+	decayTicks: number;
+	raiseTicks: number;
+	climbTicks: number;
+	/** `work` in ticks of one man for each blow. */
+	ram: { work: number; hit: number };
+	slingTicks: number;
+	slingHit: number;
+	slingNearMeters: number;
+	slingFarMeters: number;
+	throwMeters: number;
+	crownMeters: number;
+	stones: { ticks: number; men: number; harm: number };
+	douseTicks: number;
+	douseMeters: number;
+}
+
+export interface GearState {
+	id: number;
+	owner: number;
+	kind: GearKind;
+	squad: number | null;
+	/** Tiles. */
+	x: number;
+	y: number;
+	hp: number;
+	/** 0 once it is finished. */
+	workLeft: number;
+	crew: number;
+	/** Towards the next blow or shot, or of raising a ladder. */
+	work: number;
+	goal: number | null;
+	/** Side of the wall where a ladder stands. */
+	side: WallSide;
+	burnTicks: number;
+	push: number;
+	pushLimit: number;
+	climbers: number;
+	decaysInTicks: number;
+	isStung: boolean;
+	isStanding: boolean;
+}
+
+/** While it burns `ticksLeft` is above 0. Then the place cannot burn for `restTicks`. */
+interface Lasting {
+	x: number;
+	y: number;
+	ticksLeft: number;
+	restTicks: number;
+}
+
+export interface Siege {
+	gear: GearState[];
+	/** `owner` threw it, `null` if nobody did. */
+	fires: (Lasting & { owner: number | null })[];
+	swarms: Lasting[];
+	stones: {
+		id: number;
+		owner: number;
+		from: Tile;
+		to: Tile;
+		startTick: number;
+		landTick: number;
+	}[];
+	/** Ticks a piece of a wall still burns. */
+	burningPieces: Map<number, number>;
+	dousing: { squad: number; x: number; y: number; ticks: number }[];
+	posterns: Set<number>;
+	stoneSquads: Set<number>;
+}
+
 export interface WallSimClient extends WaySimClient {
 	/** Whether a gate or tower could be built on a tile of a wall. Changes nothing. */
 	planPart(part: "gate" | "tower", at: Tile): Promise<Reason>;
 	/** Tells the present walls at once if a match has begun, then every change. */
 	onWalls(listener: (walls: Walls) => void): () => void;
+}
+
+export interface SiegeSimClient extends WallSimClient {
+	/** What an order of a siege would be answered with. Changes nothing. */
+	planSiege(command: Command): Promise<Reason>;
+	/** Tells the present state at once if a match has begun, then every change. */
+	onSiege(listener: (siege: Siege) => void): () => void;
 }

@@ -91,6 +91,8 @@ Der Task gilt erst als fertig, wenn alle Punkte erfüllt und durch Tests oder ei
 
 - **Aus Task_13 (2026-12-28):** Offen im Bild: Fahne am Mauerturm, Pfeile vom Turm beginnen bei 5 statt 8 m, Bögen ragen durch die Zinnen. Geräusche der Mauern hat niemand angehört. Zwei ältere Browser-Tests sind unzuverlässig, Änderung nur mit Freigabe: `ways.spec.ts:119` liest die Länge, bevor die neue Vorschau berechnet ist, und `trade.spec.ts:70` liest die Münzen, bevor die Pause greift. Besser wäre jeweils, auf den ruhigen Wert zu warten.
 
+- **Aus Task_14 (2026-12-28):** Fernsicht bei einer Belagerung 17,6 bis 17,8 ms auf der Intel UHD, Ziel 16,7. Der Dampf beim Löschen steht im Torbogen kurz als weiße Fläche. Geräusche der Belagerung hat niemand angehört. Ein weiterer älterer Browser-Test ist unter Last unzuverlässig: `war.spec.ts:43` findet das Waffenhaus nicht ("no barracks in the picture"), in zehn Wiederholungen 6 rot, beim Stand vor Task_14 5 rot; im normalen Gesamtlauf war er grün. Änderung nur mit Freigabe.
+
 Taskspezifische Informationen während der Arbeit hier festhalten. Taskübergreifendes gehört in `Roadmap/README.md`.
 
 ## Abschluss-Checkliste

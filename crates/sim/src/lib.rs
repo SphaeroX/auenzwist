@@ -29,6 +29,7 @@ pub mod rng;
 pub mod rules;
 mod save;
 mod shortage;
+pub mod siege;
 mod sim;
 mod snapshot;
 mod store;

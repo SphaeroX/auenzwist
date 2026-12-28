@@ -17,7 +17,7 @@ const SIGNS: Record<Tone, VNode> = {
 /** Windows at the right edge, beside which the news keep their place. */
 const WIDE: readonly Overlay[] = ["map", "mood", "goods", "market"];
 
-export function newsBar(match: Match, world: WorldView, now: number): VNode {
+export function newsBar(match: Match, _world: WorldView, now: number): VNode {
 	const message = match.news.current(now);
 	const seconds = match.feudSeconds;
 	const isLetterOpen = match.overlay === "letter";
@@ -30,7 +30,7 @@ export function newsBar(match: Match, world: WorldView, now: number): VNode {
 		},
 		seconds !== null &&
 			(isLetterOpen ? letter(match, seconds) : letterTab(match, seconds)),
-		!isLetterOpen && message && messageBox(match, world, message),
+		!isLetterOpen && message && messageBox(match, message),
 		!isLetterOpen &&
 			decay &&
 			h("p", { class: "ui-chip label" }, t("news.decaying", decay)),
@@ -109,7 +109,7 @@ function letter(match: Match, seconds: number): VNode {
 	);
 }
 
-function messageBox(match: Match, world: WorldView, message: Message): VNode {
+function messageBox(match: Match, message: Message): VNode {
 	const { place, tone } = message;
 	return h(
 		"div",
@@ -133,7 +133,7 @@ function messageBox(match: Match, world: WorldView, message: Message): VNode {
 					{
 						type: "button",
 						class: "azs-menu-link label",
-						onClick: () => world.lookAt(place.x, place.y),
+						onClick: () => match.look(place.x, place.y),
 					},
 					t("news.jump"),
 				),

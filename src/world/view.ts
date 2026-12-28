@@ -8,8 +8,11 @@ import type {
 	BuildingKind,
 	Definitions,
 	GameMap,
+	GearKind,
 	LineKind,
+	Siege,
 	Snapshot,
+	ThrownKind,
 	Tile,
 	TileSpot,
 	WallPart,
@@ -37,6 +40,8 @@ export type Pick =
 	| { type: "squad"; id: number; x: number; y: number }
 	| { type: "building"; id: number; x: number; y: number }
 	| { type: "wall"; id: number; x: number; y: number }
+	/** Siege gear, a site of one as well. */
+	| { type: "gear"; id: number; x: number; y: number }
 	| { type: "ground"; x: number; y: number };
 
 export interface Preview {
@@ -77,6 +82,17 @@ export interface LinePreview {
 export interface WallPreview extends Tile {
 	part: WallPart;
 	isAllowed: boolean;
+	/** A small gate for the own people only. */
+	isPostern?: boolean;
+}
+
+/** Gear, or the tile that a throw is meant for. */
+export interface SiegePreview extends Tile {
+	kind: GearKind | ThrownKind;
+	isAllowed: boolean;
+	/** Of a throw: where it comes from and how far it goes, in tiles. */
+	from?: Tile;
+	reachTiles?: number;
 }
 
 export interface Selection {
@@ -86,11 +102,13 @@ export interface Selection {
 	stretch?: number;
 	/** Ids of pieces of walls. */
 	walls?: readonly number[];
+	/** Gear that nobody serves. Otherwise its squad is chosen. */
+	gear?: number;
 }
 
 /** What lies under the pointer and can be chosen. */
 export interface HoverTarget {
-	type: "building" | "stretch" | "wall";
+	type: "building" | "stretch" | "wall" | "gear";
 	id: number;
 }
 
@@ -128,6 +146,8 @@ export interface WorldView {
 	setLine?(line: LinePreview | null): void;
 	setWalls?(walls: Walls): void;
 	setWallPart?(preview: WallPreview | null): void;
+	setSiege?(siege: Siege): void;
+	setSiegePreview?(preview: SiegePreview | null): void;
 	setHover?(target: HoverTarget | null): void;
 	/** Short mark on the ground after an order. */
 	showOrder(x: number, y: number, kind: "move" | "attack"): void;

@@ -10,6 +10,7 @@ use crate::data::{Difficulty, Reason};
 use crate::map::{Land, Map};
 use crate::orders::{Receipt, TimedCommand};
 use crate::save::SaveProblem;
+use crate::siege::siege_definition_words;
 use crate::sim::Sim;
 use crate::snapshot::{
     definition_words, folk_definition_words, map_words, places_words, works_definition_words,
@@ -40,6 +41,8 @@ struct Session {
     way_field: Vec<i32>,
     war_definitions: Vec<i32>,
     war: Vec<i32>,
+    siege_definitions: Vec<i32>,
+    siege: Vec<i32>,
 }
 
 impl Session {
@@ -50,6 +53,7 @@ impl Session {
         self.folk_definitions = folk_definition_words();
         self.trade_definitions = works_definition_words();
         self.war_definitions = war_definition_words();
+        self.siege_definitions = siege_definition_words();
         self.snapshot.clear();
         self.sim = Some(sim);
     }
@@ -253,6 +257,48 @@ pub extern "C" fn sim_walls_len() -> u32 {
 #[unsafe(no_mangle)]
 pub extern "C" fn sim_walls_revision() -> u32 {
     with(|session| session.sim.as_ref().map_or(0, Sim::walls_revision))
+}
+
+/// What an order of a siege would be answered with. Operands as of the order, id of a reason.
+#[unsafe(no_mangle)]
+pub extern "C" fn sim_plan_siege(player: i32, kind: i32, a: i32, b: i32, c: i32, d: i32) -> i32 {
+    with(|session| {
+        let sim = session.sim.as_ref();
+        let answer = sim.map(|sim| sim.plan_siege(player, kind, [a, b, c, d]));
+        answer.unwrap_or(Reason::UnknownTarget).id()
+    })
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn sim_siege_definitions() -> *const i32 {
+    with(|session| session.siege_definitions.as_ptr())
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn sim_siege_definitions_len() -> u32 {
+    with(|session| session.siege_definitions.len() as u32)
+}
+
+/// Layout: `Sim::siege_words`.
+#[unsafe(no_mangle)]
+pub extern "C" fn sim_siege() -> *const i32 {
+    with(|session| {
+        let sim = session.sim.as_ref();
+        session.siege = sim.map(Sim::siege_words).unwrap_or_default();
+        session.siege.as_ptr()
+    })
+}
+
+/// Length of the last list of gear, fire and bees.
+#[unsafe(no_mangle)]
+pub extern "C" fn sim_siege_len() -> u32 {
+    with(|session| session.siege.len() as u32)
+}
+
+/// Another number whenever something about a siege changed.
+#[unsafe(no_mangle)]
+pub extern "C" fn sim_siege_revision() -> u32 {
+    with(|session| session.sim.as_ref().map_or(0, Sim::siege_revision))
 }
 
 #[unsafe(no_mangle)]

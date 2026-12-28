@@ -3,6 +3,7 @@ import {
 	decodeFolk,
 	decodeLinePlan,
 	decodeMap,
+	decodeSiege,
 	decodeSnapshot,
 	decodeTrade,
 	decodeWalls,
@@ -16,10 +17,11 @@ import type {
 	LinePlan,
 	Reason,
 	SaveProblem,
+	Siege,
+	SiegeSimClient,
 	SimClient,
 	Snapshot,
 	ToWorker,
-	WallSimClient,
 	Walls,
 	Ways,
 } from "./protocol";
@@ -54,7 +56,7 @@ function subscribe<T>(listeners: Set<T>, listener: T): () => void {
 	return () => listeners.delete(listener);
 }
 
-export function createSimClient(worker = startWorker()): WallSimClient {
+export function createSimClient(worker = startWorker()): SiegeSimClient {
 	const snapshots = new Set<(snapshot: Snapshot) => void>();
 	const failures = new Set<(message: string) => void>();
 	const requests = new Map<number, (reason: Reason) => void>();
@@ -65,6 +67,8 @@ export function createSimClient(worker = startWorker()): WallSimClient {
 	let ways: Ways | null = null;
 	const wallListeners = new Set<(walls: Walls) => void>();
 	let walls: Walls | null = null;
+	const siegeListeners = new Set<(siege: Siege) => void>();
+	let siege: Siege | null = null;
 	let nextRequest = 1;
 	const saves = new Map<number, Waiting<Int32Array>>();
 	const previews = new Map<number, Waiting<GameMap>>();
@@ -102,6 +106,7 @@ export function createSimClient(worker = startWorker()): WallSimClient {
 				latest = null;
 				ways = null;
 				walls = null;
+				siege = null;
 				begins.shift()?.resolve({
 					map: decodeMap(data.map, data.places),
 					definitions: decodeDefinitions(data.definitions),
@@ -115,6 +120,10 @@ export function createSimClient(worker = startWorker()): WallSimClient {
 				if (data.walls) {
 					walls = decodeWalls(data.walls);
 					for (const listener of wallListeners) listener(walls);
+				}
+				if (data.siege) {
+					siege = decodeSiege(data.siege);
+					for (const listener of siegeListeners) listener(siege);
 				}
 				latest = decodeSnapshot(data.data);
 				if (data.folk) latest.folk = decodeFolk(data.folk);
@@ -209,6 +218,10 @@ export function createSimClient(worker = startWorker()): WallSimClient {
 			ask((request) =>
 				worker.postMessage({ type: "planPart", request, part, at }),
 			),
+		planSiege: (command) =>
+			ask((request) =>
+				worker.postMessage({ type: "planSiege", request, command }),
+			),
 		watchWay: (squad) => worker.postMessage({ type: "watchWay", squad }),
 		onWays(listener) {
 			if (ways) listener(ways);
@@ -217,6 +230,10 @@ export function createSimClient(worker = startWorker()): WallSimClient {
 		onWalls(listener) {
 			if (walls) listener(walls);
 			return subscribe(wallListeners, listener);
+		},
+		onSiege(listener) {
+			if (siege) listener(siege);
+			return subscribe(siegeListeners, listener);
 		},
 		onSnapshot(listener) {
 			if (latest) listener(latest);

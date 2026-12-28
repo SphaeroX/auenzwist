@@ -722,3 +722,71 @@ Oben: 34 m statt 28 m Reichweite, halber Schaden durch Pfeile von unten, 20 % me
 - Aufgänge, Ecken und der Anschluss an Tor und Turm entstehen von selbst. Am Hang folgen Fuß und Krone dem Boden.
 - Zwei Zinnen je Stück, Brustwehr außen, Holzgeländer innen.
 - Sechs Zeichen `wall-gate-auto`, `wall-gate-open`, `wall-gate-shut`, `wall-mend`, `wall-fall`, `wall-cover`, selbst gezeichnet, geprüft bei 24 und 48 px.
+
+## 19. Belagerung
+
+**Vom Agenten entschieden (Auftrag vom 2026-12-25), nicht vom Nutzer abgenommen, noch nicht im Artefakt.** Entstanden in Task_14, nur für den Computer. Verhalten: `CONTROLS.md` 2.2 und 3.4. Quelle: `panels/part-siege.cjs`.
+
+| Tafel | Zeigt |
+|---|---|
+| `DeskSiegeTiles` | Pioniere, Tafel „Belagerung“, Ramme gesperrt mit Hinweis |
+| `DeskSiegeBuild` | Vorschau der Ramme, frei |
+| `DeskSiegeBlocked` | Vorschau der Schleuder, zu nah an der Mauer |
+| `DeskSiegeLadder` | Leiter gewählt, zwei Mann sind oben |
+| `DeskSiegeRam` | Ramme gewählt, schlägt gegen das Tor |
+| `DeskSiegeSling` | Schleuder gewählt, Schuss und kürzeste Weite |
+| `DeskSiegeRoof` | Schutzdach gewählt, unter Pfeilen |
+| `DeskSiegePitch` | Pechkrug zielen, fünf Felder, Bogen der Weite |
+| `DeskSiegeFire` | eigene Ramme brennt, Restzeit und Meldung |
+| `DeskSiegeBees` | Bienen auf der feindlichen Mauer, Restzeit |
+| `DeskSiegePush` | eigener Trupp stößt eine Leiter um |
+| `DeskSiegeDefend` | Schalter „Steine“ an, Schutzdach auf der eigenen Mauer |
+| `DeskSiegeDouse` | Eimerkette löscht die eigene Palisade |
+| `DeskSiegePostern` | Nebentor im Bauband setzen |
+| `DeskSiegeSally` | Ausfall durch das Nebentor auf eine Schleuder |
+| `SiegeMarks` | Werte, Zeiten, Tafel je Trupp, Sperrgründe, Gerätezustände, Meldungen, Zeichen |
+
+Augenblick 22:40 bis 23:18: Vorräte wie in Abschnitt 18, nur Holz wechselt (85, 130, 120, 100, 40), nach dem Bienenkorb 152 Nahrung.
+
+### 19.1 Werte
+
+| Gerät | Preis | Bauzeit, 10 Mann | Trefferpunkte | Wirkung | Dagegen |
+|---|---|---|---|---|---|
+| Leiter | 10 Holz | 15 s | 100 | steht nach 3 s, 1 Mann je Sekunde | Umstoßen |
+| Ramme | 90 Holz | 45 s | 600 | 200 je Schlag, mit 8 Mann alle 3 s | Steine und Pech zusammen, Ausfall |
+| Schleuder | 80 Holz | 60 s | 300 | 300 je Schuss, alle 20 s, 20 bis 48 m | Ausfall, Reiter |
+| Schutzdach | 30 Holz | 25 s | 400 | am Boden kaum ein Pfeil, auf der eigenen Mauer jeder vierte | Pech, Steine, Schleuder |
+
+Bedienen: mindestens 4 Mann, gezählt höchstens 8, keine Reiter. Ohne Mannschaft zerfällt Gerät nach 60 s. Schläge der Ramme: Palisade 3, Tor 8, Mauer 12, Mauerturm 16.
+
+| Mittel | Preis | Wirkung |
+|---|---|---|
+| Pechkrug | 5 Holz, 4 Münzen | 20 m weit (von der Mauer 26 m), fünf Felder brennen 15 s, danach 10 s nicht entzündbar |
+| Bienenkorb | 12 Nahrung | gleiche Weite, 12 s im Umkreis von 6 m, danach 20 s Ruhe, tötet nie |
+| Steine | frei | ab 3 Mann je Mauerstück, alle 6 s, 40 am Gerät oder an bis zu 3 Mann |
+| Löschwasser | frei | 3 s vor Ort, Umkreis 6 m |
+| Leiter umstoßen | von selbst | leere Leiter: 24, 12, 8, 6 s bei 1, 2, 3, 4 Mann; wer darauf steht, fällt und verliert die Hälfte |
+| Nebentor | 10 Holz, 20 Stein | 10 s Bauzeit, nur für eigene Leute |
+
+Brennendes Gerät verliert 20 Trefferpunkte je Sekunde, 20 s lang. `part-siege.cjs` bricht ab, wenn abgeleitete Zahlen vom Plan abweichen.
+
+### 19.2 Texte
+
+| Stelle | Text |
+|---|---|
+| Hinweise | „Pioniere bauen Gerät im Lager, dann wird es getragen.“, „Linksklick oder Eingabe baut. Pfeiltasten bewegen die Vorschau.“, „Linksklick oder Eingabe wirft. Pfeiltasten verschieben das Ziel.“, „Rechtsklick auf Mauer, Turm oder Gerät: beschießen.“, „Rechtsklick auf Feuer: löschen.“, „Lass sie hier, bis das Gerät steht.“ (im Bau), „Schick sie an Tor oder Mauer.“ (bereit, auch wenn das Ziel gefallen ist), „Rechtsklick auf feindliches Gerät: angreifen.“ |
+| Aufgabe | „Bringt Fußtrupps auf eine Steinmauer.“, „Bricht Tor, Mauer und Palisade.“, „Trifft Mauern und Gerät aus der Ferne.“, „Hält Pfeile von den Leuten darunter ab.“ |
+| Frei | „Freier Platz.“, „Ziel in Reichweite.“, „Nur deine Leute gehen hindurch.“ |
+| Gesperrt | „Nur Pioniere bauen Gerät.“, „Es fehlen 5 Holz.“, „Hier ist kein Platz.“, „Zu nah an der Mauer.“, „Leitern brauchen eine Steinmauer.“, „Zu weit weg.“, „Du brauchst 4 Mann.“, „Hier hat es eben gebrannt.“, „Die Bienen sind noch hier.“, „Hier brennt nichts.“ (auf der Kachel kurz „Kein Feuer“), „Auf dem Stück stehen zu wenige.“, „Reiter bedienen kein Gerät.“, „Hier steht schon ein Tor.“ |
+| Gerät | „Im Bau, noch 0:18“, „Bau ruht, Bienen“, „Wird getragen“, „Wird aufgestellt“, „2 Mann sind oben“, „Rammt das Tor“, „noch 5 Schläge, alle 3 s einer“, „Nächster Schuss in 0:12“, „Rückt vor“, „Steht, 3 Mann“, „Zerfällt in 0:42“, „Brennt noch 0:14“, „Niemand bedient“ |
+| Rat und Wirkung | „Vier Verteidiger stoßen eine leere Leiter in 6 s um.“, „Steine und Pech treffen die Ramme hart. Treib die Mauer vorher leer.“, „Innerhalb der Linie trifft sie nicht.“, „Unter dem Dach trifft euch kaum ein Pfeil.“, „Von der Mauer 26 m statt 20 m weit.“, „Brennt 15 s, auch unter deinen Leuten“, „Brennendes Gerät verliert 20 Trefferpunkte je Sekunde.“, „Unter Bienen schießt, schlägt und bedient niemand.“, „Trupps auf der Mauer stoßen Leitern von selbst um.“, „Steine: 40 Schaden am Gerät, alle 6 s.“, „Schutzdach oben: nur jeder vierte Pfeil kommt durch.“, „Dein Tor fängt Feuer.“ und „Deine Palisade fängt Feuer.“ (Vorschau Pech, wenn eines der fünf Felder eigenes Holz trifft) |
+| Meldungen | „Deine Ramme brennt. Lösch sie.“, „Deine Palisade brennt.“, „Dein Tor brennt.“, „Leitern an deiner Mauer.“, „Eine Ramme schlägt gegen dein Tor.“ oder „… deine Mauer.“, „Eine Schleuder beschießt deine Mauer.“, „Deine Leiter ist gefallen.“, „Deine Schleuder ist zerstört.“, „Niemand bedient deine Ramme. Sie zerfällt.“, „Deine Ramme ist fertig.“, „Deine Leute sind auf der Mauer.“, „Das Feuer ist gelöscht.“ |
+
+### 19.3 Bilder und Zeichen
+
+- 15 Weltbilder `siege-*.jpg` (1800 x 1125) und fünf Kacheln `ladder`, `ram`, `sling`, `shelter`, `postern`, selbst gerendert (`render-source/siege/`), zusammen unter 5 MB.
+- Gerät aus Balken, Bohlen und Seilen, von sichtbaren Leuten bedient. Die Ramme hängt offen im Bock, das Schutzdach ist ein eigenes Gerät. Die Schleuder hat Arm, Gegengewicht und Schlinge.
+- Feuer mit Rauch und Glut, Bienen als kleiner Schwarm, der Einschlag als Staub an der Mauer.
+- Zehn Zeichen `siege-ladder`, `-ram`, `-sling`, `-roof`, `-pitch`, `-bees`, `-stones`, `-push`, `-postern`, `-sally`, selbst gezeichnet, geprüft bei 24 und 48 px. Brennt und Löschen nutzen `welt-brand` und `welt-geloescht`.
+- Bei 1280 x 720 verdecken die Tafeln unten einen Teil von Ramme und Schleuder; der Spieler schiebt die Karte.
+- Im Spiel: Bis 1500 px Breite sind acht Kacheln schmaler und ohne das Wort „schwach“, die Zeichen bleiben. „Löschen“ in der Tafel wählt zuerst eigenes Gerät und eigene Mauern, dann Feuer am Boden, nie das selbst geworfene Pech. Die Erklärung der ersten Kachel ist nach rechts gerückt, damit sie im Bild bleibt.

@@ -3,8 +3,10 @@
 import {
 	type BuildingKind,
 	type BuildingState,
+	type GearState,
 	HUMAN,
 	METERS_PER_TILE,
+	type Siege,
 	type Snapshot,
 	type WallPiece,
 	type Walls,
@@ -26,6 +28,7 @@ export interface PickWorld {
 	/** Without them nobody stands on a wall. */
 	crown?: Crown;
 	walls?: Walls | null;
+	siege?: Siege | null;
 }
 
 /** Radius around a figure in CSS pixels: a target of 44 pixels for a whole man. */
@@ -171,6 +174,32 @@ function hitWall(
 	);
 }
 
+/** Half the width of a device in metres, and its height. Ladders are hard to hit exactly. */
+const GEAR_BOX: Record<GearState["kind"], readonly [number, number]> = {
+	ladder: [1.1, 2],
+	ram: [1.9, 3.4],
+	sling: [2, 4.2],
+	shelter: [2, 3.2],
+};
+/** A ladder at a wall reaches as high as the wall. */
+const LADDER_TOP = 6;
+
+function hitGear(
+	{ rig, ground }: PickWorld,
+	{ x, y, kind, isStanding }: GearState,
+	ray: ArrayLike<number>,
+): number | null {
+	const [half, height] = GEAR_BOX[kind];
+	const [mx, mz] = [x * METERS_PER_TILE, y * METERS_PER_TILE];
+	const base = ground.heightAt(x, y);
+	return hitBox(
+		rig.eye.position,
+		ray,
+		[mx - half, base - 0.5, mz - half],
+		[mx + half, base + (isStanding ? LADDER_TOP : height), mz + half],
+	);
+}
+
 export function pickAt(
 	world: PickWorld,
 	screenX: number,
@@ -228,6 +257,15 @@ export function pickAt(
 			wall = piece.id;
 		}
 	}
+	let gear = -1;
+	for (const each of world.siege?.gear ?? []) {
+		const distance = hitGear(world, each, ray);
+		if (distance !== null && distance < nearest) {
+			nearest = distance;
+			gear = each.id;
+		}
+	}
+	if (gear >= 0) return { type: "gear", id: gear, ...at };
 	if (wall >= 0) return { type: "wall", id: wall, ...at };
 	if (building >= 0) return { type: "building", id: building, ...at };
 	return point && { type: "ground", ...point };

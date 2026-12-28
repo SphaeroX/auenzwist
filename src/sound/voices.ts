@@ -10,6 +10,11 @@ export const VOICES = [
 	"timber",
 	"mason",
 	"collapse",
+	"sling",
+	"impact",
+	"ram",
+	"fire",
+	"bees",
 ] as const;
 export type Voice = (typeof VOICES)[number];
 
@@ -131,6 +136,66 @@ const RECIPES: Readonly<Record<Voice, Recipe>> = {
 		noise: [0.95, 0.42, 0.86],
 		strokes: [0, 0.08, 0.17, 0.3, 0.42, 0.57, 0.7],
 		peak: 0.9,
+	},
+	// The arm creaks, swings up and strikes its stop; the sling hisses behind.
+	sling: {
+		seconds: 0.92,
+		tones: [
+			[72, 0.6, 0.26],
+			[118, 0.5, 0.18],
+			[263, 0.2, 0.09],
+		],
+		noise: [0.4, 0.3, 0.7],
+		strokes: [0, 0.22, 0.27],
+		peak: 0.8,
+	},
+	// A stone of a hundredweight on masonry, then rubble.
+	impact: {
+		seconds: 0.85,
+		tones: [
+			[54, 0.8, 0.3],
+			[97, 0.4, 0.16],
+			[388, 0.14, 0.05],
+		],
+		noise: [0.9, 0.22, 0.74],
+		strokes: [0, 0.13, 0.24, 0.41],
+		peak: 0.9,
+	},
+	// A log with an iron head: the boards boom, the chains rattle after.
+	ram: {
+		seconds: 0.7,
+		tones: [
+			[63, 0.8, 0.28],
+			[127, 0.55, 0.16],
+			[540, 0.12, 0.05],
+		],
+		noise: [0.5, 0.07, 0.68],
+		strokes: [0, 0.16],
+		peak: 0.85,
+	},
+	// Pitch burns with a low rush, and wood cracks in it.
+	fire: {
+		seconds: 0.95,
+		tones: [
+			[1320, 0.1, 0.012],
+			[760, 0.12, 0.018],
+		],
+		noise: [0.5, 0.16, 0.8],
+		strokes: [0, 0.07, 0.19, 0.26, 0.4, 0.47, 0.63, 0.74],
+		peak: 0.42,
+	},
+	// Many wings, none quite in tune with the next.
+	bees: {
+		seconds: 0.97,
+		tones: [
+			[212, 0.4, 1.9],
+			[227, 0.36, 1.7],
+			[241, 0.3, 1.8],
+			[455, 0.16, 1.4],
+		],
+		noise: [0.05, 0.8, 0.5],
+		strokes: [0, 0.31, 0.58],
+		peak: 0.34,
 	},
 };
 

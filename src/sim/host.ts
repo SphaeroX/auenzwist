@@ -3,6 +3,7 @@ import type {
 	Engine,
 	FolkAccess,
 	LandAccess,
+	SiegeAccess,
 	StateAccess,
 	TradeAccess,
 	WallAccess,
@@ -12,7 +13,7 @@ import type {
 } from "./engine";
 import {
 	ALL_BUILDINGS,
-	ALL_REASONS,
+	ANSWERS,
 	COMMANDS,
 	DIFFICULTIES,
 	type FromWorker,
@@ -39,6 +40,7 @@ export class SimHost {
 	/** Revision of the ways that the display knows. */
 	private knownWays: number | undefined;
 	private knownWalls: number | undefined;
+	private knownSiege: number | undefined;
 	/** Squad whose field somebody looks at. */
 	private watched: number | null = null;
 
@@ -50,6 +52,7 @@ export class SimHost {
 				LandAccess &
 					WayAccess &
 					WallAccess &
+					SiegeAccess &
 					FolkAccess &
 					TradeAccess &
 					WarAccess &
@@ -156,6 +159,13 @@ export class SimHost {
 				);
 				if (id === undefined) throw new Error("no access to the walls");
 				this.answer(request, id);
+				break;
+			}
+			case "planSiege": {
+				const { kind, a = 0, b = 0, c = 0, d = 0 } = message.command;
+				const id = this.state?.planSiege?.(HUMAN, COMMANDS[kind], a, b, c, d);
+				if (id === undefined) throw new Error("no access to the siege");
+				this.answer(message.request, id);
 			}
 		}
 	}
@@ -172,6 +182,7 @@ export class SimHost {
 		});
 		this.knownWays = undefined;
 		this.knownWalls = undefined;
+		this.knownSiege = undefined;
 		this.sendSnapshot();
 	}
 
@@ -192,7 +203,7 @@ export class SimHost {
 	}
 
 	private answer(request: number, id: number): void {
-		const reason: Reason | undefined = ALL_REASONS[id];
+		const reason: Reason | undefined = ANSWERS[id];
 		if (!reason) throw new Error(`unknown reason ${id}`);
 		this.send({ type: "answer", request, reason });
 	}
@@ -212,9 +223,17 @@ export class SimHost {
 		return this.state?.walls?.();
 	}
 
+	private changedSiege(): Int32Array | undefined {
+		const revision = this.state?.siegeRevision?.();
+		if (revision === this.knownSiege) return undefined;
+		this.knownSiege = revision;
+		return this.state?.siege?.();
+	}
+
 	private sendSnapshot(): void {
 		const ways = this.changedWays();
 		const walls = this.changedWalls();
+		const siege = this.changedSiege();
 		const data = this.engine.snapshot();
 		if (data[SNAPSHOT_HEADER.winner] !== -1) this.running = false;
 		const folk = this.state?.folk?.();
@@ -228,6 +247,7 @@ export class SimHost {
 			data,
 			...(ways && { ways }),
 			...(walls && { walls }),
+			...(siege && { siege }),
 			...(folk && { folk }),
 			...(trade && { trade }),
 			...(war && { war }),

@@ -59,6 +59,25 @@ const PLACES = {
 	signWarning: [1024, 192, 128, 128],
 	signFall: [1152, 192, 128, 128],
 	signMend: [1280, 192, 128, 128],
+	signPush: [1408, 192, 128, 128],
+	signStones: [1536, 192, 128, 128],
+	signRoof: [1664, 192, 128, 128],
+	signDouse: [1792, 192, 128, 128],
+	clockFire: [1024, 320, 256, 144],
+	clockBees: [1280, 320, 256, 144],
+	planned: [1536, 320, 128, 128],
+	refused: [1664, 320, 128, 128],
+	digit0: [1024, 480, 40, 64],
+	digit1: [1064, 480, 40, 64],
+	digit2: [1104, 480, 40, 64],
+	digit3: [1144, 480, 40, 64],
+	digit4: [1184, 480, 40, 64],
+	digit5: [1224, 480, 40, 64],
+	digit6: [1264, 480, 40, 64],
+	digit7: [1304, 480, 40, 64],
+	digit8: [1344, 480, 40, 64],
+	digit9: [1384, 480, 40, 64],
+	colon: [1424, 480, 40, 64],
 } as const satisfies Record<string, readonly [number, number, number, number]>;
 export type SpriteName = keyof typeof PLACES;
 
@@ -289,6 +308,61 @@ function drawPlate(pen: Pen): void {
 	pen.translate(-16, -59);
 }
 
+/** Sign with an icon of the interface. */
+function drawIcon(pen: Pen, icon: CanvasImageSource | null): void {
+	drawPlate(pen);
+	if (icon) pen.drawImage(icon, 0, 0, 32, 32);
+}
+
+/** Wide plate, 96 by 54 with its point: the sign at the left, room for the time at the right. */
+function drawClock(pen: Pen, icon: CanvasImageSource | null): void {
+	pen.scale(256 / 96, 256 / 96);
+	pen.fillStyle = CHALK;
+	pen.strokeStyle = INK;
+	pen.lineWidth = 1;
+	for (const path of [
+		new Path2D("M42 43H54L48 52Z"),
+		new Path2D("M5 2H91Q94 2 94 5V41Q94 44 91 44H5Q2 44 2 41V5Q2 2 5 2Z"),
+	]) {
+		pen.fill(path);
+		pen.stroke(path);
+	}
+	if (icon) pen.drawImage(icon, 8, 7, 31, 31);
+}
+
+function drawDigit(pen: Pen, digit: string): void {
+	pen.fillStyle = INK;
+	pen.font = '700 58px "Alegreya Sans", "Segoe UI", sans-serif';
+	pen.textAlign = "center";
+	pen.textBaseline = "alphabetic";
+	pen.fillText(digit, 20, 50);
+}
+
+/** Tile of a plan on the ground: free ones in woad, others hatched in madder. */
+function drawPlan(pen: Pen, isFree: boolean): void {
+	pen.fillStyle = isFree ? "rgba(39,73,109,0.34)" : "rgba(142,42,35,0.3)";
+	pen.fillRect(4, 4, 120, 120);
+	const color = isFree ? WOAD : MADDER;
+	if (!isFree) {
+		pen.save();
+		pen.beginPath();
+		pen.rect(4, 4, 120, 120);
+		pen.clip();
+		pen.strokeStyle = color;
+		pen.lineWidth = 9;
+		pen.beginPath();
+		for (let x = -128; x < 128; x += 30) {
+			pen.moveTo(x, 128);
+			pen.lineTo(x + 128, 0);
+		}
+		pen.stroke();
+		pen.restore();
+	}
+	pen.strokeStyle = color;
+	pen.lineWidth = 12;
+	pen.strokeRect(10, 10, 108, 108);
+}
+
 /** Hill with an arrow upwards: this squad stands higher. */
 function drawHigher(pen: Pen): void {
 	drawPlate(pen);
@@ -460,6 +534,7 @@ function drawCloud(
 function drawAll(
 	pen: Pen,
 	crests: readonly (CanvasImageSource | null)[],
+	icons: readonly (CanvasImageSource | null)[],
 ): Record<SpriteName, () => void> {
 	const ringOf = (radius: number) => () => pen.arc(128, 128, radius, 0, 7);
 	const sign = (troop: TroopKind, house: 0 | 1) => () =>
@@ -503,6 +578,25 @@ function drawAll(
 				pen.lineTo(276, 32);
 			});
 		},
+		signPush: () => drawIcon(pen, icons[0] ?? null),
+		signStones: () => drawIcon(pen, icons[1] ?? null),
+		signRoof: () => drawIcon(pen, icons[2] ?? null),
+		signDouse: () => drawIcon(pen, icons[3] ?? null),
+		clockFire: () => drawClock(pen, icons[4] ?? null),
+		clockBees: () => drawClock(pen, icons[5] ?? null),
+		planned: () => drawPlan(pen, true),
+		refused: () => drawPlan(pen, false),
+		digit0: () => drawDigit(pen, "0"),
+		digit1: () => drawDigit(pen, "1"),
+		digit2: () => drawDigit(pen, "2"),
+		digit3: () => drawDigit(pen, "3"),
+		digit4: () => drawDigit(pen, "4"),
+		digit5: () => drawDigit(pen, "5"),
+		digit6: () => drawDigit(pen, "6"),
+		digit7: () => drawDigit(pen, "7"),
+		digit8: () => drawDigit(pen, "8"),
+		digit9: () => drawDigit(pen, "9"),
+		colon: () => drawDigit(pen, ":"),
 		plate() {
 			pen.fillStyle = "#fff";
 			pen.fillRect(0, 0, 64, 64);
@@ -691,6 +785,15 @@ function drawAll(
 	};
 }
 
+/** In the order in which `drawAll` takes them. */
+const ICON_FILES = [
+	"images/icons/siege-push.svg",
+	"images/icons/siege-stones.svg",
+	"images/icons/siege-roof.svg",
+	"images/icons/welt-geloescht.svg",
+	"images/icons/welt-brand.svg",
+	"images/icons/siege-bees.svg",
+];
 const CREST_FILES = [
 	"images/icons/crest-binsenfurt.svg",
 	"images/icons/crest-sturmhut.svg",
@@ -721,7 +824,8 @@ export async function drawAtlas(): Promise<{
 	canvas.height = SIZE;
 	const pen = canvas.getContext("2d", { willReadFrequently: true });
 	if (!pen) throw new Error("No 2D canvas");
-	const drawings = drawAll(pen, crests);
+	const icons = await Promise.all(ICON_FILES.map(loadCrest));
+	const drawings = drawAll(pen, crests, icons);
 	for (const [name, [x, y, w, h]] of Object.entries(PLACES)) {
 		pen.save();
 		pen.translate(x, y);

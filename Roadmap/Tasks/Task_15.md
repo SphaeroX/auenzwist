@@ -88,6 +88,8 @@ Der Task gilt erst als fertig, wenn alle Punkte erfüllt und durch Tests oder ei
 
 - **Aus Task_13 (2026-12-28):** Auf mittel bringen Mauern dem Spieler keinen messbaren Vorteil (42 ohne, 41 mit Palisade oder Stein von 48 Siegen), auf schwer schon (22, 34 und 31). Ein Steinring kostet rund 1500 Stein und schließt sich nur mit mehreren Steinbrüchen. Der Anfänger gewinnt auf schwer nur 14 bis 20 %.
 
+- **Aus Task_14 (2026-12-28):** Siegquoten unverändert: mittel 76, schwer 44, leicht 100 %. Der Computer baut weder Gerät noch Nebentor, das Holz dafür (10 bis 90 je Gerät) ist in seiner Wirtschaft nicht eingeplant.
+
 Taskspezifische Informationen während der Arbeit hier festhalten. Taskübergreifendes gehört in `Roadmap/README.md`.
 
 ## Abschluss-Checkliste

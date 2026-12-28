@@ -98,6 +98,8 @@ Der Task gilt erst als fertig, wenn alle Punkte erfüllt und durch Tests oder ei
 
 - **Aus Task_13 (2026-12-28):** Angreifer wählen den billigsten Weg, feindliche Stücke zählen darin nach ihren Trefferpunkten; Lücken werden also schon genutzt. Der Computer besetzt eigene Mauern noch nicht mit Schützen und baut keine Steinmauer.
 
+- **Aus Task_14 (2026-12-28):** Der Computer greift feindliches Gerät an, baut aber keines, wirft nichts und schaltet keine Steine ein. Am stärksten sind gemischte Verteidiger, bloße Leitern am schwächsten (26 bis 38 % Siege). Stürme ohne Gerät mit Schützen und Spießen gewinnen 64 bis 73 % und sind schnell vorbei.
+
 Taskspezifische Informationen während der Arbeit hier festhalten. Taskübergreifendes gehört in `Roadmap/README.md`.
 
 ## Abschluss-Checkliste

@@ -1,0 +1,125 @@
+/* Panel, preview and gear of a siege. From docs/design/screens/panels/siege.src.css, without the rules of the boards. */
+.azs-game-tafel.azs-siege-tafel {
+	align-items: stretch;
+	gap: 14px;
+	padding: 10px 12px 12px 14px;
+}
+.azs-siege-row {
+	display: flex;
+	gap: var(--space-2);
+}
+.azs-siege-row + .azs-siege-row {
+	padding-left: 14px;
+	border-left: 1px solid var(--limestone-400);
+}
+.azs-siege-tafel > .az-close {
+	align-self: center;
+}
+.azs-siege-tafel .azs-war-troop {
+	width: 172px;
+	padding-inline: 10px;
+}
+.azs-siege-tafel .azs-siege-throw {
+	width: 138px;
+}
+.azs-siege-tafel .azs-war-troop__top {
+	gap: 8px;
+}
+.azs-siege-tafel .azs-war-troop[aria-pressed="true"] {
+	background: var(--woad-100);
+	border-color: var(--ink);
+	box-shadow: var(--shadow-selected);
+}
+.azs-siege-tafel .azs-war-tip {
+	width: 300px;
+}
+/* The first tile stands at the edge of the page: its explanation begins where the tile does. */
+.azs-siege-row:first-of-type > :first-child .azs-war-tip {
+	--az-shift: 64px;
+}
+.azs-siege-tafel .azs-war-tip .az-tooltip__reason {
+	margin-top: 4px;
+	gap: 6px;
+}
+.azs-siege-tafel .azs-war-tip :is(dl, dd) {
+	margin: 0;
+}
+.azs-siege-tafel .azs-war-tip dl {
+	margin-top: 8px;
+}
+
+/* Preview of gear and throws */
+.azs-siege-aim .azs-lines {
+	gap: 6px;
+}
+.azs-siege-say {
+	width: 288px;
+	padding-left: var(--space-4);
+	border-left: 1px solid var(--limestone-400);
+}
+.azs-siege-say .azs-game-ok {
+	margin: 0;
+}
+.azs-siege-name {
+	display: flex;
+	align-items: center;
+	gap: var(--space-3);
+	min-height: 72px;
+}
+
+/* Chosen gear */
+.azs-siege-work {
+	min-width: 206px;
+}
+.azs-siege-work .ui-bar {
+	width: 190px;
+}
+.azs-siege-work [data-bad] {
+	color: var(--madder-600);
+}
+.azs-siege-gear .azs-wall-hp .ui-bar {
+	width: 160px;
+}
+
+@media (max-width: 1360px) {
+	/* The seven tiles of "Verteidigung" fit without turning the row. */
+	.azs-game-band .az-build-tiles.ui-tiles[data-few] {
+		grid-template-columns: repeat(var(--n), minmax(0, 128px));
+	}
+	.azs-game-tafel.azs-siege-tafel {
+		gap: 10px;
+		padding-inline: 10px;
+	}
+	.azs-siege-row {
+		gap: 6px;
+	}
+	.azs-siege-row + .azs-siege-row {
+		padding-left: 10px;
+	}
+	.azs-siege-tafel .azs-war-troop {
+		width: 160px;
+		padding-inline: 8px;
+	}
+	.azs-siege-tafel .azs-siege-throw {
+		width: 128px;
+	}
+	.azs-siege-say {
+		width: 262px;
+		padding-left: 12px;
+	}
+}
+
+/* Sappers on a wall have eight tiles: smaller ones, "schwach" stays in the explanation. */
+@media (max-width: 1500px) {
+	.azs-siege-tafel:has(> .azs-siege-row:nth-of-type(3)) {
+		& .azs-war-troop {
+			width: 142px;
+		}
+		& .azs-siege-throw {
+			width: 128px;
+		}
+		& .azs-war-vs:has(img, svg) > span:first-child {
+			display: none;
+		}
+	}
+}

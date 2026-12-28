@@ -48,6 +48,8 @@ import type { SpriteLayer } from "./sprites";
 const ANIMATION = "bakedVertexAnimationSettingsInstanced";
 const MAN = 1.8;
 const STANDING = ACTIVITIES.indexOf("stand");
+const WORKING = ACTIVITIES.indexOf("work");
+const FIGHTING = ACTIVITIES.indexOf("fight");
 const FALL_MS = 900;
 /** Fallen figures sink into the ground in their last moments. */
 const SINK_MS = 1200;
@@ -257,17 +259,21 @@ export function createCrowd(
 			};
 			for (let slot = 0; slot < figures.slots; slot++) {
 				if (!figures.alive[slot]) continue;
+				const id = figures.id[slot] as number;
+				// Who serves gear turns to it. In a fight and in death he is his own man.
+				const own = figures.activity[slot] as number;
+				const station = own < FIGHTING ? crown.stations.get(id) : undefined;
 				draw(
-					figures.id[slot] as number,
+					id,
 					figures.owner[slot] as number,
 					kindOfTroop(figures.troop[slot] as number),
 					(figures.x[slot] as number) + (crown.shiftX[slot] as number),
 					(figures.y[slot] as number) + (crown.shiftY[slot] as number),
-					figures.sin[slot] as number,
-					figures.cos[slot] as number,
+					station ? Math.sin(station.yaw) : (figures.sin[slot] as number),
+					station ? Math.cos(station.yaw) : (figures.cos[slot] as number),
 					figures.carries[slot] as number,
 					figures.fallen[slot] as number,
-					figures.activity[slot] as number,
+					crown.climbs(id) ? WORKING : (station?.activity ?? own),
 					figures.walked[slot] as number,
 					GAIT_NAMES[figures.gait[slot] as number] ?? "walk",
 					crown.lift[slot] as number,

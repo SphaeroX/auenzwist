@@ -24,6 +24,15 @@ import {
 	warning,
 	withTip,
 } from "./common";
+import {
+	aimPanel,
+	gearPanel,
+	siegeButton,
+	siegeHint,
+	siegeNotes,
+	siegePanel,
+	siegeWork,
+} from "./siege-panel";
 import { TROOP_ICONS } from "./training-panel";
 
 /** A squad that has stopped this near to the wall of its castle still counts as at home. */
@@ -43,7 +52,7 @@ export function squadPanel(match: Match, squads: SquadState[]): VNode {
 		{ class: "azs-game-stack" },
 		!match.overlay && notes(match, squads),
 		match.overlay === "groups" && groupChoice(match),
-		strength(match, squads),
+		upper(match, squads),
 		h(
 			"section",
 			{
@@ -96,6 +105,16 @@ export function squadPanel(match: Match, squads: SquadState[]): VNode {
 			),
 		),
 	);
+}
+
+/** The siege takes the place of the strength while it is open or gear is served. */
+function upper(match: Match, squads: SquadState[]): VNode {
+	const { siege } = match;
+	if (siege?.aim) return aimPanel(match, siege, siege.aim);
+	if (siege?.isOpen && siege.able.length > 0) return siegePanel(match, siege);
+	const gear = siege?.served;
+	if (siege && gear) return gearPanel(match, siege, gear);
+	return strength(match, squads);
 }
 
 /** What matters most right now; in peace how to give orders. */
@@ -151,7 +170,15 @@ function notes(match: Match, squads: SquadState[]): VNode {
 				: t("squad.mergedMany", { count, figures });
 		list.push(note("war-rally", text));
 	}
-	if (list.length === 0 || match.several) {
+	const isAiming = !!match.siege?.aim;
+	if (isAiming) list.length = 0;
+	for (const { sign, text, tone } of siegeNotes(match, squads)) {
+		list.push(note(sign, text, tone));
+	}
+	const ofSiege = match.several ? null : siegeHint(match);
+	if (ofSiege) {
+		list.unshift(h("p", { class: "azs-game-hint label" }, ofSiege));
+	} else if (list.length === 0 || match.several) {
 		const isSapper = squads.every(({ kind }) => kind === "sapper");
 		const work = match.hasDamagedWall
 			? "squad.hint.mendWall"
@@ -269,19 +296,26 @@ function strength(match: Match, squads: SquadState[]): VNode {
 				t("squad.mergeHint"),
 				match.mergeBlock,
 			),
+			siegeButton(match),
 		),
 		h(
 			"div",
 			{ class: "azs-lines azs-war-lines" },
 			...(flightLines(match, squads) ?? strengthLines(match, squads)),
 		),
-		work(match, squads) ?? effect(match, squads),
+		inSiege(match) ?? work(match, squads) ?? effect(match, squads),
 	);
 }
 
 const lines = (...children: (VNode | false)[]) =>
 	h("div", { class: "azs-lines azs-war-lines azs-war-form" }, ...children);
 const dim = (text: string) => h("span", { class: "caption azs-dim" }, text);
+
+/** What it does against ladders, fire and gear. */
+function inSiege(match: Match): VNode | null {
+	const parts = siegeWork(match);
+	return parts && lines(...parts);
+}
 
 /** Where the simulation no longer lets a squad leave the field: `is_safe` in `war.rs`. */
 function isAtRefuge(match: Match, { order, x, y }: SquadState): boolean {

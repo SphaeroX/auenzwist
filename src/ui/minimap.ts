@@ -78,6 +78,8 @@ export interface MapMarks {
 	ways?: readonly { tiles: readonly Point[]; isReady: boolean }[];
 	/** Pieces of walls, gates and towers of both sides. */
 	walls?: readonly WallPiece[];
+	/** Siege gear of both sides. */
+	gear?: readonly (Point & { owner: number })[];
 	/** Marker of the keyboard, in tiles. */
 	marker: Point | null;
 }
@@ -117,6 +119,7 @@ export function drawMap(
 	drawWalls(context, map, picture, marks, color);
 	drawBuildings(context, map, picture, marks, color);
 	drawNames(context, map, picture, marks, color);
+	drawGear(context, at, marks, color);
 	drawSquads(context, at, marks, color);
 	drawNumbers(context, picture, at, marks, color);
 	drawView(context, at, marks, color);
@@ -355,6 +358,40 @@ function overlap(a: Box, b: Box): number {
 	const wide = Math.min(a.x1, b.x1) - Math.max(a.x0, b.x0);
 	const high = Math.min(a.y1, b.y1) - Math.max(a.y0, b.y0);
 	return Math.max(0, wide) * Math.max(0, high);
+}
+
+/** Half the edge of a mark for gear. It lies below its squad, so it stands out around it. */
+const GEAR_MARK = 6;
+
+/** Gear is a frame with a cross of beams, in the colour of its house. */
+function drawGear(
+	context: CanvasRenderingContext2D,
+	at: At,
+	{ gear = [] }: MapMarks,
+	color: Color,
+): void {
+	for (const { x, y, owner } of gear) {
+		const { x: left, y: top } = at(x, y);
+		for (const [ink, width] of [
+			[color("--parchment-100"), 5],
+			[color(houseToken(owner)), 2],
+		] as const) {
+			context.beginPath();
+			context.rect(
+				left - GEAR_MARK,
+				top - GEAR_MARK,
+				GEAR_MARK * 2,
+				GEAR_MARK * 2,
+			);
+			context.moveTo(left - GEAR_MARK, top - GEAR_MARK);
+			context.lineTo(left + GEAR_MARK, top + GEAR_MARK);
+			context.moveTo(left + GEAR_MARK, top - GEAR_MARK);
+			context.lineTo(left - GEAR_MARK, top + GEAR_MARK);
+			context.strokeStyle = ink;
+			context.lineWidth = width;
+			context.stroke();
+		}
+	}
 }
 
 function drawSquads(

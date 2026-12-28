@@ -4,6 +4,7 @@ use crate::data::{Activity, BODY, ELBOW_ROOM, Formation, Order, Troop};
 use crate::field::{Field, FieldKey, SharedField};
 use crate::math::{Point, TURN, UNIT, heading, turn_between};
 use crate::path::{self, FAR, STEP};
+use crate::siege::{BEES_REACH, CARRY_SPEED};
 use crate::sim::{Sim, Soldier, Squad};
 use std::ops::Range;
 
@@ -266,10 +267,11 @@ impl Sim {
     /// Speed of a squad on the ground at a point.
     fn pace(&self, squad: usize, at: Point) -> i32 {
         let squad = &self.squads[squad];
-        self.walk().speed_at(
-            squad.kind.data().speed * squad.formation.data().speed / 100,
-            at,
-        )
+        let mut speed = squad.kind.data().speed * squad.formation.data().speed / 100;
+        if self.carries(squad.id) {
+            speed = speed.min(CARRY_SPEED);
+        }
+        self.walk().speed_at(speed, at)
     }
 
     /// Squads sent to the same place at the same time go as fast as the slowest of them,
@@ -342,6 +344,9 @@ impl Sim {
         const STRAY: i32 = 2 * UNIT;
         /// In a squad at rest nobody looks for a way to his place for longer than this.
         const GIVES_UP: i32 = 100;
+        if self.dodges_bees(squad, at, crowd) {
+            return;
+        }
         let count = self.members(self.squads[squad].id).len();
         let state = &self.squads[squad];
         let (anchor, facing) = (state.anchor, state.facing);
@@ -355,8 +360,13 @@ impl Sim {
             && state.foe.is_none()
             && anchor == state.target
             && matches!(state.order, Order::Idle | Order::Hold);
-        let gives_up = soldier.blocked > 20 && gap <= CROWDED;
-        if gap <= LOOSE || gives_up || (settles && soldier.blocked > GIVES_UP) {
+        let gives_up =
+            (soldier.blocked > 20 && gap <= CROWDED) || (settles && soldier.blocked > GIVES_UP);
+        // At the foot of a ladder everybody waits for his turn, however long it takes.
+        let waits_for_ladder = self.walls.craft.shown[soldier.owner]
+            && self.walk().is_crown_at(slot)
+            && !self.walls.is_up(soldier.id);
+        if gap <= LOOSE || (gives_up && !waits_for_ladder) {
             let soldier = &mut self.soldiers[at];
             soldier.heading = facing;
             soldier.activity = Activity::Stand;
@@ -481,6 +491,7 @@ impl Sim {
     fn put(&mut self, at: usize, pos: Point, crowd: &mut Crowd) {
         crowd.remove(at, self.soldiers[at].pos);
         crowd.insert(at, pos);
+        self.take_ladder(at, pos);
         self.climb(at, pos);
         self.soldiers[at].pos = pos;
     }
@@ -491,13 +502,102 @@ impl Sim {
         if self.walls.pieces.is_empty() {
             return crowd.has_room(&self.soldiers, next, Some(at), |_| true);
         }
-        if self.strays_up(at, next) {
+        if self.strays_up(at, next) || self.is_ladder_taken(at, next) {
             return false;
         }
         let is_up = self.is_up_at(at, next);
         crowd.has_room(&self.soldiers, next, Some(at), |other| {
             self.walls.is_up(other.id) == is_up
         })
+    }
+
+    /// Out of a swarm, on the same level. Whoever belongs into one waits beside it. True if
+    /// bees keep the man from everything else. A squad on the march hurries on.
+    pub(crate) fn dodges_bees(&mut self, squad: usize, at: usize, crowd: &mut Crowd) -> bool {
+        const AWAY: [i32; 7] = [0, 128, -128, 256, -256, 384, -384];
+        const PACE: i32 = 80;
+        let Squad { anchor, target, .. } = self.squads[squad];
+        let marches =
+            anchor != target && matches!(self.squads[squad].order, Order::Move | Order::Retreat);
+        if marches || !self.is_stung(squad, at) {
+            return false;
+        }
+        let pos = self.soldiers[at].pos;
+        self.soldiers[at].activity = Activity::Stand;
+        let Some(swarm) = self.swarm_around(pos) else {
+            return true;
+        };
+        let is_up = self.walls.is_up(self.soldiers[at].id);
+        let away = heading(pos.x - swarm.x, pos.y - swarm.y);
+        let next = AWAY
+            .into_iter()
+            .map(|turn| pos.offset(away + turn, PACE))
+            .find(|&next| {
+                path::can_step(self.walk(), pos, next)
+                    && self.walk().is_crown_at(next) == self.walk().is_crown_at(pos)
+                    && self.is_up_at(at, next) == is_up
+                    && self.has_room(crowd, at, next)
+            });
+        if let Some(next) = next {
+            debug_assert!(next.within(pos, BEES_REACH));
+            self.put(at, next, crowd);
+            self.soldiers[at].heading = away;
+            self.soldiers[at].activity = Activity::Walk;
+        }
+        true
+    }
+
+    /// One step out of burning ground, to the nearest place that is free. The ground under him
+    /// is closed for everybody else, so the usual steps do not lead out of it.
+    pub(crate) fn leave_fire(&mut self, at: usize, burning: &[usize], crowd: &mut Crowd) {
+        const PACE: i32 = 110;
+        const RINGS: i32 = 3;
+        const DETOURS: [i32; 7] = [0, 100, -100, 200, -200, 300, -300];
+        let pos = self.soldiers[at].pos;
+        let (x, y) = pos.tile();
+        let is_free =
+            |place: Point| path::can_stand(self.walk(), place) && !self.walk().is_crown_at(place);
+        let goal = (y - RINGS..=y + RINGS)
+            .flat_map(|y| (x - RINGS..=x + RINGS).map(move |x| Point::tile_center(x, y)))
+            .filter(|&place| is_free(place))
+            .min_by_key(|place| place.dist2(pos));
+        let Some(goal) = goal else {
+            return;
+        };
+        let direct = heading(goal.x - pos.x, goal.y - pos.y);
+        let next = DETOURS
+            .into_iter()
+            .map(|detour| pos.offset(direct + detour, PACE))
+            .find(|&next| {
+                let burns = self
+                    .walk()
+                    .tile_of(next)
+                    .is_some_and(|t| burning.contains(&t));
+                (burns || is_free(next)) && self.has_room(crowd, at, next)
+            });
+        if let Some(next) = next {
+            self.put(at, next, crowd);
+            self.soldiers[at].heading = direct;
+            self.soldiers[at].activity = Activity::Walk;
+        }
+    }
+
+    /// Puts a man on free ground as near to a point as there is room.
+    pub(crate) fn set_down(&mut self, at: usize, near: Point, crowd: &mut Crowd) {
+        const RINGS: i32 = 6;
+        const STEP: i32 = BODY + BODY / 8;
+        let next = (0..=RINGS)
+            .flat_map(|ring| (0..8 * ring.max(1)).map(move |turn| (ring, turn)))
+            .map(|(ring, turn)| near.offset(turn * TURN / (8 * ring.max(1)), ring * STEP))
+            .find(|&next| {
+                path::can_stand(self.walk(), next)
+                    && !self.walk().is_crown_at(next)
+                    && self.has_room(crowd, at, next)
+            })
+            .unwrap_or(near);
+        crowd.remove(at, self.soldiers[at].pos);
+        crowd.insert(at, next);
+        self.soldiers[at].pos = next;
     }
 
     pub(crate) fn step_soldier(&mut self, at: usize, goal: Point, speed: i32, crowd: &mut Crowd) {
@@ -582,6 +682,10 @@ impl Sim {
         let me = &soldiers[at];
         // Nobody gets into ground that was closed under somebody.
         if !path::can_stand(self.walk(), me.pos) {
+            return false;
+        }
+        // On a ladder there is no room for two.
+        if self.ladder_between(me.owner, me.pos, next).is_some() {
             return false;
         }
         let blocker = crowd.find(next, BODY, |other| {

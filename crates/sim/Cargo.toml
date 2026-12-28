@@ -441,3 +441,63 @@ path = "../../tests/sim/walls_rules.rs"
 [[test]]
 name = "walls_strength"
 path = "../../tests/sim/walls_strength.rs"
+
+[[test]]
+name = "siege_play"
+path = "../../tests/sim/siege_play.rs"
+
+[[test]]
+name = "siege_gear"
+path = "../../tests/sim/siege_gear.rs"
+
+[[test]]
+name = "siege_ladder"
+path = "../../tests/sim/siege_ladder.rs"
+
+[[test]]
+name = "siege_fields"
+path = "../../tests/sim/siege_fields.rs"
+
+[[test]]
+name = "siege_fire"
+path = "../../tests/sim/siege_fire.rs"
+
+[[test]]
+name = "siege_sling"
+path = "../../tests/sim/siege_sling.rs"
+
+[[test]]
+name = "siege_counters"
+path = "../../tests/sim/siege_counters.rs"
+
+[[test]]
+name = "siege_save"
+path = "../../tests/sim/siege_save.rs"
+
+[[test]]
+name = "siege_stuck"
+path = "../../tests/sim/siege_stuck.rs"
+
+[[test]]
+name = "siege_bounds"
+path = "../../tests/sim/siege_bounds.rs"
+
+[[test]]
+name = "siege_recording"
+path = "../../tests/sim/siege_recording.rs"
+
+[[test]]
+name = "siege_balance"
+path = "../../tests/sim/siege_balance.rs"
+
+[[test]]
+name = "siege_performance"
+path = "../../tests/sim/siege_performance.rs"
+
+[[test]]
+name = "siege_opponent"
+path = "../../tests/sim/siege_opponent.rs"
+
+[[test]]
+name = "siege_climb"
+path = "../../tests/sim/siege_climb.rs"

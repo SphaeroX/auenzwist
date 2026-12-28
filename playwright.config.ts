@@ -17,6 +17,8 @@ const DEMO = [
 	"**/mood-window.spec.ts",
 	"**/pages.spec.ts",
 	"**/settings.spec.ts",
+	"**/siege-determinism.spec.ts",
+	"**/siege.spec.ts",
 	"**/trade-bar.spec.ts",
 	"**/trade-determinism.spec.ts",
 	"**/trade.spec.ts",

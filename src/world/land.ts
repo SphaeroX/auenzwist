@@ -92,6 +92,8 @@ export interface Land {
 	layWays(ways: readonly LaidWay[], changed: readonly Tile[]): void;
 	/** Looks where soldiers are, for whom things make way. */
 	watch(snapshot: Snapshot): void;
+	/** Other places that must be seen: siege gear, also as a plan. */
+	show(places: readonly Man[]): void;
 	update(eye: Eye, seconds: number, settings: QualitySettings): void;
 }
 
@@ -305,6 +307,7 @@ export function createLand(
 		return manner ? [{ plant, way: new MakeWay(...manner) }] : [];
 	});
 	let men: readonly Man[] = [];
+	let places: readonly Man[] = [];
 	let last: number | null = null;
 	let sinceLook = LOOK;
 	let sinceStep = 0;
@@ -315,7 +318,8 @@ export function createLand(
 		if (sinceLook >= LOOK) {
 			sinceLook = 0;
 			const view = viewOf(eye);
-			for (const { way } of yielding) way.watch(men, view);
+			const all = places.length > 0 ? [...men, ...places] : men;
+			for (const { way } of yielding) way.watch(all, view);
 			flock.watch(men);
 		}
 		for (const { plant, way } of sinceStep >= STEP ? yielding : []) {
@@ -384,6 +388,9 @@ export function createLand(
 		},
 		watch(snapshot) {
 			men = soldiersOf(snapshot);
+		},
+		show(next) {
+			places = next;
 		},
 		update(eye, seconds, settings) {
 			river.plugin.time = seconds;

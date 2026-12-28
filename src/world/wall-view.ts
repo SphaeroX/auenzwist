@@ -18,6 +18,7 @@ import {
 } from "../sim/protocol";
 import { Batch, createMesh } from "./batch";
 import { type Eye, sphereInView } from "./camera-rig";
+import { hoistFlag } from "./flags";
 import type { Ground } from "./ground";
 import { createRandom } from "./noise";
 import type { QualitySettings } from "./quality";
@@ -26,7 +27,7 @@ import type { SpriteName } from "./sprite-atlas";
 import type { SpriteLayers } from "./sprites";
 import { createSurfaceMaterial } from "./surface-material";
 import type { LinePreview, WallPreview } from "./view";
-import { WALL, type WallModelName, wallModel } from "./wall-models";
+import { TOWER_FLAG, WALL, type WallModelName, wallModel } from "./wall-models";
 import {
 	builtStairs,
 	type Run,
@@ -105,6 +106,10 @@ export interface WallView {
 	/** Ids of pieces. */
 	selected: readonly number[];
 	hovered: number | null;
+	/** Tells whether somebody goes through the postern of a tile. */
+	opens: (tile: Tile) => boolean;
+	/** Ids of gates that are posterns. */
+	setPosterns(ids: ReadonlySet<number>): void;
 	setWalls(walls: Walls, now: number): void;
 	/** Tick of the last snapshot: sites grow. */
 	watch(tick: number): void;
@@ -179,6 +184,7 @@ export function createWallView(
 	batchOf("wall", "ghost", fineDetail);
 
 	let walls: Walls | null = null;
+	let posterns: ReadonlySet<number> = new Set();
 	let tick = 0;
 	let shapes: WallShape[] = [];
 	let bits: Bit[] = [];
@@ -251,7 +257,9 @@ export function createWallView(
 	/** Everything that shows a standing or planned piece. */
 	const build = (
 		shape: WallShape,
-		piece: Pick<WallPiece, "part" | "stage" | "state">,
+		piece: Pick<WallPiece, "part" | "stage" | "state"> & {
+			isPostern?: boolean;
+		},
 		look: Look,
 		tone: number,
 	): Bit[] => {
@@ -269,6 +277,9 @@ export function createWallView(
 					: "tower";
 			const out = { x: -shape.inner.x, y: -shape.inner.y };
 			list.push(upright(model, middleOf(node), out, look, tone));
+		} else if (kind === "gate" && run && piece.isPostern) {
+			const worn = isBrittle ? 0.84 : isDamaged ? 0.92 : 1;
+			list.push(bent("posternShut", run, look, look === "done" ? worn : tone));
 		} else if (kind === "gate" && run) {
 			const wood = part === "palisadeGate" ? "palisadeGate" : "gate";
 			const leaves =
@@ -476,7 +487,8 @@ export function createWallView(
 				sites.push({ piece, bits: build(shape, piece, "rising", 0) });
 				continue;
 			}
-			const own = build(shape, piece, "done", 1);
+			const isPostern = posterns.has(piece.id);
+			const own = build(shape, { ...piece, isPostern }, "done", 1);
 			bitsOf.set(keyOf(piece), own);
 			bits.push(...own);
 			if (piece.becomes === "tower") {
@@ -536,7 +548,12 @@ export function createWallView(
 			plans.push(
 				...build(
 					{ ...shape, node: { ...shape.node, stairs: [] }, kind, runs },
-					{ part: part.part, stage: "intact", state: "automatic" },
+					{
+						part: part.part,
+						stage: "intact",
+						state: "automatic",
+						isPostern: part.isPostern ?? false,
+					},
 					"ghost",
 					1,
 				),
@@ -711,6 +728,15 @@ export function createWallView(
 		);
 	};
 
+	const flag = ({ eye, sprites }: WallInput, { node }: WallShape): void => {
+		const at = middleOf(node);
+		const y = ground.heightAt(at.x, at.y) + TOWER_FLAG;
+		const [x, z] = [at.x * METERS_PER_TILE, at.y * METERS_PER_TILE];
+		if (sphereInView(eye, x, y, z, 4)) {
+			hoistFlag(sprites, node.owner, x, y, z, eye.distance);
+		}
+	};
+
 	/** House colours for the shields. */
 	const clothOf = (owner: number): Tone =>
 		owner === HUMAN ? [0.1, 0.2, 0.36] : [0.42, 0.1, 0.08];
@@ -720,6 +746,13 @@ export function createWallView(
 		part: null,
 		selected: [],
 		hovered: null,
+		opens: () => false,
+		setPosterns(ids) {
+			const isSame =
+				ids.size === posterns.size && [...ids].every((id) => posterns.has(id));
+			posterns = ids;
+			if (!isSame) settle();
+		},
 		setWalls(next, now) {
 			if (walls) {
 				const before = new Map(walls.pieces.map((piece) => [piece.id, piece]));
@@ -755,7 +788,15 @@ export function createWallView(
 			plan();
 			for (const batch of batches.values()) batch.list.begin();
 			const cloth = clothOf(HUMAN);
-			for (const bit of bits) show(bit, input, cloth);
+			for (const bit of bits) {
+				const isOpen =
+					bit.model === "posternShut" &&
+					view.opens({
+						x: Math.floor(bit.x / METERS_PER_TILE),
+						y: Math.floor(bit.z / METERS_PER_TILE),
+					});
+				show(isOpen ? { ...bit, model: "posternOpen" } : bit, input, cloth);
+			}
 			if (walls) {
 				for (const { piece, bits: own } of sites) {
 					const part = piece.becomes ?? piece.part;
@@ -790,10 +831,14 @@ export function createWallView(
 						0.5,
 					);
 				}
-				for (const shape of shapes) {
+				for (const [i, shape] of shapes.entries()) {
+					const piece = walls.pieces[i];
+					if (!piece || posterns.has(piece.id)) continue;
 					if (shape.node.part === "gate" && shape.kind === "gate") {
 						crest(input, shape);
 					}
+					const isWhole = piece.isUp && piece.stage !== "brittle";
+					if (shape.kind === "tower" && isWhole) flag(input, shape);
 				}
 			}
 			falls = falls.filter(({ at }) => now - at < FALL_SIGN_MS);

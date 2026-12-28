@@ -348,7 +348,9 @@ export function createMarks(
 						ringOnTop(sprites, slot, x, y, lift, width);
 						continue;
 					}
-					lay(sprites, "ring", x, y, width, width, 0, WHITE, 1);
+					const shownX = x + (crown.shiftX[slot] as number);
+					const shownY = y + (crown.shiftY[slot] as number);
+					lay(sprites, "ring", shownX, shownY, width, width, 0, WHITE, 1);
 				}
 			}
 			const signs = (snapshot?.squads ?? []).map((squad) => {
@@ -505,6 +507,7 @@ export function createMarks(
 						at,
 						from + (reached - from) * share,
 						arrowHeights(snapshot, i, id),
+						crown,
 						// Too thin to be seen from far away.
 						1 + 1.1 * smoothstep(40, 170, eye.distance),
 					);
@@ -538,14 +541,19 @@ function writeArrow(
 	share: number,
 	/** Without it the arrow flies from chest to chest. */
 	path: ArrowHeights | null,
+	crown: Crown,
 	size: number,
 ): void {
 	const tile = (offset: number): number =>
 		(data[at + offset] as number) / UNITS_PER_TILE;
 	const [x0, y0] = [tile(PROJECTILE.fromX), tile(PROJECTILE.fromY)];
 	const [x1, y1] = [tile(PROJECTILE.toX), tile(PROJECTILE.toY)];
-	const from = path?.start ?? ground.heightAt(x0, y0) + CHEST;
-	const to = path?.end ?? ground.heightAt(x1, y1) + CHEST;
+	// The simulation knows only the ground below; men on a wall stand higher.
+	const [above, below] = [crown.topAt(x0, y0), crown.topAt(x1, y1)];
+	const start = path?.start ?? ground.heightAt(x0, y0) + CHEST;
+	const end = path?.end ?? ground.heightAt(x1, y1) + CHEST;
+	const from = above === null ? start : above + CHEST;
+	const to = below === null ? end : below + CHEST;
 	const dx = (x1 - x0) * METERS_PER_TILE;
 	const dz = (y1 - y0) * METERS_PER_TILE;
 	const flat = Math.hypot(dx, dz) || 1;

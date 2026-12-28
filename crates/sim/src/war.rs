@@ -99,6 +99,8 @@ impl Sim {
         squad.flight_since = tick;
         squad.formation = Formation::Line;
         squad.refill = None;
+        let id = squad.id;
+        self.let_go(id);
         self.retreat(at);
     }
 
@@ -210,7 +212,7 @@ impl Sim {
     /// Whether an ordered attack, or work on an own building, still has a purpose.
     pub(crate) fn is_work_left(&self, owner: usize, goal: Foe) -> bool {
         match goal {
-            Foe::Squad(_) => true,
+            Foe::Squad(_) | Foe::Gear(_) => true,
             Foe::Building(id) => !self.is_own_building(owner, id) || self.needs_hands(id),
             Foe::Wall(id) => !self.is_own_wall(owner, id) || self.needs_mending(id),
         }

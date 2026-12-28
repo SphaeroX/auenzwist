@@ -5,9 +5,10 @@ use crate::data::{
     OpponentData, Order, Reason, SECOND, Troop, Ware, command,
 };
 use crate::field::FieldKey;
+use crate::lines::pack_tile;
 use crate::math::{Point, UNIT};
 use crate::path::{FAR, STEP};
-use crate::sim::{Foe, Sim, Squad};
+use crate::sim::{Building, Foe, Sim, Squad};
 use crate::store::stored;
 use crate::trade::{LOT, buy_price};
 
@@ -433,6 +434,7 @@ impl Opponent {
     }
 
     fn defend(&mut self, sim: &mut Sim) {
+        self.answer_siege(sim);
         let Some(&intruder) = sim.intruders(self.player).first() else {
             return;
         };
@@ -443,6 +445,61 @@ impl Opponent {
             if is_free {
                 self.order(sim, command::ATTACK_SQUAD, id, intruder, 0);
             }
+        }
+    }
+
+    /// Falls upon gear before the castle, puts out what burns and drops stones from the wall.
+    fn answer_siege(&self, sim: &mut Sim) {
+        /// How far around the castle it looks after things.
+        const HOME: i32 = 24 * UNIT;
+        if !sim.is_under_siege() {
+            return;
+        }
+        let Some(castle) = sim.castle(self.player).map(Building::center) else {
+            return;
+        };
+        for (squad, is_on) in sim.stones_wanted(self.player) {
+            self.order(sim, command::DROP_STONES, squad, i32::from(is_on), 0);
+        }
+        let mut free: Vec<i32> = self
+            .squads_at_home(sim)
+            .into_iter()
+            .filter(|&id| {
+                let is_resting = sim.squad(id).is_some_and(|squad| {
+                    let rests = matches!(squad.order, Order::Idle | Order::Move);
+                    squad.foe.is_none() && rests && !squad.flees
+                });
+                // Whoever holds the wall stays there.
+                let is_up = sim.squad_index(id).is_some_and(|at| sim.is_on_top(at));
+                is_resting && !is_up && !sim.serves(id)
+            })
+            .collect();
+        for place in sim.burning_places(self.player, castle, HOME) {
+            let next = free
+                .iter()
+                .filter_map(|&id| sim.squad(id))
+                .filter(|squad| squad.kind.data().spacing <= 100)
+                .min_by_key(|squad| (squad.anchor.dist2(place), squad.id))
+                .map(|squad| squad.id);
+            let Some(next) = next else {
+                break;
+            };
+            let tile = pack_tile(place.tile());
+            if self.order(sim, command::DOUSE, next, tile, 0) == Reason::Ok {
+                free.retain(|&id| id != next);
+            }
+        }
+        // Riders first: they are there before the crew has found its feet.
+        free.sort_by_key(|&id| {
+            let squad = sim.squad(id);
+            squad.is_none_or(|squad| squad.kind.data().spacing <= 100)
+        });
+        for (gear, id) in sim
+            .hostile_gear(self.player, castle, HOME)
+            .into_iter()
+            .zip(free)
+        {
+            self.order(sim, command::ATTACK_GEAR, id, gear, 0);
         }
     }
 

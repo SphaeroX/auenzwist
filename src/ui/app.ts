@@ -3,7 +3,7 @@ import { t } from "../i18n";
 import { KeyBindings } from "../input/bindings";
 import { WorldInput } from "../input/world-input";
 import { createSimClient } from "../sim/client";
-import { DIFFICULTIES, type WallSimClient, type Ways } from "../sim/protocol";
+import { DIFFICULTIES, type SiegeSimClient, type Ways } from "../sim/protocol";
 import { createBattleSound } from "../sound/battle-sound";
 import { SoundSettings } from "../sound/sound-settings";
 import { createWorldView } from "../world/create-view";
@@ -184,7 +184,7 @@ function focusOpener(root: HTMLElement, name: string): void {
 }
 
 /** The ways come right behind the answer to the start. */
-function firstWays(sim: WallSimClient): Promise<Ways> {
+function firstWays(sim: SiegeSimClient): Promise<Ways> {
 	return new Promise((resolve, reject) => {
 		const stop = sim.onWays((ways) => {
 			resolve(ways);
@@ -204,7 +204,7 @@ interface MatchExits {
 /** Runs one match and returns what ends it. */
 async function runMatch(
 	root: HTMLElement,
-	sim: WallSimClient,
+	sim: SiegeSimClient,
 	{ seed, difficulty, guide, land = SMALL_LAND }: StartState,
 	settings: KeySettings,
 	{ tempo, wayField = false }: PageOptions,
@@ -285,6 +285,10 @@ async function runMatch(
 		world.setWalls?.(walls);
 		sound.hearWalls(walls);
 	});
+	const stopSiege = sim.onSiege((siege) => {
+		world.setSiege?.(siege);
+		sound.hearSiege(siege);
+	});
 	sim.onFailure((message) => exits.failed(t("failed.text"), message));
 	const hud = new Hud(layer, canvas, match, world, drawn, settings, exits);
 	const input = new WorldInput(canvas, match, world);
@@ -331,6 +335,7 @@ async function runMatch(
 		sound.dispose();
 		stopWays();
 		stopWalls();
+		stopSiege();
 		match.dispose();
 		sim.dispose();
 		world.dispose();

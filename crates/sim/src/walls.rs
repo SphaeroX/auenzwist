@@ -12,6 +12,7 @@ use crate::ground::Ground;
 use crate::lines::unpack_tile;
 use crate::math::{Point, UNIT};
 use crate::path::{CROWN, FAR, GATE, NEIGHBOURS, Walk, joined};
+use crate::siege::{Craft, POSTERN_COST};
 use crate::sim::{Foe, Sim, Squad};
 use crate::store::{Damaged, Reader, Stored, stored};
 use std::cell::RefCell;
@@ -230,10 +231,13 @@ pub struct Walls {
     told: [i32; 2],
     /// Sorted by squad.
     sieges: Vec<Siege>,
+    /// Gear, fire, bees and stones.
+    pub craft: Craft,
 
     /// Number of the piece on a tile plus one, 0 without one. Empty without pieces.
     on: Vec<u32>,
     pub(crate) revision: u32,
+    pub(crate) craft_revision: u32,
     /// Places of squads on crowns, by the number of the squad.
     places: RefCell<Option<BTreeMap<i32, Vec<Point>>>>,
     breaches: RefCell<Vec<(BreachKey, Breach)>>,
@@ -247,18 +251,21 @@ impl Default for Walls {
             up: Vec::new(),
             told: [-ALERT_TICKS; 2],
             sieges: Vec::new(),
+            craft: Craft::default(),
             on: Vec::new(),
             revision: 0,
+            craft_revision: 0,
             places: RefCell::default(),
             breaches: RefCell::default(),
         }
     }
 }
 
-/// Without walls nothing is written, so such a match has the words it always had.
+/// Without walls nothing is written, and without siege gear nothing of it. So such a match has
+/// the words it always had.
 impl Stored for Walls {
     fn write(&self, out: &mut Vec<i32>) {
-        if self.is_empty() {
+        if self.is_empty() && self.craft.is_empty() {
             return;
         }
         self.pieces.write(out);
@@ -266,13 +273,16 @@ impl Stored for Walls {
         self.up.write(out);
         self.told.write(out);
         self.sieges.write(out);
+        if !self.craft.is_empty() {
+            self.craft.write(out);
+        }
     }
 
     fn read(input: &mut Reader) -> Result<Self, Damaged> {
         if input.is_empty() {
             return Ok(Self::default());
         }
-        let walls = Self {
+        let mut walls = Self {
             pieces: Stored::read(input)?,
             rubble: Stored::read(input)?,
             up: Stored::read(input)?,
@@ -280,8 +290,15 @@ impl Stored for Walls {
             sieges: Stored::read(input)?,
             ..Self::default()
         };
-        // Nothing is written without walls.
-        (!walls.is_empty()).then_some(walls).ok_or(Damaged)
+        if !input.is_empty() {
+            walls.craft = Stored::read(input)?;
+            if walls.craft.is_empty() {
+                return Err(Damaged);
+            }
+        }
+        // Nothing is written without walls and gear.
+        let is_blank = walls.is_empty() && walls.craft.is_empty();
+        (!is_blank).then_some(walls).ok_or(Damaged)
     }
 }
 
@@ -303,7 +320,7 @@ impl Walls {
         !self.up.is_empty() && self.up.binary_search(&soldier).is_ok()
     }
 
-    fn set_up(&mut self, soldier: i32, is_up: bool) {
+    pub(crate) fn set_up(&mut self, soldier: i32, is_up: bool) {
         match (self.up.binary_search(&soldier), is_up) {
             (Err(at), true) => self.up.insert(at, soldier),
             (Ok(at), false) => {
@@ -329,6 +346,12 @@ impl Walls {
             self.sieges.clear();
         }
         self.revision += 1;
+        if !self.craft.posterns.is_empty() {
+            let pieces = &self.pieces;
+            let stands = |id: &i32| pieces.binary_search_by_key(id, |piece| piece.id).is_ok();
+            self.craft.posterns.retain(stands);
+            self.craft_revision += 1;
+        }
     }
 
     /// The places were worked out for squads that may stand elsewhere by now.
@@ -363,7 +386,12 @@ impl Sim {
         self.walls.count(base.len());
         self.walls.forget_places();
         self.walls.breaches.borrow_mut().clear();
+        let burning = self.fire_tiles();
         if self.walls.is_empty() {
+            let mut base = base;
+            for tile in burning {
+                base[tile] = 0;
+            }
             self.side = 0;
             self.fields[0].ways_changed(&base);
             self.walks[0] = base;
@@ -385,7 +413,7 @@ impl Sim {
                     walk[piece.tile as usize] = GATE_COST;
                 }
             }
-            let crowns = self.crowns(side, &bare);
+            let crowns = self.crowns_seen_by(side, &bare);
             for (tile, &crown) in crowns.iter().enumerate() {
                 if crown & CROWN != 0 && crown & GATE == 0 {
                     walk[tile] = CROWN_COST;
@@ -393,11 +421,42 @@ impl Sim {
                     walk[tile] = GATE_COST;
                 }
             }
+            for &tile in &burning {
+                walk[tile] = 0;
+            }
             walk.set_crowns(crowns);
             self.fields[side].ways_changed(&walk);
             self.walks[side] = walk;
         }
         self.let_men_down();
+    }
+
+    /// The own crowns, and the hostile ones while a ladder leads there or men are still on them.
+    fn crowns_seen_by(&self, side: usize, bare: &Walk) -> Vec<u8> {
+        let mut crowns = self.crowns(side, bare);
+        if !self.walls.craft.shown[side] {
+            return crowns;
+        }
+        if crowns.is_empty() {
+            crowns = vec![0; bare.len()];
+        }
+        for (own, theirs) in crowns.iter_mut().zip(self.crowns(1 - side, bare)) {
+            if theirs & GATE != 0 {
+                // Below, a gate is shut, so it is no way down.
+                *own = theirs & !15;
+            } else if theirs != 0 {
+                *own = theirs;
+            }
+        }
+        for ladder in &self.walls.craft.gear {
+            if ladder.owner == side
+                && ladder.is_standing()
+                && let Some(piece) = self.piece(ladder.goal)
+            {
+                crowns[piece.tile as usize] |= 1 << ladder.dir;
+            }
+        }
+        crowns
     }
 
     /// Crowns of a side with the doors to the ground beside them. Empty without stone walls.
@@ -635,6 +694,20 @@ impl Sim {
         is_tower: bool,
         tile: i32,
     ) -> Result<(usize, WallPart), Reason> {
+        let (at, becomes) = self.place_for_part(player, is_tower, tile)?;
+        if !self.can_pay(player, &becomes.data().cost) {
+            return Err(Reason::NotEnoughGoods);
+        }
+        Ok((at, becomes))
+    }
+
+    /// The same without a look at the price.
+    pub(crate) fn place_for_part(
+        &self,
+        player: usize,
+        is_tower: bool,
+        tile: i32,
+    ) -> Result<(usize, WallPart), Reason> {
         let (x, y) = unpack_tile(tile);
         let tile = self.walks[0].index(x, y).ok_or(Reason::OutsideMap)?;
         let nothing = if is_tower {
@@ -676,9 +749,6 @@ impl Sim {
                 return Err(Reason::NeedsStraightWall);
             }
         }
-        if !self.can_pay(player, &becomes.data().cost) {
-            return Err(Reason::NotEnoughGoods);
-        }
         let at = self.walls.at(piece.id).ok_or(Reason::UnknownTarget)?;
         Ok((at, becomes))
     }
@@ -694,20 +764,27 @@ impl Sim {
     fn build_in(&mut self, player: usize, is_tower: bool, tile: i32) -> Result<(), Reason> {
         let (at, becomes) = self.part_for(player, is_tower, tile)?;
         self.pay(player, &becomes.data().cost);
+        self.begin_part(at, becomes);
+        Ok(())
+    }
+
+    /// Starts the work on a piece and tells its number.
+    pub(crate) fn begin_part(&mut self, at: usize, becomes: WallPart) -> i32 {
         let piece = &mut self.walls.pieces[at];
         piece.becomes = Some(becomes);
         piece.ready = self.tick + becomes.data().build_ticks;
         self.walls.revision += 1;
-        Ok(())
+        piece.id
     }
 
     pub(crate) fn set_gate(&mut self, player: usize, id: i32, mode: i32) -> Result<(), Reason> {
         let at = self.walls.at(id).ok_or(Reason::UnknownTarget)?;
+        let is_postern = self.is_postern(id);
         let piece = &mut self.walls.pieces[at];
         if piece.owner != player {
             return Err(Reason::NotYours);
         }
-        let mode = GateMode::from_id(mode).filter(|_| piece.part.is_gate());
+        let mode = GateMode::from_id(mode).filter(|_| piece.part.is_gate() && !is_postern);
         piece.mode = mode.ok_or(Reason::UnknownTarget)?;
         self.walls.revision += 1;
         // At once, so that the next order knows the way.
@@ -738,7 +815,12 @@ impl Sim {
                 .chain(piece.becomes.map(|part| (part, false)))
             {
                 let sum = &mut back[usize::from(is_up)];
-                for (good, amount) in part.data().cost.iter().enumerate() {
+                let cost = if part == WallPart::Gate && self.is_postern(piece.id) {
+                    &POSTERN_COST
+                } else {
+                    &part.data().cost
+                };
+                for (good, amount) in cost.iter().enumerate() {
                     sum[good] += amount;
                 }
             }
@@ -1255,6 +1337,7 @@ impl Sim {
         let sources = match goal {
             Foe::Building(id) => self.building(id)?.tiles_on(self.map.size).collect(),
             Foe::Squad(id) => vec![walk.tile_of(self.squad(id)?.anchor)?],
+            Foe::Gear(id) => vec![walk.tile_of(self.gear(id)?.pos)?],
             Foe::Wall(id) => return Some(id),
         };
         let from = walk.tile_of(squad.anchor)?;
@@ -1283,6 +1366,7 @@ impl Sim {
             Foe::Building(id) => self
                 .building(id)
                 .map(|building| building.nearest_point(center)),
+            Foe::Gear(id) => self.gear(id).map(|gear| gear.pos),
             Foe::Wall(_) => None,
         };
         let Some(end) = place else {
@@ -1350,7 +1434,7 @@ impl Sim {
         self.ways_changed();
     }
 
-    fn fall(&mut self, soldier: usize) {
+    pub(crate) fn fall(&mut self, soldier: usize) {
         let man = &mut self.soldiers[soldier];
         let was_alive = man.hp > 0;
         man.hp -= man.kind.data().hp * FALL_PERCENT / 100;
@@ -1481,7 +1565,8 @@ impl Sim {
         let count = tiles.len();
         tiles.sort_unstable();
         tiles.dedup();
-        tiles.len() == count
+        self.is_craft_sound()
+            && tiles.len() == count
             && tiles.iter().all(is_dry)
             && pieces.is_sorted_by(|a, b| a.id < b.id)
             && pieces.iter().all(|piece| {
@@ -1508,7 +1593,9 @@ impl Sim {
                     let (x, y) = man.pos.tile();
                     let tile = (y * self.map.size + x).cast_unsigned();
                     pieces.iter().any(|piece| {
-                        let is_there = piece.tile == tile && piece.owner == man.owner;
+                        let is_welcome =
+                            piece.owner == man.owner || self.walls.craft.shown[man.owner];
+                        let is_there = piece.tile == tile && is_welcome;
                         is_there && piece.is_up && piece.part.is_stone()
                     })
                 })

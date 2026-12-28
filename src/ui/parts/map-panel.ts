@@ -28,7 +28,7 @@ export function mapPanel(
 		const size = (currentTarget as HTMLElement).clientWidth;
 		const { x, y } = mapToTile(match.map, size, offsetX, offsetY);
 		keyboard.marker = null;
-		world.lookAt(x, y);
+		match.look(x, y);
 	};
 	const steer = (event: Event) => {
 		const { key, shiftKey } = event as KeyboardEvent;
@@ -49,7 +49,7 @@ export function mapPanel(
 				y: Math.min(match.map.height, Math.max(0, from.y + dy)),
 			};
 		}
-		if (key === "Enter") world.lookAt(from.x, from.y);
+		if (key === "Enter") match.look(from.x, from.y);
 	};
 	return h(
 		"section",
