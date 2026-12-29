@@ -2,6 +2,7 @@
 //! rules: `docs/demo.md`. Integers only.
 #![deny(unsafe_code)]
 
+pub mod assault;
 mod buildings;
 pub mod checksum;
 mod combat;
@@ -13,6 +14,7 @@ pub mod field;
 pub mod folk;
 mod fortify;
 pub mod ground;
+pub mod houses;
 pub mod land;
 mod lines;
 pub mod map;
@@ -36,6 +38,7 @@ mod sim;
 mod snapshot;
 pub mod steward;
 mod store;
+mod storm;
 mod town;
 pub mod trade;
 pub mod trails;

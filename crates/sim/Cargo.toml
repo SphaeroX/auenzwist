@@ -529,3 +529,23 @@ path = "../../tests/sim/town_recording.rs"
 [[test]]
 name = "town_raid"
 path = "../../tests/sim/town_raid.rs"
+
+[[test]]
+name = "duel"
+path = "../../tests/sim/duel.rs"
+
+[[test]]
+name = "assault"
+path = "../../tests/sim/assault.rs"
+
+[[test]]
+name = "defence"
+path = "../../tests/sim/defence.rs"
+
+[[test]]
+name = "weak_spot"
+path = "../../tests/sim/weak_spot.rs"
+
+[[test]]
+name = "storm"
+path = "../../tests/sim/storm.rs"

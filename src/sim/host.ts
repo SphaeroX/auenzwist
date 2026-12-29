@@ -88,6 +88,7 @@ export class SimHost {
 					message.seed,
 					DIFFICULTIES.indexOf(message.difficulty),
 					message.land,
+					message.houses,
 				);
 				this.begin(message.tempo);
 				break;

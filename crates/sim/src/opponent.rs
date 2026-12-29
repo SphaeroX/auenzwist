@@ -1,6 +1,7 @@
 //! The computer player and its army. It acts only through commands, like a human, and looks only
 //! at what a human sees; `tests/sim/town.rs` keeps watch over both. Its town: `town.rs`.
 
+use crate::assault::{HOPELESS_ODDS, Host, odds};
 use crate::data::{
     COINS, Difficulty, EventKind, FEUD_NOTICE, Formation, Goods, IRON, Kind, MINUTE, OpponentData,
     Order, Reason, SECOND, Troop, Ware, command,
@@ -27,7 +28,13 @@ pub struct Opponent {
     campaign: Vec<i32>,
     /// Where they gather before the attack, and until when at the latest.
     rally: Option<(Point, i32)>,
+    /// Who still waits for the order to go there.
+    unsent: Vec<i32>,
     trained: i32,
+    /// Whether the campaign has begun to storm the castle.
+    storms: bool,
+    /// How much he likes rams, see `assault::prefers_ram`. A match without houses knows none.
+    pub ram: Option<i32>,
     pub(crate) town: Memory,
 }
 
@@ -39,7 +46,10 @@ stored!(Opponent {
     next_feud,
     campaign,
     rally,
+    unsent,
     trained,
+    storms,
+    ram,
     town,
 });
 
@@ -51,6 +61,10 @@ impl Opponent {
         self.player
     }
 
+    pub(crate) fn campaign(&self) -> &[i32] {
+        &self.campaign
+    }
+
     pub fn new(player: usize, difficulty: Difficulty) -> Self {
         Self {
             player,
@@ -60,9 +74,30 @@ impl Opponent {
             next_feud: difficulty.data().first_feud,
             campaign: Vec::new(),
             rally: None,
+            unsent: Vec::new(),
             trained: 0,
+            storms: false,
+            ram: None,
             town: Memory::default(),
         }
+    }
+
+    /// Whether a match could have led here, so that no sum of times runs over.
+    pub(crate) fn is_sound(&self, tick: i32, land: i32) -> bool {
+        /// Longer than any pause between two feuds.
+        const LONGEST_PAUSE: i32 = 30 * MINUTE;
+        let is_by = |time: i32, later: i32| {
+            time >= 0 && i64::from(time) <= i64::from(tick) + i64::from(later)
+        };
+        let inside = 0..land * UNIT;
+        is_by(self.waves, 0)
+            && is_by(self.trained, 0)
+            && is_by(self.next_feud, LONGEST_PAUSE)
+            && self.feud.is_none_or(|start| is_by(start, FEUD_NOTICE))
+            && self.rally.is_none_or(|(place, until)| {
+                inside.contains(&place.x) && inside.contains(&place.y) && is_by(until, LONGEST_WAIT)
+            })
+            && self.town.is_sound(tick)
     }
 
     pub(crate) fn data(&self, sim: &Sim) -> OpponentData {
@@ -105,13 +140,19 @@ impl Opponent {
         self.return_home(sim);
         self.withdraw(sim);
         self.lead_campaign(sim);
+        self.tend_breach(sim);
         self.choose_formations(sim);
         self.announce_feud(sim);
     }
 
     /// Not recorded, because a replay lets the computer think again.
     pub(crate) fn order(&self, sim: &mut Sim, kind: i32, a: i32, b: i32, c: i32) -> Reason {
-        sim.execute(self.player as i32, kind, a, b, c, 0)
+        self.order_at(sim, kind, a, [b, c, 0])
+    }
+
+    pub(crate) fn order_at(&self, sim: &mut Sim, kind: i32, a: i32, rest: [i32; 3]) -> Reason {
+        let [b, c, d] = rest;
+        sim.execute(self.player as i32, kind, a, b, c, d)
     }
 
     pub(crate) fn count(&self, sim: &Sim, kind: Kind) -> i32 {
@@ -280,6 +321,9 @@ impl Opponent {
     }
 
     fn next_troop(&self, sim: &Sim) -> Troop {
+        if self.wants_sappers(sim) {
+            return Troop::Sapper;
+        }
         let data = self.data(sim);
         let answer = self.answer(sim);
         let is_turn = data.answers > 0 && self.trained % data.answers == data.answers - 1;
@@ -313,17 +357,127 @@ impl Opponent {
         }
     }
 
+    /// Meets intruders in the field only with enough men. Else the army comes home, and until then
+    /// everybody stays together under the arrows of the castle.
     fn defend(&mut self, sim: &mut Sim) {
         self.answer_siege(sim);
-        let Some(&intruder) = sim.intruders(self.player).first() else {
-            return;
-        };
-        for id in self.squads_at_home(sim) {
-            let is_free = sim.squad(id).is_some_and(|squad| {
-                squad.foe.is_none() && matches!(squad.order, Order::Idle | Order::Move)
-            });
-            if is_free {
-                self.order(sim, command::ATTACK_SQUAD, id, intruder, 0);
+        let guard = self.squads_at_home(sim);
+        let is_outnumbered = self.is_outnumbered(sim, &guard);
+        if is_outnumbered && !self.is_taking_castle(sim) {
+            self.call_army_back(sim);
+        }
+        let intruders = sim.intruders(self.player);
+        let is_beaten = |id: &&i32| sim.squad(**id).is_none_or(|squad| squad.flees);
+        let first = intruders.iter().find(|id| !is_beaten(id));
+        let nearest = first.or(intruders.first()).copied();
+        if is_outnumbered {
+            let castle = sim.castle_center(self.player);
+            let is_at_castle = nearest
+                .and_then(|id| sim.squad_index(id))
+                .is_some_and(|at| sim.nearest_member(at, castle).within(castle, CLOSE_RANKS));
+            if !is_at_castle {
+                self.close_ranks(sim, &guard);
+                return;
+            }
+        }
+        for id in guard {
+            let Some(squad) = sim.squad(id) else {
+                continue;
+            };
+            // Only `close_ranks` gives this order.
+            let has_waited = squad.order == Order::Hold;
+            let is_free = squad.foe.is_none() && matches!(squad.order, Order::Idle | Order::Move);
+            match nearest {
+                Some(foe) if is_free || has_waited => {
+                    self.order(sim, command::ATTACK_SQUAD, id, foe, 0);
+                }
+                None if has_waited => {
+                    self.order(sim, command::HOLD, id, 0, 0);
+                }
+                _ => {}
+            }
+        }
+    }
+
+    /// Whether these squads are too weak for whoever is near the castle or another building.
+    fn is_outnumbered(&self, sim: &Sim, guard: &[i32]) -> bool {
+        let home = sim.castle_center(self.player);
+        // Whoever is still on his way home does not count yet.
+        let is_there =
+            |squad: &Squad| squad.order != Order::Retreat || squad.anchor.within(home, CLOSE_RANKS);
+        // Without the castle: it would hide how weak the guard is.
+        let ours = host(sim, |squad| guard.contains(&squad.id) && is_there(squad));
+        // Whoever runs and a last handful are no danger, the castle copes with them.
+        let mut dangerous = sim.intruders(self.player);
+        dangerous.retain(|&id| sim.squad(id).is_some_and(|squad| !squad.flees));
+        let men: usize = dangerous.iter().map(|&id| sim.members(id).len()).sum();
+        let theirs = host(sim, |squad| dangerous.contains(&squad.id));
+        men >= FEWEST_MEN && odds(&ours, &theirs) < EVEN_ODDS
+    }
+
+    /// The army storms the hostile castle and is at least as strong as whoever stands there.
+    /// It wins more there than on a long way home.
+    fn is_taking_castle(&self, sim: &Sim) -> bool {
+        const THERE: i32 = 12 * UNIT;
+        let castle = sim.castle_center(1 - self.player);
+        let is_there = |squad: &Squad| squad.anchor.within(castle, THERE);
+        let ours = host(sim, |squad| {
+            self.campaign.contains(&squad.id) && is_there(squad)
+        });
+        let theirs = host(sim, |squad| squad.owner != self.player && is_there(squad));
+        self.storms && odds(&ours, &theirs) >= EVEN_ODDS
+    }
+
+    fn call_army_back(&mut self, sim: &mut Sim) {
+        self.rally = None;
+        for id in std::mem::take(&mut self.campaign) {
+            self.order(sim, command::RETREAT, id, 0, 0);
+        }
+    }
+
+    /// Everybody goes to his place under the arrows of the castle and stays there. Without the
+    /// order to stay he would run out again at whoever shoots at him, and never strike back on
+    /// his way home.
+    fn close_ranks(&self, sim: &mut Sim, guard: &[i32]) {
+        /// Nearer than any archer needs to come.
+        const FACE_TO_FACE: i32 = 5 * UNIT;
+        let castle = sim.castle_center(self.player);
+        let intruders = sim.intruders(self.player);
+        for &id in guard {
+            let (Some(squad), Some(at)) = (sim.squad(id), sim.squad_index(id)) else {
+                continue;
+            };
+            // Gear, fire and the wall are looked after in `answer_siege`.
+            let is_at_gear = matches!(squad.goal, Some(Foe::Gear(_)));
+            let is_busy = is_at_gear || sim.is_on_top(at) || sim.serves(id);
+            if squad.flees || is_busy {
+                continue;
+            }
+            if squad.order == Order::Hold {
+                if let Some(place) = sim.cover_behind_castle(at) {
+                    self.order(sim, command::MOVE, id, place.x, place.y);
+                }
+                continue;
+            }
+            let is_near = squad.anchor.within(castle, CLOSE_RANKS);
+            let is_on_its_way = squad.order == Order::Retreat
+                || (squad.order == Order::Move && is_near && squad.foe.is_none());
+            let is_there = is_near && squad.order != Order::Move && sim.is_at_refuge(at);
+            // Whoever has the enemy before him there may fight.
+            let is_met = intruders
+                .iter()
+                .filter_map(|&foe| sim.squad_index(foe))
+                .any(|foe| {
+                    let place = sim.nearest_member(foe, squad.anchor);
+                    place.within(squad.anchor, FACE_TO_FACE)
+                });
+            if is_there && is_met {
+                continue;
+            }
+            if is_there {
+                self.order(sim, command::HOLD, id, 1, 0);
+            } else if !is_on_its_way {
+                self.order(sim, command::RETREAT, id, 0, 0);
             }
         }
     }
@@ -346,7 +500,7 @@ impl Opponent {
             .into_iter()
             .filter(|&id| {
                 let is_resting = sim.squad(id).is_some_and(|squad| {
-                    let rests = matches!(squad.order, Order::Idle | Order::Move);
+                    let rests = matches!(squad.order, Order::Idle | Order::Move | Order::Hold);
                     squad.foe.is_none() && rests && !squad.flees
                 });
                 // Whoever holds the wall stays there.
@@ -412,7 +566,8 @@ impl Opponent {
         let mut ready = self.squads_at_home(sim);
         ready.retain(|&id| {
             sim.squad(id).is_some_and(|squad| {
-                squad.morale >= READY_MORALE && matches!(squad.order, Order::Idle | Order::Attack)
+                let is_there = matches!(squad.order, Order::Idle | Order::Attack | Order::Hold);
+                squad.morale >= READY_MORALE && is_there
             })
         });
         ready
@@ -424,6 +579,9 @@ impl Opponent {
         if self.feud.is_some() || (sim.tick < self.next_feud && !is_chance) {
             return;
         }
+        if self.is_outnumbered(sim, &self.squads_at_home(sim)) {
+            return;
+        }
         let is_impatient = sim.tick >= self.next_feud + data.patience;
         let wanted = if is_impatient || is_chance {
             1
@@ -433,7 +591,7 @@ impl Opponent {
         let mut strong = self.ready_squads(sim);
         strong.retain(|&id| is_fit(sim, id));
         // After the first raid nobody marches into certain defeat.
-        if self.waves > 0 && !is_impatient && self.odds(sim, &strong, 0) < HOPELESS_PERCENT {
+        if self.waves > 0 && !is_impatient && self.odds(sim, &strong, false) < HOPELESS_ODDS {
             return;
         }
         if (strong.len() as i32) < wanted {
@@ -444,24 +602,18 @@ impl Opponent {
         sim.emit(EventKind::Feud, self.player, castle, FEUD_NOTICE / SECOND);
     }
 
-    /// Strength of these squads in percent of the hostile army and its castle.
-    fn odds(&self, sim: &Sim, squads: &[i32], castle: i32) -> i32 {
-        let ours: i32 = squads
-            .iter()
-            .filter_map(|&id| sim.squad(id))
-            .map(|squad| power(sim, squad))
-            .sum();
-        let theirs: i32 = sim
-            .squads
-            .iter()
-            .filter(|squad| squad.owner != self.player)
-            .map(|squad| power(sim, squad))
-            .sum();
-        ours * 100 / (theirs + castle).max(1)
+    /// Odds of these squads against the whole hostile army, on demand with its castle.
+    fn odds(&self, sim: &Sim, squads: &[i32], with_castle: bool) -> i32 {
+        let ours = host(sim, |squad| squads.contains(&squad.id));
+        let mut theirs = host(sim, |squad| squad.owner != self.player);
+        if with_castle {
+            theirs.add_castle();
+        }
+        odds(&ours, &theirs)
     }
 
     fn are_superior(&self, sim: &Sim, squads: &[i32]) -> bool {
-        self.odds(sim, squads, CASTLE_POWER) >= SUPERIOR_PERCENT
+        self.odds(sim, squads, true) >= SUPERIOR_ODDS
     }
 
     /// Squads of the next attack.
@@ -475,33 +627,73 @@ impl Opponent {
             return;
         }
         let size = self.wave_size(sim) as usize;
-        self.feud = None;
-        self.waves += 1;
-        self.next_feud = sim.tick + self.data(sim).feud_pause;
         let mut squads = self.ready_squads(sim);
         squads.retain(|&id| is_fit(sim, id));
+        if self.ram.is_some() {
+            // Without his sappers there is no ram.
+            let is_other = |&id: &i32| sim.squad(id).is_none_or(|s| s.kind != Troop::Sapper);
+            squads.sort_by_key(is_other);
+        }
         // One squad stays as a guard once there are enough.
         if squads.len() >= 5 {
             squads.pop();
         }
         squads.truncate(size);
+        let mut guard = self.squads_at_home(sim);
+        guard.retain(|id| !squads.contains(id));
+        if squads.is_empty() || self.is_outnumbered(sim, &guard) {
+            // Nobody can go, or they would be called back at once. If the danger lasts, the feud is announced anew.
+            if self
+                .feud
+                .is_some_and(|start| sim.tick >= start + LONGEST_WAIT)
+            {
+                self.feud = None;
+            }
+            return;
+        }
+        self.feud = None;
+        self.waves += 1;
+        self.next_feud = sim.tick + self.data(sim).feud_pause;
+        // Whoever storms already goes on with it.
+        self.campaign.retain(|&id| {
+            sim.squad(id)
+                .is_some_and(|squad| squad.order != Order::Retreat)
+        });
+        self.storms &= !self.campaign.is_empty();
+        self.unsent = self.campaign.clone();
+        self.unsent.retain(|&id| !is_attacking(sim, id));
+        self.unsent.extend(&squads);
         self.campaign.extend(squads);
         self.gather_campaign(sim);
-        self.lead_campaign(sim);
+        // Whoever gathers first sets out in `think`, one squad in each.
+        if self.rally.is_none() {
+            self.lead_campaign(sim);
+        }
     }
 
     /// Small bands raid what lies on the way, an army goes for the castle.
     fn lead_campaign(&mut self, sim: &mut Sim) {
         if let Some((place, until)) = self.rally {
-            let is_there = |squad: &Squad| {
-                squad.order != Order::Move || squad.anchor.within(place, RALLY_ROOM)
-            };
-            let is_complete = self
-                .campaign
-                .iter()
-                .filter_map(|&id| sim.squad(id))
-                .all(is_there);
-            if !is_complete && sim.tick < until {
+            let mut unsent = std::mem::take(&mut self.unsent);
+            unsent.retain(|id| self.campaign.contains(id));
+            let sent = self.campaign.iter().filter(|id| !unsent.contains(id));
+            let mut sent = sent.filter_map(|&id| sim.squad(id));
+            let have_arrived = sent
+                .all(|squad| squad.order != Order::Move || squad.anchor.within(place, RALLY_ROOM));
+            // Whoever still fights at home follows later.
+            let is_complete = have_arrived && !unsent.iter().any(|&id| is_attacking(sim, id));
+            // One in each step, because a long way takes time to work out. Whoever has no way
+            // there refuses, and nobody waits for him.
+            let next = unsent.iter().position(|&id| {
+                !is_attacking(sim, id)
+                    && self.order(sim, command::MOVE, id, place.x, place.y) == Reason::Ok
+            });
+            if let Some(next) = next {
+                unsent.remove(next);
+            }
+            let has_sent = next.is_some();
+            self.unsent = unsent;
+            if (has_sent || !is_complete) && sim.tick < until {
                 return;
             }
             self.rally = None;
@@ -522,18 +714,28 @@ impl Opponent {
         }
     }
 
-    fn attack_next(&self, sim: &mut Sim, id: i32) {
+    fn attack_next(&mut self, sim: &mut Sim, id: i32) {
         let Some(anchor) = sim.squad(id).map(|squad| squad.anchor) else {
             return;
         };
         if let Some(target) = self.next_target(sim, anchor) {
-            self.order(sim, command::ATTACK_BUILDING, id, target, 0);
+            if sim
+                .castle(1 - self.player)
+                .is_some_and(|castle| castle.id == target)
+            {
+                self.storms = true;
+            }
+            self.storm(sim, id, target);
         }
     }
 
-    fn next_target(&self, sim: &Sim, from: Point) -> Option<i32> {
+    /// An army goes for the castle. Whoever raids goes for what else stands if it has no chance.
+    pub(crate) fn next_target(&self, sim: &Sim, from: Point) -> Option<i32> {
         const ARMY: usize = 3;
-        let storms_castle = self.campaign.len() >= ARMY || self.are_superior(sim, &self.campaign);
+        let odds = self.odds(sim, &self.campaign, true);
+        // Whoever has begun to storm goes on with it.
+        let dares = !self.data(sim).raids || self.storms || odds >= HOPELESS_ODDS;
+        let storms_castle = odds >= SUPERIOR_ODDS || (self.campaign.len() >= ARMY && dares);
         sim.hostile_buildings(self.player)
             .min_by_key(|building| {
                 let is_wanted = (building.kind == Kind::Castle) == storms_castle;
@@ -545,7 +747,6 @@ impl Opponent {
     /// Several squads meet on their way before the hostile castle and attack together.
     fn gather_campaign(&mut self, sim: &mut Sim) {
         const BEFORE_CASTLE: u32 = 22 * STEP;
-        const LONGEST_WAIT: i32 = 2 * MINUTE;
         self.rally = None;
         if self.campaign.len() < 2 {
             return;
@@ -568,19 +769,13 @@ impl Opponent {
             .or_else(|| sim.place_before_wall(self.player));
         if let Some(place) = place {
             self.rally = Some((place, sim.tick + LONGEST_WAIT));
-            for &id in &self.campaign {
-                if is_attacking(sim, id) {
-                    continue;
-                }
-                self.order(sim, command::MOVE, id, place.x, place.y);
-            }
         }
     }
 
     /// An army that meets a much stronger one goes home while it still can.
     fn withdraw(&mut self, sim: &mut Sim) {
         const NEAR: i32 = 12 * UNIT;
-        const ENOUGH_PERCENT: i32 = 50;
+        const ENOUGH_ODDS: i32 = 25;
         let Some(front) = self
             .campaign
             .iter()
@@ -590,20 +785,13 @@ impl Opponent {
         else {
             return;
         };
-        let power = |is_wanted: &dyn Fn(&Squad) -> bool| -> i32 {
-            sim.squads
-                .iter()
-                .filter(|squad| is_wanted(squad) && squad.anchor.within(front, NEAR))
-                .map(|squad| power(sim, squad))
-                .sum()
-        };
-        let ours = power(&|squad| self.campaign.contains(&squad.id));
-        let theirs = power(&|squad| squad.owner != self.player);
-        if ours * 100 < theirs * ENOUGH_PERCENT {
-            self.rally = None;
-            for id in std::mem::take(&mut self.campaign) {
-                self.order(sim, command::RETREAT, id, 0, 0);
-            }
+        let near = |squad: &Squad| squad.anchor.within(front, NEAR);
+        let ours = host(sim, |squad| {
+            self.campaign.contains(&squad.id) && near(squad)
+        });
+        let theirs = host(sim, |squad| squad.owner != self.player && near(squad));
+        if odds(&ours, &theirs) < ENOUGH_ODDS {
+            self.call_army_back(sim);
         }
     }
 
@@ -648,14 +836,30 @@ fn with_building(mut men: Goods, building: Option<Kind>) -> Goods {
 /// How far around the meeting place a squad counts as present.
 const RALLY_ROOM: i32 = 5 * UNIT;
 
-/// Own strength in percent of the hostile one.
-const HOPELESS_PERCENT: i32 = 65;
-const SUPERIOR_PERCENT: i32 = 140;
+/// Odds as in `assault.rs`: they grow with the square of the men.
+const SUPERIOR_ODDS: i32 = 196;
+const EVEN_ODDS: i32 = 100;
 
-/// The arrows of a castle are worth about one squad.
-const CASTLE_POWER: i32 = 720;
+/// Fewer hostile men do not keep an army at home.
+const FEWEST_MEN: usize = 4;
 
-/// Rough fighting strength: a full squad of spearmen has 720.
+/// How far from the middle of its castle the weaker side still goes to meet an enemy.
+const CLOSE_RANKS: i32 = 9 * UNIT;
+
+/// Whoever still waits for others after this time attacks all the same.
+const LONGEST_WAIT: i32 = 2 * MINUTE;
+
+pub(crate) fn host(sim: &Sim, is_wanted: impl Fn(&Squad) -> bool) -> Host {
+    let mut host = Host::default();
+    for squad in sim.squads.iter().filter(|squad| is_wanted(squad)) {
+        for man in &sim.soldiers[sim.members(squad.id)] {
+            host.add(squad.kind, 1, man.hp.max(0));
+        }
+    }
+    host
+}
+
+/// Rough strength of one squad to choose its formation: a full squad of spearmen has 720.
 fn power(sim: &Sim, squad: &Squad) -> i32 {
     let health: i32 = sim.soldiers[sim.members(squad.id)]
         .iter()
@@ -681,5 +885,5 @@ fn is_attacking(sim: &Sim, id: i32) -> bool {
 
 /// Too few to count as a squad. They still march along, so the houses get free again.
 fn is_remnant(sim: &Sim, squad: i32) -> bool {
-    sim.members(squad).len() < 4
+    sim.members(squad).len() < FEWEST_MEN
 }

@@ -111,7 +111,7 @@ impl Opponent {
     pub(crate) fn prefer_food(&self, sim: &mut Sim) {
         const LOW_STORE: i32 = 40;
         const FULL_STORE: i32 = 80;
-        const CLEARLY: i32 = 4;
+        const CLEARLY: i32 = 7;
         let me = self.player();
         let jobs: i32 = sim.finished(me).map(|b| b.kind.data().workers).sum();
         let hands = self.hands(sim);

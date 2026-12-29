@@ -1,14 +1,19 @@
 /** Typed access to the exports of `sim.wasm`, listed in `protocol.ts`. */
 import {
 	COMMANDS,
+	HOUSES,
+	type Houses,
 	type Land,
 	SAVE_PROBLEMS,
 	type ScheduledCommand,
 } from "./protocol";
 
 export interface Engine {
-	/** Without a land on the first one. Throws if there is no such land. */
-	create(seed: number, difficulty: number, land?: Land): void;
+	/**
+	 * Without a land on the first one, which knows no houses. Throws if there is no such land or
+	 * if a house is unknown or taken twice; then the running match goes on.
+	 */
+	create(seed: number, difficulty: number, land?: Land, houses?: Houses): void;
 	map(): Int32Array;
 	/**
 	 * DEFINITIONS, FOLK_DEFINITIONS, WORKS_DEFINITIONS, WAR_DEFINITIONS and SIEGE_DEFINITIONS in
@@ -117,6 +122,14 @@ interface SimExports {
 		size: number,
 		seats: number,
 	): number;
+	sim_new_houses(
+		seed: number,
+		difficulty: number,
+		size: number,
+		seats: number,
+		house: number,
+		foe: number,
+	): number;
 	sim_places(): number;
 	sim_places_len(): number;
 	sim_preview(seed: number, size: number, seats: number): number;
@@ -208,10 +221,20 @@ export async function loadEngine(
 		if (problem !== 0) throw new Error(`no land ${size} for ${seats}`);
 	};
 	return {
-		create: (seed, difficulty, land) => {
-			if (!land) return sim.sim_new(seed, difficulty);
+		create: (seed, difficulty, land, houses) => {
+			if (!land) {
+				if (houses) throw new Error("houses need a new land");
+				return sim.sim_new(seed, difficulty);
+			}
 			const { size, seats } = land;
-			check(sim.sim_new_on(seed, difficulty, size, seats), land);
+			if (!houses) {
+				return check(sim.sim_new_on(seed, difficulty, size, seats), land);
+			}
+			const { own, foe } = houses;
+			const ids = [HOUSES.indexOf(own), HOUSES.indexOf(foe)] as const;
+			const problem = sim.sim_new_houses(seed, difficulty, size, seats, ...ids);
+			if (problem === 2) throw new Error(`no match of ${own} against ${foe}`);
+			check(problem, land);
 		},
 		places: () => {
 			const length = sim.sim_places_len();

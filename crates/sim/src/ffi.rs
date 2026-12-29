@@ -7,6 +7,7 @@
 )]
 
 use crate::data::{Difficulty, Reason};
+use crate::houses::{House, Houses};
 use crate::map::{Land, Map};
 use crate::orders::{Receipt, TimedCommand};
 use crate::save::SaveProblem;
@@ -90,6 +91,29 @@ pub extern "C" fn sim_new_on(seed: u32, difficulty: u32, size: i32, seats: i32) 
         return 1;
     };
     let sim = Sim::on(land, seed, Some(difficulty_of(difficulty)));
+    with(|session| session.begin(sim));
+    0
+}
+
+/// With the house of the human and that of the computer. Result: 0, 1 if there is no such land,
+/// 2 if a house is unknown or both are the same; then the running match goes on unchanged.
+#[unsafe(no_mangle)]
+pub extern "C" fn sim_new_houses(
+    seed: u32,
+    difficulty: u32,
+    size: i32,
+    seats: i32,
+    house: i32,
+    foe: i32,
+) -> i32 {
+    let Some(land) = Land::new(size, seats) else {
+        return 1;
+    };
+    let pair = House::from_id(house).zip(House::from_id(foe));
+    let Some(houses) = pair.and_then(|(own, foe)| Houses::new(own, foe)) else {
+        return 2;
+    };
+    let sim = Sim::with_houses(land, seed, difficulty_of(difficulty), houses);
     with(|session| session.begin(sim));
     0
 }

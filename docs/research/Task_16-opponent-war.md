@@ -456,3 +456,66 @@ Jeder Abschnitt beginnt mit den fehlschlagenden Tests und endet mit `balance`, `
 - Der stärkere schwere Computer kann Anfänger zusätzlich entmutigen (heute 17 % Siege). Beim Ausgleich eigens berichten.
 - Mauern nützen dem Spieler auf "mittel" bisher nicht. Ob sich das ändert, zeigt `walls_balance.rs` nach A4.
 - Ritter zu Pferd bleiben schwach. Andere Werte brauchen die Freigabe des Nutzers, weil zwei Tests sie festlegen.
+
+## 15. Abweichungen beim Bauen
+
+Vom Agenten entschieden (Auftrag vom 2026-12-25).
+
+**A1 (29.12.2026):**
+
+- `Sim::with_houses(land, seed, difficulty, houses)` stellt nur die gespielte Partie auf, Mensch gegen Computer. Alles andere, auch der zweite Computer, läuft über `Sim::with_lineup(land, seed, lineup)`. `Sim::replay_with` nimmt dieselbe `Lineup`.
+- Ein Paar gleicher Häuser lässt sich nicht bilden (`Houses::new` gibt `None`), auch nicht aus einem gefälschten Spielstand.
+- Beim Laden muss `rival` für Spieler 0 spielen, und die Aufstellung muss ihn nennen. Das ist strenger als beim Computer von Spieler 1, denn sonst wiche eine Wiederholung ab.
+- **Prüfsummen:** Der Verlauf ohne Häuser ist unverändert. Die Summe `core` hat aber einen anderen Wert als vor A1, weil dort ein Wort für den fehlenden zweiten Computer dazukam. Verglichen wurden 112 Partien (96, 128 und 256 Felder, alle Stufen und zwei Menschen, bis Minute 30) alle 100 Takte ohne dieses Wort: alles gleich.
+
+**A2 (29.12.2026):**
+
+- Gegen ein Heer ohne Männer ist die Quote nicht `S(A)`, sondern so groß wie möglich. Ohne eigene Männer ist sie 0.
+- 1200 Zufallsschlachten (1 bis 6 Trupps je Seite, alle sechs Arten) prüft `tests/sim/assault.rs` bei jedem Lauf.
+
+**A3 (29.12.2026):**
+
+- **`CLEARLY` ist 7 statt 6.** Mit der gebauten Verteidigung gab es bei 6 wieder 4 hastige Wechsel, erlaubt sind 2. Über acht Reihen zu 24 Partien (ab 62420 bis 63120, je 100 weiter) waren es zusammen bei 4: 8, 5: 11, 6: 20, 7: 4, 8: 4, 10: 4, und bei 7 in keiner Reihe mehr als 1. Die Mindestdauer von 10 s aus Abschnitt 11 geht nicht: `the_store_has_to_fill_up_before_food_is_no_longer_first` verlangt einen Wechsel nach 5 s. Der Test hängt weiter am Zufall und kann nach A4 wieder anschlagen.
+- **Wer noch auf dem Heimweg ist, zählt in `q` nicht mit**, solange er mehr als 9 Felder von der Burgmitte steht. Sonst liefe die Wache schon hinaus, während das gerufene Heer noch weit weg ist. Auf die Siege der Räuber wirkte sich das nicht messbar aus.
+- **Untätige Trupps greifen Eindringlinge weiter von selbst an.** Das ist eine Regel für beide Seiten und blieb unberührt. Bei Unterzahl laufen sie deshalb los und werden beim nächsten Denken zurückgeholt, auf "leicht" also bis zu 5 s später.
+- Wer Gerät angreift, löscht oder auf der Mauer steht, wird nicht zurückgeholt.
+- **Verweigert ein Trupp den Marsch** zum Sammelplatz, weil es keinen Weg gibt, wartet niemand auf ihn. Er stürmt später mit, falls er kann.
+- **Gemessen** (128 Felder, Startwerte 2000 bis 2119, Siege des Spielers von 120, leicht / mittel / schwer): zwei frühe Trupps 10 / 9 / 0 vorher, 13 / 4 / 1 jetzt. Räuber 109 / 50 / 28 vorher, 99 / 27 / 9 jetzt. Räuber ohne Eisen 91 / 18 / 3 vorher, 90 / 10 / 2 jetzt. Das ist etwas schwächer als der Prototyp in 4.7, der zusätzlich Überfälle kannte.
+- Spielprogramme (2000 bis 2059, Siege von 60, Aufbauer / Auffüller / Anfänger): mittel 50 / 51 / 36 vorher, 50 / 49 / 32 jetzt; schwer 32 / 29 / 4 vorher, 26 / 27 / 9 jetzt. Bei 60 Partien ist das kaum mehr als Zufall.
+
+**A4 (29.12.2026):**
+
+- **`lesson` entfällt (Kürzungsregel, Abschnitt 12).** Damit gibt es auch O16 und die Zeile "lernt aus Angriffen" nicht; für eine Ansage gilt immer 42. Gemessen in je zwei Reihen (ab 1 200 000 und ab 1 200 100, je 100 Partien, 128 Felder). Siege von Spieler 0 im Duell zweier Computer, wenn nur ihm der Teil fehlt:
+
+  | ohne | mittel | schwer |
+  | --- | --- | --- |
+  | nichts | 50 / 57 | 50 / 46 |
+  | Neubewertung | 50 / 57 | 49 / 47 |
+  | `lesson` | 52 / 58 | 51 / 47 |
+  | schwache Stelle | 56 / 61 | 54 / 52 |
+  | Überfall | 50 / 57 | 46 / 45 |
+  | Antwort auf Ausfälle | 39 / 37 | 40 / 35 |
+
+  Gegen einen Spieler mit Mauern änderte `lesson` höchstens eine Partie. Die Unterschiede sind klein und könnten Zufall sein, ein Gewinn war aber nirgends zu sehen.
+- **Die Neubewertung alle 5 s bleibt:** Sie half in der ersten Reihe um eine Partie und schadete in der zweiten um eine, also nicht zweimal.
+- **Die schwache Stelle ist gemischt:** Im Duell gewinnt mehr, wer sie nicht sucht (Tabelle). Gegen einen Spieler mit Mauern nützt sie in 7 von 8 Reihen. Siege des Spielers mit / ohne sie: mittel Palisade 84 / 88 und 90 / 91, Stein 84 / 83 und 84 / 87; schwer Palisade 59 / 66 und 59 / 62, Stein 52 / 58 und 62 / 63. Sie ist Pflicht und bleibt.
+- **Überfall nur auf "schwer"** (`raids`) statt auf allen Stufen. Auf "mittel" gewann der Aufbauer mit Überfall 24 von 24 Partien, `land_balance.rs` erlaubt höchstens 23. Auf 440 anderen Partien war es 395 gegen 390, also kein Nutzen für den Computer. Der Test liegt mit 23 von 24 weiter **genau an seiner oberen Grenze**, wie schon vor A4.
+- **Ein begonnener Sturm wird nicht zum Überfall** (`Opponent::storms`). Sonst wechselte das Heer mitten im Kampf das Ziel, sobald Trupps fielen.
+- **Antwort auf Ausfälle, nicht im Plan:** `ATTACK_WALL` lässt Trupps nahe Feinde nicht beachten, sie ließen sich an der Mauer niedermachen. Jetzt greifen sie an, wer auf 4 Felder herankommt, Schützen jeden in Reichweite.
+- **Beschuss zählt nur Schützen auf der Krone**, nicht alle in Reichweite. Schützen am Boden folgen dem Heer ohnehin, sie schickten es nur auf Umwege.
+- **Ramme:** `Opponent::ram` ist ohne Haus `None`, also nie. Verglichen wird mit der Bruchzeit der übrigen Trupps ohne die Pioniere. Ihr Nutzen ist **nicht gemessen**, nur in Szenen geprüft; das gehört zu A5.
+- Der Code steht in der neuen Datei `storm.rs`, weil `opponent.rs` sonst zu groß würde.
+- **Spielprogramme** (dieselben Startwerte, je 100, Aufbauer / Auffüller / Anfänger): mittel 87 / 84 / 60 und 90 / 84 / 56, vor und nach A4 gleich; schwer 44 / 40 / 12 und 45 / 40 / 8 vorher, 47 / 36 / 11 und 48 / 39 / 9 jetzt. A4 ändert die Siegquoten also kaum.
+- Alle Zahlen stammen von den Startwerten zum Einstellen. Der Nachweis auf frischen steht in A8 aus.
+
+**Nachbesserung nach einer Prüfung von A1 bis A4 (29.12.2026):**
+
+- **Partien enden seltener vor dem Verfall ab Minute 40 als vor Task_16.** Das hätte schon bei A3 hier stehen müssen. Die Prüfung maß im Duell zweier Computer (Startwerte ab 1 200 000, je 200) vor Task_16 118 (schwer) und 168 (mittel) Partien, nach A4 73 und 129. Haupttreiber ist die geschlossene Verteidigung. Nach der Nachbesserung sind es 90 und 128 (ab 16 000: 76 und 117, vorher 67 und 122). Auf "schwer" ist es also etwas besser, auf "mittel" nicht, und der Rückstand bleibt. Er ist der Preis der Verteidigung, die Abschnitt 2.2 verlangt, und gehört in A5 und A8 mitgemessen.
+- **Angesagte Fehden fallen nicht mehr im Moment des Aufbruchs aus.** Bei weniger als fünf bereiten Trupps zogen alle mit, die Wache war leer, und schon ein fliehender Mann rief das Heer zurück. Jetzt wartet der Aufbruch, solange die zurückbleibende Wache zu schwach wäre oder niemand bereit ist, höchstens 2 Minuten. Danach entfällt er, zählt nicht als Angriff und wird neu angesagt. Fliehende und ein Rest unter 4 Mann zählen in `q` nicht. Bei Unterzahl daheim gibt es keine neue Ansage. Feldzüge, die spätestens 1 s nach dem Aufbruch leer waren (je 200 Partien ab 1 200 000): Duell schwer 334 vorher, 13 jetzt; Duell mittel 298 und 7; Aufbauer schwer 100 und 4; mittel 82 und 0.
+- **Kein Heimruf für einen Sturm, der an der feindlichen Burg steht** (12 Felder um ihre Mitte) und dort mindestens die Quote 100 hat. Abschnitt 4.7 kannte diesen Fall nicht.
+- **"Halten" bei Unterzahl.** Untätige Trupps liefen von selbst auf Schützen zu, wurden zurückgeholt und dabei zusammengeschossen. Jetzt gehen alle daheim an ihren Platz 6 Felder vor der Burgmitte und halten dort, außer ein Feind steht schon auf 5 Felder vor ihnen (sonst schlüge `war_rules.rs` an, dessen Reiter an der Burg weiterkämpfen müssen). Wer beim Halten beschossen wird, geht auf die abgewandte Seite der Burg. Sobald der Feind auf 9 Felder heran ist oder die Quote reicht, greifen sie an. Auf "leicht" und "mittel" kann ein Trupp zwischen zwei Denkschritten weiter ein Stück hinauslaufen.
+- **Wer beim Aufbruch noch daheim kämpft, sammelt mit.** Die Formel in 4.6 hielt ihn nach dem Kampf für geschickt. Das neue Feld `Opponent::unsent` ersetzt sie, die Aussage "braucht kein neues Feld" gilt also nicht mehr.
+- **Die nächste Fehde macht aus einem laufenden Sturm keinen Überfall.** `storms` fällt erst zurück, wenn kein Feldzug mehr draußen ist.
+- **Beschuss durch Burg und Türme** rechnet jetzt wie das Spiel vom nächsten Punkt des Gebäudes, nicht vom Mittelpunkt.
+- **Laden:** Aufstellung und Zustand müssen sich über den zweiten Computer einig sein, in beide Richtungen. Zeiten und Zähler des Computers werden geprüft; ein gefälschtes Ende der Sammelzeit brachte die Simulation zum Absturz.
+- **Siege von Spieler 0, vorher / jetzt** (je 200, ab 1 200 000 und ab 16 000): Aufbauer schwer 95 / 94 und 89 / 88, mittel 177 / 177 und 174 / 167; Anfänger schwer 20 / 28 und 28 / 23. Räuber (2000 bis 2119, von 120, leicht / mittel / schwer): 99 / 27 / 9 vorher, 105 / 30 / 18 jetzt; ohne Eisen 90 / 10 / 2 und 95 / 9 / 2; zwei frühe Trupps 13 / 4 / 1 und 11 / 0 / 0. Der Räuber gewinnt auf "schwer" häufiger. Das kann Zufall sein, bleibt aber unter dem Stand vor Task_16 (28).

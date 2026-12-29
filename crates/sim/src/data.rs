@@ -58,6 +58,7 @@ macro_rules! ids {
         }
     };
 }
+pub(crate) use ids;
 
 ids!(Difficulty { Easy, Medium, Hard });
 
@@ -593,6 +594,12 @@ pub struct OpponentData {
     pub squad_pace: i32,
     /// More residents per minute in long matches, so that they come to an end.
     pub late_growth: i32,
+    /// Breaks a wall where it costs him least instead of where it lies nearest.
+    pub seeks_weak_spot: bool,
+    /// Every so many ticks he thinks of that place again, 0 for never.
+    pub thinks_again: i32,
+    /// Raids what lies outside when a storm of the castle has no chance.
+    pub raids: bool,
 }
 
 pub const LATE_MATCH: i32 = 15 * MINUTE;
@@ -623,6 +630,9 @@ const OPPONENTS: [OpponentData; 3] = [
         fortifies: false,
         squad_pace: 5 * MINUTE,
         late_growth: 0,
+        seeks_weak_spot: false,
+        thinks_again: 0,
+        raids: false,
     },
     OpponentData {
         think_ticks: 25,
@@ -646,6 +656,9 @@ const OPPONENTS: [OpponentData; 3] = [
         fortifies: true,
         squad_pace: 2 * MINUTE + 50 * SECOND,
         late_growth: 2,
+        seeks_weak_spot: true,
+        thinks_again: 0,
+        raids: false,
     },
     OpponentData {
         think_ticks: 10,
@@ -669,6 +682,9 @@ const OPPONENTS: [OpponentData; 3] = [
         fortifies: true,
         squad_pace: 2 * MINUTE + 30 * SECOND,
         late_growth: 4,
+        seeks_weak_spot: true,
+        thinks_again: 5 * SECOND,
+        raids: true,
     },
 ];
 

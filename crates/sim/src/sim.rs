@@ -7,6 +7,7 @@ use crate::data::{
 use crate::field::{FieldKey, Fields, SharedField};
 use crate::folk::{Larder, Parts};
 use crate::ground::{Ground, Place};
+use crate::houses::{Houses, Lineup};
 use crate::lines::{Stretch, unpack_tile};
 use crate::map::{Land, Map, castle_center, gate_row};
 use crate::math::{Point, UNIT};
@@ -432,7 +433,7 @@ pub struct Sim {
     pub(crate) seed: u32,
     pub(crate) land: Land,
     /// At the beginning of the match. `opponent` may change later.
-    pub(crate) difficulty: Option<Difficulty>,
+    pub(crate) lineup: Lineup,
     pub map: Map,
     pub(crate) map_sum: u32,
     pub tick: i32,
@@ -451,6 +452,8 @@ pub struct Sim {
     pub events: Vec<Event>,
     /// Without an opponent player 1 is controlled by commands like player 0.
     pub opponent: Option<Opponent>,
+    /// A second computer that plays for player 0. Only for measurements.
+    pub rival: Option<Opponent>,
     pub(crate) rng: Rng,
     pub(crate) next_id: i32,
     pub(crate) pending: Pending,
@@ -533,6 +536,24 @@ impl Sim {
 
     /// On any land. Without a difficulty there is no computer player.
     pub fn on(land: Land, seed: u32, difficulty: Option<Difficulty>) -> Self {
+        let lineup = Lineup {
+            difficulty,
+            ..Lineup::default()
+        };
+        Self::with_lineup(land, seed, lineup)
+    }
+
+    /// The match that is played: a human against the computer, both with their houses.
+    pub fn with_houses(land: Land, seed: u32, difficulty: Difficulty, houses: Houses) -> Self {
+        let lineup = Lineup {
+            difficulty: Some(difficulty),
+            houses: Some(houses),
+            ..Lineup::default()
+        };
+        Self::with_lineup(land, seed, lineup)
+    }
+
+    pub fn with_lineup(land: Land, seed: u32, lineup: Lineup) -> Self {
         let map = Map::draw(seed, land);
         let walk = map.walk();
         let trails = trails::draw(&map);
@@ -540,7 +561,7 @@ impl Sim {
         let mut sim = Self {
             seed,
             land,
-            difficulty,
+            lineup,
             map_sum: save::map_sum(&map),
             map,
             tick: 0,
@@ -554,7 +575,8 @@ impl Sim {
             soldiers: Vec::new(),
             projectiles: Vec::new(),
             events: Vec::new(),
-            opponent: difficulty.map(|difficulty| Opponent::new(1, difficulty)),
+            opponent: lineup.difficulty.map(|level| Opponent::new(1, level)),
+            rival: lineup.rival.map(|level| Opponent::new(0, level)),
             rng: Rng::new(u64::from(seed) ^ 0xa0e2),
             next_id: 1,
             pending: Pending::new(),
@@ -571,6 +593,11 @@ impl Sim {
             sim.add_building(player, Kind::Castle, x, y, 0, true);
         }
         sim
+    }
+
+    /// Who took part at the beginning.
+    pub fn lineup(&self) -> Lineup {
+        self.lineup
     }
 
     /// One tenth of a second.
@@ -591,6 +618,11 @@ impl Sim {
         self.step_walls();
         self.step_siege();
         self.step_lines();
+        // Always one after the other in the order of the players.
+        if let Some(mut rival) = self.rival.take() {
+            rival.think(self);
+            self.rival = Some(rival);
+        }
         if let Some(mut opponent) = self.opponent.take() {
             opponent.think(self);
             self.opponent = Some(opponent);

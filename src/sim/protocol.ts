@@ -10,6 +10,10 @@
  *   sim_new_on(seed: u32, difficulty: u32, size, seats: i32) -> i32   on a new land. 0, or 1 if
  *                                                        there is no such land: then the running
  *                                                        match stays as it was
+ *   sim_new_houses(seed: u32, difficulty: u32, size, seats, house, foe: i32) -> i32
+ *                                                        with the houses of human and computer,
+ *                                                        ids: HOUSES. Result as above, or 2 if a
+ *                                                        house is unknown or both are the same
  *   sim_map() -> ptr, sim_map_len() -> u32               layout: MAP
  *   sim_places() -> ptr, sim_places_len() -> u32         layout: PLACES
  *   sim_preview(seed: u32, size, seats: i32) -> i32      a land without a match, result as above
@@ -61,6 +65,20 @@ export const COMPUTER = 1;
 
 export const DIFFICULTIES = ["easy", "medium", "hard"] as const;
 export type Difficulty = (typeof DIFFICULTIES)[number];
+
+/** Index = id. A house gives its side no goods and no bonus. */
+export const HOUSES = [
+	"garbenau",
+	"sturmhut",
+	"binsenfurt",
+	"quendelstein",
+] as const;
+export type House = (typeof HOUSES)[number];
+/** Of the human and of the computer, never the same one twice. */
+export interface Houses {
+	own: House;
+	foe: House;
+}
 
 /** Tiles per side of the small and the large new land. */
 export const LAND_SIZES = [128, 256] as const;
@@ -1791,6 +1809,7 @@ export type ToWorker =
 			difficulty: Difficulty;
 			tempo?: number;
 			land?: Land;
+			houses?: Houses;
 	  }
 	/** Answer: `previewed` or `notPreviewed`. */
 	| { type: "preview"; request: number; seed: number; land: Land }
@@ -1881,6 +1900,8 @@ export interface SimClient {
 		tempo?: number;
 		/** Without it the match is on the first land of 96 x 96 tiles. */
 		land?: Land;
+		/** Only on a new land. */
+		houses?: Houses;
 	}): Promise<{ map: GameMap; definitions: Definitions }>;
 	setSpeed(speed: Speed): void;
 	command(command: Command): Promise<Reason>;

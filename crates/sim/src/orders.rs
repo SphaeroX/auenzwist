@@ -5,6 +5,7 @@
 //! not matter.
 
 use crate::data::{Difficulty, Reason};
+use crate::houses::Lineup;
 use crate::map::Land;
 use crate::sim::Sim;
 use crate::store::stored;
@@ -172,7 +173,22 @@ impl Sim {
         log: &[TimedCommand],
         until: i32,
     ) -> Sim {
-        let mut sim = Sim::on(land, seed, difficulty);
+        let lineup = Lineup {
+            difficulty,
+            ..Lineup::default()
+        };
+        Self::replay_with(land, seed, lineup, log, until)
+    }
+
+    /// With the same second computer and the same houses.
+    pub fn replay_with(
+        land: Land,
+        seed: u32,
+        lineup: Lineup,
+        log: &[TimedCommand],
+        until: i32,
+    ) -> Sim {
+        let mut sim = Sim::with_lineup(land, seed, lineup);
         for command in log.iter().take_while(|command| command.tick <= until) {
             sim.run_until(command.tick);
             let [a, b, c, d] = command.operands;

@@ -4,7 +4,9 @@
 use crate::data::{DISHES, Difficulty, FOOD, Kind};
 use crate::field::Fields;
 use crate::folk;
+use crate::houses::{Houses, Lineup};
 use crate::map::{Land, Map};
+use crate::opponent::Opponent;
 use crate::orders::{Pending, TimedCommand, Waiting};
 use crate::rng::Rng;
 use crate::rules::FINGERPRINT;
@@ -46,7 +48,7 @@ impl From<Damaged> for SaveProblem {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Part {
     Map,
-    /// Step, winner, chance and next id.
+    /// Step, winner, chance, second computer and next id.
     Core,
     Players,
     /// With the lines players laid out, then wares, market and rafts, then walls if there are any.
@@ -133,6 +135,9 @@ struct Setup {
     /// At the beginning of the match, `None` without a computer player.
     difficulty: Option<Difficulty>,
     land: Land,
+    /// Of the second computer.
+    rival: Option<Difficulty>,
+    houses: Option<Houses>,
     map_sum: u32,
 }
 
@@ -141,6 +146,8 @@ stored!(Setup {
     seed,
     difficulty,
     land,
+    rival,
+    houses,
     map_sum,
 });
 
@@ -149,6 +156,7 @@ struct Core {
     tick: i32,
     winner: Option<usize>,
     rng: Rng,
+    rival: Option<Opponent>,
     next_id: i32,
 }
 
@@ -156,6 +164,7 @@ stored!(Core {
     tick,
     winner,
     rng,
+    rival,
     next_id,
 });
 
@@ -180,6 +189,7 @@ impl Sim {
             tick: self.tick,
             winner: self.winner,
             rng: self.rng.clone(),
+            rival: self.rival.clone(),
             next_id: self.next_id,
         }
     }
@@ -224,8 +234,10 @@ impl Sim {
         let setup = Setup {
             rules: FINGERPRINT,
             seed: self.seed,
-            difficulty: self.difficulty,
+            difficulty: self.lineup.difficulty,
             land: self.land,
+            rival: self.lineup.rival,
+            houses: self.lineup.houses,
             map_sum: self.map_sum,
         };
         let waiting: Vec<Waiting> = self.pending.values().copied().collect();
@@ -296,7 +308,11 @@ impl Sim {
         let mut sim = Self {
             seed: setup.seed,
             land: setup.land,
-            difficulty: setup.difficulty,
+            lineup: Lineup {
+                difficulty: setup.difficulty,
+                rival: setup.rival,
+                houses: setup.houses,
+            },
             map_sum: setup.map_sum,
             tick: core.tick,
             winner: core.winner,
@@ -310,6 +326,7 @@ impl Sim {
             projectiles: Stored::from_words(projectiles)?,
             events: Vec::new(),
             opponent: Stored::from_words(opponent)?,
+            rival: core.rival,
             rng: core.rng,
             next_id: core.next_id,
             pending,
@@ -392,8 +409,13 @@ impl Sim {
                 .iter()
                 .all(|arrow| is_owner(arrow.owner) && is_on_map(arrow.from) && is_on_map(arrow.to));
         let is_opponent_sound = self.opponent.as_ref().is_none_or(|opponent| {
-            is_owner(opponent.player()) && opponent.town.is_sound(self.tick)
+            is_owner(opponent.player()) && opponent.is_sound(self.tick, self.map.size)
         });
+        // A replay takes him from the setup, so both know him or neither does.
+        let is_rival_sound = self.rival.is_some() == self.lineup.rival.is_some()
+            && self.rival.as_ref().is_none_or(|rival| {
+                rival.player() == 0 && rival.is_sound(self.tick, self.map.size)
+            });
         let are_orders_sound = self.pending.values().all(|waiting| {
             is_player(waiting.player) && waiting.number >= 0 && waiting.tick >= self.tick
         }) && self.log.is_sorted_by_key(|command| command.tick)
@@ -413,6 +435,7 @@ impl Sim {
             && are_soldiers_sound
             && are_arrows_sound
             && is_opponent_sound
+            && is_rival_sound
             && are_orders_sound
     }
 }

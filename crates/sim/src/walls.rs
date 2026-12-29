@@ -131,6 +131,17 @@ impl WallPart {
             _ => Stage::Collapsed,
         }
     }
+
+    /// Hit points at most, as far as one can see from outside.
+    pub fn left(self, stage: Stage) -> i32 {
+        let whole = self.data().hp;
+        match stage {
+            Stage::Intact => whole,
+            Stage::Damaged => whole * 2 / 3,
+            Stage::Brittle => whole / 3,
+            Stage::Collapsed => 0,
+        }
+    }
 }
 
 #[derive(Clone, Debug)]
@@ -1252,12 +1263,7 @@ impl Sim {
         for piece in self.walls.pieces.iter().filter(|piece| piece.is_up) {
             let cost = &mut costs[piece.tile as usize];
             if piece.owner != player && (*cost == 0 || trust == Trust::Shut) {
-                let whole = piece.part.data().hp;
-                let left = match piece.part.stage(piece.hp) {
-                    Stage::Intact => whole,
-                    Stage::Damaged => whole * 2 / 3,
-                    Stage::Brittle | Stage::Collapsed => whole / 3,
-                };
+                let left = piece.part.left(piece.part.stage(piece.hp));
                 // Without trust any other way is better, however long.
                 let last = if trust == Trust::Shut { LAST_RESORT } else { 0 };
                 *cost = (last + BREACH + left / HP_PER_STEP).cast_unsigned();

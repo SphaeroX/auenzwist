@@ -11,6 +11,7 @@ macro_rules! sources {
 
 /// All files of this folder. `tests/sim/numbers.rs` notices a missing one.
 const SOURCES: &[(&str, &[u8])] = sources![
+    "assault.rs",
     "buildings.rs",
     "checksum.rs",
     "combat.rs",
@@ -22,6 +23,7 @@ const SOURCES: &[(&str, &[u8])] = sources![
     "folk.rs",
     "fortify.rs",
     "ground.rs",
+    "houses.rs",
     "land.rs",
     "lib.rs",
     "lines.rs",
@@ -46,6 +48,7 @@ const SOURCES: &[(&str, &[u8])] = sources![
     "snapshot.rs",
     "steward.rs",
     "store.rs",
+    "storm.rs",
     "town.rs",
     "trade.rs",
     "trails.rs",

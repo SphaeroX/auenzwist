@@ -270,6 +270,25 @@ impl Sim {
         self.refuge(at).is_some()
     }
 
+    /// Whether a squad stands where `retreat` would send it, or as near as it gets.
+    pub(crate) fn is_at_refuge(&self, at: usize) -> bool {
+        const ROOM: i32 = UNIT;
+        let anchor = self.squads[at].anchor;
+        self.refuge(at)
+            .is_none_or(|place| place.within(anchor, ROOM))
+    }
+
+    /// A place on the far side of the castle for a squad that is shot at, unless it is there.
+    pub(crate) fn cover_behind_castle(&self, at: usize) -> Option<Point> {
+        let squad = &self.squads[at];
+        let archers = self.squad(squad.shot_by?)?.anchor;
+        let castle = self.castle_center(squad.owner);
+        let beyond = Point::new(2 * castle.x - archers.x, 2 * castle.y - archers.y);
+        let place = castle.towards(beyond, 4 * UNIT + CASTLE_EXTRA);
+        let place = self.free_target(at, place)?;
+        (!place.within(squad.anchor, 4 * UNIT)).then_some(place)
+    }
+
     pub(crate) fn retreat(&mut self, at: usize) {
         let castle = self.castle_center(self.squads[at].owner);
         let target = self.refuge(at).unwrap_or(castle);
