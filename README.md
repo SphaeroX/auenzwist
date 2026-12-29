@@ -2,9 +2,9 @@
 
 **Raise a castle, feed your people, take the river.** A medieval castle-building strategy game in 3D that runs in the browser.
 
-[![Teaser: scenes from the game](docs/media/teaser.webp)](docs/media/teaser.mp4)
+[![Teaser: scenes from the game](docs/media/teaser.webp)](docs/media/teaser.mp4?raw=true)
 
-_Every scene is recorded in the running game. Click the picture for the video with sound._
+_Every scene is recorded in the running game. Click the picture to download the video in full HD with sound (10 MB)._
 
 Two noble houses share one river valley. You start with a castle, a handful of people and the woods around you. Build up a settlement, keep it fed and content, and be ready when the other side declares its feud.
 

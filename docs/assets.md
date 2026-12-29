@@ -38,7 +38,7 @@ Die Spielwelt braucht keine Bilddateien: Modelle und Oberflächen entstehen beim
 
 ## Teaser für die README
 
-`docs/media/teaser.mp4` (22,5 s, mit Ton) und `docs/media/teaser.webp` (Vorschau ohne Ton, läuft in der `README.md` mit) gehören nicht zum ausgelieferten Spiel. Alle Szenen sind im laufenden Spiel aufgenommen (Stand Task_15). Schrift: Alegreya und Alegreya Sans. Die Musik ist eigens dafür komponiert und vollständig berechnet, ohne fremde Aufnahmen.
+`docs/media/teaser.mp4` (22,5 s, mit Ton) und `docs/media/teaser.webp` (Vorschau ohne Ton, läuft in der `README.md` mit) gehören nicht zum ausgelieferten Spiel. Alle Szenen sind im laufenden Spiel aufgenommen (Stand Task_15). Schrift: Alegreya und Alegreya Sans. Die Musik ist eigens dafür komponiert und vollständig berechnet, ohne fremde Aufnahmen. GitHub spielt mp4-Dateien aus dem Repository nicht ab, deshalb verlinkt die README das Video als Download (`?raw=true`).
 
 ## Gestaltung der Oberfläche
 
