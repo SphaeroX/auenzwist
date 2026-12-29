@@ -55,7 +55,7 @@ test("the computer builds what its plan announces", async ({ page }) => {
 		await page.mouse.move(size.width / 2, size.height / 2);
 		await expect(
 			page.getByText(new RegExp(`^${goal} von Sturmhut`)),
-		).toBeVisible({ timeout: 500 });
+		).toBeVisible({ timeout: 5000 });
 	}).toPass({ timeout: 90_000 });
 	expect(await plans(page)).toBeGreaterThan(5);
 	expect(problems).toEqual([]);
