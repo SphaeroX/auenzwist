@@ -14,7 +14,7 @@ Auenzwist ist ein eigenständiges, kostenloses 3D-Aufbau- und Strategiespiel im 
 
 ## Aktueller Status
 
-Stand: 2026-12-28 – Task_01 bis Task_14 erledigt. Der Nutzer hat danach eine Pause gewünscht; als Nächstes folgt Task_15. Der Quelltext liegt öffentlich unter https://github.com/SphaeroX/auenzwist, der Prüflauf dort ist grün; die Spielseite ist nicht freigegeben. Design-System und Kern-Screens sind abgenommen, die Engine ist Babylon.js. Eine vollständige kleine Partie gegen den Computer läuft lokal (`npm run dev`, Regeln in `docs/demo.md`). Task_04 wurde auf Wunsch des Nutzers ("und 4 abschließen") ohne Veröffentlichung abgeschlossen: Sie ist vorbereitet (`docs/deployment.md`) und liegt jetzt in Task_17, die Abnahme der vorläufigen Ansichten in Task_08, 09, 12 und 17.
+Stand: 2026-12-29 – Task_01 bis Task_15 erledigt. Der Nutzer hat danach eine Pause gewünscht; Task_16 erst nach neuer Ansage beginnen. Der Quelltext liegt öffentlich unter https://github.com/SphaeroX/auenzwist, der Prüflauf dort ist grün; die Spielseite ist nicht freigegeben. Design-System und Kern-Screens sind abgenommen, die Engine ist Babylon.js. Eine vollständige kleine Partie gegen den Computer läuft lokal (`npm run dev`, Regeln in `docs/demo.md`). Task_04 wurde auf Wunsch des Nutzers ("und 4 abschließen") ohne Veröffentlichung abgeschlossen: Sie ist vorbereitet (`docs/deployment.md`) und liegt jetzt in Task_17, die Abnahme der vorläufigen Ansichten in Task_08, 09, 12 und 17.
 
 **Auftrag des Nutzers vom 2026-12-24, im Wortlaut:** "Fahre selbständig immer weiter fort bis ich stop sage oder die erste brauche Demo zum spielen gibt" (mit "brauche" ist vermutlich "brauchbare" gemeint). Die Grenzen aus der Root-`AGENTS.md` gelten weiter, auch für Veröffentlichung und neue Laufzeit-Abhängigkeiten.
 
@@ -39,7 +39,7 @@ Stand: 2026-12-28 – Task_01 bis Task_14 erledigt. Der Nutzer hat danach eine P
 | 12 | Truppen und Kampf | erledigt |
 | 13 | Mauern, Tore und Türme | erledigt |
 | 14 | Belagerung (Research) | erledigt |
-| 15 | KI-Wirtschaft (Research) | offen |
+| 15 | KI-Wirtschaft (Research) | erledigt |
 | 16 | KI-Kriegsführung und vier Häuser (Research) | offen |
 | 17 | Vollständige Partie gegen die KI | offen |
 | 18 | Forschungswege | offen |
@@ -87,6 +87,7 @@ Globale Informationen, Architekturentscheidungen und Wissen, das für das gesamt
 - **Was die Demo schon mitbringt (Task_04):** einfache Fassungen von Kamera und Steuerung, Karte, Bauen, Volk, Trupps, Kampf, Computergegner und Auswertung. Die Tasks 06 bis 17 vertiefen oder ersetzen sie; je Task steht der Stand unter "Notizen". Bestehende Tests gelten weiter.
 - **Spielstand und Prüfsumme (Task_05):** Jedes Zustandsfeld steht einmal in einer Feldliste (`crates/sim/src/store.rs`); daraus entstehen Speichern, Laden und Prüfsumme. Aufbau und Format: `docs/research/Task_05-deterministic-core.md`.
 - **Tasten und Fenster (Task_06):** Jede Aktion mit Taste steht in `src/input/keys.ts`; sichtbare Tasten immer aus der Belegung lesen, nie fest in Texte schreiben. Aufbau: `docs/architecture.md`, Regeln: `CONTROLS.md` 2.7.
+- **Wirtschaft des Computers (Task_15):** Er handelt nur über Spielerbefehle und liest fremde Gebäude nur über `crates/sim/src/sight.rs`; Tests wachen darüber. Was er als Nächstes baut, entscheiden feste Stufen in `steward.rs`. `?steward=1` zeigt seine Gründe.
 - **Belagerung (Task_14):** Regeln und Werte stehen in `crates/sim/src/siege.rs`, Herleitung in `docs/research/Task_14-siege.md`. Leitern verbinden Boden und feindliche Krone nur, solange sie stehen. Feuer und Bienen gehören der Seite, die geworfen hat.
 - **Mauern (Task_13):** Alle Werte stehen in `PARTS` (`crates/sim/src/walls.rs`). Mauern sind keine Gebäude. Jede Seite hat eine eigene Wegsicht (`walks`), weil Tore nur eigene Leute durchlassen; ohne Mauern teilen sich beide eine. Wer Soldaten entfernt, bereinigt auch `walls.up`.
 - **Truppen (Task_12):** Alle Werte und Konter stehen in `crates/sim/src/troops.rs`. Wer eine Art ändert, misst Paare mit fast gleichen Kosten (`war_mixed.rs`) und die Siegquoten neu. Neue Arten stehen in `ALL_TROOPS`, `TROOPS` bleibt bei den ersten drei.

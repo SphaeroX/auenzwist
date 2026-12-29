@@ -100,6 +100,8 @@ Der Task gilt erst als fertig, wenn alle Punkte erfüllt und durch Tests oder ei
 
 - **Aus Task_14 (2026-12-28):** Der Computer greift feindliches Gerät an, baut aber keines, wirft nichts und schaltet keine Steine ein. Am stärksten sind gemischte Verteidiger, bloße Leitern am schwächsten (26 bis 38 % Siege). Stürme ohne Gerät mit Schützen und Spießen gewinnen 64 bis 73 % und sind schnell vorbei.
 
+- **Aus Task_15 (2026-12-29):** Offene Schieflagen (Agentenmessung): Auf "schwer" gewinnt der Spieler mit Sorge um das Volk 56 %, dazu mit Markt 62 % statt rund 40; auf "mittel" 89 und 93 % statt 75 bis 80. Der Anfänger gewinnt auf "schwer" nur 17 %. Mauern helfen auf "mittel" nicht. Partien sind im Median kurz: "leicht" 17 bis 19, Aufbauer auf "mittel" 21 bis 22 Minuten statt mindestens 25. Wer ständig Holzfäller überfällt und keine Ritter baut, gewinnt auf "leicht" 94 statt 23 von 120, auf "schwer" 4 statt 22. Einen frühen Überfall mit zwei Trupps immer mitmessen (`tests/sim/town_raid.rs`).
+
 Taskspezifische Informationen während der Arbeit hier festhalten. Taskübergreifendes gehört in `Roadmap/README.md`.
 
 ## Abschluss-Checkliste

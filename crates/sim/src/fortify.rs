@@ -14,8 +14,10 @@ const MOST_MARGIN: i32 = 9;
 /// It thinks of its ring this often, and lays so many pieces each time.
 const PAUSE: i32 = 20 * SECOND;
 const PIECES_AT_ONCE: usize = 5;
+/// Each needs a search over the whole land.
+const RUNS_TRIED: usize = 3;
 /// Wood that has to be left for buildings and squads.
-const SPARE_WOOD: i32 = 60;
+pub(crate) const SPARE_WOOD: i32 = 60;
 /// Squads come first.
 const LEAST_SQUADS: usize = 3;
 /// Nobody mends a gap under the eyes of the enemy.
@@ -45,14 +47,10 @@ impl Sim {
                     continue;
                 };
                 let is_closed = self.map.terrain[tile].walk_cost() == 0;
-                let is_built_on = || {
-                    let mut buildings = self.buildings.iter();
-                    buildings.any(|building| building.tiles_on(self.map.size).any(|t| t == tile))
-                };
                 if self.map.terrain[tile].is_wet() {
                     return None;
                 }
-                if is_closed || is_built_on() {
+                if is_closed || self.is_built_on(tile) {
                     continue;
                 }
                 match self.look_at(player, LineKind::Palisade, x, y) {
@@ -74,6 +72,38 @@ impl Sim {
         let piece = self.walls.pieces.iter().find(|p| p.owner == player)?;
         let (x, y) = self.walks[0].place_of(piece.tile as usize);
         Some((left - x).max(x - right).max(top - y).max(y - bottom))
+    }
+
+    /// Tiles of its walls under construction. They still let people through, but not for long.
+    pub(crate) fn coming_pieces(&self, player: usize) -> Vec<usize> {
+        let pieces = self.walls.pieces.iter();
+        pieces
+            .filter(|piece| piece.owner == player && !piece.is_up && !piece.part.is_gate())
+            .map(|piece| piece.tile as usize)
+            .collect()
+    }
+
+    /// Whether pieces on these tiles would shut out a building of the player that has a way now,
+    /// for example one between the ring and the river.
+    fn shuts_out(&self, player: usize, tiles: &[Tile]) -> bool {
+        let ground = self.ground_of(player);
+        let place = |tile: usize| ground.place(0, tile);
+        let castle = self.map.castle_tiles(self.side_of(player));
+        let castle: Vec<usize> = castle.into_iter().map(place).collect();
+        let index = |&(x, y): &Tile| self.walks[0].index(x, y);
+        let coming = self.coming_pieces(player);
+        let new = tiles.iter().filter_map(index);
+        let closed: Vec<usize> = new.chain(coming).map(place).collect();
+        let now = ground.reached_without(&castle, &[]);
+        let then = ground.reached_without(&castle, &closed);
+        self.own_buildings(player).any(|building| {
+            let has_way = |reached: &[bool]| {
+                let size = building.kind.data().size;
+                let mut around = self.map.around(building.x, building.y, size, 1);
+                around.any(|tile| index(&tile).is_some_and(|tile| reached[place(tile)]))
+            };
+            has_way(&now) && !has_way(&then)
+        })
     }
 
     fn has_wall(&self, (x, y): Tile) -> bool {
@@ -112,7 +142,13 @@ impl Opponent {
         }
         let ring = match begun {
             Some(margin) => sim.ring(me, margin),
-            None => (LEAST_MARGIN..=MOST_MARGIN).find_map(|margin| sim.ring(me, margin)),
+            None => (LEAST_MARGIN..=MOST_MARGIN)
+                .filter_map(|margin| sim.ring(me, margin))
+                .find(|ring| {
+                    let mut closed = ring.tiles.clone();
+                    closed.retain(|&tile| tile != ring.gate);
+                    !sim.shuts_out(me, &closed)
+                }),
         };
         let Some(ring) = ring else {
             return;
@@ -134,18 +170,36 @@ impl Opponent {
         };
         // Before the gate stands only the pieces beside it.
         let near_gate = |&(x, y): &Tile| y == ring.gate.1 && (x - ring.gate.0).abs() <= 1;
-        let first = ring
+        let mut waiting: Vec<Tile> = ring
             .tiles
             .iter()
-            .find(|&&tile| is_missing(tile) && (has_gate || near_gate(&tile)) && is_calm(&tile));
-        let Some(&first) = first else {
+            .copied()
+            .filter(|tile| is_missing(*tile) && (has_gate || near_gate(tile)) && is_calm(tile))
+            .collect();
+        // A house may have come between the ring and the river since; there the ring stays open.
+        let mut run = None;
+        for _ in 0..RUNS_TRIED {
+            let Some(&first) = waiting.first() else {
+                return;
+            };
+            let (from, to) = if has_gate {
+                run_of(first, &is_missing)
+            } else {
+                let (x, y) = ring.gate;
+                ((x - 1, y), (x + 1, y))
+            };
+            let is_in_run =
+                |&(x, y): &Tile| (from.0..=to.0).contains(&x) && (from.1..=to.1).contains(&y);
+            let mut closed = ring.tiles.clone();
+            closed.retain(|tile| is_in_run(tile) && *tile != ring.gate);
+            if !sim.shuts_out(me, &closed) {
+                run = Some((from, to));
+                break;
+            }
+            waiting.retain(|tile| !is_in_run(tile));
+        }
+        let Some((from, to)) = run else {
             return;
-        };
-        let (from, to) = if has_gate {
-            run_of(first, &is_missing)
-        } else {
-            let (x, y) = ring.gate;
-            ((x - 1, y), (x + 1, y))
         };
         let pieces = (to.0 - from.0) + (to.1 - from.1) + 1;
         let price = pieces * WallPart::Palisade.data().cost[WOOD];

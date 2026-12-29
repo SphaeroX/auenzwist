@@ -71,6 +71,8 @@ Der Task gilt erst als fertig, wenn alle Punkte erfüllt und durch Tests oder ei
 
 - **Aus Task_10 (2026-12-27):** Spielraum für Boni am Handel: Floßpreis höchstens +9 %, Kaufnachlass höchstens 8 %. Darüber entsteht Gewinn aus bloßem Handel (`docs/research/Task_10-economy.md`).
 
+- **Aus Task_15 (2026-12-29):** Der Bedarf des Computers steht als Stufenliste in `crates/sim/src/steward.rs` (`needs`). Forschung dort als eigene Stufe einordnen und danach Siegquoten und frühen Überfall neu messen.
+
 Taskspezifische Informationen während der Arbeit hier festhalten. Taskübergreifendes gehört in `Roadmap/README.md`.
 
 ## Abschluss-Checkliste

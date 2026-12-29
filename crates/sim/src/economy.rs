@@ -302,7 +302,7 @@ impl Sim {
             .collect()
     }
 
-    fn place_of_work(&mut self, building: i32, turn: i32) -> Option<usize> {
+    pub(crate) fn place_of_work(&mut self, building: i32, turn: i32) -> Option<usize> {
         const CHOICES: usize = 6;
         let places = self.places_of_work(building);
         let choices = places.len().min(CHOICES);

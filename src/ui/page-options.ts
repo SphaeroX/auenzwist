@@ -1,6 +1,7 @@
 /**
  * Address parameters. `?seed=7&size=256&seats=2` leads others to the same land,
- * `?seed=7&tempo=8` is for tests, `?wayfield=1` for finding mistakes in the ways of squads.
+ * `?seed=7&tempo=8` is for tests, `?wayfield=1` for finding mistakes in the ways of squads,
+ * `?steward=1` in the plans of the computer.
  */
 import { isLand, type Land } from "../sim/protocol";
 import { cleanSeed, SMALL_LAND } from "./screens";
@@ -17,6 +18,8 @@ export interface PageOptions {
 	land?: Land;
 	/** Shows on the ground which field the chosen squad follows. */
 	wayField?: boolean;
+	/** Shows what the computer wants to build and why. */
+	townPlan?: boolean;
 }
 
 export function readPageOptions(search: string): PageOptions {
@@ -32,5 +35,6 @@ export function readPageOptions(search: string): PageOptions {
 		...(tempo > 0 && { tempo: Math.min(MAX_TEMPO, tempo) }),
 		...(isLand(land) && { land }),
 		...(params.get("wayfield") === "1" && { wayField: true }),
+		...(params.get("steward") === "1" && { townPlan: true }),
 	};
 }

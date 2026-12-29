@@ -23,6 +23,7 @@ import { restBar, viewBar } from "./parts/rest-bar";
 import { gearPanel } from "./parts/siege-panel";
 import { squadPanel } from "./parts/squad-panel";
 import { stretchPanel } from "./parts/stretch-panel";
+import { townPlanPanel } from "./parts/town-plan-panel";
 import { wallPanel } from "./parts/wall-panel";
 import type { KeySettings } from "./settings";
 import { h, patch, type VNode } from "./vdom";
@@ -133,6 +134,7 @@ export class Hud {
 					: !match.outcome && this.side(),
 				...this.lower(),
 				this.marquee(),
+				!match.outcome && townPlanPanel(match),
 				!fixed && match.explanation && this.explanation(match.explanation),
 			),
 			fixed ?? "",

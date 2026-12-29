@@ -391,10 +391,9 @@ impl Sim {
                 .projectiles
                 .iter()
                 .all(|arrow| is_owner(arrow.owner) && is_on_map(arrow.from) && is_on_map(arrow.to));
-        let is_opponent_sound = self
-            .opponent
-            .as_ref()
-            .is_none_or(|opponent| is_owner(opponent.player()));
+        let is_opponent_sound = self.opponent.as_ref().is_none_or(|opponent| {
+            is_owner(opponent.player()) && opponent.town.is_sound(self.tick)
+        });
         let are_orders_sound = self.pending.values().all(|waiting| {
             is_player(waiting.player) && waiting.number >= 0 && waiting.tick >= self.tick
         }) && self.log.is_sorted_by_key(|command| command.tick)

@@ -207,7 +207,7 @@ async function runMatch(
 	sim: SiegeSimClient,
 	{ seed, difficulty, guide, land = SMALL_LAND }: StartState,
 	settings: KeySettings,
-	{ tempo, wayField = false }: PageOptions,
+	{ tempo, wayField = false, townPlan = false }: PageOptions,
 	cancelled: AbortSignal,
 	exits: MatchExits,
 ): Promise<(() => void) | null> {
@@ -274,6 +274,7 @@ async function runMatch(
 		now,
 		keys,
 		showsWayField: wayField,
+		showsTownPlan: townPlan,
 	});
 	const sound = createBattleSound(settings.sound);
 	const stopSnapshots = sim.onSnapshot((snapshot) => {

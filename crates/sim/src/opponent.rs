@@ -1,14 +1,16 @@
-//! The computer player. It acts only through commands, like a human.
+//! The computer player and its army. It acts only through commands, like a human, and looks only
+//! at what a human sees; `tests/sim/town.rs` keeps watch over both. Its town: `town.rs`.
 
 use crate::data::{
-    COINS, Difficulty, EventKind, FEUD_NOTICE, FOOD, Formation, IRON, Kind, LATE_MATCH, MINUTE,
-    OpponentData, Order, Reason, SECOND, Troop, Ware, command,
+    COINS, Difficulty, EventKind, FEUD_NOTICE, Formation, Goods, IRON, Kind, MINUTE, OpponentData,
+    Order, Reason, SECOND, Troop, Ware, command,
 };
 use crate::field::FieldKey;
 use crate::lines::pack_tile;
 use crate::math::{Point, UNIT};
 use crate::path::{FAR, STEP};
 use crate::sim::{Building, Foe, Sim, Squad};
+use crate::steward::Memory;
 use crate::store::stored;
 use crate::trade::{LOT, buy_price};
 
@@ -26,6 +28,7 @@ pub struct Opponent {
     /// Where they gather before the attack, and until when at the latest.
     rally: Option<(Point, i32)>,
     trained: i32,
+    pub(crate) town: Memory,
 }
 
 stored!(Opponent {
@@ -37,6 +40,7 @@ stored!(Opponent {
     campaign,
     rally,
     trained,
+    town,
 });
 
 /// From so much bought iron on there is one more squad of knights among four.
@@ -57,6 +61,7 @@ impl Opponent {
             campaign: Vec::new(),
             rally: None,
             trained: 0,
+            town: Memory::default(),
         }
     }
 
@@ -77,20 +82,23 @@ impl Opponent {
         self.prefer_food(sim);
         self.trade(sim);
         self.join_remnants(sim);
-        self.fill_up(sim);
-        if self.needs_army(sim) {
+        let emergency = self.emergency(sim);
+        self.fill_up(sim, emergency);
+        if emergency.is_some() {
+            // Without wood or bread there would soon be no army either.
+            self.advance_town(sim);
+            self.train(sim, emergency);
+        } else if self.needs_army(sim) {
             // Whoever is always short of men would never get round to the smithy.
             let missing = self.missing_for_answer(sim);
             if let Some(kind) = missing {
-                self.build(sim, kind);
+                self.put_up(sim, kind);
             }
             self.train(sim, missing);
         } else {
-            let next = self.next_building(sim);
-            if let Some(kind) = next {
-                self.build(sim, kind);
-            }
+            let next = self.advance_town(sim);
             self.train(sim, next);
+            self.pave(sim, next);
         }
         self.fortify(sim);
         self.defend(sim);
@@ -106,43 +114,22 @@ impl Opponent {
         sim.execute(self.player as i32, kind, a, b, c, 0)
     }
 
-    fn count(&self, sim: &Sim, kind: Kind) -> i32 {
-        sim.buildings
-            .iter()
-            .filter(|building| building.owner == self.player && building.kind == kind)
-            .count() as i32
-    }
-
-    /// Food places come first when the store runs low.
-    fn prefer_food(&self, sim: &mut Sim) {
-        let is_low = sim.players[self.player].goods[FOOD] < 40;
-        let changes: Vec<i32> = sim
-            .buildings
-            .iter()
-            .filter(|building| {
-                building.owner == self.player
-                    && building.kind.data().dish.is_some()
-                    && building.priority != is_low
-            })
-            .map(|building| building.id)
-            .collect();
-        for id in changes {
-            self.order(sim, command::SET_PRIORITY, id, i32::from(is_low), 0);
-        }
+    pub(crate) fn count(&self, sim: &Sim, kind: Kind) -> i32 {
+        let own = sim.own_buildings(self.player);
+        own.filter(|building| building.kind == kind).count() as i32
     }
 
     /// Against somebody without a market it would only grow too strong.
-    fn wants_trade(&self, sim: &Sim) -> bool {
-        let mut hostile = sim.finished(1 - self.player);
-        self.data(sim).trades && hostile.any(|building| building.kind == Kind::Market)
+    pub(crate) fn wants_trade(&self, sim: &Sim) -> bool {
+        self.data(sim).trades && sim.sees_hostile(self.player, Kind::Market)
+    }
+
+    /// Iron that the other side bought so far. The market shows it to both sides.
+    fn hostile_iron(&self, sim: &Sim) -> i32 {
+        sim.bought_iron(1 - self.player)
     }
 
     /// Turns what is left over into iron. Refused as long as its own market is not finished.
-    /// Iron that the other side bought so far.
-    fn hostile_iron(&self, sim: &Sim) -> i32 {
-        sim.trade.stores[1 - self.player].bought[IRON]
-    }
-
     fn trade(&self, sim: &mut Sim) {
         const KEPT: i32 = 200;
         const LOWEST_PRICE: i32 = -5;
@@ -170,105 +157,7 @@ impl Opponent {
         }
     }
 
-    fn next_building(&self, sim: &mut Sim) -> Option<Kind> {
-        const FOOD_PER_PLACE: i32 = 11;
-        /// Only a large town spares three people for cheese. With 36 the player won too seldom.
-        const DAIRY_TOWN: i32 = 60;
-        let data = self.data(sim);
-        let sites = sim
-            .buildings
-            .iter()
-            .filter(|building| building.owner == self.player && !building.is_finished())
-            .count() as i32;
-        if sites >= data.sites_at_once {
-            return None;
-        }
-        // Some castles have no room at the river within reach.
-        let has_shore = self.count(sim, Kind::Fisher) > 0
-            || sim.find_place(self.player, Kind::Fisher).is_some();
-        let count = |kind| self.count(sim, kind);
-        let residents = sim.players[self.player].residents;
-        let (fishers, gardens) = (count(Kind::Fisher), count(Kind::Garden));
-        let dairies = count(Kind::Dairy);
-        let food_places = fishers + gardens + dairies;
-        let lacks_food = food_places * FOOD_PER_PLACE < sim.food_use(self.player) + 6;
-        let housing: i32 = sim
-            .buildings
-            .iter()
-            .filter(|building| building.owner == self.player)
-            .map(|building| building.kind.data().housing)
-            .sum();
-        let late_minutes = (sim.tick - LATE_MATCH).max(0) / MINUTE;
-        let residents_goal = data.residents + late_minutes * data.late_growth;
-        let is_full = housing < residents_goal && residents + 5 > housing;
-
-        // Whoever trades and feasts would leave a town without either far behind.
-        let feasts = residents >= DAIRY_TOWN
-            && self.wants_trade(sim)
-            && sim
-                .finished(1 - self.player)
-                .any(|building| building.kind == Kind::Green);
-        let answer = self.answer(sim);
-        let is_lacking = |kind| {
-            count(kind) < 1 && answer.is_some_and(|troop| troop.data().needs.contains(&kind))
-        };
-        let plan = [
-            (count(Kind::Woodcutter) < 1, Kind::Woodcutter),
-            (fishers < 1 && has_shore, Kind::Fisher),
-            (gardens < 1, Kind::Garden),
-            (count(Kind::House) < 1, Kind::House),
-            (count(Kind::Woodcutter) < 2, Kind::Woodcutter),
-            (
-                lacks_food && residents >= DAIRY_TOWN && dairies < 1,
-                Kind::Dairy,
-            ),
-            (lacks_food && gardens <= fishers, Kind::Garden),
-            (lacks_food, Kind::Fisher),
-            (count(Kind::Quarry) < 1, Kind::Quarry),
-            (count(Kind::Barracks) < 1, Kind::Barracks),
-            (is_full, Kind::House),
-            (count(Kind::Tavern) < 1, Kind::Tavern),
-            (
-                count(Kind::IronMine) < data.iron_mines.min(1),
-                Kind::IronMine,
-            ),
-            (is_lacking(Kind::Smithy), Kind::Smithy),
-            (is_lacking(Kind::GrainField), Kind::GrainField),
-            (count(Kind::Storehouse) < 1, Kind::Storehouse),
-            (count(Kind::IronMine) < data.iron_mines, Kind::IronMine),
-            (
-                self.wants_trade(sim) && count(Kind::Market) < 1,
-                Kind::Market,
-            ),
-            (feasts && count(Kind::Green) < 1, Kind::Green),
-            (count(Kind::Tower) < data.towers, Kind::Tower),
-            (count(Kind::Woodcutter) < 3, Kind::Woodcutter),
-            (count(Kind::Barracks) < data.barracks, Kind::Barracks),
-        ];
-        plan.into_iter()
-            .find(|(is_needed, _)| *is_needed)
-            .map(|(_, kind)| kind)
-    }
-
-    fn build(&self, sim: &mut Sim, kind: Kind) {
-        if !sim.can_pay(self.player, &kind.data().cost) {
-            return;
-        }
-        // Without a place next to the river a garden feeds as well.
-        let place = sim
-            .find_place(self.player, kind)
-            .map(|place| (kind, place))
-            .or_else(|| {
-                sim.find_place(self.player, Kind::Garden)
-                    .filter(|_| kind == Kind::Fisher)
-                    .map(|place| (Kind::Garden, place))
-            });
-        if let Some((kind, (x, y))) = place {
-            self.order(sim, command::BUILD, kind.id(), x, y);
-        }
-    }
-
-    fn squad_count(&self, sim: &Sim) -> i32 {
+    pub(crate) fn squad_count(&self, sim: &Sim) -> i32 {
         let living = sim
             .squads
             .iter()
@@ -277,16 +166,14 @@ impl Opponent {
             })
             .count();
         let waiting: usize = sim
-            .buildings
-            .iter()
-            .filter(|building| building.owner == self.player)
+            .own_buildings(self.player)
             .map(|building| building.queue.len())
             .sum();
         (living + waiting) as i32
     }
 
     /// The army lags behind its plan and there are people for it.
-    fn needs_army(&self, sim: &Sim) -> bool {
+    pub(crate) fn needs_army(&self, sim: &Sim) -> bool {
         const LARGEST_SQUAD: i32 = 12;
         let data = self.data(sim);
         let has_barracks = sim
@@ -303,21 +190,14 @@ impl Opponent {
         }
         let troop = self.next_troop(sim);
         // An army is no use without the buildings that feed it.
-        let mut needed = troop.data().cost;
-        if let Some(kind) = saving_for {
-            for (sum, cost) in needed.iter_mut().zip(kind.data().cost) {
-                *sum += if *sum > 0 { cost } else { 0 };
-            }
-        }
+        let needed = with_building(troop.data().cost, saving_for);
         if !sim.can_pay(self.player, &needed) {
             return;
         }
         let barracks = sim
-            .buildings
-            .iter()
+            .own_buildings(self.player)
             .filter(|building| {
-                building.owner == self.player
-                    && building.kind == Kind::Barracks
+                building.kind == Kind::Barracks
                     && building.is_finished()
                     && building.queue.len() < 2
             })
@@ -331,7 +211,7 @@ impl Opponent {
     }
 
     /// Replaces the fallen of squads at home, as soon as the goods suffice for several men.
-    fn fill_up(&self, sim: &mut Sim) {
+    fn fill_up(&self, sim: &mut Sim, saving_for: Option<Kind>) {
         const AT_ONCE: i32 = 4;
         for id in self.squads_at_home(sim) {
             let Some(squad) = sim.squad(id).filter(|squad| squad.refill.is_none()) else {
@@ -344,7 +224,7 @@ impl Opponent {
             for (sum, later) in price.iter_mut().zip(kind.price_of_missing_men(next)) {
                 *sum -= later;
             }
-            if sim.can_pay(self.player, &price) {
+            if sim.can_pay(self.player, &with_building(price, saving_for)) {
                 // Squads that are full, busy or not near home refuse by themselves.
                 self.order(sim, command::REFILL, id, 0, 0);
             }
@@ -372,7 +252,7 @@ impl Opponent {
 
     /// The kind that beats what the other side has most of, or every other time what it has
     /// second most of. The first squads always follow the plan.
-    fn answer(&self, sim: &Sim) -> Option<Troop> {
+    pub(crate) fn answer(&self, sim: &Sim) -> Option<Troop> {
         const FIRST_SQUADS: i32 = 4;
         let every = self.data(sim).answers;
         if every == 0 || self.trained < FIRST_SQUADS {
@@ -391,7 +271,7 @@ impl Opponent {
     }
 
     /// A building without which the answer cannot be trained. Needs iron as well.
-    fn missing_for_answer(&self, sim: &Sim) -> Option<Kind> {
+    pub(crate) fn missing_for_answer(&self, sim: &Sim) -> Option<Kind> {
         if self.count(sim, Kind::IronMine) < 1 {
             return None;
         }
@@ -654,12 +534,10 @@ impl Opponent {
     fn next_target(&self, sim: &Sim, from: Point) -> Option<i32> {
         const ARMY: usize = 3;
         let storms_castle = self.campaign.len() >= ARMY || self.are_superior(sim, &self.campaign);
-        sim.buildings
-            .iter()
-            .filter(|building| building.owner != self.player)
+        sim.hostile_buildings(self.player)
             .min_by_key(|building| {
                 let is_wanted = (building.kind == Kind::Castle) == storms_castle;
-                (!is_wanted, building.center().dist(from) / UNIT, building.id)
+                (!is_wanted, building.center.dist(from) / UNIT, building.id)
             })
             .map(|building| building.id)
     }
@@ -756,6 +634,15 @@ impl Opponent {
             self.order(sim, command::SET_FORMATION, id, formation.id(), 0);
         }
     }
+}
+
+/// What men and a building cost together, in the goods that the men take.
+fn with_building(mut men: Goods, building: Option<Kind>) -> Goods {
+    let cost = building.map_or([0; 5], |kind| kind.data().cost);
+    for (sum, cost) in men.iter_mut().zip(cost) {
+        *sum += if *sum > 0 { cost } else { 0 };
+    }
+    men
 }
 
 /// How far around the meeting place a squad counts as present.

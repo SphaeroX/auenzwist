@@ -93,7 +93,7 @@ pub(crate) fn unpack_tile(packed: i32) -> Tile {
 }
 
 /// The straight line between two tiles, the same one from both ends.
-fn straight(from: Tile, to: Tile) -> Vec<Tile> {
+pub(crate) fn straight(from: Tile, to: Tile) -> Vec<Tile> {
     let is_turned = to < from;
     let (start, end) = if is_turned { (to, from) } else { (from, to) };
     let (dx, dy) = (end.0 - start.0, end.1 - start.1);

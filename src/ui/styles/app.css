@@ -318,6 +318,29 @@ body,
 	width: 340px;
 	padding: 14px 18px 8px;
 }
+/* Only for finding mistakes, below the news and above the open panel. */
+.ui-steward {
+	z-index: 2;
+	inset: calc(var(--azs-head) + 96px) auto auto var(--azs-edge);
+	display: grid;
+	gap: 4px;
+	width: 340px;
+	padding: 14px 18px;
+}
+.ui-steward-site {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+}
+.ui-steward ol {
+	padding: 6px 0 0;
+	border-top: 1px solid var(--edge);
+	list-style: none;
+}
+.ui-steward li {
+	display: grid;
+	grid-template-columns: 28px 1fr auto;
+}
 .ui-guide .azs-menu-link {
 	justify-self: end;
 }

@@ -126,6 +126,29 @@ ids!(
 );
 
 ids!(
+    /// Why the computer wants a building. Only shown for finding mistakes.
+    Why {
+        /// More is eaten than comes in.
+        Hunger,
+        EmptyStore,
+        /// Too little for the people who will still come.
+        MoreFood,
+        /// Too little for everything that is planned.
+        Wood,
+        Stone,
+        Beds,
+        Mood,
+        Army,
+        Iron,
+        /// Needed for the troop that beats the hostile army.
+        Answer,
+        Trade,
+        Room,
+        Guard,
+    }
+);
+
+ids!(
     /// Kinds of food that somebody gathers. Bread is the fourth one: it comes out of a chain
     /// and lies in `trade::Stores`.
     Dish {
@@ -541,6 +564,8 @@ pub struct OpponentData {
     pub think_ticks: i32,
     pub sites_at_once: i32,
     pub residents: i32,
+    /// It builds a house when fewer beds than this are free.
+    pub spare_beds: i32,
     pub first_feud: i32,
     pub feud_pause: i32,
     /// So long after the pause it waits for a good chance, then it marches with what it has.
@@ -560,6 +585,8 @@ pub struct OpponentData {
     /// Answers a market of the other side with one of its own, and iron
     /// bought there with more knights.
     pub trades: bool,
+    /// Digs a well for its people once everything else stands.
+    pub digs_well: bool,
     /// Puts a palisade with a gate around its castle once it has an army.
     pub fortifies: bool,
     /// The army should grow by one squad in this time.
@@ -578,6 +605,7 @@ const OPPONENTS: [OpponentData; 3] = [
         think_ticks: 50,
         sites_at_once: 1,
         residents: 34,
+        spare_beds: 5,
         first_feud: 8 * MINUTE,
         feud_pause: 2 * MINUTE + 15 * SECOND,
         patience: 2 * MINUTE,
@@ -591,6 +619,7 @@ const OPPONENTS: [OpponentData; 3] = [
         answers: 0,
         saves_iron: false,
         trades: false,
+        digs_well: false,
         fortifies: false,
         squad_pace: 5 * MINUTE,
         late_growth: 0,
@@ -599,6 +628,7 @@ const OPPONENTS: [OpponentData; 3] = [
         think_ticks: 25,
         sites_at_once: 2,
         residents: 66,
+        spare_beds: 2,
         first_feud: 6 * MINUTE,
         feud_pause: MINUTE + 30 * SECOND,
         patience: 3 * MINUTE,
@@ -612,6 +642,7 @@ const OPPONENTS: [OpponentData; 3] = [
         answers: 4,
         saves_iron: false,
         trades: false,
+        digs_well: false,
         fortifies: true,
         squad_pace: 2 * MINUTE + 50 * SECOND,
         late_growth: 2,
@@ -620,6 +651,7 @@ const OPPONENTS: [OpponentData; 3] = [
         think_ticks: 10,
         sites_at_once: 2,
         residents: 104,
+        spare_beds: 5,
         first_feud: 5 * MINUTE + 30 * SECOND,
         feud_pause: MINUTE + 30 * SECOND,
         patience: 3 * MINUTE,
@@ -633,6 +665,7 @@ const OPPONENTS: [OpponentData; 3] = [
         answers: 3,
         saves_iron: false,
         trades: true,
+        digs_well: false,
         fortifies: true,
         squad_pace: 2 * MINUTE + 30 * SECOND,
         late_growth: 4,
@@ -652,10 +685,16 @@ impl Difficulty {
             return data;
         }
         match self {
-            Self::Easy => {}
+            // It once stood still after ten minutes, with full stores.
+            Self::Easy => {
+                data.digs_well = true;
+                data.late_growth = 2;
+            }
             Self::Medium => {
                 data.answers = 8;
                 data.residents = 52;
+                data.knights = 1;
+                data.late_growth = 4;
             }
             // Fewer knights among his squads, and none while he has an answer to the hostile army.
             // Seldom an answer and fewer people: with every third squad he won two of three matches.
@@ -663,7 +702,7 @@ impl Difficulty {
                 data.knights = 1;
                 data.saves_iron = true;
                 data.answers = 5;
-                data.residents = 74;
+                data.residents = 60;
             }
         }
         data

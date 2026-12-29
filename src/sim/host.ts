@@ -3,8 +3,10 @@ import type {
 	Engine,
 	FolkAccess,
 	LandAccess,
+	MarketAccess,
 	SiegeAccess,
 	StateAccess,
+	TownPlanAccess,
 	TradeAccess,
 	WallAccess,
 	WarAccess,
@@ -43,6 +45,7 @@ export class SimHost {
 	private knownSiege: number | undefined;
 	/** Squad whose field somebody looks at. */
 	private watched: number | null = null;
+	private watchesTown = false;
 
 	constructor(
 		private readonly engine: Engine,
@@ -56,7 +59,9 @@ export class SimHost {
 					FolkAccess &
 					TradeAccess &
 					WarAccess &
-					WayFieldAccess
+					WayFieldAccess &
+					MarketAccess &
+					TownPlanAccess
 			>,
 	) {
 		this.clock.speed = "paused";
@@ -124,6 +129,10 @@ export class SimHost {
 			}
 			case "watchWay":
 				this.watched = message.squad;
+				if (this.hasMatch) this.sendSnapshot();
+				break;
+			case "watchTown":
+				this.watchesTown = message.on;
 				if (this.hasMatch) this.sendSnapshot();
 				break;
 			case "canPlace":
@@ -242,6 +251,11 @@ export class SimHost {
 		const { watched } = this;
 		const wayField =
 			watched === null ? undefined : this.state?.wayField?.(watched);
+		const boughtIron = this.state?.boughtIron && [
+			this.state.boughtIron(0),
+			this.state.boughtIron(1),
+		];
+		const townPlan = this.watchesTown ? this.state?.townPlan?.() : undefined;
 		this.send({
 			type: "snapshot",
 			data,
@@ -252,6 +266,8 @@ export class SimHost {
 			...(trade && { trade }),
 			...(war && { war }),
 			...(wayField && { wayField }),
+			...(boughtIron && { boughtIron }),
+			...(townPlan && { townPlan }),
 		});
 	}
 

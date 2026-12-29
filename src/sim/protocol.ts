@@ -22,6 +22,9 @@
  *   sim_plan_line_len() -> u32                           LINE_PLAN. Changes nothing
  *   sim_ways() -> ptr, sim_ways_len() -> u32             layout: WAYS
  *   sim_ways_revision() -> u32                           another number after every change of WAYS
+ *   sim_town_plan() -> ptr, sim_town_plan_len() -> u32   layout: TOWN_PLAN, length as for
+ *                                                        sim_folk. Changes nothing
+ *   sim_bought_iron(player: u32) -> i32                  pieces bought at the market so far
  *   sim_plan_part(player, part, tile: i32) -> i32        a gate or tower on this tile. Result: Reason
  *   sim_walls() -> ptr, sim_walls_len() -> u32           layout: WALLS, length as for sim_folk
  *   sim_walls_revision() -> u32                          another number after every change of WALLS
@@ -1192,6 +1195,60 @@ export const WAY_FIELD = {
 	stride: 2,
 } as const;
 
+/** Why the computer needs a building. Index = id. */
+export const TOWN_REASONS = [
+	"hunger",
+	"emptyStore",
+	"moreFood",
+	"wood",
+	"stone",
+	"beds",
+	"mood",
+	"army",
+	"iron",
+	"answer",
+	"trade",
+	"room",
+	"guard",
+] as const;
+export type TownReason = (typeof TOWN_REASONS)[number];
+
+/**
+ * Empty without a computer. Food in tenths of a piece per minute, buildings and reasons by id, -1
+ * for none. The needs follow each other from `needs` on. Only for finding mistakes.
+ */
+export const TOWN_PLAN = {
+	player: 0,
+	residents: 1,
+	beds: 2,
+	residentsGoal: 3,
+	foodMade: 4,
+	foodEaten: 5,
+	sites: 6,
+	siteLimit: 7,
+	needsArmy: 8,
+	/** Fields of `TOWN_NEED` without `rest`. */
+	goal: 9,
+	since: 12,
+	/** Differs from the goal where a garden takes the place of a fisher. */
+	siteKind: 13,
+	siteX: 14,
+	siteY: 15,
+	/** One number for each good. */
+	missing: 16,
+	needCount: 21,
+	needs: 22,
+} as const;
+
+export const TOWN_NEED = {
+	kind: 0,
+	why: 1,
+	stage: 2,
+	/** Ticks until it is tried again. */
+	rest: 3,
+	stride: 4,
+} as const;
+
 export interface GameMap {
 	width: number;
 	height: number;
@@ -1573,6 +1630,37 @@ export interface Snapshot {
 	war?: War;
 	/** Only after `watchWay`. */
 	wayField?: WayField;
+	/** Pieces of iron that each player bought at the market. From the real simulation always. */
+	boughtIron?: readonly number[];
+	/** Only after `watchTown`. */
+	townPlan?: TownPlan;
+}
+
+export interface TownNeed {
+	kind: BuildingKind;
+	why: TownReason;
+	/** The lower, the more urgent. */
+	stage: number;
+}
+
+/** What the computer needs, what it would build next and why. */
+export interface TownPlan {
+	player: number;
+	residents: number;
+	beds: number;
+	residentsGoal: number;
+	/** Pieces per minute, `made` with all planned workers. */
+	food: { made: number; eaten: number };
+	sites: number;
+	siteLimit: number;
+	needsArmy: boolean;
+	/** `since` is the tick in which it chose this goal. */
+	goal: (TownNeed & { since: number }) | null;
+	site: { kind: BuildingKind; x: number; y: number } | null;
+	/** What the goal still costs beyond the stock. */
+	missing: Goods;
+	/** Most urgent first. `rest`: ticks until it is tried again. */
+	needs: readonly (TownNeed & { rest: number })[];
 }
 
 /** The distance field that a squad follows. Tiles are numbered row by row. */
@@ -1724,6 +1812,8 @@ export type ToWorker =
 	| { type: "planSiege"; request: number; command: Command }
 	/** Answer: from now on every snapshot has the field of this squad. */
 	| { type: "watchWay"; squad: number | null }
+	/** Answer: from now on every snapshot has the plan of the computer, or no longer. */
+	| { type: "watchTown"; on: boolean }
 	/** Answer: a snapshot and `saved`, or `notSaved`. */
 	| { type: "save"; request: number }
 	/** Answer: `started` and a snapshot as for `start`, or `refused`. */
@@ -1764,6 +1854,10 @@ export type FromWorker =
 			war?: Int32Array;
 			/** Layout: WAY_FIELD. Only after `watchWay`. */
 			wayField?: Int32Array;
+			/** Index = player. */
+			boughtIron?: number[];
+			/** Layout: TOWN_PLAN. Only after `watchTown`. */
+			townPlan?: Int32Array;
 	  }
 	| { type: "answer"; request: number; reason: Reason }
 	| { type: "saved"; request: number; data: Int32Array }
@@ -1826,6 +1920,8 @@ export interface WaySimClient extends LandSimClient {
 	onWays(listener: (ways: Ways) => void): () => void;
 	/** For finding mistakes: snapshots tell the field of this squad until it is `null`. */
 	watchWay?(squad: number | null): void;
+	/** For finding mistakes: snapshots tell the plan of the computer while this is on. */
+	watchTown?(on: boolean): void;
 }
 
 export interface SiegeRules {

@@ -501,3 +501,31 @@ path = "../../tests/sim/siege_opponent.rs"
 [[test]]
 name = "siege_climb"
 path = "../../tests/sim/siege_climb.rs"
+
+[[test]]
+name = "steward"
+path = "../../tests/sim/steward.rs"
+
+[[test]]
+name = "town"
+path = "../../tests/sim/town.rs"
+
+[[test]]
+name = "town_ways"
+path = "../../tests/sim/town_ways.rs"
+
+[[test]]
+name = "town_recovery"
+path = "../../tests/sim/town_recovery.rs"
+
+[[test]]
+name = "town_goal"
+path = "../../tests/sim/town_goal.rs"
+
+[[test]]
+name = "town_recording"
+path = "../../tests/sim/town_recording.rs"
+
+[[test]]
+name = "town_raid"
+path = "../../tests/sim/town_raid.rs"

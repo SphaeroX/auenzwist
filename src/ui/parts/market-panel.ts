@@ -1,4 +1,5 @@
 import { t } from "../../i18n";
+import { HUMAN } from "../../sim/protocol";
 import { formatNumber } from "../format";
 import type { Match } from "../match";
 import { type Deal, type Offer, offers } from "../trade";
@@ -9,6 +10,7 @@ import { arrow, closeButton, icon, WARE_ICONS } from "./common";
 export function marketPanel(match: Match): VNode | null {
 	const rows = offers(match.snapshot, match.definitions);
 	if (rows.length === 0) return null;
+	const rivalIron = match.snapshot?.boughtIron?.[1 - HUMAN] ?? 0;
 	return h(
 		"section",
 		{
@@ -34,6 +36,12 @@ export function marketPanel(match: Match): VNode | null {
 					t("building.market.name"),
 				),
 				h("p", { class: "body" }, t("market.hint")),
+				rivalIron > 0 &&
+					h(
+						"p",
+						{ class: "body" },
+						t("market.rivalIron", { amount: rivalIron }),
+					),
 			),
 		),
 		h(

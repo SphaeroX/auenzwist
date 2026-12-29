@@ -5,6 +5,7 @@ import {
 	decodeMap,
 	decodeSiege,
 	decodeSnapshot,
+	decodeTownPlan,
 	decodeTrade,
 	decodeWalls,
 	decodeWar,
@@ -131,6 +132,9 @@ export function createSimClient(worker = startWorker()): SiegeSimClient {
 				if (data.war) latest.war = decodeWar(data.war);
 				const wayField = data.wayField && decodeWayField(data.wayField);
 				if (wayField) latest.wayField = wayField;
+				if (data.boughtIron) latest.boughtIron = data.boughtIron;
+				const townPlan = data.townPlan && decodeTownPlan(data.townPlan);
+				if (townPlan) latest.townPlan = townPlan;
 				for (const listener of snapshots) listener(latest);
 				break;
 			}
@@ -223,6 +227,7 @@ export function createSimClient(worker = startWorker()): SiegeSimClient {
 				worker.postMessage({ type: "planSiege", request, command }),
 			),
 		watchWay: (squad) => worker.postMessage({ type: "watchWay", squad }),
+		watchTown: (on) => worker.postMessage({ type: "watchTown", on }),
 		onWays(listener) {
 			if (ways) listener(ways);
 			return subscribe(wayListeners, listener);

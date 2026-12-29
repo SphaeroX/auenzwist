@@ -19,6 +19,8 @@ const DEMO = [
 	"**/settings.spec.ts",
 	"**/siege-determinism.spec.ts",
 	"**/siege.spec.ts",
+	"**/steward.spec.ts",
+	"**/town-determinism.spec.ts",
 	"**/trade-bar.spec.ts",
 	"**/trade-determinism.spec.ts",
 	"**/trade.spec.ts",

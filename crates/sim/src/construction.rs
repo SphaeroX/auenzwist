@@ -8,11 +8,17 @@ use crate::field::FieldKey;
 use crate::ground::Place;
 use crate::map::Terrain;
 use crate::math::{Point, UNIT};
+use crate::path::STEP;
 use crate::sim::{Building, Sim};
 use std::ops::RangeInclusive;
 
 /// Tiles before the gate, across and along the road, where the computer builds only in need.
 const GATE_SQUARE: (i32, i32) = (6, 4);
+/// The same for its road on through a ring of palisades: four tiles stay free beyond the ring.
+const GATE_ROAD: (i32, i32) = (4, 7);
+/// For the computer a tile nearer to the enemy than its castle is as bad as this part of a tile
+/// more to walk.
+const DANGER_PART: i32 = 2;
 /// Worse than any way to a landing with a current.
 const STILL_WATER: i32 = 100_000;
 /// Worse than any score of a place that is not in the way.
@@ -43,7 +49,7 @@ impl Sim {
             .filter(|kind| *kind != Kind::Castle && (0..4).contains(&rotation))
             .ok_or(Reason::UnknownTarget)?;
         self.check_ground(player, kind, x, y)?;
-        if !self.leaves_ways_open(player, kind, x, y) {
+        if !self.leaves_ways_open(player, kind, (x, y), None) {
             return Err(Reason::Unreachable);
         }
         if !self.can_pay(player, &kind.data().cost) {
@@ -118,8 +124,15 @@ impl Sim {
             })
     }
 
-    /// No building and no squad may be cut off from the castles.
-    fn leaves_ways_open(&self, player: usize, kind: Kind, x: i32, y: i32) -> bool {
+    /// No building and no squad may be cut off from the castles. The computer looks ahead: it
+    /// counts its pieces of walls that are `coming` as well, and needs a way to the plot itself.
+    fn leaves_ways_open(
+        &self,
+        player: usize,
+        kind: Kind,
+        (x, y): (i32, i32),
+        coming: Option<&[usize]>,
+    ) -> bool {
         let size = kind.data().size;
         let ground = self.ground_of(player);
         let places = |tiles: &mut dyn Iterator<Item = usize>| -> Vec<Place> {
@@ -127,22 +140,33 @@ impl Sim {
         };
         let castle = places(&mut self.map.castle_tiles(self.side_of(player)).into_iter());
         let before = (!self.walls.is_empty()).then(|| ground.reached_without(&castle, &[]));
-        let plot = places(&mut self.map.footprint(x, y, size));
+        let coming_tiles = coming.unwrap_or_default().iter().copied();
+        let plot = places(&mut self.map.footprint(x, y, size).chain(coming_tiles));
         let reached = ground.reached_without(&castle, &plot);
         let is_reached = |tile: usize| {
             let at = ground.place(0, tile);
             reached[at] || before.as_ref().is_some_and(|before| !before[at])
         };
-        let is_open = |x: i32, y: i32, size: i32| {
-            self.map
-                .around(x, y, size, 1)
-                .any(|(x, y)| self.walks[0].index(x, y).is_some_and(is_reached))
+        let has_way = |reached: &[bool], (x, y): (i32, i32), size: i32| {
+            self.map.around(x, y, size, 1).any(|(x, y)| {
+                let tile = self.walks[0].index(x, y);
+                tile.is_some_and(|tile| reached[ground.place(0, tile)])
+            })
         };
-        is_open(x, y, size)
+        // What a wall had cut off before is no reason to refuse.
+        let stays_open = |at: (i32, i32), size: i32| {
+            let had_none = |before: &Vec<bool>| !has_way(before, at, size);
+            has_way(&reached, at, size) || before.as_ref().is_some_and(had_none)
+        };
+        let is_plot_open = match coming {
+            Some(_) => has_way(&reached, (x, y), size),
+            None => stays_open((x, y), size),
+        };
+        is_plot_open
             && self
                 .buildings
                 .iter()
-                .all(|other| is_open(other.x, other.y, other.kind.data().size))
+                .all(|other| stays_open((other.x, other.y), other.kind.data().size))
             && self
                 .soldiers
                 .iter()
@@ -351,9 +375,29 @@ impl Sim {
         Point::tile_center(building.x + x, building.y + y)
     }
 
-    /// Best free place for a building by a simple rule of thumb, for the computer player.
+    /// Best free place for a building by a simple rule of thumb.
     pub fn find_place(&mut self, player: usize, kind: Kind) -> Option<(i32, i32)> {
+        self.search_place(player, kind, None)
+    }
+
+    /// The same for the computer: whoever carries wares out of a field works next to a store
+    /// instead of around the castle, its town lies behind the castle rather than before it, the
+    /// road before the gate stays free, and nothing gets cut off by its own palisade.
+    pub(crate) fn find_site(&mut self, player: usize, kind: Kind) -> Option<(i32, i32)> {
+        let coming = self.coming_pieces(player);
+        self.search_place(player, kind, Some(&coming))
+    }
+
+    fn search_place(
+        &mut self,
+        player: usize,
+        kind: Kind,
+        coming: Option<&[usize]>,
+    ) -> Option<(i32, i32)> {
         self.look(player);
+        let carries = matches!(kind, Kind::Garden | Kind::Dairy | Kind::GrainField);
+        let by_way = coming.is_some() && carries;
+        let road = coming.map_or(GATE_SQUARE, |_| GATE_ROAD);
         let size = kind.data().size;
         let ways = self.field(FieldKey::Storages(player));
         let home = self.castle_center(player);
@@ -368,26 +412,41 @@ impl Sim {
                 }
                 let center = Point::new(x * UNIT + size * UNIT / 2, y * UNIT + size * UNIT / 2);
                 let from_home = center.dist(home);
-                let score = match kind.data().site {
-                    Site::Anywhere if kind == Kind::Tower => center.dist(outpost),
+                // Thousandths of a tile between a plot and the castle, or the price of a walk.
+                let (score, tile) = match kind.data().site {
+                    Site::Anywhere if kind == Kind::Tower => (center.dist(outpost), 0),
                     // Leaves a square in front of the castle.
-                    Site::Anywhere => (from_home - 6 * UNIT - CASTLE_EXTRA).abs(),
+                    Site::Anywhere if !by_way => {
+                        ((from_home - 6 * UNIT - CASTLE_EXTRA).abs(), UNIT)
+                    }
                     Site::Shore if kind == Kind::Landing => {
                         let way =
                             self.way(&ways, (y * self.map.size + x) as usize).min(9_999) as i32;
-                        way + i32::from(!self.has_good_current(x, y)) * STILL_WATER
+                        let current = i32::from(!self.has_good_current(x, y)) * STILL_WATER;
+                        (way + current, STEP as i32)
                     }
-                    _ => self.way(&ways, (y * self.map.size + x) as usize).min(9_999) as i32,
+                    _ => {
+                        let way = self.way(&ways, (y * self.map.size + x) as usize);
+                        (way.min(9_999) as i32, STEP as i32)
+                    }
                 };
-                let is_in_the_way = self.is_before_gate(player, x, y, size);
-                places.push((score + i32::from(is_in_the_way) * FAR_OFF, x, y));
+                let nearer = (home.dist(enemy) - center.dist(enemy)).max(0);
+                let danger = if coming.is_some() {
+                    nearer * tile / UNIT / DANGER_PART
+                } else {
+                    0
+                };
+                let is_in_the_way = [GATE_SQUARE, road]
+                    .into_iter()
+                    .any(|square| self.is_before_gate(player, square, (x, y), size));
+                places.push((score + danger + i32::from(is_in_the_way) * FAR_OFF, x, y));
             }
         }
         places.sort_unstable();
         places
             .into_iter()
             .take(12)
-            .find(|&(_, x, y)| self.leaves_ways_open(player, kind, x, y))
+            .find(|&(_, x, y)| self.leaves_ways_open(player, kind, (x, y), coming))
             .map(|(_, x, y)| (x, y))
     }
 
@@ -413,10 +472,16 @@ impl Sim {
     }
 
     /// Whether a plot takes from the square between the gate and its road.
-    fn is_before_gate(&self, player: usize, x: i32, y: i32, size: i32) -> bool {
+    fn is_before_gate(
+        &self,
+        player: usize,
+        (width, depth): (i32, i32),
+        (x, y): (i32, i32),
+        size: i32,
+    ) -> bool {
         let (left, top) = self.map.castles[player];
-        let (left, top) = (left + (CASTLE_SIZE - GATE_SQUARE.0) / 2, top + CASTLE_SIZE);
-        x + size > left && x < left + GATE_SQUARE.0 && y + size > top && y < top + GATE_SQUARE.1
+        let (left, top) = (left + (CASTLE_SIZE - width) / 2, top + CASTLE_SIZE);
+        x + size > left && x < left + width && y + size > top && y < top + depth
     }
 
     pub(crate) fn storage_limit(&self, player: usize) -> i32 {

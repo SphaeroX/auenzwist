@@ -32,6 +32,7 @@ function lists(message: FromWorker): Int32Array[] {
 				...(message.trade ? [message.trade] : []),
 				...(message.war ? [message.war] : []),
 				...(message.wayField ? [message.wayField] : []),
+				...(message.townPlan ? [message.townPlan] : []),
 			];
 		case "planned":
 		case "saved":

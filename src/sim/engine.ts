@@ -98,6 +98,16 @@ export interface WayFieldAccess {
 	wayField(squad: number): Int32Array;
 }
 
+/** What the display has to know about purchases of the other side. */
+export interface MarketAccess {
+	boughtIron(player: number): number;
+}
+
+/** For finding mistakes in the decisions of the computer. */
+export interface TownPlanAccess {
+	townPlan(): Int32Array;
+}
+
 interface SimExports {
 	memory: WebAssembly.Memory;
 	sim_new(seed: number, difficulty: number): void;
@@ -149,6 +159,9 @@ interface SimExports {
 	sim_war_len(): number;
 	sim_way_field(squad: number): number;
 	sim_way_field_len(): number;
+	sim_bought_iron(player: number): number;
+	sim_town_plan(): number;
+	sim_town_plan_len(): number;
 	sim_tick(): void;
 	sim_snapshot(): number;
 	sim_snapshot_len(): number;
@@ -182,7 +195,9 @@ export async function loadEngine(
 		FolkAccess &
 		TradeAccess &
 		WarAccess &
-		WayFieldAccess
+		WayFieldAccess &
+		MarketAccess &
+		TownPlanAccess
 > {
 	const { instance } = await WebAssembly.instantiate(wasm);
 	const sim = instance.exports as unknown as SimExports;
@@ -253,6 +268,11 @@ export async function loadEngine(
 		wayField: (squad) => {
 			const pointer = sim.sim_way_field(squad);
 			return copy(pointer, sim.sim_way_field_len());
+		},
+		boughtIron: (player) => sim.sim_bought_iron(player),
+		townPlan: () => {
+			const pointer = sim.sim_town_plan();
+			return copy(pointer, sim.sim_town_plan_len());
 		},
 		tick: () => sim.sim_tick(),
 		snapshot: () => copy(sim.sim_snapshot(), sim.sim_snapshot_len()),

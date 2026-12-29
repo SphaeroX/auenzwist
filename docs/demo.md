@@ -53,7 +53,7 @@ Auftrag des Nutzers vom 24.12.2026: selbständig weiterarbeiten, bis es eine ers
   | Anfänger | 224, 267 | 92, 144 |
   | zusammen | 75 %, 83 % | 42 %, 57 % |
 
-  Bekannte Abweichung: Wer für sein Volk sorgt, liegt damit auf "schwer" über dem Ziel von rund 40 %. Vom Agenten entschieden (Auftrag vom 2026-12-25): Das bleibt bis zur Wirtschaft des Computers in Task_15. Zwei Versuche mit den Startwerten 2000 bis 2119 halfen nicht. Baut der Computer ab 60 Bewohnern Brunnen und Festwiese, gewinnt der Spieler ohne die drei Gebäude nur noch 74 statt 141 von 360 Partien, mit ihnen 123 statt 187. Baut er nur den Brunnen, sind es 124 und 184.
+  Bekannte Abweichung: Wer für sein Volk sorgt, liegt damit auf "schwer" über dem Ziel von rund 40 %. Zwei Versuche mit den Startwerten 2000 bis 2119 halfen nicht. Baut der Computer ab 60 Bewohnern Brunnen und Festwiese, gewinnt der Spieler ohne die drei Gebäude nur noch 74 statt 141 von 360 Partien, mit ihnen 123 statt 187. Baut er nur den Brunnen, sind es 124 und 184.
 
   Mit Ketten und Markt (27.12.2026, `trade_styles.rs` und `trade_mix.rs`, Startwerte 5000 bis 5119, mit denen nichts eingestellt wurde; Siege von je 120: Aufbauer, wer auffüllt, Anfänger; in Klammern die mittlere Dauer beim Aufbauer):
 
@@ -80,38 +80,54 @@ Auftrag des Nutzers vom 24.12.2026: selbständig weiterarbeiten, bis es eine ers
 
   | Startwerte | mittel, vorher | mittel, jetzt | schwer, vorher | schwer, jetzt |
   |---|---|---|---|---|
-  | 5000 bis 5119 | 106, 103, 82 = 81 % | 107, 104, 67 = 77 % | 72, 49, 25 = 41 % | 69, 62, 22 = 43 % |
-  | 11000 bis 11119 | nicht verglichen | 109, 104, 61 = 76 % | nicht verglichen | 74, 63, 17 = 43 % |
-  | 7000 bis 7119 | 97, 92, 69 = 72 % | 104, 98, 57 = 72 % | 63, 50, 28 = 39 % | 67, 50, 16 = 37 % |
-  | 13000 bis 13119 | nicht verglichen | 107, 100, 57 = 73 % | nicht verglichen | 78, 70, 18 = 46 % |
+  | 5000 bis 5119 | 107, 98, 68 = 76 % | 113, 104, 78 = 82 % | 73, 68, 24 = 46 % | 74, 62, 15 = 42 % |
+  | 7000 bis 7119 | 96, 100, 58 = 71 % | 104, 104, 67 = 76 % | 69, 63, 17 = 41 % | 60, 66, 21 = 41 % |
+  | 11000 bis 11119 | 112, 108, 75 = 82 % | 110, 104, 71 = 79 % | 72, 65, 21 = 44 % | 73, 61, 24 = 44 % |
+  | 13000 bis 13119 | 105, 100, 62 = 74 % | 108, 105, 71 = 79 % | 74, 62, 24 = 44 % | 58, 60, 21 = 39 % |
+  | 91000 bis 91119 | nicht gemessen | 112, 104, 71 = 80 % | nicht gemessen | 62, 60, 16 = 38 % |
 
-  Über alle vier Reihen sind das 75 % auf "mittel" und 42 % auf "schwer". Im Mittel dauert es beim Aufbauer 21 bis 23 und 31 bis 33 Minuten. Auf "leicht" gewinnt der Spieler 359 von 360 (7000 bis 7119). Vom Agenten entschieden (Auftrag vom 2026-12-25): Der Computer richtet auf neuen Ländern nur jeden achten Trupp ("mittel") oder fünften ("schwer") gegen das Heer des Spielers, mit 52 und 68 Bewohnern als Ziel (`Difficulty::data_on`).
+  Über die vier üblichen Reihen sind das 79 % auf "mittel" (vorher 76) und 41 % auf "schwer" (vorher 44), in der neuen allein 80 und 38 %. Auf "leicht" gewinnt der Spieler alle 360 Partien (5000 bis 5119) und 358 von 360 (91000 bis 91119). Keine Partie blieb offen. Median beim Aufbauer: "mittel" 21 bis 22 Minuten (vorher 24 bis 25), "schwer" 32 bis 41 (29 bis 31), "leicht" 17 bis 18 (18).
 
-  Ein Aufbauer, der zusätzlich die neuen Arten einsetzt (`war_balance.rs`, dieselben vier Reihen), gewinnt auf "schwer" 301 statt 288 von 480, auf "mittel" 392 statt 427. Der Vorteil auf "schwer" liegt im Bereich der Streuung; auf "mittel" kosten Schmiede und Kornfeld ihn mehr, als die neuen Arten bringen. Bekannte Abweichung: Der Anfänger verliert öfter als vor den neuen Arten, auf "schwer" gewinnt er noch 15 %, weil der Computer auf sein Heer antwortet.
+  **Früher Überfall** (`town_raid.rs`, 600000 bis 600119, Siege des Spielers von 120, in Klammern vorher). Die Spielprogramme oben greifen erst mit fünf Trupps an und zeigen deshalb nicht, ob der Computer am Anfang wehrlos ist:
 
-  Mit Mauern (28.12.2026, dieselben Bauweisen und je 120 Partien; der Spieler baut selbst keine). Der Computer zieht auf "mittel" und "schwer" einen Palisadenring mit Tor um seine Burg:
+  | Angreifer | leicht | mittel | schwer |
+  |---|---|---|---|
+  | zwei Trupps Speerträger ab Minute 4,5 auf die Burg | 8 (6) | 3 (3) | 0 (0) |
+  | jeder Trupp auf die Holzfäller, ab fünf auf die Burg | 110 (92) | 55 (40) | 29 (46) |
+  | dasselbe ohne Ritter | 94 (23) | 19 (13) | 4 (22) |
 
-  | Startwerte | mittel | schwer |
-  |---|---|---|
-  | 5000 bis 5119 | 107, 98, 69 = 76 % | 73, 68, 24 = 46 % |
-  | 11000 bis 11119 | 112, 108, 75 = 82 % | 72, 65, 21 = 44 % |
-  | 7000 bis 7119 | 96, 100, 58 = 71 % | 69, 63, 17 = 41 % |
-  | 13000 bis 13119 | 105, 100, 61 = 74 % | 74, 62, 24 = 44 % |
+  In dieser Messung fiel keine Burg vor Minute 8, in einer Gegenprobe (8200000 bis 8200059) eine von 540, auf "leicht". Der erste Trupp des Computers steht im Median nach 5:44 (leicht), 3:32 (mittel) und 3:34 (schwer).
 
-  Über alle vier Reihen 76 % (vor den Mauern 75) und 44 % (42), im Mittel 24 bis 25 und 29 bis 31 Minuten beim Aufbauer. Vom Agenten entschieden (Auftrag vom 2026-12-25): Der Ring kostet den Computer Holz, dafür hat er auf "schwer" nun 74 statt 68 Bewohner als Ziel. Auf "leicht" baut er keinen Ring, der Spieler gewinnt dort 360 von 360 (5000 bis 5119).
+  Mit Volk und Markt (`trade_mix.rs`, 5000 bis 5119, Aufbauer, wer auffüllt, Anfänger):
 
-  Ein Aufbauer, der sich ab Minute 15 einmauert (`walls_balance.rs`, 31000 bis 31047, Siege von 48, dahinter geschlossene Ringe):
+  | Zusätzlich gebaut | mittel, vorher | mittel, jetzt | schwer, vorher | schwer, jetzt |
+  |---|---|---|---|---|
+  | Markt | 113, 111, 54 = 77 % | 117, 113, 67 = 82 % | 89, 77, 26 = 53 % | 69, 82, 13 = 45 % |
+  | Sorge um das Volk | 109, 113, 83 = 84 % | 116, 113, 94 = 89 % | 90, 82, 40 = 58 % | 86, 81, 38 = 56 % |
+  | beides | 116, 114, 82 = 86 % | 119, 119, 99 = 93 % | 96, 96, 41 = 64 % | 93, 101, 31 = 62 % |
 
-  | | mittel | schwer |
-  |---|---|---|
-  | ohne Mauer | 42 | 22 |
-  | Palisade | 41, 39 zu | 34, 43 zu |
-  | Steinmauer, 1 Steinbruch | 39, 0 zu | 21, 0 zu |
-  | Steinmauer, 4 Steinbrüche | 41, 10 zu | 31, 24 zu |
+  Vom Agenten entschieden (Auftrag vom 2026-12-25): Auf neuen Ländern hat der Computer auf "mittel" 52 Bewohner und auf "schwer" 60 als Ziel und von sich aus höchstens einen Trupp Ritter unter vieren. Ab Minute 15 wachsen beide um 4 Bewohner je Minute, "leicht" um 2, aber nur, solange weniger als 12 Leute ohne Arbeit und Waffen sind. Auf "leicht" gräbt er ab Minute 12 einen Brunnen. Auf allen Stufen legt er aus übrigem Holz Wege zu seinen Betrieben. Holzfäller und Nahrung ersetzt er, bevor er weitere Trupps aufstellt.
 
-  Mit einem Steinbruch wird der Steinring nie fertig, er kostet rund 1500 Stein: Diese Zeile sagt nichts über einen geschlossenen Ring aus. Mit vier Steinbrüchen schließt er sich in jeder zweiten Partie auf "schwer" und hilft dort fast so viel wie die Palisade. Auf "mittel" bringen Mauern keinen messbaren Vorteil. Keine Partie blieb offen, die längste dauerte 59 Minuten.
+  **Steht seine Siedlung?** Maßstab und Grenzwerte stehen seit vor dem ersten Code in `docs/research/Task_15-opponent-economy.md`, Abschnitt 9. Bestanden von 100 Karten, die beim Einstellen niemand angesehen hat (970000 bis 970099, ein einziger Lauf von `town_goal.rs`):
 
-  Bekannte Abweichungen, für die Wirtschaft des Computers in Task_15:
+  | Land | leicht | mittel | schwer |
+  |---|---|---|---|
+  | 96 Felder | nicht gemessen | 98 | 97 |
+  | 128 Felder | 100 | 100 | 100 |
+  | 256 Felder | nicht gemessen | 99 | 99 |
+
+  Was fehlt, sind auf 96 Feldern unbesetzte Betriebe (3 Karten) und die Nahrungsbilanz (3), auf 256 Feldern eine einzige Karte (970098) mit zu schlechter Stimmung, auf "schwer" dort auch zu wenig Nahrung und Leute. Kein Gebäude steht ohne Weg: Er baut keinen Ring und kein Gebäude, das ein eigenes abschneidet, und hält die Straße vor dem Burgtor frei.
+
+  Die Rechenzeit eines ganzen Schritts in Chrome, je sechs Partien von 12 Minuten, alt und neu nacheinander auf demselben, zu der Zeit gedrosselten Laptop (rund viermal langsamer als sonst): im Mittel 0,06 bis 0,08 ms auf 128 und 0,12 bis 0,16 ms auf 256 Feldern (vorher 0,06 und 0,10 bis 0,11). Der schlechteste einzelne Schritt dauerte 16,3 und 17,4 ms (vorher 7,3 und 14,8).
+
+  Bekannte Abweichungen:
+  - Mit Markt oder Sorge um das Volk gewinnt der Spieler auf "schwer" weiter mehr als die angestrebten rund 40 %.
+  - Partien auf "leicht" und die des Aufbauers auf "mittel" sind im Median kürzer als die angestrebten 25 Minuten, auf "mittel" etwa zwei Minuten kürzer als vorher.
+  - Der Anfänger gewinnt auf "schwer" nur 17 % (vorher 18).
+  - Mauern helfen auf "mittel" weiter nicht (`walls_balance.rs`, 31000 bis 31047, Siege von 48: ohne 46, Palisade 45, Stein 43, Stein mit vier Steinbrüchen 42), auf "schwer" nur die Palisade und der Stein mit vier Steinbrüchen (29, 35, 21, 32).
+  - Auf "leicht" baut er nach Minute 12 nur noch Brunnen, einzelne Häuser und Wege. Der Plan der Siedlung gleicht sich auf allen Karten, nur Orte und Wege unterscheiden sich.
+
+  Bekannte Abweichungen aus den Messungen mit Ketten und Markt (27.12.2026):
   - Das Ziel auf "schwer" sind rund 40 %. Der Markt allein liegt darüber, Sorge um das Volk mit Markt deutlich, und diese Partien dauern 26 statt 33 Minuten. Mit den Startwerten 2000 bis 2119, auf die der Computer eingestellt ist, sind es 40 und 54 %, mit 7000 bis 7119 41 und 51 %.
   - Der Anfänger ohne Ritter verliert auf "mittel" durch den Markt, obwohl der Computer dort nicht antwortet: Steinbruch und Markt kosten ihn früh Holz und Leute. Auf "schwer" schadet ihm der Markt nicht mehr.
   - Wer nach festem Plan alles oder früh Brot baut, dem fehlen Leute für das Heer.
@@ -151,7 +167,7 @@ Auftrag des Nutzers vom 24.12.2026: selbständig weiterarbeiten, bis es eine ers
 
 - 10 Schritte pro Sekunde, nur Ganzzahlen, eigener Zufallsgenerator, Prüfsumme. Gleicher Startwert und gleiche Befehle ergeben denselben Stand.
 - **Waren:** Holz, Stein, Eisen, Nahrung, Münzen. Waren zählen erst, wenn ein Träger sie zur Burg oder in ein Lager gebracht hat. Das Lager begrenzt jede Ware außer Münzen. Ist es voll, ruht der Abbau. Was ein Träger schon trägt, geht nicht verloren: Verlässt er vor vollem Lager die Arbeit, wird es über die Grenze hinaus eingelagert. Bis wieder Platz ist, tritt dort niemand neu an; sonst ließe sich die Grenze durch Anordnen und Abbrechen der Ausbildung beliebig umgehen.
-- **Wege** (vom Agenten entschieden, Auftrag vom 2026-12-25): Eine Strecke geht von Punkt zu Punkt, höchstens 24 Felder (96 m) auf einmal, und kostet 1 Holz und 1 Sekunde Bauzeit je neuem Feld. Sie wirkt, sobald sie fertig ist. Träger gehen darauf doppelt so schnell, Trupps vier Zehntel schneller. Das gilt für beide Seiten, auch auf Wegen des Gegners. Trupps wählen einen Weg, wenn sie damit mindestens ein Zehntel der Zeit sparen. Auf neuen Ländern wirken die ausgetretenen Pfade von den Burgen zu Märkten und Übergängen von Anfang an genauso. Jeder sichtbare Weg wirkt, auch der kahle Platz vor dem Burgtor (6 x 2 Felder, auf neuen Ländern). Pfade von Haus zu Haus gibt es deshalb nicht mehr, und das Land mit 96 Feldern zeigt keine. Der schmale kahle Streifen rund um Gebäude ist kein Weg. Ein Haus darf auf einem Weg stehen und unterbricht ihn dann; das Band sagt es vor dem Bauen, das Fenster des Wegs danach. Ist das Haus fort, ist der Weg wieder da. Fahrspuren hat nur ein fertiger gebauter Weg, Pflöcke und Schnur stehen an einem, der noch nicht wirkt. Der Computer baut selbst keine Wege, nutzt aber alle.
+- **Wege** (vom Agenten entschieden, Auftrag vom 2026-12-25): Eine Strecke geht von Punkt zu Punkt, höchstens 24 Felder (96 m) auf einmal, und kostet 1 Holz und 1 Sekunde Bauzeit je neuem Feld. Sie wirkt, sobald sie fertig ist. Träger gehen darauf doppelt so schnell, Trupps vier Zehntel schneller. Das gilt für beide Seiten, auch auf Wegen des Gegners. Trupps wählen einen Weg, wenn sie damit mindestens ein Zehntel der Zeit sparen. Auf neuen Ländern wirken die ausgetretenen Pfade von den Burgen zu Märkten und Übergängen von Anfang an genauso. Jeder sichtbare Weg wirkt, auch der kahle Platz vor dem Burgtor (6 x 2 Felder, auf neuen Ländern). Pfade von Haus zu Haus gibt es deshalb nicht mehr, und das Land mit 96 Feldern zeigt keine. Der schmale kahle Streifen rund um Gebäude ist kein Weg. Ein Haus darf auf einem Weg stehen und unterbricht ihn dann; das Band sagt es vor dem Bauen, das Fenster des Wegs danach. Ist das Haus fort, ist der Weg wieder da. Fahrspuren hat nur ein fertiger gebauter Weg, Pflöcke und Schnur stehen an einem, der noch nicht wirkt. Der Computer legt seit der eigenen Wirtschaft (29.12.2026) selbst Wege zu seinen Betrieben und nutzt alle.
 - **Volk:** Bewohner brauchen Wohnraum und essen. Freie Bewohner besetzen Arbeitsplätze von selbst, Gebäude mit Vorrang zuerst, Arbeitsplätze mit vollem Lager zuletzt. Wer vor einem vollen Lager steht (ab 95 %), zählt als frei und kann zu den Waffen gerufen werden. Reicht die Nahrung keine Minute mehr, bekommen nach dem Vorrang die Nahrungsbetriebe ihre Leute zuerst, bis Vorrat für 2 Minuten da ist. Bewohner zahlen Münzen, bei guter Stimmung mehr. Soldaten essen mit und arbeiten nicht; ohne diese Grenze verhungerte ein großes Heer, ohne dass noch jemand Nahrung holen konnte.
 - **Stimmung** (vom Agenten entschieden, Auftrag vom 2026-12-25): 50 plus acht benannte Gründe, zusammen immer 0 bis 100. Alle 2 Sekunden geht sie höchstens einen Punkt auf ihr Ziel zu, und die Gründe ergeben in jedem Schritt genau den angezeigten Wert.
 
@@ -299,7 +315,7 @@ Auftrag des Nutzers vom 24.12.2026: selbständig weiterarbeiten, bis es eine ers
 - **Meldungen**, die nur einmal kommen (Fehdebrief, mürbe Mauern, Verfall), warten bis zu 60 Sekunden, wenn gerade eine andere Meldung zu sehen ist.
 - **Steiler Boden:** Beim Platzieren sind Felder im Umkreis, die zu steil sind, rötlich getönt. Fluss, Furt und Brücke bleiben ohne Tönung, dort baut ohnehin niemand.
 - **Abriss** erstattet 50 %, eine Baustelle 100 %, auch bei Wegen (abgerundet). An der eigenen Burg erholen sich auch die Trefferpunkte der Trupps.
-- **Computergegner:** handelt nur über dieselben Befehle, ohne geschenkte Waren. Schwierigkeit ändert Reaktionszeit, Angriffszeitpunkt, Truppstärke und Anteil der Ritter (`knights`, auf "schwer" höchstens zwei von vier neuen Trupps), nicht die Regeln. Ab dem fünften Trupp antwortet er auf das Heer, das er sieht (vom Agenten entschieden, Auftrag vom 2026-12-25): auf "mittel" ist jeder vierte, auf "schwer" jeder dritte Trupp der Konter der stärksten oder zweitstärksten Art. Schmiede und Kornfeld baut er nur, wenn der Konter sie braucht, dann aber auch vor weiteren Trupps, sonst blieb das Eisen liegen. Auf "leicht" bleibt er bei den ersten drei Arten. Ein Angriff ist nie größer als `first_wave` plus bisherige Angriffe, höchstens `largest_wave`. Nach `patience` ohne Angriff zieht er auch mit einem kleineren Heer los. Einen laufenden Sturm bricht er nicht ab, um neu zu sammeln.
+- **Computergegner:** handelt nur über dieselben Befehle, ohne geschenkte Waren. Von dir sieht er nur, was du auch von ihm siehst: fertige Gebäude, Truppen, Mauern und das am Markt gekaufte Eisen, das der Markt beiden Seiten nennt. Was er baut, folgt aus dem, was seiner Siedlung gerade fehlt: zuerst Nahrung, dann Holz, Betten und Stein, danach Heer und Eisen. Verliert er Betriebe, ersetzt er sie, Holzfäller und Nahrung noch vor neuen Trupps. Schwierigkeit ändert Reaktionszeit, Angriffszeitpunkt, Truppstärke und Anteil der Ritter (`knights`, auf "schwer" höchstens zwei von vier neuen Trupps), nicht die Regeln. Ab dem fünften Trupp antwortet er auf das Heer, das er sieht (vom Agenten entschieden, Auftrag vom 2026-12-25): auf "mittel" ist jeder vierte, auf "schwer" jeder dritte Trupp der Konter der stärksten oder zweitstärksten Art. Schmiede und Kornfeld baut er nur, wenn der Konter sie braucht, dann aber auch vor weiteren Trupps, sonst blieb das Eisen liegen. Auf "leicht" bleibt er bei den ersten drei Arten. Ein Angriff ist nie größer als `first_wave` plus bisherige Angriffe, höchstens `largest_wave`. Nach `patience` ohne Angriff zieht er auch mit einem kleineren Heer los. Einen laufenden Sturm bricht er nicht ab, um neu zu sammeln.
 
 ## Bilder
 

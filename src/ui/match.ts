@@ -151,7 +151,12 @@ export type Outcome = "won" | "lost" | "surrendered";
 
 /** A simulation without ways, as in tests, offers none. */
 type MatchSim = SimClient &
-	Partial<globalThis.Pick<WaySimClient, "planLine" | "onWays" | "watchWay">> &
+	Partial<
+		globalThis.Pick<
+			WaySimClient,
+			"planLine" | "onWays" | "watchWay" | "watchTown"
+		>
+	> &
 	Partial<globalThis.Pick<WallSimClient, "planPart" | "onWalls">> &
 	Partial<globalThis.Pick<SiegeSimClient, "planSiege" | "onSiege">>;
 
@@ -165,6 +170,8 @@ export interface MatchOptions {
 	keys?: KeyBindings;
 	/** For finding mistakes: the world shows the field of the first chosen squad. */
 	showsWayField?: boolean;
+	/** For finding mistakes: tells what the computer wants to build and why. */
+	showsTownPlan?: boolean;
 	/** Milliseconds of the page clock. */
 	now(): number;
 }
@@ -287,6 +294,7 @@ export class Match {
 					this.forgetLost();
 				})
 			: undefined;
+		if (options.showsTownPlan) this.sim.watchTown?.(true);
 		this.applySpeed();
 	}
 

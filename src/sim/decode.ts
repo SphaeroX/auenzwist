@@ -68,6 +68,11 @@ import {
 	type Stretch,
 	TICKS_PER_SECOND,
 	type Tile,
+	TOWN_NEED,
+	TOWN_PLAN,
+	TOWN_REASONS,
+	type TownNeed,
+	type TownPlan,
 	TRADE_HEADER,
 	TRADER,
 	TROOP_DEFINITION_STRIDE,
@@ -980,5 +985,46 @@ export function decodeWayField(data: Int32Array): WayField | undefined {
 		size,
 		wayOf: (tile) => value(tile, WAY_FIELD.distance),
 		nextOf: (tile) => value(tile, WAY_FIELD.next),
+	};
+}
+
+/** `undefined` without a computer. */
+export function decodeTownPlan(data: Int32Array): TownPlan | undefined {
+	if (data.length === 0) return undefined;
+	const read = reader(data, 0);
+	const count = read(TOWN_PLAN.needCount);
+	check(data, TOWN_PLAN.needs + count * TOWN_NEED.stride, "town plan");
+	const needAt = (start: number): TownNeed => ({
+		kind: named(ALL_BUILDINGS, read(start + TOWN_NEED.kind)),
+		why: named(TOWN_REASONS, read(start + TOWN_NEED.why)),
+		stage: read(start + TOWN_NEED.stage),
+	});
+	const siteKind = namedOrNull(ALL_BUILDINGS, read(TOWN_PLAN.siteKind));
+	return {
+		player: read(TOWN_PLAN.player),
+		residents: read(TOWN_PLAN.residents),
+		beds: read(TOWN_PLAN.beds),
+		residentsGoal: read(TOWN_PLAN.residentsGoal),
+		food: {
+			made: read(TOWN_PLAN.foodMade) / 10,
+			eaten: read(TOWN_PLAN.foodEaten) / 10,
+		},
+		sites: read(TOWN_PLAN.sites),
+		siteLimit: read(TOWN_PLAN.siteLimit),
+		needsArmy: read(TOWN_PLAN.needsArmy) === 1,
+		goal:
+			read(TOWN_PLAN.goal) < 0
+				? null
+				: { ...needAt(TOWN_PLAN.goal), since: read(TOWN_PLAN.since) },
+		site: siteKind && {
+			kind: siteKind,
+			x: read(TOWN_PLAN.siteX),
+			y: read(TOWN_PLAN.siteY),
+		},
+		missing: goodsAt(read, TOWN_PLAN.missing),
+		needs: Array.from({ length: count }, (_, index) => {
+			const start = TOWN_PLAN.needs + index * TOWN_NEED.stride;
+			return { ...needAt(start), rest: read(start + TOWN_NEED.rest) };
+		}),
 	};
 }

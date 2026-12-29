@@ -43,6 +43,7 @@ struct Session {
     war: Vec<i32>,
     siege_definitions: Vec<i32>,
     siege: Vec<i32>,
+    town_plan: Vec<i32>,
 }
 
 impl Session {
@@ -401,6 +402,35 @@ pub extern "C" fn sim_way_field(squad: i32) -> *const i32 {
 #[unsafe(no_mangle)]
 pub extern "C" fn sim_way_field_len() -> u32 {
     with(|session| session.way_field.len() as u32)
+}
+
+/// Iron that a player bought at the market so far.
+#[unsafe(no_mangle)]
+pub extern "C" fn sim_bought_iron(player: u32) -> i32 {
+    with(|session| {
+        let player = player as usize;
+        let sim = session.sim.as_ref().filter(|_| player < 2);
+        sim.map_or(0, |sim| sim.bought_iron(player))
+    })
+}
+
+/// Only for finding mistakes. Layout: `Sim::town_plan_words`.
+#[unsafe(no_mangle)]
+pub extern "C" fn sim_town_plan() -> *const i32 {
+    with(|session| {
+        session.town_plan = session
+            .sim
+            .as_mut()
+            .map(Sim::town_plan_words)
+            .unwrap_or_default();
+        session.town_plan.as_ptr()
+    })
+}
+
+/// Length of the last plan.
+#[unsafe(no_mangle)]
+pub extern "C" fn sim_town_plan_len() -> u32 {
+    with(|session| session.town_plan.len() as u32)
 }
 
 #[unsafe(no_mangle)]
