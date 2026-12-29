@@ -5,6 +5,7 @@
 ## Namenskonventionen
 
 - Code, Dateinamen und Bezeichner englisch; Dokumentation deutsch
+- Ausnahme: Die `README.md` im Hauptordner ist englisch, weil sie sich an Besucher auf GitHub richtet. Ändert sich, was das Spiel kann oder wie man es startet, dort nachziehen
 - TypeScript-Dateien `kebab-case.ts`, Rust-Dateien `snake_case.rs`
 - Sprachschlüssel nach Bereich, z. B. `building.watermill.name`
 - Tests: siehe `docs/testing.md`

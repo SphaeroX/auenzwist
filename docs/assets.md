@@ -36,6 +36,10 @@ Tondateien gibt es keine: Die Kampfgeräusche rechnet `src/sound/voices.ts` beim
 
 Die Spielwelt braucht keine Bilddateien: Modelle und Oberflächen entstehen beim Laden im Code (`src/world/`).
 
+## Teaser für die README
+
+`docs/media/teaser.mp4` (22,5 s, mit Ton) und `docs/media/teaser.webp` (Vorschau ohne Ton, läuft in der `README.md` mit) gehören nicht zum ausgelieferten Spiel. Alle Szenen sind im laufenden Spiel aufgenommen (Stand Task_15). Schrift: Alegreya und Alegreya Sans. Die Musik ist eigens dafür komponiert und vollständig berechnet, ohne fremde Aufnahmen.
+
 ## Gestaltung der Oberfläche
 
 `src/ui/styles/tokens.css` und `src/ui/styles/design.css` sind aus `docs/design/screens/project/assets/ds/` übernommen, `design.css` gekürzt auf die Klassen, die das Spiel benutzt. `settings.css` ist ebenso aus der gleichnamigen Datei übernommen. Was das Spiel zusätzlich braucht, steht in `src/ui/styles/app.css`.
