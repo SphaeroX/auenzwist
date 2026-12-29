@@ -14,7 +14,7 @@ Auenzwist ist ein eigenständiges, kostenloses 3D-Aufbau- und Strategiespiel im 
 
 ## Aktueller Status
 
-Stand: 2026-12-29 – Task_01 bis Task_15 erledigt. Der Nutzer hat danach eine Pause gewünscht; Task_16 erst nach neuer Ansage beginnen. Der Quelltext liegt öffentlich unter https://github.com/SphaeroX/auenzwist, der Prüflauf dort ist grün; die Spielseite ist nicht freigegeben. Design-System und Kern-Screens sind abgenommen, die Engine ist Babylon.js. Eine vollständige kleine Partie gegen den Computer läuft lokal (`npm run dev`, Regeln in `docs/demo.md`). Task_04 wurde auf Wunsch des Nutzers ("und 4 abschließen") ohne Veröffentlichung abgeschlossen: Sie ist vorbereitet (`docs/deployment.md`) und liegt jetzt in Task_17, die Abnahme der vorläufigen Ansichten in Task_08, 09, 12 und 17.
+Stand: 2026-12-29 – Task_01 bis Task_15 erledigt. Die Pause danach hat der Nutzer am selben Tag beendet ("Ja alle Tasks weiter abarbeiten am Stück"); Task_16 läuft. Der Quelltext liegt öffentlich unter https://github.com/SphaeroX/auenzwist, der Prüflauf dort ist grün; die Spielseite ist nicht freigegeben. Design-System und Kern-Screens sind abgenommen, die Engine ist Babylon.js. Eine vollständige kleine Partie gegen den Computer läuft lokal (`npm run dev`, Regeln in `docs/demo.md`). Task_04 wurde auf Wunsch des Nutzers ("und 4 abschließen") ohne Veröffentlichung abgeschlossen: Sie ist vorbereitet (`docs/deployment.md`) und liegt jetzt in Task_17, die Abnahme der vorläufigen Ansichten in Task_08, 09, 12 und 17.
 
 **Auftrag des Nutzers vom 2026-12-24, im Wortlaut:** "Fahre selbständig immer weiter fort bis ich stop sage oder die erste brauche Demo zum spielen gibt" (mit "brauche" ist vermutlich "brauchbare" gemeint). Die Grenzen aus der Root-`AGENTS.md` gelten weiter, auch für Veröffentlichung und neue Laufzeit-Abhängigkeiten.
 
@@ -40,7 +40,7 @@ Stand: 2026-12-29 – Task_01 bis Task_15 erledigt. Der Nutzer hat danach eine P
 | 13 | Mauern, Tore und Türme | erledigt |
 | 14 | Belagerung (Research) | erledigt |
 | 15 | KI-Wirtschaft (Research) | erledigt |
-| 16 | KI-Kriegsführung und vier Häuser (Research) | offen |
+| 16 | KI-Kriegsführung und vier Häuser (Research) | läuft |
 | 17 | Vollständige Partie gegen die KI | offen |
 | 18 | Forschungswege | offen |
 | 19 | Jahreszeiten und Ereignisse | offen |
@@ -60,7 +60,7 @@ Verbindlich für alle Oberflächen-Tasks (Regeln: [AGENTS.md](AGENTS.md), Abschn
 - **Design-System:** abgenommen am 2026-12-23 (Task_01). Artefakt: https://claude.ai/artifact/Dvb1QBEi7eWwdAqTBYbVMJ, lokaler Stand: `docs/design/auenzwist-design-system/`.
 - **Kern-Screens:** abgenommen am 2026-12-23 (Task_02). Artefakt: https://claude.ai/artifact/1kF9pTKcNfsiSbEyTEqSGh, lokaler Stand: `docs/design/screens/` (Inhalte `SCREENS.md`, Bedienung `CONTROLS.md`).
 - **Noch zu zeichnen und abzunehmen:** Liste in `docs/design/screens/SCREENS.md`, Abschnitt 12.3. Pflicht ist nur die Computeransicht. Der jeweils zuständige Task ergänzt sie im Artefakt und holt die Abnahme des Nutzers ein, bevor er sie umsetzt.
-- **Offene Entscheidungen des Nutzers:** Wodurch gewinnt und verliert ein Haus ein Marktrecht, und ist der Siegstand auch außerhalb der Karte sichtbar (Task_17)? Was bewirkt "Weiden abtreten" (Task_16)? Was geschieht beim Wechsel auf die kleine Karte, wenn mehr als zwei Plätze belegt sind (Task_22)?
+- **Offene Entscheidungen des Nutzers:** Wodurch gewinnt und verliert ein Haus ein Marktrecht, und ist der Siegstand auch außerhalb der Karte sichtbar (Task_17)? Was geschieht beim Wechsel auf die kleine Karte, wenn mehr als zwei Plätze belegt sind (Task_22)?
 
 ## Taskübergreifende Entwicklungsinfos
 
