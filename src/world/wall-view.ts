@@ -9,6 +9,7 @@ import type { StandardMaterial } from "@babylonjs/core/Materials/standardMateria
 import type { RawTexture2DArray } from "@babylonjs/core/Materials/Textures/rawTexture2DArray";
 import type { Scene } from "@babylonjs/core/scene";
 import {
+	type Houses,
 	HUMAN,
 	METERS_PER_TILE,
 	type Tile,
@@ -20,6 +21,7 @@ import { Batch, createMesh } from "./batch";
 import { type Eye, sphereInView } from "./camera-rig";
 import { hoistFlag } from "./flags";
 import type { Ground } from "./ground";
+import { shieldOf } from "./houses";
 import { createRandom } from "./noise";
 import type { QualitySettings } from "./quality";
 import { createGroundSigns, pixelAt, plate, type Tone } from "./sign-tools";
@@ -129,6 +131,7 @@ export function createWallView(
 	/** Middles of the castles by owner, in tiles. */
 	homes: readonly Tile[],
 	{ fineDetail }: QualitySettings,
+	houses: Houses,
 ): WallView {
 	const rising = createSurfaceMaterial(
 		"wall rising",
@@ -737,10 +740,6 @@ export function createWallView(
 		}
 	};
 
-	/** House colours for the shields. */
-	const clothOf = (owner: number): Tone =>
-		owner === HUMAN ? [0.1, 0.2, 0.36] : [0.42, 0.1, 0.08];
-
 	const view: WallView = {
 		line: null,
 		part: null,
@@ -787,7 +786,7 @@ export function createWallView(
 			const { now, seconds, isStill } = input;
 			plan();
 			for (const batch of batches.values()) batch.list.begin();
-			const cloth = clothOf(HUMAN);
+			const cloth = shieldOf(HUMAN, houses);
 			for (const bit of bits) {
 				const isOpen =
 					bit.model === "posternShut" &&

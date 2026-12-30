@@ -2,7 +2,7 @@
 
 > Wann lesen: vor dem ersten Hochladen, bei Änderungen am Workflow oder an der Auslieferung.
 
-Stand 25.12.2026: Das Spiel ist nicht veröffentlicht. Der Quelltext liegt seit dem 25.12.2026 öffentlich unter https://github.com/SphaeroX/auenzwist (Freigabe des Nutzers). Die Spielseite ist nicht freigegeben.
+Stand 30.12.2026: Der Nutzer hat die Spielseite am 30.12.2026 als Demo freigegeben. Adresse: https://sphaerox.github.io/auenzwist/. Jeder grüne Push auf `main` aktualisiert sie. Der Quelltext liegt seit dem 25.12.2026 öffentlich unter https://github.com/SphaeroX/auenzwist (Freigabe des Nutzers).
 
 ## Was der Workflow tut
 
@@ -13,7 +13,7 @@ Stand 25.12.2026: Das Spiel ist nicht veröffentlicht. Der Quelltext liegt seit 
 
 Die Rechner von GitHub haben keine GPU. Chromium zeichnet dort WebGL2 in Software; der WebGPU-Test wird übersprungen.
 
-Der Lauf dauert dort rund 8 Minuten, davon die ganze Demo-Partie unter 4 (Stand 25.12.2026). Node bleibt auf Fassung 24, siehe `tests/unit/build-wasm-optimizer.test.ts`.
+Der Lauf dauert dort 25 bis 40 Minuten (Stand 29.12.2026), abgebrochen wird er nach 90. Node bleibt auf Fassung 24, siehe `tests/unit/build-wasm-optimizer.test.ts`.
 
 ## Entscheidungen des Nutzers
 
@@ -23,10 +23,10 @@ Vor dem ersten Hochladen:
 - [x] Sichtbarkeit: öffentlich (Nutzer, 25.12.2026). Mit GitHub Free gibt es Pages nur für öffentliche Repositorys; dann ist auch der gesamte Quelltext samt Entwürfen und Roadmap lesbar.
 - [ ] Lizenz für den eigenen Code und die eigenen Bilder. Ohne Lizenzdatei bleiben alle Rechte vorbehalten.
 
-Vor der Freigabe der Seite:
+Zur Seite:
 
-- [ ] Impressum und Datenschutzhinweis: ob nötig und mit welchem Inhalt. Rechtlich nicht geprüft. Das Spiel lädt nichts von fremden Servern und speichert nur Schwierigkeit und Einführung im Browser. GitHub als Betreiber der Seite verarbeitet beim Abruf IP-Adressen.
-- [ ] Name "Auenzwist", Häusernamen und Wappen auf fremde Rechte prüfen.
+- [ ] Impressum und Datenschutzhinweis: folgen später vom Nutzer (30.12.2026), die Demo geht vorher online. Rechtlich nicht geprüft. Das Spiel lädt nichts von fremden Servern und speichert nur Schwierigkeit und Einführung im Browser. GitHub als Betreiber der Seite verarbeitet beim Abruf IP-Adressen.
+- [x] Name "Auenzwist": Laut Nutzer (30.12.2026) gibt es ihn noch nicht. Eine Prüfung auf fremde Rechte an Name, Häusernamen und Wappen gab es nicht.
 - [ ] Vorläufige Ansichten abnehmen (`docs/demo.md`).
 
 ## Schritte

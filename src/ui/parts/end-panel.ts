@@ -1,7 +1,9 @@
 import { t } from "../../i18n";
 import { COMPUTER, HUMAN } from "../../sim/protocol";
 import { formatNumber, formatTicks } from "../format";
+import { houseName, houseOf } from "../houses";
 import type { Match, Outcome } from "../match";
+import { sayingOf } from "../sayings";
 import { h, type VNode } from "../vdom";
 import { button, crest } from "./common";
 
@@ -15,10 +17,13 @@ export function endPanel(
 	outcome: Outcome,
 	actions: EndActions,
 ): VNode {
-	const { chronicle } = match;
+	const { chronicle, houses } = match;
+	const house = match.foeName;
 	const weaknesses = chronicle.weaknesses();
 	const { isDecayed } = match;
-	if (isDecayed && outcome === "lost") weaknesses.unshift(t("end.bad.decay"));
+	if (isDecayed && outcome === "lost") {
+		weaknesses.unshift(t("end.bad.decay", { house }));
+	}
 	return h(
 		"div",
 		{ class: "azs-veil", key: "end" },
@@ -33,7 +38,7 @@ export function endPanel(
 			h(
 				"header",
 				{},
-				crest(outcome === "won" ? HUMAN : COMPUTER),
+				crest(outcome === "won" ? houses.own : houses.foe),
 				h(
 					"div",
 					{},
@@ -45,7 +50,7 @@ export function endPanel(
 							tabindex: -1,
 							"data-autofocus": true,
 						},
-						t(`end.${outcome}.title`),
+						t(`end.${outcome}.title`, { house: houseName(houses.own) }),
 					),
 					h(
 						"p",
@@ -54,6 +59,7 @@ export function endPanel(
 							isDecayed && outcome !== "surrendered"
 								? `end.${outcome}.decayed`
 								: `end.${outcome}.text`,
+							{ house },
 						),
 					),
 					h(
@@ -63,6 +69,13 @@ export function endPanel(
 					),
 				),
 			),
+			// Whoever gives up has lost no castle, and the words speak of one.
+			outcome !== "surrendered" &&
+				h(
+					"p",
+					{ class: "ui-end-saying body" },
+					sayingOf(houses.foe, outcome === "won" ? "defeat" : "victory"),
+				),
 			h(
 				"div",
 				{ class: "azs-game-end__in" },
@@ -81,7 +94,7 @@ export function endPanel(
 									"li",
 									{},
 									h("strong", {}, formatTicks(tick)),
-									h("span", {}, t(`end.course.${key}`)),
+									h("span", {}, t(`end.course.${key}`, { house })),
 								),
 							),
 					),
@@ -104,12 +117,14 @@ export function endPanel(
 }
 
 function table(match: Match): VNode {
-	const house = (owner: 0 | 1) =>
-		h(
+	const house = (owner: number) => {
+		const name = houseOf(match.houses, owner);
+		return h(
 			"th",
 			{ scope: "col" },
-			h("span", {}, crest(owner, "az-crest--sm"), t(`house.${owner}`)),
+			h("span", {}, crest(name, "az-crest--sm"), houseName(name)),
 		);
+	};
 	return h(
 		"table",
 		{ class: "azs-game-tab2" },

@@ -105,7 +105,7 @@ Es gilt immer genau **ein** Zustand.
 
 **Erstes Tab nach dem Öffnen einer Zone** (vom Agenten entschieden, Auftrag vom 2026-12-25): Es führt aus der Welt direkt in die Zone, beim Bauen auf die zuletzt gewählte Kachel, sonst auf das erste Gebäude („Weg“ davor erreicht Umschalt + Tab), bei Gebäude und Trupp auf den ersten Knopf der Tafel, in der Tafel „Belagerung“ auf die erste Kachel (Leiter oder Steine). Das gilt auch nach jedem Bau. Danach gilt wieder die übliche Reihenfolge ab der Kopfzeile.
 
-**Fokus im Brief:** L oder die Lasche öffnet den Brief und setzt den Fokus auf seine Überschrift; danach folgen Kreuz, „Fehde annehmen“, „Weiden abtreten“. Der Brief steht in der Reihenfolge vor den unteren Knöpfen. Schließen gibt den Fokus an die Lasche zurück, wenn er von dort kam, sonst an die Welt.
+**Fokus im Brief:** L oder die Lasche öffnet den Brief und setzt den Fokus auf seine Überschrift; danach folgen Kreuz, „Fehde annehmen“, „Weiden abtreten“. Der Brief steht in der Reihenfolge vor den unteren Knöpfen. Schließen gibt den Fokus an die Lasche zurück, wenn er von dort kam, sonst an die Welt. Öffnet sich der Brief beim Eintreffen von selbst, bleibt der Fokus, wo er ist, und ein Vorleseprogramm sagt ihn an (vom Agenten entschieden (Auftrag vom 2026-12-25)).
 
 ### 2.2 Tasten (Fokus Welt)
 
@@ -247,6 +247,12 @@ Esc und Rücktaste folgen dieser Reihenfolge, je Druck ein Schritt: 1. Erklärun
 
 - Der Fokus steht auf der Überschrift. Tab-Reihenfolge wie auf der Tafel, „Fortsetzen“ zuerst. Esc wirkt wie „Fortsetzen“.
 
+**Hauswahl auf der Startseite, vom Agenten entschieden (Auftrag vom 2026-12-25).** Tafeln `DeskStartHouses` und `DeskStartDrawn`, Texte in `SCREENS.md` 20.
+
+- Klick, Leertaste oder Eingabe wählt ein Haus. Tab-Reihenfolge: Hauptknopf, Schwierigkeit, Startwert, "Dein Haus", "Gegner", kleine Knöpfe. Der Fokus steht zuerst auf dem Hauptknopf.
+- Wer das Haus seines Gegners nimmt, bekommt einen zugelosten Gegner. Gelost wird erst beim Start, bei "Noch eine Partie" von neuem.
+- Der Browser merkt sich beide Häuser zusammen mit Schwierigkeit und Einführung.
+
 ### 2.7 Tastenbelegung ändern
 
 **Vom Agenten entschieden (Auftrag vom 2026-12-25).** Tafeln `DeskSettings*` und `SettingsStates`, Texte in `SCREENS.md` 13.
@@ -334,7 +340,7 @@ Gründe für „bauen“: „Die Mühle braucht fließendes Wasser.“ / „Hier
 - **Maus:** Linksklick auf den Boden setzt das aktive Ende. Ziehen daneben und Rechtsklick tun nichts. Zeiger auf einem Griff: gestrichelter Ring und Hand, beim Ziehen fester Ring.
 - **Tasten:** Pfeile bewegen das aktive Ende um ein Feld (4 m), R wechselt das Ende, Eingabe baut, Esc oder Rücktaste beendet.
 - **Fokus:** Nach der Wahl der Kachel liegt er auf dem aktiven Ende, nach R auf dem neuen und nach dem Bauen auf dem freien Ende des nächsten Stücks. Nach „Fertig“ kehrt er auf die Kachel zurück. Der rote Fokusring erscheint nur bei Tastaturbedienung.
-- **Gesperrt:** Nur die gesperrten Felder sind rot schraffiert, auch durch Gebäude hindurch, dazu das Kreuzschild. Der Grund steht im Band, „bauen“ ist gesperrt. Eingabe baut dann nicht und lässt den Grund erneut vorlesen.
+- **Gesperrt:** Nur die gesperrten Felder sind rot schraffiert, auch durch Gebäude hindurch, dazu das Kreuzschild. Der Grund steht im Band, „bauen“ ist gesperrt. Eingabe baut dann nicht und lässt den Grund erneut vorlesen. Gesperrt ist „bauen“ auch den Augenblick, bis Länge und Preis zur neuen Strecke gehören, und statt der Zahlen steht so lange „…“; eine Eingabe wartet so lange.
 - **Nach dem Bauen:** Das fertige Stück steht zwischen Pflöcken und Schnur, das nächste 20 m lange Stück schließt am letzten Ende in gleicher Richtung an. Es kostet nichts, bis du baust.
 - **Gewählt:** Linksklick auf ein eigenes Stück öffnet die Tafel mit Länge und „Abreißen“ (Entf). Die Rückfrage hat den Fokus auf „Weg behalten“, Esc behält.
 
@@ -485,7 +491,7 @@ Moralstufen **[Annahme]**: ab 70 % „standhaft“, 40 bis 69 % „unruhig“, 2
 Gleiche Zustände, gleiche Texte, andere Verteilung. Maße für 1440 x 900.
 
 - **Kopfzeile, 57 px:** Vorräte, „Sommer, 16:20“, „Pause“ P, „Menü“ M, alles in einem Band.
-- **Darunter links:** Lasche oder Brief (L), daneben höchstens eine Meldung, offen statt gefaltet. Ist der Brief offen, entfällt die Meldung.
+- **Darunter links:** Lasche oder Brief (L), daneben höchstens eine Meldung, offen statt gefaltet. Ist der Brief offen, entfällt die Meldung. Ausnahme: die Ablehnung eines Befehls, etwa eines Angriffs im Frieden (vom Agenten entschieden (Auftrag vom 2026-12-25)).
 - **In Ruhe unten links:** „Bauen“ B, „Forschung“ N, Gruppen mit Namen und Ziffer. **Unten rechts:** „Mehrere“ V, „Karte“ K, „Burg“ C.
 - **Tastenzeichen** stehen klein im Knopf und verschwinden auf Geräten, die nur Touch haben.
 - Auf dem Handy steht „Forschung“ im Menü und an der Schreibstube, nicht in der Knopfreihe.
@@ -580,7 +586,7 @@ Gegner im Bild: Vorhut von Sturmhut am Westufer. **Es ist noch kein Schlag gefal
 ### 4.5 Texte zum Übernehmen
 
 - Lasche: „Fehdebrief: noch 3 Tage“
-- Brief: „Fehdebrief vom Haus Sturmhut“ / „Ein Bote überbringt einen gesiegelten Brief. Sturmhut fordert die Weiden am Westufer und sagt dir Fehde an. In drei Tagen endet der Friede.“ / „Fehde annehmen“, „Weiden abtreten“, Kreuz „Später antworten“
+- Brief: „Fehdebrief vom Haus Sturmhut“ / „Ein Bote überbringt einen gesiegelten Brief. Sturmhut fordert die Weiden am Westufer und sagt dir Fehde an. In drei Tagen endet der Friede.“ / „Fehde annehmen“, „Weiden abtreten“, Kreuz „Später antworten“. Das Spiel sagt „am Fluss“, weil Karten zufällig sind; weitere Texte in `SCREENS.md` 21
 - Meldung: „Hinweis“ / „Reiter mit dem Wappen von Sturmhut am Westufer gesichtet.“
 - Hochformat: „Dreh dein Handy quer.“ / „Auenzwist braucht die Breite.“, danach im Einzelspieler „Deine Partie ist angehalten.“, online „Die Partie läuft weiter.“, außerhalb einer Partie nichts
 

@@ -1,0 +1,21 @@
+/* Hauswahl auf der Startseite (part-houses.cjs) */
+.azs-house-far > img { width: 135%; height: 135%; object-position: 0 0 !important; }
+.azs-menu-start.azs-house-start { width: 823px; padding-bottom: 20px; }
+.azs-house-cols { display: grid; grid-template-columns: 358px 324px; column-gap: 67px; }
+.azs-house-cols > :last-child { position: relative; align-self: center; }
+.azs-house-cols > :last-child::before { content: ""; position: absolute; left: -34px; top: 0; bottom: 0; border-left: 1px solid var(--limestone-400); }
+.azs-house-field { display: grid; gap: 6px; margin-top: var(--space-4); }
+.azs-house-cols > :last-child > .azs-house-field:first-child { margin-top: 0; }
+.azs-house-cols > :last-child > .azs-house-field + .azs-house-field { margin-top: var(--space-6); }
+.azs-house-field > .caption { min-height: 2.6em; line-height: 1.3; text-wrap: pretty; }
+.azs-house-field > .caption.azs-house-one { min-height: 0; }
+.azs-house-field .azs-join .az-btn, .azs-house-field .azs-row .az-btn { flex: 1 1 0; }
+.azs-house-seed { box-sizing: border-box; width: 130px; min-height: var(--button-height); padding: 0 var(--space-3); font-variant-numeric: lining-nums; color: var(--ink); background: var(--parchment-100); border: 1px solid var(--edge); border-radius: var(--radius-md); }
+/* Vier Schilde mit Namen, zwei je Reihe */
+.azs-house-pick { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-2); }
+.azs-house-pick .az-btn { justify-content: flex-start; gap: 10px; min-height: 54px; padding: 4px 8px 4px 12px; text-align: left; }
+.azs-house-pick .az-crest { flex: none; width: 32px; height: auto; }
+.azs-house-start .azs-menu-smalls { justify-content: center; gap: var(--space-6); }
+@media (max-height: 780px) {
+  .azs-menu-start.azs-house-start { padding-bottom: 14px; }
+}

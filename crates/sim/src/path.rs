@@ -106,12 +106,16 @@ impl Walk {
     }
 
     /// The open tile on the ground whose middle is nearest to a point, the first of several.
-    pub(crate) fn nearest_open(&self, point: Point) -> Option<usize> {
+    pub(crate) fn nearest_open(
+        &self,
+        point: Point,
+        counts: impl Fn(usize) -> bool,
+    ) -> Option<usize> {
         let mut best = None;
         let mut tile = 0;
         for y in 0..self.size {
             for x in 0..self.size {
-                if self.costs[tile] > 0 && !is_top(self.crown(tile)) {
+                if self.costs[tile] > 0 && !is_top(self.crown(tile)) && counts(tile) {
                     let distance = Point::tile_center(x, y).dist2(point);
                     if best.is_none_or(|(nearest, _)| distance < nearest) {
                         best = Some((distance, tile));

@@ -124,19 +124,20 @@ Taskspezifische Informationen während der Arbeit hier festhalten. Taskübergrei
 Reihenfolge und Details stehen in `AGENTS.md`, Abschnitt "Abschluss- und Archivierungs-Workflow".
 
 - [x] Falls vorhanden: "Research vorab" abgeschlossen und verlinkt
-- [ ] Alle Akzeptanzkriterien erfüllt, Tests liegen permanent in `tests/` und laufen grün
-- [ ] Abschnitt "Erkenntnisse für Folge-Agenten" unten ausgefüllt
-- [ ] Folge-Tasks und `Roadmap/README.md` geprüft und bei Bedarf angepasst
-- [ ] Datei ohne `RUN_` nach `Roadmap/Archiv/` verschoben
+- [x] Alle Akzeptanzkriterien erfüllt, Tests liegen permanent in `tests/` und laufen grün
+- [x] Abschnitt "Erkenntnisse für Folge-Agenten" unten ausgefüllt
+- [x] Folge-Tasks und `Roadmap/README.md` geprüft und bei Bedarf angepasst
+- [x] Datei ohne `RUN_` nach `Roadmap/Archiv/` verschoben
 
 ## Erkenntnisse für Folge-Agenten
 
-<!-- ERKENNTNISSE-OFFEN: Vor der Archivierung ausfüllen und diese Zeile löschen. -->
-
 Vor der Archivierung vom Agenten auszufüllen. Schreibe so, dass ein Agent, der diesen Task nie gesehen hat, davon bei späteren Tasks profitiert:
 
-- **Umgesetzt (und Abweichungen vom Plan):**
-- **Learnings & Stolpersteine:**
-- **Wichtige Entscheidungen und ihre Gründe:**
-- **Auswirkungen auf Folge-Tasks:**
-- **Hinweise zu Tests und Befehlen:**
+- **Umgesetzt (und Abweichungen vom Plan):** Computer wählt schwache Mauerstellen, verteidigt geschlossen, bricht aussichtslose Angriffe ab und überfällt auf "schwer" statt zu stürmen (`opponent.rs`, `assault.rs`, `storm.rs`). Vier Häuser über Gewichte (`houses.rs`), Fehdebrief mit Friede (`truce.rs`), Hauswahl, Wappen, Brief, Lasche und Sprüche in der Oberfläche. Anders als geplant: keine Einflusskarte, kein Lernen aus Angriffen, keine Ramme (gegen Stein 131 statt 216 Siege von 800), Abtreten kostet 40 Münzen, ab Minute 25 geht der Computer mehr Risiko ein. Auf "leicht" kommt Sturmhut nicht früher. Alle Abweichungen: Aufarbeitung, Abschnitt 15.
+- **Belege:** Kein Haus über 60 % (höchstens 57,0 %; "leicht" zuletzt 55,5 %), keine Partie über 60 Minuten, alle Zahlen in `docs/demo.md`. Bildvergleich mit `DeskLetter` und `DeskStart` in 1280x720 und 1920x1080 durch Agenten; vom Agenten entschieden (Auftrag vom 2026-12-25), nicht vom Nutzer abgenommen.
+- **Learnings & Stolpersteine:** Die Bewohnerzahl gleicht Häuser am wirksamsten aus. Der Computer erkennt "angekommen" nicht am Befehl, dafür gibt es `Opponent::unsent`. Jede Regel, die Marschziele sperrt, muss auch Halten und Nichtstun prüfen. Die Oberfläche zeichnet nach Klicks sofort; das machte mehrere wackelige Browser-Tests stabil.
+- **Wichtige Entscheidungen und ihre Gründe:** Häuser, Brief und Friede gelten nur in Partien mit Häusern, damit alte Tests ihre Bedeutung behalten; das Spiel startet immer mit Häusern. Der Spieler bekommt keine Boni.
+- **Freigaben des Nutzers:** Am 2026-12-30 in `tests/sim/houses.rs` den Wert für Sturmhut auf "leicht" von -60 auf 0 Sekunden ("Ja, ändern").
+- **Offen:** Partien enden seltener vor Minute 40 als vor diesem Task. Der Anfänger gewinnt auf "schwer" nur rund 16 %. Garbenaus Markt bringt keinen Vorteil. Ein eigenes Waffenhaus nahe der fremden Burg bildet auch im Frieden Trupps aus. Bei späteren Angriffen meldet das Spiel weiter "sagt dir Fehde an".
+- **Auswirkungen auf Folge-Tasks:** In Task_17, 20, 21, 22 und 24 eingetragen.
+- **Hinweise zu Tests und Befehlen:** Ausgleich messen mit `house_balance.rs` (`HOUSE_SEEDS`, `HOUSE_LEVELS`), Abtreten mit `truce.rs` (`CEDE_SEEDS`). Verbrauchte Startwerte: 1 200 000 bis 1 200 999, 1 300 000, 1 400 000, 1 500 000 und 1 600 000 (je bis +199). `ways.spec.ts:119` findet den Weg selten nicht (3 von 71 Läufen, Ursache unbekannt).

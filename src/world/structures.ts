@@ -8,6 +8,7 @@ import type { Scene } from "@babylonjs/core/scene";
 import {
 	type BuildingKind,
 	type BuildingState,
+	type Houses,
 	METERS_PER_TILE,
 } from "../sim/protocol";
 import { Batch, createMesh } from "./batch";
@@ -97,6 +98,7 @@ export function createStructures(
 	surfaces: RawTexture2DArray,
 	shadows: ShadowGenerator,
 	sizeOf: (kind: BuildingKind) => number,
+	houses: Houses,
 ): Structures {
 	const materialOf = (mode: "damage" | "rising" | "ghost") =>
 		createSurfaceMaterial(mode, scene, surfaces, mode).material;
@@ -416,7 +418,7 @@ export function createStructures(
 				) {
 					continue;
 				}
-				const cloth = clothOf(state.owner, eye.distance);
+				const cloth = clothOf(state.owner, eye.distance, houses);
 				if (state.progress >= 1) {
 					place(
 						batchOf(key, finished, () => model.mesh, true),
@@ -472,7 +474,7 @@ export function createStructures(
 						true,
 					),
 					{ x, y: y - (1 - left) * 3, z, sin: 0, cos: 1 },
-					clothOf(state.owner, eye.distance),
+					clothOf(state.owner, eye.distance, houses),
 					0.4,
 				);
 				// A castle smoulders on in several places.

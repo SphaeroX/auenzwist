@@ -2,13 +2,17 @@
 import { t } from "../i18n";
 import {
 	type BuildingKind,
+	type BuildingState,
 	type GameMap,
+	type Houses,
 	HUMAN,
 	MARKETS,
 	type Snapshot,
+	STANDARD_HOUSES,
 	type WallPiece,
 } from "../sim/protocol";
 import { coursesOf } from "../world/course";
+import { houseColors, houseOf } from "./houses";
 
 interface Size {
 	width: number;
@@ -70,6 +74,8 @@ export interface MapMarks {
 	groups: readonly (Point & { number: number })[];
 	/** Where the name of the river stands, in tiles. */
 	riverName: Point | null;
+	/** Whose marks these are. Default `STANDARD_HOUSES`. */
+	houses?: Houses;
 	/** Crests of both houses, as soon as they are loaded. */
 	crests: readonly HTMLImageElement[];
 	/** Corners of the visible ground, in tiles. */
@@ -127,8 +133,6 @@ export function drawMap(
 
 type Color = (token: string) => string;
 type At = (x: number, y: number) => Point;
-const houseToken = (owner: number) =>
-	owner === HUMAN ? "--house-binsenfurt" : "--house-sturmhut";
 /** Shrinks less than the picture, or nobody could read it. */
 const shrunk = (picture: number) => Math.max(0.8, picture / APPROVED);
 
@@ -229,14 +233,20 @@ function drawBuildings(
 	context: CanvasRenderingContext2D,
 	map: GameMap,
 	picture: number,
-	{ snapshot, sizeOf, crests }: MapMarks,
+	{ snapshot, sizeOf, crests, houses = STANDARD_HOUSES }: MapMarks,
 	color: Color,
 ): void {
 	context.lineWidth = 1;
-	context.strokeStyle = color("--parchment-100");
-	for (const building of snapshot.buildings) {
+	const isCastle = ({ kind }: BuildingState) => kind === "castle";
+	// The castles last: nothing covers their crests.
+	const inOrder = [
+		...snapshot.buildings.filter((building) => !isCastle(building)),
+		...snapshot.buildings.filter(isCastle),
+	];
+	for (const building of inOrder) {
 		const size = sizeOf(building.kind);
-		if (building.kind === "castle") {
+		if (isCastle(building)) {
+			context.globalAlpha = 1;
 			// The land shows the castle itself.
 			const crest = crests[building.owner];
 			if (!crest?.complete || crest.naturalWidth === 0) continue;
@@ -259,7 +269,9 @@ function drawBuildings(
 			continue;
 		}
 		const plot = footprint(map, picture, building, size);
-		context.fillStyle = color(houseToken(building.owner));
+		const { fill, edge } = houseColors(houseOf(houses, building.owner));
+		context.fillStyle = color(fill);
+		context.strokeStyle = color(edge);
 		context.globalAlpha = building.progress < 1 ? 0.55 : 1;
 		context.fillRect(plot.x, plot.y, plot.size, plot.size);
 		context.strokeRect(plot.x, plot.y, plot.size, plot.size);
@@ -367,14 +379,15 @@ const GEAR_MARK = 6;
 function drawGear(
 	context: CanvasRenderingContext2D,
 	at: At,
-	{ gear = [] }: MapMarks,
+	{ gear = [], houses = STANDARD_HOUSES }: MapMarks,
 	color: Color,
 ): void {
 	for (const { x, y, owner } of gear) {
 		const { x: left, y: top } = at(x, y);
+		const { fill, edge } = houseColors(houseOf(houses, owner));
 		for (const [ink, width] of [
-			[color("--parchment-100"), 5],
-			[color(houseToken(owner)), 2],
+			[color(edge), 5],
+			[color(fill), 2],
 		] as const) {
 			context.beginPath();
 			context.rect(
@@ -397,10 +410,9 @@ function drawGear(
 function drawSquads(
 	context: CanvasRenderingContext2D,
 	at: At,
-	{ snapshot, selectedSquads }: MapMarks,
+	{ snapshot, selectedSquads, houses = STANDARD_HOUSES }: MapMarks,
 	color: Color,
 ): void {
-	context.strokeStyle = color("--parchment-100");
 	// Squads are round for the own house and pointed for the opponent, not only coloured.
 	for (const squad of snapshot.squads) {
 		const { x, y } = at(squad.x, squad.y);
@@ -414,7 +426,9 @@ function drawSquads(
 			context.lineTo(x - radius, y + radius);
 			context.closePath();
 		}
-		context.fillStyle = color(houseToken(squad.owner));
+		const { fill, edge } = houseColors(houseOf(houses, squad.owner));
+		context.fillStyle = color(fill);
+		context.strokeStyle = color(edge);
 		context.lineWidth = 2;
 		context.fill();
 		context.stroke();

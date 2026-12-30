@@ -95,6 +95,8 @@ Der Task gilt erst als fertig, wenn alle Punkte erfüllt und durch Tests oder ei
 
 - **Aus Task_15 (2026-12-29):** Der schlechteste einzelne Rechenschritt des Computers lag bei gedrosseltem Laptop bei 17,4 ms (256 Felder), vorher 14,8; bei voller Leistung nachmessen. Die Siedlung des Computers sieht auf jeder Karte fast gleich aus. `war.spec.ts:43` bleibt unzuverlässig.
 
+- **Aus Task_16 (2026-12-30):** Die Veröffentlichung ist auf Wunsch des Nutzers vorgezogen (Demo direkt nach Task_16). Impressum und Datenschutzhinweis liefert der Nutzer später, dann auf der Startseite einbauen. Prüfen: Partielängen (vor Minute 40 enden weniger Partien als früher), Anfänger auf "schwer" (rund 16 % Siege), Meldung "sagt dir Fehde an" bei späteren Angriffen (ein Test in `ui-letter.test.ts` legt sie fest). `war.spec.ts:43` und der erste Fall von `ways.spec.ts` sind durch sofortiges Zeichnen stabil. Speichern im Menü muss die Häuser mitnehmen; der Spielstand enthält sie schon.
+
 Taskspezifische Informationen während der Arbeit hier festhalten. Taskübergreifendes gehört in `Roadmap/README.md`.
 
 ## Abschluss-Checkliste

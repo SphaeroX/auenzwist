@@ -123,11 +123,12 @@ export class SimHost {
 				break;
 			case "command": {
 				const { kind, a = 0, b = 0, c = 0, d = 0 } = message.command;
-				this.answer(
-					message.request,
-					this.engine.command(HUMAN, COMMANDS[kind], a, b, c, d),
-				);
-				this.sendSnapshot();
+				const id = this.engine.command(HUMAN, COMMANDS[kind], a, b, c, d);
+				const isDone = EVERY_ANSWER[id] === "ok";
+				// Whoever reacts to the answer shall already see the new numbers.
+				if (isDone) this.sendSnapshot();
+				this.answer(message.request, id);
+				if (!isDone) this.sendSnapshot();
 				break;
 			}
 			case "watchWay":

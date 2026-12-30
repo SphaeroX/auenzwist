@@ -204,10 +204,10 @@ Abweichung vom heutigen Wert der Stufe, Reihenfolge leicht / mittel / schwer. Me
 
 | Gewicht | Garbenau | Sturmhut | Binsenfurt | Quendelstein |
 | --- | --- | --- | --- | --- |
-| erste Fehde (s) | +60 / +30 / +60 | −60 / −30 / −60 | 0 | +60 / +60 / +60 |
+| erste Fehde (s) | +60 / +30 / +60 | 0 / −30 / −60 | 0 | +60 / +60 / +60 |
 | Pause zwischen Fehden (s) | 0 | 0 | 0 | +45 / +45 / +45 |
 | Trupps Ritter unter vieren | 0 | −2 / +1 / +1 | 0 | 0 / −1 / −1 |
-| Eisenminen | 0 | +1 / 0 / 0 | 0 | 0 |
+| Eisenminen | 0 | +2 / 0 / 0 | 0 | 0 |
 | Trupps Schützen unter vieren | 1 | 1 | 2 | 1 |
 | Türme | 0 | 0 | 0 | +1 / +1 / +1 |
 | Überfälle statt Sturm bis | 2 Trupps | 2 | 3 | 2 |
@@ -215,7 +215,7 @@ Abweichung vom heutigen Wert der Stufe, Reihenfolge leicht / mittel / schwer. Me
 | **Bewohner (Ausgleich)** | +8 / 0 / 0 | −3 / −8 / −16 | +10 / 0 / 0 | −5 / −4 / −8 |
 
 - **`residents` ist die einzige Schraube zum Ausgleichen.** Betten gibt es nur in Stufen `14 + 8 · Häuser`, deshalb nur Vielfache von 8 verwenden: Auf kleinem Land wollen 52 und 54 Bewohner beide 54 Betten, und −6 und −12 von 60 enden beide bei 54. Alle anderen Gewichte sind Charakter und werden nur geändert, wenn der Ausgleich sonst misslingt; dann hier festhalten.
-- **"leicht" gräbt sonst kein Eisen** und wollte drei von vier Trupps als Ritter, bekam aber nie einen. Sturmhut hat dort als Einziger eine Eisenmine, und −2 macht aus dreien einen.
+- **"leicht" gräbt sonst kein Eisen** und wollte drei von vier Trupps als Ritter, bekam aber nie einen. Sturmhut hat dort als Einziger Eisenminen, und −2 macht aus dreien einen. Warum es zwei Minen sind und die erste Fehde dort nicht früher kommt, steht in Abschnitt 15 unter A7.
 - Quendelsteins −1 wirkt nur auf "mittel". Auf "schwer" stellt der sparsame Computer ohnehin fast keine Ritter auf, dort erkennt man das Haus an den Türmen.
 - Sturmhuts zusätzlicher Trupp Ritter gilt auf "schwer" auch, wenn der Computer dort sein Eisen spart. Sonst wäre er dort nach vier Trupps nicht mehr zu erkennen.
 - Tabelle `HOUSES[haus][stufe]` in der neuen Datei `houses.rs`.
@@ -230,7 +230,7 @@ Aus der Einzelmessung [T, je 120, gegen unveränderten Computer]: zwei Türme me
 | Haus | Sichtbar | Gegenmittel |
 | --- | --- | --- |
 | **Garbenau** | Markt, spätere Fehde, gemischtes Heer | früh Druck machen, Betriebe überfallen, Eisen vor ihm kaufen |
-| **Sturmhut** | früheste Fehde, viele Ritter zu Fuß | Spießknechte, Palisade, nach der ersten Abwehr zurückschlagen |
+| **Sturmhut** | früheste Fehde (nicht auf "leicht"), viele Ritter zu Fuß | Spießknechte, Palisade, nach der ersten Abwehr zurückschlagen |
 | **Binsenfurt** | halbes Heer Schützen, Überfälle auf Höfe und Fischer | Schildknechte oder Reiter, ein Trupp an den Übergängen |
 | **Quendelstein** | ein Turm mehr, seltene Angriffe | eigene Wirtschaft wachsen lassen, Schleuder |
 
@@ -257,7 +257,7 @@ Aus der Einzelmessung [T, je 120, gegen unveränderten Computer]: zwei Türme me
 | Aufbruch | Unsere Söldner sind bezahlt und auf dem Weg zu dir. | Die Banner sind erhoben. Stell dich uns im Feld. |
 | Rückzug | Dieser Tag kostet mehr, als er bringt. Wir rücken ab. | Wir weichen heute. Unsere Toten vergessen wir nicht. |
 | Mauer gebrochen | Deine Mauer ist offen. Was dahinter liegt, ist nicht mehr sicher. | Die Bresche ist offen. Ritter, zu mir! |
-| Sieg | Deine Burg ist gefallen. Dein Volk steht nun unter unserem Schutz. | Du hast dich ehrenhaft gewehrt. Die Burg ist unser. |
+| Sieg | Deine Burg ist gefallen. Dein Volk steht nun unter unserem Schutz. | Dein Banner ist eingeholt. Die Burg ist unser. |
 | Niederlage | Die Kassen sind leer, die Tore offen. Garbenau streckt die Waffen. | Der Widder ist gefallen. Sturmhut beugt das Knie. |
 
 | Anlass | Binsenfurt | Quendelstein |
@@ -560,7 +560,7 @@ Vom Agenten entschieden (Auftrag vom 2026-12-25).
 - **Neue Regel, nicht im Plan: ab Minute 25 sucht der Computer die Entscheidung** (`LAST_STAND`). Kein Warten und kein Heimruf bei Unterzahl mehr, Rückzug erst unter 10 statt 25. Duelle ohne Häuser vor Minute 40 (je 200, ab 1 200 000): mittel 128 auf 156, schwer 90 auf 105, vor Task_16 waren es 168 und 118. Der Rückstand ist also kleiner, aber nicht weg. Ab Minute 15 oder 20 enden mehr Partien früh, dann gewinnen aber Räuber und Aufbauer auf "schwer" deutlich öfter; das entwertete die Verteidigung. Preis der Regel, Siege von je 100 vorher / jetzt: Aufbauer schwer 47 / 57, Auffüller 41 / 47, Anfänger 12 / 20, Räuber mittel 24 / 34 und schwer 7 / 13.
 - Die Regel gilt auch ohne Häuser; die Tabellen in `docs/demo.md` sind deshalb neu gemessen. Der Anfänger gewann dort auf "schwer" 21 statt 30 von 120 (Stand vor Task_16), sonst änderte sich bei den Spielprogrammen wenig. Bis Minute 25 sind diese Partien bitgleich mit dem letzten Commit (72 Partien auf 96, 128 und 256 Feldern, alle Stufen, auch zwei Computer, Prüfsummen alle 100 Takte).
 - **Schwache Stelle im Duell:** Der Rückstand von 4 bis 6 Siegen je 100 aus A4 ließ sich nicht bestätigen. Auf 800 Duellen (mittel und schwer, zwei Startwertreihen) gewann Spieler 0 mit der Suche 370, ohne sie 383, also 1,6 Punkte bei einem Standardfehler von rund 2. Es wurde nichts geändert.
-- **Absturz behoben, der schon vorher bestand:** Zwei Trupps ohne Männer zu vereinen teilte durch null (Startwert 1 200 109, Minute 22). Solche Trupps entstehen nach dem Code von `spawn_squad`, wenn vor einer Kaserne kein freier Platz zu Fuß erreichbar ist; in der Partie selbst wurde das nicht nachgestellt. **Offen:** Dass eine Kaserne dann einen leeren Trupp ausbildet, ist nicht behoben, weil es Partien ohne Häuser ändern würde.
+- **Absturz behoben, der schon vorher bestand:** Zwei Trupps ohne Männer zu vereinen teilte durch null (Startwert 1 200 109, Minute 22). Solche Trupps entstehen nach dem Code von `spawn_squad`, wenn vor einer Kaserne kein freier Platz zu Fuß erreichbar ist; in der Partie selbst wurde das nicht nachgestellt. Dass eine Kaserne dann einen leeren Trupp ausbildete, ist in A8 behoben, siehe dort.
 - **Ramme:** Hier noch bei Quendelstein und nicht gemessen. Die Messung und die Folge stehen in der Nachbesserung.
 - **Geänderte Tests aus A6** (`truce.rs`, `sim-truce.test.ts`): Die Gewichte verschieben die erste Fehde. Die Partien spielen deshalb Sturmhut gegen Binsenfurt, das keine Abweichung hat, und der Fall zweier gleich früher Computer nimmt Garbenau gegen Quendelstein auf "schwer". `what_ceding_is_worth` misst jetzt gegen alle vier Häuser.
 
@@ -577,3 +577,56 @@ Vom Agenten entschieden (Auftrag vom 2026-12-25).
 - **Einstellen auf "leicht"** nur über Bewohner, auf 1 200 000 bis 1 200 199. Zahlen in 6.1.
 - **Nachweis, einmal auf 1 500 000 bis 1 500 199, danach nichts mehr eingestellt.** Alle Ziele aus 6.3 und 7.3 sind gehalten, die Zahlen stehen in `docs/demo.md`. Höchster Wert ist Quendelstein auf "mittel" mit 57,0 %, niedrigster Garbenau dort mit 42,8 %. Frühe Überfälle liegen auf "leicht" im Mittel bei 9,1 %, gegen Garbenau und Quendelstein einzeln genau bei 10 %. Abtreten ist 3,4 Punkte (mittel) und 0,5 Punkte (schwer) mehr wert als Annehmen.
 - **Partien ohne Häuser** sind bitgleich mit dem Stand vor der Nachbesserung: 45 Partien (128 und 256 Felder, alle Stufen, auch zwei Computer und ein Spielprogramm, bis Minute 45), Prüfsummen alle 100 Takte.
+
+**A7, Teil 1: Tafel, Hauswahl, Wappen, Farben und Namen (30.12.2026), vom Agenten entschieden (Auftrag vom 2026-12-25):**
+
+- **Stil-Zeilen neu:** Die Zeilen aus Abschnitt 8 stimmten nach dem Ausgleich nicht mehr ("oft" bei Sturmhut, "hart zu" bei Quendelstein). Sie nennen jetzt nur, was `houses.rs` tut; keine nennt eine Ramme. Wortlaut in `SCREENS.md` 20.
+- **Knopf:** "Gegner zugelost, …" statt "Gegen ein zugelostes Haus, …", weil die längere Fassung umbrach.
+- **Gleichstand der Mittel:** "Er hat dieselben Waren und sieht dasselbe wie du." schließt an den Satz zur Schwierigkeit an, der jetzt "Der Gegner …" sagt.
+- **Layout:** zwei Spalten statt zweier weiterer Felder untereinander.
+- **Karte:** Die Wappen liegen über allen Bauplätzen; vorher verdeckte die Siedlung des Computers seines.
+- **Damals offen:** Antworten auf den Brief (7.4), Lasche dazu und Sprüche (6.4), erledigt in Teil 2.
+- **Gelöster Widerspruch mit `trade.spec.ts`:** Der Test spielt mit den Vorgaben rund 17 Minuten auf "leicht" ohne einen Trupp, und die Marktburg fiel gegen Sturmhut vor dem Schritt am Markt. Der Test blieb unverändert, die Regel wurde eingeschränkt, siehe unten.
+
+**A7, "leicht" neu ausgeglichen (30.12.2026), vom Agenten entschieden (Auftrag vom 2026-12-25):**
+
+- **"leicht" verspricht Zeit zum Aufbauen.** Sturmhuts erste Fehde kommt dort nicht mehr 60 s früher (Abweichung 0). Sein Brief kommt auf "leicht" nach 7:30.
+- **Das allein genügte nicht.** Eine untätige Burg fiel über die Startwerte 1 bis 40 im Mittel nach 17:20 statt 18:57 ohne Haus (vorher 17:08). Ursache sind die Ritter: Der dritte Trupp ist einer, und in rund der Hälfte der Partien ist er schon beim ersten Angriff dabei. Ohne Ritter waren es 18:58.
+- **Zwei Eisenminen statt einer** halten ihn länger beim Bauen: 19:14, und Sturmhut hat weiter als Einziger Ritter (44 Trupps in 40 Duellen). Über 1 200 000 bis 1 200 199 sind es 19:09 gegen 18:46. Einzelne Partien enden trotzdem früher, in der ersten Reihe 6 von 40, in der zweiten 26 von 200.
+- **Verworfen:** ein Bewohner weniger (−4). Die Burg fiel dann erst nach 23:52, frühe Überfälle gewannen aber gegen Sturmhut 42 statt 13 von 200, zusammen 11,1 %. Mehr Ritter machten Sturmhut zu stark (bis 86 % der Duelle), längere Pausen änderten nichts.
+- **Einstellen auf 1 200 000 bis 1 200 199, "leicht":** Duelle Garbenau 46,9, Sturmhut 54,2, Binsenfurt 51,9, Quendelstein 46,9 %; Spielprogramme 100, 100 und 98,3 %; frühe Überfälle 7,5 %. Bewohner blieben unverändert.
+- **Nachweis, einmal auf 1 600 000 bis 1 600 199, danach nichts mehr eingestellt:** 46,2 / 55,5 / 53,5 / 44,5 %, Spielprogramme 99,7 / 99,7 / 98,7 %, frühe Überfälle 6,2 %. Alle Ziele für "leicht" aus 6.3 sind gehalten, Tabelle in `docs/demo.md`. "mittel" und "schwer" sind unverändert, dort gilt der Nachweis auf 1 500 000 weiter.
+- **Nur gegen Sturmhut verlangt:** Gegen Binsenfurt fällt eine untätige Burg im Mittel 27 s früher als ohne Haus (18:19), weil es auf "leicht" 10 Bewohner mehr hat. Früher angreifen darf auch Binsenfurt nicht.
+- **Stil-Zeile von Sturmhut:** "Ab „mittel“ kommen sie früher, immer mit mehr Rittern." Die drei anderen stimmen auf jeder Stufe.
+- **Gelöster Widerspruch mit einem bestehenden Rust-Test:** `every_house_begins_its_feud_in_its_own_time` in `tests/sim/houses.rs` (aus A5) verlangte für Sturmhut auf "leicht" −60 s. Eine engere Regel, die beides erfüllt, gab es nicht, denn er prüft Brief, Friedensende und Ansage auf den Takt. Deshalb wurde eine Zahl der Tabelle geändert, `[-60, -30, -60]` zu `[0, -30, -60]`. Der Nutzer hat diese Änderung am 30.12.2026 freigegeben ("Ja, ändern"); seitdem ist der Test grün.
+- **Strecke ziehen, bei der Suche nach dem wackeligen `ways.spec.ts:119` gefunden:** Nach jedem Schritt gehörten Länge, Preis und Urteil kurz noch zur alten Strecke, der Knopf war aber frei. Wer sofort baute, bekam das Urteil der alten Strecke. Jetzt ist der Knopf bis zur Antwort gesperrt, und ein eiliger Befehl wartet auf sie.
+
+**A7, Teil 2: Fehdebrief und Sprüche in der Oberfläche (30.12.2026), vom Agenten entschieden (Auftrag vom 2026-12-25):**
+
+- **Öffnet sich ohne Fokus.** Sonst träfen die Tasten des Spielers plötzlich den Brief. L öffnet ihn mit Fokus. Auch beim Platzieren und beim Ziehen einer Strecke erscheint nur die Lasche.
+- **Hinweis zum Abtreten** steht immer sichtbar unter den Knöpfen, nicht nur beim Zeigen darauf, weil sich die Antwort nicht zurücknehmen lässt. Er nennt auch, dass "Annehmen" an der Frist nichts ändert. Der Text des Briefs hat zusätzlich "Bis dahin greift niemand an."
+- **Spruch im Brief nur am ersten Tag:** Sturmhuts "In drei Tagen" widerspräche später dem Satz davor. Ein Brief ohne Frist hat keinen.
+- **Brief ohne Frist** nennt den Grund, hat keine Antworten und verschwindet nach 90 s oder mit der ersten Ansage.
+- **Ende des Friedens** bekommt eine eigene Meldung. Der Plan sah keine vor, der Spieler hätte es sonst nur am Fehlen der Lasche gemerkt.
+- **Neben dem offenen Brief** erscheint die Ablehnung eines Befehls, sonst bliebe ein abgelehnter Angriff ohne Antwort.
+- **Abzug** gilt, wenn nach einem Aufbruch die letzten Trupps draußen zurückgerufen werden. Flucht, einzelne Trupps und heimkehrende Wachen zählen nicht. **Bresche** gilt nur für Mauer, Tor und Turm aus Stein, weil Quendelstein vom Mörtel spricht.
+- **Nach dem Aufgeben kein Spruch:** Die Sprüche sprechen von einer gefallenen Burg.
+- **Grenze:** Aus einem Spielstand geladen kennt die Anzeige den letzten Aufbruch nicht, dann fehlt höchstens der Spruch zum Abzug.
+
+**A8 (30.12.2026), vom Agenten entschieden (Auftrag vom 2026-12-25):**
+
+- **Leere Trupps nachgestellt und behoben:** Zieht ein Spieler eine Palisade eng um sein Waffenhaus, bleibt vor der Tür ein einziges Feld. Von vier Trupps kamen 4, 0, 0 und 0 von je 12 Mann heraus. Jetzt tritt ein Trupp, für den der Platz nicht reicht, vollzählig auf dem nächsten offenen Boden mit genug Platz an, auch außerhalb der eigenen Palisade. Verworfen: warten, bis Platz ist, weil das Waffenhaus dann ohne sichtbaren Grund stillstünde.
+- **Verlauf anderer Partien unverändert:** 144 Partien zweier Computer (128 und 256 Felder, alle Stufen, mit und ohne Häuser, bis Minute 45) haben vorher und nachher dieselben Prüfsummen, verglichen alle 100 Takte. In keiner davon entstand ein unvollständiger Trupp, der Fall ist also selten.
+- **Strecke ziehen:** Bis zur Antwort steht "…" statt Länge und Preis, und die Oberfläche zeichnet beim Bewegen eines Endes sofort. Nach einem ausgeführten Befehl schickt der Worker die neuen Zahlen vor der Antwort.
+- **Gleicher Verlauf in Node und allen drei Browsern** mit Häusern, Brief, Antwort und Speichern: `houses-determinism.spec.ts`.
+- Neue Balancemessungen gab es nicht. Der Nachweis in `docs/demo.md` gilt weiter.
+
+**Nachbesserung nach der Prüfung von A7 und A8 (30.12.2026), vom Agenten entschieden (Auftrag vom 2026-12-25):**
+
+- **Auswertung bei 1280 x 720:** Der zweizeilige Spruch schob zwei von drei Zeilen unter "Was schlecht lief" hinter die Knöpfe. Er steht jetzt über die ganze Breite unter dem Kopf und bleibt einzeilig, und bis 800 px Höhe sind Tabelle, Zeilen und Knöpfe etwas niedriger. Fünf Einträge im Verlauf und drei Schwächen passen, bei noch mehr rollt der Inhalt.
+- **Sturmhuts Siegspruch** (6.4) lobte auch eine Verteidigung, die es nicht gab. Er heißt jetzt "Dein Banner ist eingeholt. Die Burg ist unser."
+- **Spätere Ansagen sind kein Brief** (7.2, Regel 1 und 5, gegen 7.4): L zeigt nach dem Brief "{Haus} rückt an" und "Die Fehde mit {Haus} dauert an. In 0:56 rücken seine Trupps aus." Der alte Text bleibt für Partien ohne Brief. **Grenze:** Die Meldung daneben heißt weiter "{Haus} sagt dir Fehde an.", und das Kreuz "Brief schließen", weil `announces later attacks as before` in `ui-letter.test.ts` beides wörtlich verlangt.
+- **Verlauf nach dem Laden:** Die Ankunft des Briefs kommt aus dem Schnappschuss (`arrivedTick`), nicht nur aus dem Ereignis.
+- **Häuser der 3D-Welt und des Kartenbilds sind Pflicht:** `houses` ist nirgends mehr optional, wo gezeichnet wird. Eine vergessene Weitergabe meldet `npm run typecheck`.
+- **Auswahl sofort sichtbar:** Nach einem Klick in die Welt zeichnet sich die Seite gleich, nicht erst nach bis zu 50 ms. Daran scheiterte `war.spec.ts:43` schon vorher auf schnellen Rechnern.
+- **`?house=` und `?foe=`** überschreiben die gemerkte Wahl nicht mehr, solange der Spieler nur anderes ändert. Wählt er selbst ein Haus, wird das angezeigte Paar gemerkt.

@@ -561,3 +561,11 @@ path = "../../tests/sim/houses.rs"
 [[test]]
 name = "house_balance"
 path = "../../tests/sim/house_balance.rs"
+
+[[test]]
+name = "houses_easy"
+path = "../../tests/sim/houses_easy.rs"
+
+[[test]]
+name = "houses_recording"
+path = "../../tests/sim/houses_recording.rs"

@@ -3,7 +3,6 @@ import {
 	FORMATIONS,
 	type Formation,
 	HOME_REACH_TILES,
-	HUMAN,
 	type SquadState,
 	TICKS_PER_SECOND,
 } from "../../sim/protocol";
@@ -216,7 +215,7 @@ function summary(match: Match, squads: SquadState[]): VNode {
 	return h(
 		"div",
 		{ class: "azs-game-name" },
-		crest(HUMAN),
+		crest(match.houses.own),
 		h(
 			"span",
 			{ class: "azs-lines" },

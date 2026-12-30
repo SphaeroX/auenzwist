@@ -84,6 +84,8 @@ export interface Houses {
 	own: House;
 	foe: House;
 }
+/** For matches and saves from before the houses. */
+export const STANDARD_HOUSES: Houses = { own: "binsenfurt", foe: "sturmhut" };
 
 /** Tiles per side of the small and the large new land. */
 export const LAND_SIZES = [128, 256] as const;

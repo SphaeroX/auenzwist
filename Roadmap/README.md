@@ -14,14 +14,14 @@ Auenzwist ist ein eigenständiges, kostenloses 3D-Aufbau- und Strategiespiel im 
 
 ## Aktueller Status
 
-Stand: 2026-12-29 – Task_01 bis Task_15 erledigt. Die Pause danach hat der Nutzer am selben Tag beendet ("Ja alle Tasks weiter abarbeiten am Stück"); Task_16 läuft. Der Quelltext liegt öffentlich unter https://github.com/SphaeroX/auenzwist, der Prüflauf dort ist grün; die Spielseite ist nicht freigegeben. Design-System und Kern-Screens sind abgenommen, die Engine ist Babylon.js. Eine vollständige kleine Partie gegen den Computer läuft lokal (`npm run dev`, Regeln in `docs/demo.md`). Task_04 wurde auf Wunsch des Nutzers ("und 4 abschließen") ohne Veröffentlichung abgeschlossen: Sie ist vorbereitet (`docs/deployment.md`) und liegt jetzt in Task_17, die Abnahme der vorläufigen Ansichten in Task_08, 09, 12 und 17.
+Stand: 2026-12-30 – Task_01 bis Task_16 erledigt ("Ja alle Tasks weiter abarbeiten am Stück"). Der Quelltext liegt öffentlich unter https://github.com/SphaeroX/auenzwist. Die Spielseite hat der Nutzer am 2026-12-30 als Demo freigegeben ("nach Part 16 erstmal spielbare demo auf github bauen"); Impressum und Datenschutz folgen später von ihm (`docs/deployment.md`). Design-System und Kern-Screens sind abgenommen, die Engine ist Babylon.js. Eine vollständige kleine Partie gegen den Computer läuft lokal (`npm run dev`, Regeln in `docs/demo.md`). Task_04 wurde auf Wunsch des Nutzers ("und 4 abschließen") ohne Veröffentlichung abgeschlossen: Sie ist vorbereitet (`docs/deployment.md`) und liegt jetzt in Task_17, die Abnahme der vorläufigen Ansichten in Task_08, 09, 12 und 17.
 
 **Auftrag des Nutzers vom 2026-12-24, im Wortlaut:** "Fahre selbständig immer weiter fort bis ich stop sage oder die erste brauche Demo zum spielen gibt" (mit "brauche" ist vermutlich "brauchbare" gemeint). Die Grenzen aus der Root-`AGENTS.md` gelten weiter, auch für Veröffentlichung und neue Laufzeit-Abhängigkeiten.
 
 **Auftrag des Nutzers vom 2026-12-25, im Wortlaut:** "Alles abarbeiten, dass die ganzen Tasks irgendwann erledigt sind und das Spiel fertig wird. Ich überlasse dir die kompletten Entscheidungen und alles."
 
 - Der Agent entscheidet damit auch über Entwürfe und offene Spielfragen, wo ein Task die Abnahme oder Antwort des Nutzers verlangt. Solche Punkte als "vom Agenten entschieden (Auftrag vom 2026-12-25)" kennzeichnen, nie als "vom Nutzer abgenommen". Der Entwurf entsteht weiterhin vor dem Code.
-- Weiter beim Nutzer liegen: Konten, Kosten, persönliche Angaben (Impressum), Downloads und die Freigabe der Spielseite.
+- Weiter beim Nutzer liegen: Konten, Kosten, persönliche Angaben (Impressum), Downloads. Die Spielseite ist seit dem 2026-12-30 freigegeben.
 
 | Task | Titel | Status |
 |---|---|---|
@@ -40,7 +40,7 @@ Stand: 2026-12-29 – Task_01 bis Task_15 erledigt. Die Pause danach hat der Nut
 | 13 | Mauern, Tore und Türme | erledigt |
 | 14 | Belagerung (Research) | erledigt |
 | 15 | KI-Wirtschaft (Research) | erledigt |
-| 16 | KI-Kriegsführung und vier Häuser (Research) | läuft |
+| 16 | KI-Kriegsführung und vier Häuser (Research) | erledigt |
 | 17 | Vollständige Partie gegen die KI | offen |
 | 18 | Forschungswege | offen |
 | 19 | Jahreszeiten und Ereignisse | offen |
@@ -67,7 +67,7 @@ Verbindlich für alle Oberflächen-Tasks (Regeln: [AGENTS.md](AGENTS.md), Abschn
 Globale Informationen, Architekturentscheidungen und Wissen, das für das gesamte Projekt gilt. Wird laufend ergänzt; jeden Eintrag mit dem Task kennzeichnen, aus dem er stammt.
 
 - **Ton (Nutzer, Task_01, 2026-12-23):** Glaubwürdiges Rittermittelalter, nicht comichaft. Keine Fabelwesen, Karikaturen oder albernen Texte. Gilt für Grafik, Figuren, Wappen, Ereignisse, Gerüchte und Mechaniken.
-- **Häuser (Task_01):** Garbenau, Sturmhut, Binsenfurt, Quendelstein. Namen und Wappen sind abgenommen, aber nicht rechtlich geprüft; vor der ersten Veröffentlichung klären.
+- **Häuser (Task_01):** Garbenau, Sturmhut, Binsenfurt, Quendelstein. Namen und Wappen sind abgenommen, aber nicht rechtlich geprüft. Zum Namen des Spiels sagt der Nutzer (2026-12-30), "Auenzwist" gebe es noch nicht.
 - **Eigenständigkeit (Interview):** Auenzwist hat eigenen Namen, eigene Welt, Figuren, Grafik, Karten, Regeltexte und Musik. Keine Inhalte, Namen oder Oberflächen bestehender Spiele übernehmen, auch nicht abgewandelt. In öffentlichen Texten keinen Bezug zu anderen Spielen herstellen.
 - **Trennung (Interview):** Simulation in Rust als WebAssembly im Web Worker, Anzeige und Oberfläche in TypeScript im Hauptthread. Die Simulation kennt keine Grafik. Spieler, KI und Netzwerk ändern den Spielstand nur über Befehle.
 - **Determinismus (Recherche):** In der Simulation nur Ganzzahlen und eigener Zufallsgenerator; keine Gleitkommazahlen, keine Systemzeit, keine `HashMap`-Reihenfolge. `Math.sin` und `Math.cos` weichen zwischen Browsern ab. Grund: Online werden nur Befehle übertragen.
@@ -97,7 +97,8 @@ Globale Informationen, Architekturentscheidungen und Wissen, das für das gesamt
 - **Wege (Task_08):** Jeder gezeichnete Weg wirkt auch. Wer neue Pfade malt, nimmt sie aus der Simulation (`crates/sim/src/lines.rs`, `trails.rs`). Neue Weltmodelle in `src/world/warm-up.ts` eintragen, sonst stockt das Bild beim ersten Anblick. Regeln: `docs/demo.md`.
 - **Länder (Task_07):** Die Kartengröße ist veränderlich (96, 128, 256). Nie eine feste Breite einsetzen, immer die der Karte lesen; neue Regeln auf 128 und 256 Feldern prüfen. Aufbau: `docs/architecture.md`, "Simulation: Länder". Balance zählt auf dem kleinen Land mit 128 Feldern.
 - **Ältere Browser (Task_05):** V8 13.6 (um Chrome 136, auch Node 24) stürzte beim Optimieren von `sim.wasm` ab, weil Rust aus `zelle / breite` in einer Schleife ein Rückwärtszählen machte. Zeilen und Spalten daher mit zwei Schleifen durchlaufen. `build-wasm-optimizer.test.ts` fängt das ab, aber nur mit Node 24 auf GitHub; deshalb dort nicht hochsetzen und nach Rust-Änderungen den Lauf ansehen.
-- **Veröffentlichen (Task_04):** nur mit Freigabe des Nutzers. Der Workflow veröffentlicht erst mit der Repository-Variable `PAGES_FREIGEGEBEN` = `ja` (`docs/deployment.md`).
+- **Veröffentlichen (Task_04, freigegeben am 2026-12-30):** Jeder grüne Push auf `main` aktualisiert die öffentliche Demo. Nur Spielbares nach `main` hochladen (`docs/deployment.md`).
+- **Krieg und Häuser (Task_16):** Das Spiel startet immer mit zwei Häusern; ohne Häuser laufen nur alte Tests und Messungen. Neue Angriffsarten müssen den Frieden achten (`crates/sim/src/truce.rs`). Wer Kampf, Wirtschaft oder Häuser ändert, misst mit `house_balance.rs` nach.
 - **Freie Modelle:** CC0-Pakete, z. B. https://www.kenney.nl/assets/castle-kit, höchstens als Platzhalter. Jede fremde Datei mit Quelle und Lizenz in `docs/assets.md` eintragen; Lizenz auf der Seite des Urhebers prüfen.
 
 ## Auffälligkeiten & Details

@@ -65,6 +65,8 @@ Der Task gilt erst als fertig, wenn alle Punkte erfüllt und durch Tests oder ei
 
 - **Aus Task_07 (2026-12-25):** Der Generator kann 3 und 4 Startplätze, die Partie bisher nur zwei Häuser. Rohstoffwege weichen auch dort höchstens 10 % ab, Marktwege bis 40 %.
 
+- **Aus Task_16 (2026-12-30):** `Houses` kennt genau zwei Häuser (`crates/sim/src/houses.rs`), der Gegner ist überall `1 - self.player`, und Brief und Friede gelten zwischen zwei Seiten (`truce.rs`).
+
 Taskspezifische Informationen während der Arbeit hier festhalten. Taskübergreifendes gehört in `Roadmap/README.md`.
 
 ## Abschluss-Checkliste

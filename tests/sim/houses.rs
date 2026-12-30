@@ -199,7 +199,7 @@ fn spearmen(sim: &mut Sim, count: usize) -> Vec<i32> {
 fn every_house_begins_its_feud_in_its_own_time() {
     for (house, seconds) in [
         (House::Garbenau, [60, 30, 60]),
-        (House::Sturmhut, [-60, -30, -60]),
+        (House::Sturmhut, [0, -30, -60]),
         (House::Binsenfurt, [0, 0, 0]),
         (House::Quendelstein, [60, 60, 60]),
     ] {

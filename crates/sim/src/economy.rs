@@ -481,7 +481,9 @@ impl Sim {
         // Whoever a building was put on leaves it straight away, then looks for his way.
         let is_buried = self.walk()[here] == 0;
         let here = if is_buried {
-            self.walk().nearest_open(worker.pos).unwrap_or(here)
+            self.walk()
+                .nearest_open(worker.pos, |_| true)
+                .unwrap_or(here)
         } else {
             here
         };

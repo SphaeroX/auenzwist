@@ -383,14 +383,22 @@ function setting(match: Match, { part, reason }: SettingPart): VNode {
 
 const NOTHING: Goods = { wood: 0, stone: 0, iron: 0, food: 0, coins: 0 };
 
+/** Stands for a number that is still being reckoned. */
+const UNKNOWN = "…";
+
 /** The band while a line is laid. Boards: `DeskWay`, `LineMarks`. */
 function laying(match: Match, work: LineWork): VNode {
-	const { plan, block, praise, meters } = work;
+	const { plan, block, praise, isCurrent } = work;
 	const name = t(`line.${work.line}.name`);
 	const one = match.linePrice(work.line) ?? plan?.cost ?? NOTHING;
 	const asked = GOODS.filter((good) => one[good] > 0);
+	// Until the answer length and price are those of the line before: better none.
+	const meters = isCurrent ? work.meters : UNKNOWN;
 	const cost = asked
-		.map((good) => `${plan?.cost[good] ?? 0} ${t(`good.${good}`)}`)
+		.map((good) => {
+			const amount = isCurrent ? (plan?.cost[good] ?? 0) : UNKNOWN;
+			return `${amount} ${t(`good.${good}`)}`;
+		})
 		.join(", ");
 	return h(
 		"div",
@@ -434,7 +442,7 @@ function laying(match: Match, work: LineWork): VNode {
 				onClick: () => match.act("cancel"),
 			}),
 		),
-		confirm(match, name, block !== null),
+		confirm(match, name, block !== null || !isCurrent),
 	);
 }
 

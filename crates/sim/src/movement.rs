@@ -727,55 +727,82 @@ impl Sim {
         let id = self.new_id();
         let enemy = self.castle_center(1 - owner);
         let facing = heading(enemy.x - near.x, enemy.y - near.y);
+        let (anchor, places) = self.muster(near, kind.data().figures as usize);
+        for (at, &pos) in places.iter().enumerate() {
+            let soldier = Soldier {
+                id: self.new_id(),
+                squad: id,
+                owner,
+                kind,
+                pos,
+                heading: facing,
+                hp: kind.data().hp,
+                activity: Activity::Stand,
+                slot: kind.data().figures as usize - 1 - at,
+                cooldown: 0,
+                blocked: 0,
+            };
+            self.arm(owner, soldier.id);
+            self.soldiers.push(soldier);
+        }
+        self.add_squad(id, owner, kind, anchor, facing);
+        id
+    }
+
+    /// Where a new squad gathers and where its men stand: all of them on ground that hangs
+    /// together. A yard without room for everybody is passed over for the next open ground,
+    /// else the rest would be lost, or cut off from the others.
+    fn muster(&self, near: Point, count: usize) -> (Point, Vec<Point>) {
+        let crowd = Crowd::new(self.map.size, &self.soldiers);
+        let mut seen = vec![false; self.walk().len()];
+        let mut best = (near, Vec::new());
         // The door of a barracks can lie deep under another building.
-        let start = self.walk().nearest_open(near);
-        let start = start.or(self.walk().tile_of(near)).unwrap_or(0);
-        // Every tile by walking distance; the first ones with room are taken.
+        while let Some(start) = self.walk().nearest_open(near, |tile| !seen[tile]) {
+            seen[start] = true;
+            let (anchor, places) = self.room_from(start, count, &crowd, &mut seen);
+            if places.len() > best.1.len() {
+                best = (anchor, places);
+            }
+            if best.1.len() == count {
+                break;
+            }
+        }
+        best
+    }
+
+    /// Every tile by walking distance from `start`; the first ones with room are taken.
+    fn room_from(
+        &self,
+        start: usize,
+        count: usize,
+        crowd: &Crowd,
+        seen: &mut [bool],
+    ) -> (Point, Vec<Point>) {
         let ground = self.ground();
         let mut field = Field::new(ground, vec![ground.place(0, start)]);
         let mut anchor = None;
-
-        let mut crowd = Crowd::new(self.map.size, &self.soldiers);
-        let mut left = kind.data().figures as usize;
-        'places: while let Some(ring) = field.next_ring(self.ground()) {
-            for tile in ring {
-                let tile = self.ground().tile(tile).1;
+        let mut places = Vec::new();
+        while let Some(ring) = field.next_ring(ground) {
+            for place in ring {
+                let tile = ground.tile(place).1;
+                seen[tile] = true;
                 if self.walk()[tile] == 0 {
                     continue;
                 }
                 let center = self.walk().center(tile);
-                anchor.get_or_insert(center);
+                let anchor = *anchor.get_or_insert(center);
+                // Farther apart than `BODY`, so they need not mind each other.
                 for (dx, dy) in [(-256, -256), (256, -256), (-256, 256), (256, 256)] {
-                    if left == 0 {
-                        break 'places;
-                    }
                     let pos = Point::new(center.x + dx, center.y + dy);
-                    if !crowd.has_room(&self.soldiers, pos, None, |_| true) {
-                        continue;
+                    if crowd.has_room(&self.soldiers, pos, None, |_| true) {
+                        places.push(pos);
                     }
-                    left -= 1;
-                    let soldier = Soldier {
-                        id: self.new_id(),
-                        squad: id,
-                        owner,
-                        kind,
-                        pos,
-                        heading: facing,
-                        hp: kind.data().hp,
-                        activity: Activity::Stand,
-                        slot: left,
-                        cooldown: 0,
-                        blocked: 0,
-                    };
-                    self.arm(owner, soldier.id);
-                    self.soldiers.push(soldier);
-                    crowd.next.push(NOBODY);
-                    crowd.insert(self.soldiers.len() - 1, pos);
+                    if places.len() == count {
+                        return (anchor, places);
+                    }
                 }
             }
         }
-        let anchor = anchor.unwrap_or(self.walk().center(start));
-        self.add_squad(id, owner, kind, anchor, facing);
-        id
+        (anchor.unwrap_or(self.walk().center(start)), places)
     }
 }

@@ -3,12 +3,17 @@ import { t } from "../i18n";
 import { KeyBindings } from "../input/bindings";
 import { WorldInput } from "../input/world-input";
 import { createSimClient } from "../sim/client";
-import { DIFFICULTIES, type SiegeSimClient, type Ways } from "../sim/protocol";
+import {
+	type SiegeSimClient,
+	STANDARD_HOUSES,
+	type Ways,
+} from "../sim/protocol";
 import { createBattleSound } from "../sound/battle-sound";
 import { SoundSettings } from "../sound/sound-settings";
 import { createWorldView } from "../world/create-view";
 import { finishSlowly } from "../world/steps";
 import type { WorldView } from "../world/view";
+import { drawFoe, settled } from "./houses";
 import { Hud, landSteps } from "./hud";
 import { Match } from "./match";
 import { type PageOptions, readPageOptions } from "./page-options";
@@ -23,36 +28,20 @@ import {
 	unsupportedScreen,
 } from "./screens";
 import { KeySettings } from "./settings";
+import {
+	chosenStart,
+	type Remembered,
+	readStart,
+	saveStart,
+} from "./start-settings";
 import { patch, type VNode } from "./vdom";
 
-const SETTINGS = "auenzwist.start";
 const QUIET_FOCUS = "ui-quiet-focus";
 /** Longer gaps, for example after a hidden tab, do not make the camera leap. */
 const LONGEST_FRAME_MS = 100;
 
-function loadSettings(): Pick<StartState, "difficulty" | "guide"> {
-	try {
-		const stored = JSON.parse(localStorage.getItem(SETTINGS) ?? "{}");
-		return {
-			difficulty:
-				DIFFICULTIES.find((name) => name === stored.difficulty) ?? "easy",
-			guide: stored.guide !== false,
-		};
-	} catch {
-		return { difficulty: "easy", guide: true };
-	}
-}
-
-function saveSettings({ difficulty, guide }: StartState): void {
-	try {
-		localStorage.setItem(SETTINGS, JSON.stringify({ difficulty, guide }));
-	} catch {
-		// Without storage the choice just lasts until the page is closed.
-	}
-}
-
-/** Without storage the keys last until the page is closed. */
-const keyStorage = {
+/** Asked anew each time: some browsers refuse even to look at the storage. */
+const storage = {
 	getItem: (name: string) => localStorage.getItem(name),
 	setItem: (name: string, text: string) => localStorage.setItem(name, text),
 };
@@ -71,16 +60,21 @@ async function readLayout(keys: KeyBindings): Promise<void> {
 
 export function startApp(root: HTMLElement): void {
 	const options = readPageOptions(location.search);
-	const state: StartState = {
-		...loadSettings(),
+	let remembered = readStart(storage);
+	const state: StartState & Remembered = {
+		...remembered,
+		...settled(
+			options.house ?? remembered.house,
+			options.foe ?? remembered.foe,
+		),
 		seed: options.seed ?? randomSeed(),
 		land: options.land,
 		showsKeys: false,
 		showsSettings: false,
 	};
 	const settings = new KeySettings(
-		new KeyBindings(keyStorage),
-		new SoundSettings(keyStorage),
+		new KeyBindings(storage),
+		new SoundSettings(storage),
 	);
 	let stopMatch: (() => void) | null = null;
 
@@ -98,7 +92,8 @@ export function startApp(root: HTMLElement): void {
 	const change = (part: Partial<StartState>) => {
 		const before = openWindow();
 		Object.assign(state, part);
-		saveSettings(state);
+		remembered = chosenStart(remembered, state, part);
+		saveStart(storage, remembered);
 		const now = openWindow();
 		if (before === "settings" && !now) settings.close();
 		showStart();
@@ -205,18 +200,29 @@ interface MatchExits {
 async function runMatch(
 	root: HTMLElement,
 	sim: SiegeSimClient,
-	{ seed, difficulty, guide, land = SMALL_LAND }: StartState,
+	{
+		seed,
+		difficulty,
+		guide,
+		land = SMALL_LAND,
+		house = STANDARD_HOUSES.own,
+		foe = STANDARD_HOUSES.foe,
+	}: StartState,
 	settings: KeySettings,
 	{ tempo, wayField = false, townPlan = false }: PageOptions,
 	cancelled: AbortSignal,
 	exits: MatchExits,
 ): Promise<(() => void) | null> {
-	const { map, definitions } = await sim.start({
+	const started = await sim.start({
 		seed,
 		difficulty,
 		tempo,
 		land,
+		houses: { own: house, foe: drawFoe(house, foe) },
 	});
+	const { map, definitions } = started;
+	// Of the answer, not of the choice: a loaded match brings its own.
+	const houses = started.houses ?? STANDARD_HOUSES;
 	if (cancelled.aborted) return null;
 	const { trails } = await firstWays(sim);
 	if (cancelled.aborted) return null;
@@ -239,6 +245,7 @@ async function runMatch(
 			canvas,
 			map,
 			definitions,
+			houses,
 			quality: "auto",
 			trails,
 			onError: (message) => {
@@ -256,7 +263,9 @@ async function runMatch(
 
 	fetchPlaceSigns();
 	fetchFolkSigns();
-	const drawn = cancelled.aborted ? null : await finishSlowly(landSteps(map));
+	const drawn = cancelled.aborted
+		? null
+		: await finishSlowly(landSteps(map, houses));
 	if (!drawn || cancelled.aborted) {
 		world.dispose();
 		stage.remove();
@@ -270,6 +279,7 @@ async function runMatch(
 		world,
 		map,
 		definitions,
+		houses,
 		guide,
 		now,
 		keys,

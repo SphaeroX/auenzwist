@@ -119,7 +119,11 @@ export function mapPanel(
 				),
 			),
 		),
-		h("p", { class: "body azs-game-satz" }, t("map.goal")),
+		h(
+			"p",
+			{ class: "body azs-game-satz" },
+			t("map.goal", { house: match.foeName }),
+		),
 		closeButton(t("map.close"), () => match.act("toggleMap")),
 	);
 }

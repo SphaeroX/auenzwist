@@ -101,6 +101,7 @@ export const createWorldView: CreateWorldView = async ({
 	canvas,
 	map,
 	definitions,
+	houses,
 	quality: wanted,
 	path: forced,
 	trails,
@@ -174,6 +175,7 @@ export const createWorldView: CreateWorldView = async ({
 		surfaces,
 		lighting.shadows,
 		sizeOf,
+		houses,
 	);
 	structures.prepare(WARM_BUILDINGS);
 	await breathe();
@@ -186,7 +188,7 @@ export const createWorldView: CreateWorldView = async ({
 		castleSize,
 		settings(),
 	);
-	const rafts = createRafts(scene, matt, lighting.shadows);
+	const rafts = createRafts(scene, matt, lighting.shadows, houses);
 	const lessMotion = matchMedia("(prefers-reduced-motion: reduce)");
 	await breathe();
 	const crown = createCrown(ground);
@@ -198,9 +200,10 @@ export const createWorldView: CreateWorldView = async ({
 		matt,
 		lighting.shadows,
 		settings(),
+		houses,
 	);
 	await breathe();
-	const sprites = await createSprites(scene);
+	const sprites = await createSprites(scene, houses);
 	const shapeOf = (kind: BuildingKind) => ({
 		size: sizeOf(kind),
 		height: structures.heightOf(kind),
@@ -230,6 +233,7 @@ export const createWorldView: CreateWorldView = async ({
 		lighting.shadows,
 		homes,
 		settings(),
+		houses,
 	);
 	let walls: Walls | null = null;
 	let siege: Siege | null = null;

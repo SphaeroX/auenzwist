@@ -1853,6 +1853,110 @@
 		margin-top: 16px;
 	}
 }
+/* Start page with the choice of houses. Boards: DeskStartHouses, DeskStartDrawn. */
+.azs-menu-start.azs-house-start {
+	width: 823px;
+	padding-bottom: 20px;
+}
+.azs-house-cols {
+	display: grid;
+	grid-template-columns: 358px 324px;
+	column-gap: 67px;
+}
+.azs-house-side {
+	position: relative;
+	align-self: center;
+}
+.azs-house-side::before {
+	content: "";
+	position: absolute;
+	left: -34px;
+	top: 0;
+	bottom: 0;
+	border-left: 1px solid var(--limestone-400);
+}
+.azs-house-side > .ui-field:first-child {
+	margin-top: 0;
+}
+.azs-house-side > .ui-field + .ui-field {
+	margin-top: var(--space-6);
+}
+/* Always two lines, so that nothing moves when another answer is chosen. */
+.azs-house-hint {
+	min-height: 2.6em;
+	line-height: 1.3;
+	text-wrap: pretty;
+}
+.azs-house-pick {
+	display: grid;
+	grid-template-columns: 1fr 1fr;
+	gap: var(--space-2);
+}
+.azs-house-pick .az-btn {
+	justify-content: flex-start;
+	gap: 10px;
+	min-height: 54px;
+	padding: 4px 8px 4px 12px;
+	text-align: left;
+}
+.azs-house-pick .az-crest {
+	flex: none;
+	width: 32px;
+	height: auto;
+}
+.azs-house-start .azs-menu-smalls {
+	justify-content: center;
+	gap: var(--space-6);
+}
+.azs-menu:has(.azs-house-start) .azs-stage > img {
+	width: 135%;
+	height: 135%;
+	object-position: 0 0;
+}
+@media (max-height: 780px) {
+	.azs-menu-start.azs-house-start {
+		padding-bottom: 14px;
+	}
+}
+/* Too small for the whole page: it scrolls over the picture. */
+@media (max-width: 879px), (max-height: 659px) {
+	.azs-menu:has(.azs-house-start) {
+		overflow-y: auto;
+	}
+	.azs-menu:has(.azs-house-start) .azs-stage {
+		position: fixed;
+	}
+	.azs-menu-start.azs-house-start {
+		position: relative;
+		top: 0;
+		transform: none;
+		margin-block: 16px;
+	}
+}
+@media (max-width: 879px) {
+	.azs-menu-start.azs-house-start {
+		left: 0;
+		width: min(432px, 100% - 16px);
+		margin-inline: auto;
+	}
+	.azs-house-cols {
+		grid-template-columns: minmax(0, 1fr);
+		row-gap: var(--space-6);
+	}
+	.azs-house-start .azs-menu-mark {
+		max-width: 100%;
+	}
+	.azs-house-side {
+		align-self: auto;
+	}
+	.azs-house-side::before {
+		content: none;
+	}
+	.azs-house-start .azs-menu-smalls {
+		flex-wrap: wrap;
+		gap: 0 var(--space-2);
+	}
+}
 @media (prefers-reduced-motion: reduce) {
 	.azs-menu * {
 		transition: none;

@@ -255,6 +255,69 @@ describe("building", () => {
 		expect(sim.commands).toHaveLength(1);
 	});
 
+	// A test in the browser found it: the band still showed 20 m, and 24 m were built.
+	it("offers the button only with length and price of the line as it lies", async () => {
+		const state = () =>
+			buttonOf(buildBand(match), "Weg bauen")?.attributes["aria-disabled"];
+		await lay();
+		expect(state()).toBe(null);
+		match.aim(1, 0);
+		expect(state()).toBe("true");
+		await answers();
+		expect(state()).toBe(null);
+		expect(textOf(buildBand(match))).toContain("24 m, 6 Holz");
+		match.act("confirm");
+		await answers();
+		expect(state()).toBe(null);
+	});
+
+	// The page draws itself every 50 ms only. Whoever clicked and read at once saw the line before.
+	it("asks for a new picture at once and shows no number of the line before", async () => {
+		await lay();
+		const seen: VNode[] = [];
+		match.onLineMoved = () => seen.push(buildBand(match));
+		const steps = [
+			() => match.aim(1, 0),
+			() => match.select(...at(40, 50), false),
+			() => match.carry(...at(60, 50)),
+		];
+		for (const [i, step] of steps.entries()) {
+			if (i === 2) {
+				const grip = world.line?.ends[1];
+				match.grab((grip?.x ?? 0) * 10 + 5, (grip?.y ?? 0) * 10 + 5);
+			}
+			const before = textOf(buildBand(match));
+			expect(before).toMatch(/\d+ m, \d+ Holz/);
+			step();
+			expect(seen).toHaveLength(i + 1);
+			const band = seen.at(-1) as VNode;
+			expect(buttonOf(band, "Weg bauen")?.attributes["aria-disabled"]).toBe(
+				"true",
+			);
+			expect(textOf(band)).not.toMatch(/\d+ m, \d+ Holz/);
+			await answers();
+		}
+		// Nothing moved, nothing to draw.
+		match.aim(0, 0);
+		expect(seen).toHaveLength(3);
+	});
+
+	it("judges a hasty order by the line as it lies, not by the one before", async () => {
+		await lay();
+		const end = match.line?.ends[1];
+		sim.spotAt = ({ x }) => (x === (end?.x ?? 0) + 1 ? "blocked" : "new");
+		match.aim(1, 0);
+		match.act("confirm");
+		await answers();
+		expect(sim.commands).toEqual([]);
+		expect(match.news.current(0)?.text).toBe(match.previewBlock);
+		match.aim(-1, 0);
+		match.act("confirm");
+		match.act("confirm");
+		await answers();
+		expect(sim.commands).toHaveLength(1);
+	});
+
 	it("stays inside the land at its edge", async () => {
 		await lay();
 		match.select(...at(95, 50), false);

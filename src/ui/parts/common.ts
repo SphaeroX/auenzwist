@@ -1,6 +1,7 @@
 import { t } from "../../i18n";
 import type { KeySign } from "../../input/key-names";
 import type { Dish, Good, Goods, Ware } from "../../sim/protocol";
+import type { FoeChoice } from "../houses";
 import { goodsList } from "../rules";
 import { type Attributes, h, type VNode } from "../vdom";
 
@@ -46,8 +47,8 @@ export function picture(path: string): VNode {
 	return h("img", { src: `${IMAGES}/${path}`, alt: "", draggable: "false" });
 }
 
-export function crest(owner: number, className = ""): VNode {
-	const name = owner === 0 ? "binsenfurt" : "sturmhut";
+/** `drawn` is the shield of an opponent whom the lot will choose. */
+export function crest(name: FoeChoice, className = ""): VNode {
 	return h("img", {
 		class: `az-crest ${className}`,
 		src: `${IMAGES}/icons/crest-${name}.svg`,

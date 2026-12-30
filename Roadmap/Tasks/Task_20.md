@@ -61,6 +61,8 @@ Der Task gilt erst als fertig, wenn alle Punkte erfüllt und durch Tests oder ei
 
 ## Notizen zu diesem Task
 
+- **Aus Task_16 (2026-12-30):** Häuser unterscheiden sich über Gewichte in `crates/sim/src/houses.rs`. Garbenaus Markt bringt dem Haus bisher keinen Vorteil, eine Ausgabe für Münzen fehlt. Quendelsteins Kundschafter gehören hierher. Nach neuen Fähigkeiten mit `house_balance.rs` neu ausgleichen.
+
 Taskspezifische Informationen während der Arbeit hier festhalten. Taskübergreifendes gehört in `Roadmap/README.md`.
 
 ## Abschluss-Checkliste

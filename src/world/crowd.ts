@@ -8,7 +8,12 @@ import type { ShadowGenerator } from "@babylonjs/core/Lights/Shadows/shadowGener
 import type { StandardMaterial } from "@babylonjs/core/Materials/standardMaterial";
 import { RawTexture } from "@babylonjs/core/Materials/Textures/rawTexture";
 import type { Scene } from "@babylonjs/core/scene";
-import { ACTIVITIES, METERS_PER_TILE, WARES } from "../sim/protocol";
+import {
+	ACTIVITIES,
+	type Houses,
+	METERS_PER_TILE,
+	WARES,
+} from "../sim/protocol";
 import { Batch, createMesh } from "./batch";
 import type { Bystander } from "./bystanders";
 import { type Eye, sphereInView } from "./camera-rig";
@@ -81,6 +86,7 @@ export function createCrowd(
 	material: StandardMaterial,
 	shadows: ShadowGenerator,
 	settings: QualitySettings,
+	houses: Houses,
 ): Crowd {
 	const men = createBoneTexture();
 	const bones = joinTextures([men, createHorseTexture()]);
@@ -200,7 +206,7 @@ export function createCrowd(
 								number,
 								number,
 							])
-						: clothOf(owner, eye.distance);
+						: clothOf(owner, eye.distance, houses);
 				const light =
 					(1.02 + ((Math.abs(id) * 0.37) % 1) * 0.16) *
 					(ground.terrainAt(tileX, tileY) === "forest" ? IN_FOREST : 1);

@@ -9,11 +9,14 @@ import {
 	type BuildingDefinition,
 	type BuildingKind,
 	type BuildingState,
+	CEDE_COINS,
 	COMPUTER,
 	type Command,
 	DECAY_FROM_TICK,
 	DECAY_STEP_TICKS,
 	type Definitions,
+	FEUD_ANSWERS,
+	type FeudAnswer,
 	FORMATIONS,
 	type Formation,
 	GATE_MODES,
@@ -21,6 +24,7 @@ import {
 	type GateMode,
 	type GearState,
 	type Goods,
+	type Houses,
 	HUMAN,
 	LINES,
 	METERS_PER_TILE,
@@ -31,6 +35,7 @@ import {
 	type Snapshot,
 	type Speed,
 	type SquadState,
+	STANDARD_HOUSES,
 	type Stretch,
 	TICKS_PER_SECOND,
 	type TroopDefinition,
@@ -52,14 +57,17 @@ import type { HoverTarget, Pick, WorldView } from "../world/view";
 import { housesToServe } from "../world/water-reach";
 import { BESIDE_END, castleZoom, END_RIDE_MS } from "./camera";
 import { Chronicle } from "./chronicle";
+import { type Feud, feudOf, isInPeace } from "./feud";
 import { formatSeconds } from "./format";
 import { Guide } from "./guide";
+import { houseName } from "./houses";
 import { Income } from "./income";
 import { LackMemory } from "./lack-memory";
 import { LineWork, type ShownLine } from "./line-work";
 import { type Front, News } from "./news";
 import { dismissBlock, isThin, mergeSteps, refillBlock } from "./reinforce";
 import { buildBlock, formationBlock, goodsBlock, trainBlock } from "./rules";
+import { Sayings } from "./sayings";
 import { SiegeWork } from "./siege";
 import { type SiteTrouble, siteTrouble, steepGround, steepTiles } from "./site";
 import { finishedMarket, isOpenMarket, offers, purposeOf } from "./trade";
@@ -166,6 +174,8 @@ export interface MatchOptions {
 	map: GameMap;
 	definitions: Definitions;
 	guide: boolean;
+	/** Of the running match, also of a loaded one. Default `STANDARD_HOUSES`. */
+	houses?: Houses | undefined;
 	/** Without it the standard keys work. */
 	keys?: KeyBindings;
 	/** For finding mistakes: the world shows the field of the first chosen squad. */
@@ -191,15 +201,9 @@ const GRIP = 22;
 const UNDER_ORDERS = 3;
 
 export class Match {
-	readonly news = new News(
-		(x, y) => this.frontAt(x, y),
-		(gear) => {
-			const goal = this.siege?.device(gear)?.goal ?? 0;
-			const piece = this.wallPiece(goal);
-			return piece !== undefined && isGate(piece.part);
-		},
-	);
-	readonly chronicle = new Chronicle((x, y) => this.frontAt(x, y));
+	readonly houses: Houses;
+	readonly news: News;
+	readonly chronicle: Chronicle;
 	readonly income: Income;
 	readonly map: GameMap;
 	readonly definitions: Definitions;
@@ -207,6 +211,8 @@ export class Match {
 	snapshot: Snapshot | null = null;
 	readonly keys: KeyBindings;
 	overlay: Overlay | null = null;
+	/** The letter has opened by itself and leaves the focus where it is. */
+	hasLetterCome = false;
 	explanation: Explanation | null = null;
 	dialog: Dialog | null = null;
 	several = false;
@@ -239,6 +245,10 @@ export class Match {
 	private previewAllowed = false;
 	/** The line that is being laid. */
 	line: LineWork | null = null;
+	/** Called at once when an end moves; whoever draws need not wait for the next picture. */
+	onLineMoved: (() => void) | null = null;
+	/** The same after a click into the world, which may choose something else. */
+	onChosen: (() => void) | null = null;
 	ways: Ways | null = null;
 	/** `null` for a simulation without walls. */
 	walls: Walls | null = null;
@@ -253,6 +263,7 @@ export class Match {
 	private readonly now: () => number;
 	private readonly tradeNews: TradeNews;
 	private readonly warNews: WarNews;
+	private readonly sayings: Sayings;
 	private readonly lackMemory = new LackMemory();
 	private readonly unsubscribe: () => void;
 	private readonly unsubscribeWays: (() => void) | undefined;
@@ -261,6 +272,18 @@ export class Match {
 	private partAllowed = false;
 
 	constructor(options: MatchOptions) {
+		this.houses = options.houses ?? STANDARD_HOUSES;
+		const frontAt = (x: number, y: number) => this.frontAt(x, y);
+		this.news = new News(
+			frontAt,
+			(gear) => {
+				const goal = this.siege?.device(gear)?.goal ?? 0;
+				const piece = this.wallPiece(goal);
+				return piece !== undefined && isGate(piece.part);
+			},
+			this.houses.foe,
+		);
+		this.chronicle = new Chronicle(frontAt, this.houses.foe);
 		this.sim = options.sim;
 		this.world = options.world;
 		this.map = options.map;
@@ -272,6 +295,7 @@ export class Match {
 		this.income = new Income(options.definitions);
 		this.tradeNews = new TradeNews(this.news, options.definitions);
 		this.warNews = new WarNews(this.news, this.sizeOf);
+		this.sayings = this.newSayings();
 		this.siege = this.newSiege();
 		this.unsubscribe = this.sim.onSnapshot((snapshot) =>
 			this.receive(snapshot),
@@ -296,6 +320,13 @@ export class Match {
 			: undefined;
 		if (options.showsTownPlan) this.sim.watchTown?.(true);
 		this.applySpeed();
+	}
+
+	private newSayings(): Sayings {
+		const { x = 0, y = 0 } = this.map.castles[COMPUTER] ?? {};
+		const half = this.definition("castle").size / 2;
+		const home = { x: x + half, y: y + half };
+		return new Sayings(this.news, this.houses.foe, home);
 	}
 
 	private newSiege(): SiegeWork | null {
@@ -547,6 +578,25 @@ export class Match {
 		return (feudTick - tick) / TICKS_PER_SECOND;
 	}
 
+	/** Letter, peace or the next march, whichever counts now. */
+	get feud(): Feud | null {
+		return feudOf(this.snapshot);
+	}
+
+	/** Why the pastures cannot be ceded, or `null`. */
+	get cedeBlock(): string | null {
+		const price = { wood: 0, stone: 0, iron: 0, food: 0, coins: CEDE_COINS };
+		return this.player && goodsBlock(this.player.goods, price);
+	}
+
+	/** Answers the open letter, which closes. There is no way back. */
+	answerFeud(answer: FeudAnswer): void {
+		if (this.overlay !== "letter" || this.feud?.stage !== "open") return;
+		if (answer === "cede" && this.cedeBlock) return;
+		this.overlay = null;
+		void this.send({ kind: "answerFeud", a: FEUD_ANSWERS.indexOf(answer) });
+	}
+
 	/** Why the building cannot stand at the preview or the line not lie there, or `null`. */
 	get previewBlock(): string | null {
 		if (this.line) return this.line.block;
@@ -663,6 +713,11 @@ export class Match {
 		return isTown ? "town" : "field";
 	}
 
+	/** Name of the house of the opponent. */
+	get foeName(): string {
+		return houseName(this.houses.foe);
+	}
+
 	get outcome(): Outcome | null {
 		const winner = this.snapshot?.winner ?? null;
 		if (winner === null) return null;
@@ -714,16 +769,24 @@ export class Match {
 		this.income.add(snapshot);
 		this.chronicle.add(snapshot);
 		const events = this.warNews.add(before, snapshot, this.now());
-		this.news.add(events, this.now());
+		const isKnown = isInPeace(snapshot);
+		this.news.add(
+			// The letter has told of the feud already.
+			events.filter(({ kind }) => kind !== "feud" || !isKnown),
+			this.now(),
+		);
+		this.tellPeace(before, snapshot);
 		this.tellComplete(before, snapshot);
 		this.tellWear(before, snapshot);
 		this.tellMovement(before, snapshot);
 		if (snapshot.winner === null) this.tradeNews.add(snapshot, this.now());
 		this.updateGuide(snapshot);
 		this.forgetLost();
-		if (this.overlay === "letter" && this.feudSeconds === null) {
-			this.overlay = null;
-		}
+		this.followLetter(feudOf(before), snapshot);
+		this.sayings.add(before, snapshot, {
+			now: this.now(),
+			isHidden: this.overlay === "letter",
+		});
 		if (snapshot.winner !== null) {
 			this.finish();
 			if (!this.isOver) this.showFallen(snapshot);
@@ -737,6 +800,33 @@ export class Match {
 		this.siege?.refresh(
 			second !== Math.floor((before?.tick ?? 0) / TICKS_PER_SECOND),
 		);
+	}
+
+	/** From this step on both sides may attack, and nothing else would tell it. */
+	private tellPeace(before: Snapshot | null, next: Snapshot): void {
+		if (!isInPeace(before) || isInPeace(next) || next.winner !== null) return;
+		this.news.warn(t("news.peaceOver", { house: this.foeName }), this.now());
+	}
+
+	/** Opens the letter when it arrives, unless the player is busy, and closes it in time. */
+	private followLetter(before: Feud | null, next: Snapshot): void {
+		const { feud } = this;
+		const wasAnswerable = before?.stage === "open" || before?.stage === "late";
+		const isOther = wasAnswerable && feud?.stage !== before.stage;
+		// Other words and buttons must not slip under the hand of the player.
+		if (this.overlay === "letter" && (!feud || isOther)) this.overlay = null;
+		const hasArrived = next.events.some(
+			({ kind, owner }) => kind === "feudLetter" && owner !== HUMAN,
+		);
+		const isBusy =
+			this.overlay !== null ||
+			this.dialog !== null ||
+			this.explanation?.stays ||
+			this.state === "Z2" ||
+			this.state === "Z3";
+		if (!hasArrived || !feud || isBusy) return;
+		this.overlay = "letter";
+		this.hasLetterCome = true;
 	}
 
 	/** Filling up ends without an event of its own. */
@@ -942,6 +1032,11 @@ export class Match {
 
 	/** Left click or the keyboard at the crosshair. */
 	select(x: number, y: number, add: boolean): void {
+		this.choose(x, y, add);
+		this.onChosen?.();
+	}
+
+	private choose(x: number, y: number, add: boolean): void {
 		this.explanation = null;
 		if (this.zoneNow.type === "preview") {
 			this.hover(x, y);
@@ -1044,13 +1139,17 @@ export class Match {
 			const { figures, maxFigures: max } = squad;
 			return squad.owner === HUMAN
 				? { title: name, text: t("squad.men", { figures, max }) }
-				: { title: t("squad.enemy", { name }), text: t("men", { figures }) };
+				: { title: this.nameOfFoes(name), text: t("men", { figures }) };
 		}
 		if (!building) return null;
 		const name = t(`building.${building.kind}.name`);
 		return building.owner === HUMAN
 			? { title: name, text: this.describeBuilding(building.kind) }
-			: { title: t("squad.enemy", { name }), text: "" };
+			: { title: this.nameOfFoes(name), text: "" };
+	}
+
+	private nameOfFoes(name: string): string {
+		return t("squad.enemy", { name, house: this.foeName });
 	}
 
 	private describeWall(id: number) {
@@ -1060,7 +1159,7 @@ export class Match {
 		const text = t(piece.isUp ? `wall.stage.${piece.stage}` : "wall.isSite");
 		return piece.owner === HUMAN
 			? { title: name, text }
-			: { title: t("squad.enemy", { name }), text };
+			: { title: this.nameOfFoes(name), text };
 	}
 
 	private describeGear(id: number) {
@@ -1070,7 +1169,7 @@ export class Match {
 		const text = t(`siege.${gear.kind}.does`);
 		return gear.owner === HUMAN
 			? { title: name, text }
-			: { title: t("squad.enemy", { name }), text };
+			: { title: this.nameOfFoes(name), text };
 	}
 
 	/** Every way that can be seen tells whether it helps. */
@@ -1643,6 +1742,7 @@ export class Match {
 				sizeOf: this.sizeOf,
 				buildings: () => this.snapshot?.buildings ?? [],
 				player: () => this.player,
+				moved: () => this.onLineMoved?.(),
 			},
 			{ x: Math.floor(x), y: Math.floor(y) },
 			this.byKeys,
@@ -1651,6 +1751,13 @@ export class Match {
 
 	private async buildLine(line: LineWork): Promise<void> {
 		if (!line.plan || this.isBuildingLine) return;
+		if (!line.isCurrent) {
+			// The verdict still belongs to the line before the last step.
+			this.isBuildingLine = true;
+			await line.settle();
+			this.isBuildingLine = false;
+			if (this.line !== line) return;
+		}
 		if (line.block) {
 			this.refuse(line.block);
 			return;
@@ -2185,7 +2292,7 @@ export class Match {
 				this.toggleOverlay("map");
 				break;
 			case "toggleLetter":
-				if (this.feudSeconds !== null) this.toggleOverlay("letter");
+				if (this.feud) this.toggleOverlay("letter");
 				break;
 			case "openMenu":
 				this.setDialog({ type: "menu" });
@@ -2227,6 +2334,7 @@ export class Match {
 
 	toggleOverlay(overlay: Overlay): void {
 		this.overlay = this.overlay === overlay ? null : overlay;
+		this.hasLetterCome = false;
 		this.explanation = null;
 	}
 

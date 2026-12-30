@@ -7,7 +7,9 @@
 import {
 	ACTIVITIES,
 	ALL_TROOPS,
+	type House,
 	type Snapshot,
+	STANDARD_HOUSES,
 	UNITS_PER_TILE,
 	type WallPart,
 	type WallPiece,
@@ -40,6 +42,10 @@ const view = await createWorldView({
 	map: createMap(),
 	definitions,
 	quality: (query.get("quality") ?? "high") as Quality | "auto",
+	houses: {
+		own: (query.get("house") ?? STANDARD_HOUSES.own) as House,
+		foe: (query.get("foe") ?? STANDARD_HOUSES.foe) as House,
+	},
 	...(path === "webgpu" || path === "webgl2" ? { path } : {}),
 	onError: fail,
 });

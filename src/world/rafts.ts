@@ -7,6 +7,7 @@ import {
 	type BuildingKind,
 	type BuildingState,
 	type GameMap,
+	type Houses,
 	METERS_PER_TILE,
 	type RaftState,
 	type Snapshot,
@@ -133,6 +134,7 @@ export function createRafts(
 	scene: Scene,
 	material: StandardMaterial,
 	shadows: ShadowGenerator,
+	houses: Houses,
 ): Rafts {
 	const make = (name: string, model: ModelMesh): Batch<"tint"> => {
 		const mesh = createMesh(name, model, material, scene);
@@ -179,7 +181,7 @@ export function createRafts(
 					);
 					list.data.tint.set([r, g, b, 1], slot * 4);
 				};
-				put(hull, 0, clothOf(owner, eye.distance));
+				put(hull, 0, clothOf(owner, eye.distance, houses));
 				for (const along of piles(amount)) put(cargoOf(ware), along, [1, 1, 1]);
 			}
 			hull.upload();

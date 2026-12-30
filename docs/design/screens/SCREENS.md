@@ -35,7 +35,7 @@ Gleiche Teile wie auf dem Handy, Bausteine aus `lib.cjs`. Kopfzeile 57 px, Nachr
 | **DeskBuild** | Bauleiste unten in voller Form mit Kategorien „Alle“, „Versorgung“, „Handwerk“, „Handel“, „Verteidigung“; Wassermühle gewählt. Vorschau in der Welt. Darüber oder rechts daneben die Bauzeile | „Wassermühle“, „80 Holz, 40 Stein“, „Guter Platz, die Strömung reicht.“, „Drehen“ R, „Abbrechen“ Esc, „Mühle bauen“ Eingabe. Hilfszeile: „Linksklick auf den Bauplatz baut.“ |
 | **DeskBuilding** | Tafel unten links oder als Band, nur so breit wie nötig | alle Felder aus `CONTROLS.md` 3.3: „Mahlt Korn zu Mehl“, „6 Mehl je Minute“, „bei voller Besetzung 9“, „2 von 3“, „1 Arbeiter fehlt“, „Vorrang“ O, „Abreißen“ Entf, Kreuz Esc |
 | **DeskTroops** | wie DeskBuilding | Felder aus `CONTROLS.md` 3.4. Formation F, „Halten“ H, „Rückzug“ X, „Mehrere“ V, „Gruppe“. Hilfszeile: „Rechtsklick auf den Boden: bewegen. Angreifen erst nach Ende der Frist.“ |
-| **DeskLetter** | Brief offen unter der Kopfzeile links, keine zweite Meldung, `deskRest` bleibt | wie `CONTROLS.md` 4.5 |
+| **DeskLetter** | Brief offen unter der Kopfzeile links, keine zweite Meldung, `deskRest` bleibt | wie `CONTROLS.md` 4.5, im Spiel mit Spruch und Hinweis, siehe 21 |
 
 **Menü:** DeskMenu, PhoneMenu und die Fassungen für online stehen mit allen Texten in `CONTROLS.md` 4.6. **Schreibstube gewählt:** PhoneScribe, siehe `CONTROLS.md` 3.3.
 
@@ -790,3 +790,40 @@ Brennendes Gerät verliert 20 Trefferpunkte je Sekunde, 20 s lang. `part-siege.c
 - Zehn Zeichen `siege-ladder`, `-ram`, `-sling`, `-roof`, `-pitch`, `-bees`, `-stones`, `-push`, `-postern`, `-sally`, selbst gezeichnet, geprüft bei 24 und 48 px. Brennt und Löschen nutzen `welt-brand` und `welt-geloescht`.
 - Bei 1280 x 720 verdecken die Tafeln unten einen Teil von Ramme und Schleuder; der Spieler schiebt die Karte.
 - Im Spiel: Bis 1500 px Breite sind acht Kacheln schmaler und ohne das Wort „schwach“, die Zeichen bleiben. „Löschen“ in der Tafel wählt zuerst eigenes Gerät und eigene Mauern, dann Feuer am Boden, nie das selbst geworfene Pech. Die Erklärung der ersten Kachel ist nach rechts gerückt, damit sie im Bild bleibt.
+
+## 20. Hauswahl auf der Startseite (Task_16)
+
+**Vom Agenten entschieden (Auftrag vom 2026-12-25), nicht vom Nutzer abgenommen.** Tafeln `DeskStartHouses` (Vorgabe) und `DeskStartDrawn` (Gegner zugelost), nur Computer. Sie zeigen die Startseite, wie das Spiel sie hat: ohne die Knöpfe aus Abschnitt 5, die es noch nicht gibt.
+
+- Ein breiteres Pergament (823 px) mit zwei Spalten: links Schriftzug, Hauptknopf, Schwierigkeit und Startwert, rechts "Dein Haus" und "Gegner". In einer Spalte passte die Seite nicht mehr in 720 px Höhe.
+- Je Haus ein Knopf mit Schild (32 px) und Namen, zwei je Reihe, mindestens 54 px hoch. Gewählt ist er blau unterlegt mit dickem Rand unten, wie bei der Schwierigkeit. Nie nur Farbe.
+- "Gegner" zeigt die drei anderen Häuser und "Zugelost". Dessen Zeichen `crest-drawn.svg` ist ein gevierter Schild in den Feldfarben der vier Häuser, selbst gezeichnet und kein fünftes Wappen.
+- Unter jeder Wahl stehen immer zwei Zeilen Platz, damit beim Wechsel nichts springt.
+- Unter 880 px Breite stehen die Spalten untereinander. Dort und unter 660 px Höhe rollt die Seite.
+
+| Stelle | Text |
+|---|---|
+| Satz unter dem Schriftzug | „Baue am Fluss, versorge dein Volk und nimm die Marktburg deines Gegners.“ |
+| Hauptknopf | „Gegen Sturmhut, leicht, kleine Karte“ oder „Gegner zugelost, leicht, kleine Karte“ (die längere Fassung brach auf zwei Zeilen um) |
+| Schwierigkeit | wie bisher mit „Der Gegner …“, dazu „Er hat dieselben Waren und sieht dasselbe wie du.“ |
+| Dein Haus | Art des Hauses, dazu „Das ändert nur Name, Wappen und Farbe.“ |
+| Garbenau | „Reiche Händler. Sie treiben Handel und sagen dir spät Fehde an.“ |
+| Sturmhut | „Angriffslustige Ritter. Ab „mittel“ kommen sie früher, immer mit mehr Rittern.“ |
+| Binsenfurt | „Herren des Flusses. Viele Schützen, kleine Heere überfallen deine Höfe.“ |
+| Quendelstein | „Festungsbauer. Sie bauen mehr Türme und greifen seltener an.“ |
+| Zugelost | „Das Los bestimmt deinen Gegner. Sein Wappen verrät ihn.“ |
+
+## 21. Fehdebrief im Spiel
+
+**Vom Agenten entschieden (Auftrag vom 2026-12-25), nicht vom Nutzer abgenommen.** Grundlage ist `DeskLetter`. Verglichen bei 1280 x 720 und 1920 x 1080: Platz, Breite, Kopf, Wappen, Kreuz und Knöpfe stimmen überein. Dazu kommen der Spruch unter dem Text und der Hinweis unter den Knöpfen, deshalb ist der Brief höher als auf der Tafel.
+
+| Stelle | Text |
+|---|---|
+| Brief | „Ein Bote überbringt einen gesiegelten Brief. Sturmhut fordert die Weiden am Fluss und sagt dir Fehde an. In drei Tagen endet der Friede. Bis dahin greift niemand an.“ Am letzten Tag „In 0:29 endet der Friede.“ |
+| Hinweis | „Annehmen ändert die Frist nicht. Abtreten kostet 40 Münzen: Der Friede hält zwei Tage länger, das ist 1 Minute, und deine Burg bringt bis zum Ende der Partie keine Nahrung mehr.“ Fehlen Münzen, steht „Es fehlen 12 Münzen“ darüber |
+| Lasche | „Fehdebrief: noch 3 Tage“, „Fehdebrief: noch 0:29“, „Friede noch 1:10“, „Fehdebrief: keine Frist“, „Sturmhut rückt an: noch 0:45“ |
+| Spätere Ansage (L) | „Sturmhut rückt an“ / „Die Fehde mit Sturmhut dauert an. In 0:45 rücken seine Trupps aus.“ / „Sammle deine Trupps an der Burg und an den Übergängen.“ Es gibt nur einen Brief je Partie |
+| Ohne Frist | „Du hast ohne Absage zu den Waffen gegriffen. Sturmhut gewährt dir keine Frist.“ |
+| Ende des Friedens | „Der Friede ist vorbei. Nun gilt die Fehde mit Sturmhut.“ |
+| Sprüche als Meldung | Wappen, „Sturmhut rückt aus.“, „Sturmhut zieht ab.“ oder „Sturmhut an der Bresche.“, danach der Spruch in Anführungszeichen |
+| Spruch in der Auswertung | eine Zeile über die ganze Breite unter dem Kopf, nicht nach dem Aufgeben. Bis 800 px Höhe sind Tabelle und Knöpfe (48 px) niedriger, damit „Was schlecht lief“ ohne Rollen zu sehen ist |

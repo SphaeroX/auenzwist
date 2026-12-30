@@ -40,6 +40,8 @@ export interface LineWorld {
 	sizeOf(kind: BuildingKind): number;
 	buildings(): readonly BuildingState[];
 	player(): PlayerState | null;
+	/** An end lies elsewhere, so the numbers on the page belong to the line before. */
+	moved(): void;
 }
 
 export class LineWork {
@@ -47,6 +49,10 @@ export class LineWork {
 	active: End = 1;
 	/** The last answer. It may lag behind the ends for a moment. */
 	plan: LinePlan | null = null;
+	/** The ends that answer belongs to. */
+	private planned: LineEnds | null = null;
+	/** The answer on its way. */
+	private answer: Promise<void> = Promise.resolve();
 	/** Pieces built since the tile was chosen. */
 	pieces = 0;
 	private hovered: End | null = null;
@@ -65,7 +71,7 @@ export class LineWork {
 	) {
 		this.ends = this.pieceAt(near);
 		this.show();
-		void this.findPlace(near);
+		this.answer = this.findPlace(near);
 	}
 
 	close(): void {
@@ -76,6 +82,16 @@ export class LineWork {
 	/** Length of the course in metres. */
 	get meters(): number {
 		return (this.plan?.tiles.length ?? FIRST_STEPS + 1) * METERS_PER_TILE;
+	}
+
+	/** Whether length, price and verdict belong to the ends as they lie. */
+	get isCurrent(): boolean {
+		return this.planned === this.ends;
+	}
+
+	/** Waits until they do. */
+	async settle(): Promise<void> {
+		while (!this.isCurrent && !this.isClosed) await this.answer;
 	}
 
 	get activeEnd(): Tile {
@@ -200,6 +216,7 @@ export class LineWork {
 			}) ?? found[0];
 		if (best) {
 			this.ends = best.ends;
+			this.planned = best.ends;
 			this.plan = best.plan;
 		}
 		this.show();
@@ -219,7 +236,8 @@ export class LineWork {
 		if (tile.x === x && tile.y === y) return;
 		this.ends = this.active === 0 ? [tile, this.ends[1]] : [this.ends[0], tile];
 		this.show();
-		void this.ask();
+		this.answer = this.ask();
+		this.around.moved();
 	}
 
 	/** By whole tiles. */
@@ -235,14 +253,15 @@ export class LineWork {
 	/** Asks again, for example because there is more wood by now. */
 	refresh(): void {
 		// Until the first answer the search for a place goes on.
-		if (this.plan) void this.ask();
+		if (this.plan) this.answer = this.ask();
 	}
 
 	private async ask(): Promise<void> {
 		this.request += 1;
-		const { request } = this;
-		const plan = await this.around.sim.planLine(this.line, ...this.ends);
+		const { request, ends } = this;
+		const plan = await this.around.sim.planLine(this.line, ...ends);
 		if (request !== this.request || this.isClosed) return;
+		this.planned = ends;
 		this.plan = plan;
 		this.show();
 	}
@@ -260,7 +279,8 @@ export class LineWork {
 		this.active = 1;
 		this.pieces += 1;
 		this.show();
-		void this.ask();
+		this.answer = this.ask();
+		this.around.moved();
 	}
 
 	// ---------- Grips ----------

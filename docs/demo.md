@@ -8,7 +8,7 @@ Auftrag des Nutzers vom 24.12.2026: selbständig weiterarbeiten, bis es eine ers
 
 - Karte: Neue Partien beginnen auf einem kleinen Land mit 128 x 128 Feldern (1 Feld = 4 m), aus einem Startwert erzeugt, siehe `docs/architecture.md`, "Simulation: Länder". Der Startwert steht auf der Startseite und lässt sich dort kopieren und eintragen. `?seed=7&size=256&seats=4` öffnet ein großes Land; es ist nur über die Adresse zu erreichen.
 - Das Land der ersten Demo hat 96 x 96 Felder und dient nur noch Tests und Messungen. Ein Fluss trennt beide Seiten, eine Brücke und zwei Furten führen hinüber. Beide Burgen haben Wald, Stein, Eisen und Ufer in ähnlicher Entfernung (Abweichung der Laufwege höchstens 25 %). Alle Übergänge sind von beiden Burgen aus erreichbar.
-- Du bist Binsenfurt, der Computer Sturmhut.
+- Du wählst auf der Startseite dein Haus und das deines Gegners; Vorgabe sind Binsenfurt und Sturmhut. "Zugelost" lost den Gegner bei jedem Start neu. Der Browser merkt sich die Wahl. Dein Haus ändert nur Name, Wappen und Farbe.
 - Sieg: Marktburg des Gegners zerstört. Niederlage: eigene Marktburg zerstört oder aufgegeben.
 - Ziel-Länge: 12 bis 25 Minuten auf "leicht", 18 bis 30 auf "mittel", 20 bis 35 auf "schwer". Gemessen mit einfachen Spielprogrammen. Eine Fehde-Ankündigung geht jedem Angriff 60 Sekunden voraus.
 
@@ -215,6 +215,8 @@ Auftrag des Nutzers vom 24.12.2026: selbständig weiterarbeiten, bis es eine ers
   | Schildknechte | 10 | 15 Holz, 10 Eisen, 20 Nahrung, 15 Münzen | Ritter zu Fuß | 38 % Pfeilschaden, 150 % gegen Spießknechte | Schmiede |
   | Ritter zu Pferd | 6 | 10 Holz, 35 Eisen, 40 Nahrung, 50 Münzen | Spießknechte | schnell, 290 % gegen Bogenschützen, Schildknechte treffen sie nur mit 26 % | Schmiede, Kornfeld |
 
+  Ein neuer Trupp kommt immer vollzählig heraus und bleibt beisammen. Ist vor dem Waffenhaus kein Platz für alle, etwa hinter einer eng gezogenen Palisade, tritt er auf dem nächsten freien Boden an, auch außerhalb davon (vom Agenten entschieden, Auftrag vom 2026-12-25).
+
   Siege in Prozent bei fast gleichen Kosten (Zeile gegen Spalte, 400 bis 900 Münzen Warenwert, höchstens 5 % Unterschied, meist unter 2; bei Ritter zu Fuß gegen Pferd sind es 6 %; je 80 Gefechte in Linie, Seiten vertauscht, `war_mixed.rs`):
 
   | | Spieß | Bogen | Fuß | Pionier | Schild | Pferd |
@@ -314,16 +316,16 @@ Auftrag des Nutzers vom 24.12.2026: selbständig weiterarbeiten, bis es eine ers
 - **Gefahr:** Solange Feinde nahe der Burg oder eigenen Gebäuden stehen, zieht niemand zu. In den 2 Minuten nach Verlusten kommt Zuzug zweimal langsamer.
 - **Lange Fehden:** Ab Minute 22 nehmen Gebäude je Minute 20 % mehr Schaden, höchstens das Doppelte (ab Minute 27). Eine Meldung kündigt das in Minute 22 an. Ab Minute 30 kommt Zuzug viermal langsamer. So entscheidet ein Sieg im Feld die Partie.
 - **Verfall:** Ab Minute 40 verlieren beide Marktburgen alle 10 Sekunden 42 Trefferpunkte, andere Gebäude nicht. Die stärker beschädigte Burg fällt zuerst, eine unversehrte in Minute 60. Fallen beide im selben Augenblick, gewinnt die Burg mit mehr Trefferpunkten, dann die Seite, die mehr Schaden an feindlichen Gebäuden angerichtet hat, dann die mit weniger Gefallenen. Ist auch das gleich, gewinnt der erste Spieler; das ist nur in gestellten Lagen zu erwarten. Meldungen kommen in Minute 35 und in Minute 40. Danach zeigt ein Hinweis dauernd den Zustand beider Burgen, und das Ende nennt den Verfall als Grund.
-- **Vier Häuser** (in der Oberfläche noch nicht wählbar; vom Agenten entschieden, Auftrag vom 2026-12-25): Garbenau handelt nach seiner ersten Fehde auf einem eigenen Markt, Sturmhut kommt früher und mit mehr Rittern, Binsenfurt stellt mehr Schützen und überfällt lieber, Quendelstein baut einen Turm mehr, greift seltener an und hat auf "mittel" weniger Ritter. Auf "leicht" hat nur Sturmhut überhaupt Ritter, und Garbenau verkauft auf seinem Markt nur, was übrig ist; das hilft ihm nicht, man erkennt es aber daran. Die Gewichte stehen in `docs/research/Task_16-opponent-war.md`, Abschnitt 6.1. Das Haus des Spielers ändert nichts an seinen Werten.
+- **Vier Häuser** (auf der Startseite wählbar; vom Agenten entschieden, Auftrag vom 2026-12-25): Garbenau handelt nach seiner ersten Fehde auf einem eigenen Markt, Sturmhut kommt auf "mittel" und "schwer" früher und immer mit mehr Rittern, Binsenfurt stellt mehr Schützen und überfällt lieber, Quendelstein baut einen Turm mehr, greift seltener an und hat auf "mittel" weniger Ritter. Auf "leicht" hat nur Sturmhut überhaupt Ritter, und Garbenau verkauft auf seinem Markt nur, was übrig ist; das hilft ihm nicht, man erkennt es aber daran. Die Gewichte stehen in `docs/research/Task_16-opponent-war.md`, Abschnitt 6.1. Das Haus des Spielers ändert nichts an seinen Werten.
 
-  Nachweis (30.12.2026, `house_balance.rs`, 128 Felder, Startwerte 1 500 000 bis 1 500 199, mit denen nichts eingestellt wurde). Zwei Computer gegeneinander, 400 Partien je Paar, Seiten halb und halb. Siege des Hauses in der Zeile:
+  Nachweis (30.12.2026, `house_balance.rs`, 128 Felder, "mittel" und "schwer" mit den Startwerten 1 500 000 bis 1 500 199, "leicht" nach neuem Ausgleich mit 1 600 000 bis 1 600 199, mit denen nichts eingestellt wurde). Zwei Computer gegeneinander, 400 Partien je Paar, Seiten halb und halb. Siege des Hauses in der Zeile:
 
   | Stufe | Haus | gegen Garbenau | Sturmhut | Binsenfurt | Quendelstein | zusammen (Ziel höchstens 60 %) |
   |---|---|---|---|---|---|---|
-  | leicht | Garbenau | – | 199 | 142 | 208 | 45,8 % |
-  | leicht | Sturmhut | 201 | – | 217 | 205 | 51,9 % |
-  | leicht | Binsenfurt | 258 | 183 | – | 209 | 54,2 % |
-  | leicht | Quendelstein | 192 | 195 | 191 | – | 48,2 % |
+  | leicht | Garbenau | – | 210 | 146 | 199 | 46,2 % |
+  | leicht | Sturmhut | 190 | – | 216 | 261 | 55,5 % |
+  | leicht | Binsenfurt | 254 | 184 | – | 205 | 53,5 % |
+  | leicht | Quendelstein | 201 | 139 | 195 | – | 44,5 % |
   | mittel | Garbenau | – | 202 | 153 | 158 | 42,8 % |
   | mittel | Sturmhut | 198 | – | 175 | 161 | 44,5 % |
   | mittel | Binsenfurt | 247 | 225 | – | 197 | 55,8 % |
@@ -333,25 +335,30 @@ Auftrag des Nutzers vom 24.12.2026: selbständig weiterarbeiten, bis es eine ers
   | schwer | Binsenfurt | 192 | 166 | – | 178 | 44,7 % |
   | schwer | Quendelstein | 192 | 175 | 222 | – | 49,1 % |
 
-  Dauer dieser Duelle: Median 52, 35 und rund 38 Minuten (leicht, mittel, schwer), längste 60, keine offen. Vor dem Verfall ab Minute 40 enden 351, 1574 und 1302 von je 2400, also 15, 66 und 54 %.
+  Dauer dieser Duelle: Median 52, 35 und rund 38 Minuten (leicht, mittel, schwer), längste 60, keine offen. Vor dem Verfall ab Minute 40 enden 370, 1574 und 1302 von je 2400, also 15, 66 und 54 %.
 
   Spielprogramme gegen jedes Haus, Siege von je 200 (Aufbauer, wer auffüllt, Anfänger) und Mittel. Ziel: leicht mindestens 95 %, mittel 70 bis 85, schwer 33 bis 50:
 
   | Haus des Computers | leicht | mittel | schwer |
   |---|---|---|---|
   | Garbenau | 200, 200, 200 = 100 % | 176, 169, 118 = 77 % | 111, 103, 38 = 42 % |
-  | Sturmhut | 200, 199, 197 = 99 % | 167, 165, 109 = 74 % | 102, 123, 34 = 43 % |
-  | Binsenfurt | 200, 200, 193 = 99 % | 171, 160, 102 = 72 % | 114, 93, 24 = 38 % |
-  | Quendelstein | 200, 199, 199 = 100 % | 174, 170, 101 = 74 % | 125, 110, 30 = 44 % |
-  | Median in Minuten (beide Hälften) | 18, 18, 22 bis 26 | 25, 26, 34 | 35, 36, 34 |
-  | vor Minute 40, von je 800 | 769, 776, 602 | 652, 616, 473 | 460, 437, 477 |
+  | Sturmhut | 199, 199, 197 = 99 % | 167, 165, 109 = 74 % | 102, 123, 34 = 43 % |
+  | Binsenfurt | 199, 199, 193 = 99 % | 171, 160, 102 = 72 % | 114, 93, 24 = 38 % |
+  | Quendelstein | 200, 200, 200 = 100 % | 174, 170, 101 = 74 % | 125, 110, 30 = 44 % |
+  | Median in Minuten ("mittel" und "schwer": beide Hälften) | 18, 18, 23 | 25, 26, 34 | 35, 36, 34 |
+  | vor Minute 40, von je 800 | 772, 776, 608 | 652, 616, 473 | 460, 437, 477 |
 
   Der Anfänger gewinnt auf "schwer" nur 16 %, das Mittel verdeckt das.
 
-  Früher Überfall mit zwei Trupps, Siege des Spielers von je 200 (Garbenau, Sturmhut, Binsenfurt, Quendelstein, Ziel höchstens 10 %): leicht 20, 17, 16, 20 = 9,1 %; mittel 2, 5, 4, 0 = 1,4 %; schwer 0.
+  Früher Überfall mit zwei Trupps, Siege des Spielers von je 200 (Garbenau, Sturmhut, Binsenfurt, Quendelstein, Ziel höchstens 10 %): leicht 20, 8, 9, 13 = 6,2 %; mittel 2, 5, 4, 0 = 1,4 %; schwer 0.
+
+  "leicht" verspricht Zeit zum Aufbauen. Wer dort gar nichts tut, verliert seine Burg gegen Sturmhut im Mittel nach 19:09, gegen den Computer ohne Haus nach 18:46, gegen Garbenau nach 19:40, Quendelstein 22:58 und Binsenfurt 18:19 (je 200 Startwerte zum Einstellen, 1 200 000 bis 1 200 199). Kein Haus greift dort früher an als der Computer ohne Haus (`houses_easy.rs`).
 
   Antwort auf den Fehdebrief, Siege des Spielers von je 800, annehmen / abtreten (Ziel höchstens 5 Punkte Unterschied): mittel 532 / 559 (+3,4 Punkte), schwer 336 / 340 (+0,5).
-- **Fehdebrief** (nur in Partien mit Häusern, in der Oberfläche noch nicht wählbar; vom Agenten entschieden, Auftrag vom 2026-12-25): Der Computer schickt ihn 30 Sekunden vor seiner ersten möglichen Fehde. Wann, hängt vom Haus ab (leicht / mittel / schwer): Sturmhut 6:30 / 5:00 / 4:00, Binsenfurt 7:30 / 5:30 / 5:00, Garbenau 8:30 / 6:00 / 6:00, Quendelstein 8:30 / 6:30 / 6:00. 90 Sekunden lang herrscht Friede: Niemand greift an, und niemand geht näher als 16 Felder an die fremde Burg oder hält dort an. Bauen, Ausbilden und Handeln gehen weiter. Wer die Weiden abtritt, zahlt 40 Münzen und bekommt 60 Sekunden mehr, dafür bringt seine Burg nie wieder Nahrung. Wer schon vorher angegriffen hat oder vor der fremden Burg steht, bekommt keine Frist.
+- **Fehdebrief** (in Partien mit Häusern, also in jeder Partie der Startseite; ohne Antwort läuft die Frist einfach ab; vom Agenten entschieden, Auftrag vom 2026-12-25): Der Computer schickt ihn 30 Sekunden vor seiner ersten möglichen Fehde. Wann, hängt vom Haus ab (leicht / mittel / schwer): Sturmhut 7:30 / 5:00 / 4:00, Binsenfurt 7:30 / 5:30 / 5:00, Garbenau 8:30 / 6:00 / 6:00, Quendelstein 8:30 / 6:30 / 6:00. 90 Sekunden lang herrscht Friede: Niemand greift an, und niemand geht näher als 16 Felder an die fremde Burg oder hält dort an. Bauen, Ausbilden und Handeln gehen weiter. Wer die Weiden abtritt, zahlt 40 Münzen und bekommt 60 Sekunden mehr, dafür bringt seine Burg nie wieder Nahrung. Wer schon vorher angegriffen hat oder vor der fremden Burg steht, bekommt keine Frist.
+- **Anzeige des Briefs** (vom Agenten entschieden (Auftrag vom 2026-12-25)): Er öffnet sich beim Eintreffen, ohne den Fokus zu nehmen, und nicht über einer offenen Auflage oder beim Platzieren; dann erscheint nur die Lasche. Unter den Knöpfen steht immer, was Abtreten bringt und kostet. Ohne 40 Münzen ist "Weiden abtreten" gesperrt und nennt, was fehlt. Kreuz, Esc und L heißen "Später antworten". Endet der Friede, schließt der Brief und eine Meldung sagt es.
+- **Rechenzeit mit Häusern** (30.12.2026, `houses-determinism.spec.ts`, vier Partien von 15 Minuten mit Brief, Antwort und Speichern, ungedrosselter Laptop): Ein Schritt dauert in Chrome im Mittel 0,02 bis 0,03 ms auf 128 und 0,04 ms auf 256 Feldern, in Firefox und WebKit höchstens 0,05 ms. Grenze sind 2 ms im Mittel. Der schlechteste einzelne Schritt lag in Chrome bei 4,4 ms, in WebKit bei 5 ms.
+- **Sprüche der Häuser** (vom Agenten entschieden (Auftrag vom 2026-12-25)): im Brief am ersten Tag, in der Auswertung (nicht nach dem Aufgeben) und als Meldung mit Wappen bei Aufbruch, Abzug und Bresche in Mauer, Tor oder Turm. Höchstens einer je Minute, jeder Anlass höchstens alle 5 Minuten, gezählt in echter Zeit ab dem Anzeigen. Ein Spruch wartet höchstens 20 Sekunden auf einen freien Platz und weicht jeder anderen Meldung.
 - **Meldungen**, die nur einmal kommen (Fehdebrief, mürbe Mauern, Verfall), warten bis zu 60 Sekunden, wenn gerade eine andere Meldung zu sehen ist.
 - **Steiler Boden:** Beim Platzieren sind Felder im Umkreis, die zu steil sind, rötlich getönt. Fluss, Furt und Brücke bleiben ohne Tönung, dort baut ohnehin niemand.
 - **Abriss** erstattet 50 %, eine Baustelle 100 %, auch bei Wegen (abgerundet). An der eigenen Burg erholen sich auch die Trefferpunkte der Trupps.

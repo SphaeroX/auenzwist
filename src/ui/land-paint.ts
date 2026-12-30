@@ -1,14 +1,13 @@
 /** Draws the map of a land in ink and colour, in the manner of the approved panel DeskMap. */
-import { type GameMap, TERRAINS } from "../sim/protocol";
+import { type GameMap, type Houses, TERRAINS } from "../sim/protocol";
 import { terrainId } from "../world/ground";
 import { fractalNoise } from "../world/noise";
-import { finish, type Steps } from "../world/steps";
+import type { Steps } from "../world/steps";
 import {
 	type Glyph,
 	type LandPlan,
 	PICTURE_SIDE,
 	type Point,
-	planPicture,
 } from "./land-picture";
 
 type Rgb = readonly [number, number, number];
@@ -41,29 +40,22 @@ const mixed = (a: Rgb, b: Rgb, share: number): Rgb => [
 
 const WATER = TERRAINS.indexOf("water");
 
-/** Seats beyond the two houses of a match fly no colours yet. */
-const HOUSES = ["house-binsenfurt", "house-sturmhut"] as const;
-
-/**
- * The picture of a land, `PICTURE_SIDE` pixels per side. It never changes during a match.
- * `castles` are north-west tiles; the choice of a land passes all `starts`.
- */
-export const paintLand = (
-	map: GameMap,
-	castles: readonly Point[] = map.castles,
-	plan: LandPlan = planPicture(map, castles),
-): HTMLCanvasElement => finish(paintSteps(map, castles, plan));
-
 /** Rows of soil and upright things between two pauses. */
 const ROWS_AT_ONCE = 48;
 const THINGS_AT_ONCE = 150;
 
-/** The same with pauses, for the time while a match is set up. */
+/**
+ * The picture of a land, `PICTURE_SIDE` pixels per side, painted with pauses while a match
+ * is set up. It never changes afterwards. `castles` are north-west tiles.
+ */
 export function* paintSteps(
 	map: GameMap,
 	castles: readonly Point[],
 	plan: LandPlan,
+	{ own, foe }: Houses,
 ): Steps<HTMLCanvasElement> {
+	/** Seats beyond the two houses of a match fly no colours yet. */
+	const houses = [own, foe];
 	const canvas = document.createElement("canvas");
 	canvas.width = canvas.height = PICTURE_SIDE;
 	const context = canvas.getContext("2d");
@@ -103,11 +95,16 @@ export function* paintSteps(
 		...castles.map(({ x, y }, seat) => {
 			const scale = PICTURE_SIDE / map.width;
 			const spot = { x: (x + 4) * scale, y: (y + 4) * scale };
-			const house = HOUSES[seat];
+			const house = houses[seat];
 			return {
 				y: spot.y,
 				draw: () =>
-					drawCastle(context, ink, spot, ink(house ?? "limestone-400")),
+					drawCastle(
+						context,
+						ink,
+						spot,
+						ink(house ? `house-${house}` : "limestone-400"),
+					),
 			};
 		}),
 	];

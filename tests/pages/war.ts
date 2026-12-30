@@ -7,8 +7,10 @@
 import {
 	ACTIVITIES,
 	ALL_TROOPS,
+	type House,
 	type Snapshot,
 	type SquadState,
+	STANDARD_HOUSES,
 	UNITS_PER_TILE,
 } from "../../src/sim/protocol";
 import { createWorldView } from "../../src/world/create-view";
@@ -41,6 +43,10 @@ const view = await createWorldView({
 	map: createMap(),
 	definitions,
 	quality: (query.get("quality") ?? "high") as Quality | "auto",
+	houses: {
+		own: (query.get("house") ?? STANDARD_HOUSES.own) as House,
+		foe: (query.get("foe") ?? STANDARD_HOUSES.foe) as House,
+	},
 	...(path === "webgpu" || path === "webgl2" ? { path } : {}),
 	onError: fail,
 });

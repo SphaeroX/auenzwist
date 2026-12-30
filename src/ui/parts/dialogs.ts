@@ -27,7 +27,7 @@ export function dialog(
 		case "surrender":
 			return question({
 				title: t("surrender.title"),
-				text: t("surrender.text"),
+				text: t("surrender.text", { house: match.foeName }),
 				confirm: t("surrender.confirm"),
 				keep: t("surrender.keep"),
 				onConfirm: () => match.surrender(),

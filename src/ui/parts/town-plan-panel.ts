@@ -26,7 +26,11 @@ export function townPlanPanel(match: Match): VNode | null {
 	return h(
 		"section",
 		{ class: "azs-game-tafel ui-steward", "aria-labelledby": "steward-title" },
-		h("h2", { class: "title-sm", id: "steward-title" }, t("steward.title")),
+		h(
+			"h2",
+			{ class: "title-sm", id: "steward-title" },
+			t("steward.title", { house: match.foeName }),
+		),
 		...goal(match, plan),
 		plan.needsArmy && h("p", { class: "label" }, t("steward.army")),
 		h(

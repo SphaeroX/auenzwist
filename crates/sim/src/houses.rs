@@ -101,10 +101,13 @@ const HOUSES: [[Weights; 3]; 4] = [
         GARBENAU,
     ],
     [
-        // One squad of knights among four. Nobody else has any here.
+        // One squad of knights among four. Nobody else has any here. This level promises time to
+        // build, so he comes no sooner than others, and the second mine keeps him busy: with one,
+        // his first knights took the castle of whoever did nothing minutes earlier.
         Weights {
+            first_feud: 0,
             knights: -2,
-            iron_mines: 1,
+            iron_mines: 2,
             residents: -3,
             ..STURMHUT
         },

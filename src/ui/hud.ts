@@ -1,5 +1,5 @@
 import { t } from "../i18n";
-import type { GameMap } from "../sim/protocol";
+import type { GameMap, Houses } from "../sim/protocol";
 import type { Steps } from "../world/steps";
 import type { WorldView } from "../world/view";
 import { paintSteps } from "./land-paint";
@@ -33,24 +33,26 @@ const REDRAW_MS = 50;
 const EXPLAIN_ROOM = 190;
 const EXPLAIN_EDGE = 140;
 
-export interface DrawnLand extends Pick<MapMarks, "riverName" | "crests"> {
+export interface DrawnLand
+	extends Required<Pick<MapMarks, "riverName" | "crests" | "houses">> {
 	picture: HTMLCanvasElement;
 }
 
 /** Draws the picture of the map while loading: at the first opening the match would halt. */
-export function* landSteps(map: GameMap): Steps<DrawnLand> {
+export function* landSteps(map: GameMap, houses: Houses): Steps<DrawnLand> {
 	const plan = yield* planSteps(map);
 	const scale = map.width / PICTURE_SIDE;
 	const { riverName } = plan;
 	// A canvas does not call for the font by itself.
 	void document.fonts.load("italic 500 18px Alegreya");
 	return {
-		picture: yield* paintSteps(map, map.castles, plan),
+		picture: yield* paintSteps(map, map.castles, plan, houses),
 		riverName: riverName && {
 			x: riverName.x * scale,
 			y: riverName.y * scale,
 		},
-		crests: ["binsenfurt", "sturmhut"].map((name) => {
+		houses,
+		crests: [houses.own, houses.foe].map((name) => {
 			const crest = new Image();
 			crest.src = `${IMAGES}/icons/crest-${name}.svg`;
 			return crest;
@@ -113,10 +115,15 @@ export class Hud {
 	) {
 		canvas.addEventListener("keydown", (event) => this.tabToPanel(event));
 		root.addEventListener("focusin", showFocusedTile);
+		// Else the page would show the line or the choice before for up to 50 ms.
+		match.onLineMoved = match.onChosen = () => this.draw(performance.now());
 	}
 
 	render(now: number): void {
-		if (now - this.last < REDRAW_MS) return;
+		if (now - this.last >= REDRAW_MS) this.draw(now);
+	}
+
+	private draw(now: number): void {
 		this.last = now;
 		const { match, world } = this;
 		const fixed = match.outcome
@@ -314,6 +321,14 @@ export class Hud {
 		this.placing = placing;
 		if (wasLaying && zone.type === "build" && this.match.byKeys) {
 			find(`.az-build-tile[data-kind="${this.lastTile}"]`)?.focus();
+			return;
+		}
+		if (
+			overlay === "letter" &&
+			this.match.hasLetterCome &&
+			before !== overlay
+		) {
+			this.hasOpener = false;
 			return;
 		}
 		if (overlay && overlay !== before) {

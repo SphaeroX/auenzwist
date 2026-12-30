@@ -67,6 +67,8 @@ Der Task gilt erst als fertig, wenn alle Punkte erfüllt und durch Tests oder ei
 
 - **Aus Task_10 (2026-12-27):** Mühle und Anlegestelle stehen am Ufer (`workshops.rs`, `trade.rs`). Die Wirkung des Wasserstands auf beide fehlt. Manche Burgen haben nur einen See ohne Strömung; dort bleibt das Floß liegen und wird gleich bezahlt.
 
+- **Aus Task_16 (2026-12-30):** Binsenfurt ist bisher nur an Schützen und Überfällen zu erkennen; Fluten und Flöße sollen es ergänzen. Danach mit `house_balance.rs` neu ausgleichen.
+
 Taskspezifische Informationen während der Arbeit hier festhalten. Taskübergreifendes gehört in `Roadmap/README.md`.
 
 ## Abschluss-Checkliste

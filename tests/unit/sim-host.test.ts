@@ -99,6 +99,16 @@ describe("SimHost", () => {
 		expect(ticks()).toEqual([0, 0]);
 	});
 
+	// The page drew "Der Weg ist im Bau." beside the wood from before the order.
+	it("sends the new numbers before the answer to a command that is carried out", () => {
+		const { host, sent } = setup();
+		host.receive({ type: "start", seed: 1, difficulty: "easy" });
+		sent.length = 0;
+		const command = { kind: "buildLine", a: 0, b: 1, c: 2 } as const;
+		host.receive({ type: "command", request: 5, command });
+		expect(sent.map(({ type }) => type)).toEqual(["snapshot", "answer"]);
+	});
+
 	it("answers whether a building can stand somewhere", () => {
 		const { host, calls, sent } = setup();
 		host.receive({ type: "start", seed: 1, difficulty: "easy" });

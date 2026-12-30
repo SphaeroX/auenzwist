@@ -9,6 +9,7 @@ import type {
 	Definitions,
 	GameMap,
 	GearKind,
+	Houses,
 	LineKind,
 	Siege,
 	Snapshot,
@@ -26,6 +27,8 @@ export interface WorldOptions {
 	canvas: HTMLCanvasElement;
 	map: GameMap;
 	definitions: Definitions;
+	/** Whose colours and crests the sides carry. Never left out: others would silently appear. */
+	houses: Houses;
 	/** `auto` starts by GPU and lowers itself when images take too long. */
 	quality: Quality | "auto";
 	/** Trodden ways of the land. Without them the view lays out its own. */

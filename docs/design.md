@@ -17,7 +17,7 @@
 ### Kern-Screens
 
 - Artefakt (privat, nur für den Nutzer): https://claude.ai/artifact/1kF9pTKcNfsiSbEyTEqSGh, abgenommene Version `1798041773-db48`
-- Lokaler Stand: [design/screens/](design/screens/README.md), 45 abgenommene Tafeln in `project/`, dazu acht aus Task_06 für Einstellungen und Gruppenwahl und sechs aus Task_08 für das Ziehen von Weg, Palisade und Mauer, zehn aus Task_09 für Volk und Stimmung, acht aus Task_10 für Waren, Markt und Flöße elf aus Task_12 für Truppen und Kampf dreizehn aus Task_13 für Mauer, Tor und Turm und sechzehn aus Task_14 für die Belagerung (umgesetzt, noch nicht im Artefakt), alle vom Agenten entschieden (Auftrag vom 2026-12-25)
+- Lokaler Stand: [design/screens/](design/screens/README.md), 45 abgenommene Tafeln in `project/`, dazu acht aus Task_06 für Einstellungen und Gruppenwahl und sechs aus Task_08 für das Ziehen von Weg, Palisade und Mauer, zehn aus Task_09 für Volk und Stimmung, acht aus Task_10 für Waren, Markt und Flöße, elf aus Task_12 für Truppen und Kampf, dreizehn aus Task_13 für Mauer, Tor und Turm, sechzehn aus Task_14 für die Belagerung und zwei aus Task_16 für die Hauswahl (umgesetzt, noch nicht im Artefakt), alle vom Agenten entschieden (Auftrag vom 2026-12-25)
 - Inhalte, Texte und Regeln je Ansicht: [SCREENS.md](design/screens/SCREENS.md). Abschnitt 12 trennt einzeln Entschiedenes, nur im Ganzen Abgenommenes und Offenes, Abschnitt 13 beschreibt Einstellungen und Gruppenwahl. Im Spiel umgesetzt, dort erscheint die Erklärung eines Gebäudes oder Trupps als Tooltip an seiner Stelle (vom Agenten entschieden, Auftrag vom 2026-12-25).
 - Bedienung, Tasten, Gesten, Zonen und Menü: [CONTROLS.md](design/screens/CONTROLS.md)
 
@@ -29,7 +29,7 @@ Bei beiden müssen Artefakt und lokaler Stand gleich bleiben. Wer eines ändert,
 - Farben, Abstände, Radien und Schriften nur aus den Tokens. Einzige Ausnahme sind die Materialfarben der 3D-Welt in `WorldStyle`.
 - Nur ein heller Modus.
 - Titel und Namen in Alegreya. Lesetext, Bedienung und Zahlen in Alegreya Sans, weil die 1 in Alegreya wie ein I aussieht.
-- Die Häuser heißen Garbenau, Sturmhut, Binsenfurt und Quendelstein. Ein Haus immer mit Wappen oder Namen zeigen, nie nur mit Farbe.
+- Die Häuser heißen Garbenau, Sturmhut, Binsenfurt und Quendelstein. Ein Haus immer mit Wappen oder Namen zeigen, nie nur mit Farbe. Quendelstein ist hell und bekommt immer einen dunklen Rand (`houseColors` in `src/ui/houses.ts`). Startseite mit Hauswahl: `SCREENS.md` 20, vom Agenten entschieden (Auftrag vom 2026-12-25).
 - Text mindestens 4,5:1 Kontrast, Ränder und Zeichen mit Bedeutung 3:1, Ziele mindestens 44 px.
 - Maßstab für die Grafik ist `ingame.jpg`. Die übrigen Weltbilder sind aufwendige Standbilder und dürfen nicht als Spielgrafik gezeigt werden.
 - Pflicht sind nur die Computeransichten. Die abgenommenen Handytafeln bleiben als Vorlage gültig (`Roadmap/README.md`, "Geräte").

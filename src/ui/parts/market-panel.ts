@@ -40,7 +40,7 @@ export function marketPanel(match: Match): VNode | null {
 					h(
 						"p",
 						{ class: "body" },
-						t("market.rivalIron", { amount: rivalIron }),
+						t("market.rivalIron", { house: match.foeName, amount: rivalIron }),
 					),
 			),
 		),

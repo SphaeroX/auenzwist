@@ -16,13 +16,15 @@ Two noble houses share one river valley. You start with a castle, a handful of p
 - **Fight with a plan.** Every troop has its counter, and formations and high ground turn battles.
 - **Fortify and besiege.** Palisades, stone walls, gates and towers on one side; ladders, rams, catapults, fire and beehives on the other.
 - **Meet an opponent who plays by your rules.** The computer gets no free goods and sees only what you could see. It has three levels of difficulty.
+- **Choose your house and your rival.** Garbenau trades, Sturmhut trains more knights, Binsenfurt raids with archers, Quendelstein builds more towers. Your own house gives no advantage, only its name, arms and colours.
+- **Answer the feud letter.** Before the first feud there is a short peace. Accept the feud, or give up your pastures for more time to prepare.
 - **Never play the same valley twice.** Every map grows from a seed that you can share.
 
 ## Status
 
 Auenzwist (a working title) is in active development. A complete match against the computer is playable when you run the game yourself. There is no public version to play online yet, and the game is currently in **German only**.
 
-Still to come: noble houses with their own characters, research, seasons, rumours, floods, online matches for up to four players and a conquest map. The [roadmap](Roadmap/README.md) (in German) shows where things stand.
+Still to come: saving and loading matches from the menu, research, seasons, rumours, floods, online matches for up to four players and a conquest map. The [roadmap](Roadmap/README.md) (in German) shows where things stand.
 
 It is and stays free: no purchases, no ads, no account.
 

@@ -1,7 +1,15 @@
 /** Full pages around the match: start, loading and errors. */
 import { t } from "../i18n";
 import { KeyBindings } from "../input/bindings";
-import { DIFFICULTIES, type Difficulty, type Land } from "../sim/protocol";
+import {
+	DIFFICULTIES,
+	type Difficulty,
+	HOUSES,
+	type House,
+	type Land,
+	STANDARD_HOUSES,
+} from "../sim/protocol";
+import { type FoeChoice, houseName, settled } from "./houses";
 import { button, crest, icon, picture } from "./parts/common";
 import { keysWindow } from "./parts/dialogs";
 import { settingsWindow } from "./parts/settings-window";
@@ -17,6 +25,9 @@ export interface StartState {
 	difficulty: Difficulty;
 	seed: number;
 	guide: boolean;
+	/** Default `STANDARD_HOUSES`. */
+	house?: House;
+	foe?: FoeChoice;
 	/** Default `SMALL_LAND`. */
 	land?: Land;
 	showsKeys: boolean;
@@ -58,6 +69,89 @@ function page(...content: (VNode | null)[]): VNode[] {
 	];
 }
 
+/** One field of the page: what it asks, the answers and a line about the chosen one. */
+function field(
+	id: string,
+	label: string,
+	answers: VNode[],
+	hint: string,
+	className: string,
+): VNode {
+	return h(
+		"div",
+		{ class: "ui-field" },
+		h("span", { class: "label", id }, label),
+		h(
+			"div",
+			{ class: className, role: "group", "aria-labelledby": id },
+			answers,
+		),
+		h("span", { class: "caption azs-dim azs-house-hint" }, hint),
+	);
+}
+
+function answer(
+	label: string,
+	isChosen: boolean,
+	onClick: () => void,
+	sign: VNode | null = null,
+): VNode {
+	return h(
+		"button",
+		{
+			type: "button",
+			class: "az-btn az-btn--secondary label",
+			"aria-pressed": String(isChosen),
+			onClick,
+		},
+		sign,
+		label,
+	);
+}
+
+/** Both houses with their shields. Board: `DeskStartHouses`. */
+function houseFields(
+	house: House,
+	foe: FoeChoice,
+	change: StartActions["change"],
+): VNode {
+	const others = HOUSES.filter((name) => name !== house);
+	return h(
+		"div",
+		{ class: "azs-house-side" },
+		field(
+			"house",
+			t("start.house"),
+			HOUSES.map((name) =>
+				answer(
+					houseName(name),
+					name === house,
+					() => change(settled(name, foe)),
+					crest(name),
+				),
+			),
+			t("start.houseHint", { kind: t(`house.${house}.kind`) }),
+			"azs-house-pick",
+		),
+		field(
+			"foe",
+			t("start.foe"),
+			[...others, "drawn" as const].map((name) =>
+				answer(
+					t(`house.${name}`),
+					name === foe,
+					() => change({ foe: name }),
+					crest(name),
+				),
+			),
+			foe === "drawn"
+				? t("start.foeDrawn")
+				: `${t(`house.${foe}.kind`)} ${t(`house.${foe}.style`)}`,
+			"azs-house-pick",
+		),
+	);
+}
+
 export function startScreen(
 	state: StartState,
 	actions: StartActions,
@@ -65,94 +159,100 @@ export function startScreen(
 ): VNode[] {
 	const { change } = actions;
 	const { size } = state.land ?? SMALL_LAND;
+	const { house, foe } = settled(
+		state.house ?? STANDARD_HOUSES.own,
+		state.foe ?? STANDARD_HOUSES.foe,
+	);
+	const kindOfMatch = {
+		difficulty: t(`start.difficulty.${state.difficulty}`),
+		land: t(`start.land.${size}`),
+	};
 	return page(
 		backdrop(),
 		h(
 			"main",
 			{
-				class: "azs-menu-start azs-menu-paper",
+				class: "azs-menu-start azs-menu-paper azs-house-start",
 				inert: state.showsKeys || state.showsSettings === true,
 			},
-			h("h1", {}, wordmark()),
-			h("p", { class: "azs-menu-claim body" }, t("start.claim")),
 			h(
 				"div",
-				{ class: "azs-menu-gos" },
-				h(
-					"button",
-					{
-						type: "button",
-						class: "az-btn azs-menu-go",
-						"data-autofocus": true,
-						onClick: actions.play,
-					},
-					crest(1),
-					h(
-						"span",
-						{ class: "azs-menu-go__text" },
-						h("span", { class: "azs-menu-go__word" }, t("start.play")),
-						h(
-							"span",
-							{ class: "caption" },
-							t("start.against", {
-								difficulty: t(`start.difficulty.${state.difficulty}`),
-								land: t(`start.land.${size}`),
-							}),
-						),
-					),
-				),
-			),
-			h(
-				"div",
-				{ class: "ui-field" },
-				h("span", { class: "label", id: "difficulty" }, t("start.difficulty")),
+				{ class: "azs-house-cols" },
 				h(
 					"div",
-					{ class: "azs-join", role: "group", "aria-labelledby": "difficulty" },
-					DIFFICULTIES.map((difficulty) =>
+					{},
+					h("h1", {}, wordmark()),
+					h("p", { class: "azs-menu-claim body" }, t("start.claim")),
+					h(
+						"div",
+						{ class: "azs-menu-gos" },
 						h(
 							"button",
 							{
 								type: "button",
-								class: "az-btn az-btn--secondary label",
-								"aria-pressed": String(state.difficulty === difficulty),
-								onClick: () => change({ difficulty }),
+								class: "az-btn azs-menu-go",
+								"data-autofocus": true,
+								onClick: actions.play,
 							},
-							t(`start.difficulty.${difficulty}`),
+							crest(foe),
+							h(
+								"span",
+								{ class: "azs-menu-go__text" },
+								h("span", { class: "azs-menu-go__word" }, t("start.play")),
+								h(
+									"span",
+									{ class: "caption" },
+									foe === "drawn"
+										? t("start.againstDrawn", kindOfMatch)
+										: t("start.against", {
+												...kindOfMatch,
+												house: houseName(foe),
+											}),
+								),
+							),
 						),
 					),
-				),
-				h(
-					"span",
-					{ class: "caption azs-dim" },
-					t(`start.difficulty.${state.difficulty}.hint`),
-				),
-			),
-			h(
-				"div",
-				{ class: "ui-field" },
-				h("label", { class: "label", for: "seed" }, t("start.seed")),
-				h(
-					"div",
-					{ class: "azs-row" },
-					h("input", {
-						id: "seed",
-						class: "ui-input label",
-						inputmode: "numeric",
-						maxlength: 6,
-						autocomplete: "off",
-						value: String(state.seed),
-						onChange: (event) =>
-							change({
-								seed: cleanSeed((event.target as HTMLInputElement).value),
+					field(
+						"difficulty",
+						t("start.difficulty"),
+						DIFFICULTIES.map((difficulty) =>
+							answer(
+								t(`start.difficulty.${difficulty}`),
+								state.difficulty === difficulty,
+								() => change({ difficulty }),
+							),
+						),
+						`${t(`start.difficulty.${state.difficulty}.hint`)} ${t("start.fair")}`,
+						"azs-join",
+					),
+					h(
+						"div",
+						{ class: "ui-field" },
+						h("label", { class: "label", for: "seed" }, t("start.seed")),
+						h(
+							"div",
+							{ class: "azs-row" },
+							h("input", {
+								id: "seed",
+								class: "ui-input label",
+								inputmode: "numeric",
+								maxlength: 6,
+								autocomplete: "off",
+								value: String(state.seed),
+								onChange: (event) =>
+									change({
+										seed: cleanSeed((event.target as HTMLInputElement).value),
+									}),
 							}),
-					}),
-					button({
-						label: t("start.otherMap"),
-						onClick: () => change({ seed: randomSeed() }),
-					}),
+							button({
+								label: t("start.otherMap"),
+								onClick: () => change({ seed: randomSeed() }),
+							}),
+						),
+						h("span", { class: "caption azs-dim" }, t("start.seedHint")),
+					),
 				),
-				h("span", { class: "caption azs-dim" }, t("start.seedHint")),
+				houseFields(house, foe, change),
 			),
 			h(
 				"div",

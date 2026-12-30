@@ -5,9 +5,12 @@ import {
 	type EventKind,
 	type GameEvent,
 	GEAR,
+	type House,
 	HUMAN,
+	STANDARD_HOUSES,
 	WALL_PARTS,
 } from "../sim/protocol";
+import { houseName } from "./houses";
 
 export type Tone = "info" | "success" | "warning" | "error";
 
@@ -20,6 +23,8 @@ export interface Message {
 	until: number;
 	/** Told only once in a match: waits when something else is shown. */
 	once?: boolean;
+	/** Words of a house. `title` tells what it does. Gives way to everything else. */
+	saying?: { house: House; title: string };
 }
 
 const SHOWN_MS: Record<Tone, number> = {
@@ -72,6 +77,7 @@ function describe(
 	event: GameEvent,
 	frontAt: FrontAt,
 	isAtGate: IsAtGate,
+	house: string,
 ): { tone: Tone; text: string } | null {
 	const building = ALL_BUILDINGS[event.a];
 	const troop = ALL_TROOPS[event.a];
@@ -91,7 +97,10 @@ function describe(
 			const name = t(`building.${building}.name`);
 			return own
 				? { tone: "warning", text: t("news.buildingLost", { name }) }
-				: { tone: "success", text: t("news.enemyBuildingLost", { name }) };
+				: {
+						tone: "success",
+						text: t("news.enemyBuildingLost", { house, name }),
+					};
 		}
 		case "squadReady":
 			return own && troop
@@ -105,19 +114,19 @@ function describe(
 			const name = t(`troop.${troop}.name`);
 			return own
 				? { tone: "warning", text: t("news.squadLost", { name }) }
-				: { tone: "success", text: t("news.enemySquadLost", { name }) };
+				: { tone: "success", text: t("news.enemySquadLost", { house, name }) };
 		}
 		case "underAttack":
-			return own ? describeAttack(frontAt(event.x, event.y)) : null;
+			return own ? describeAttack(frontAt(event.x, event.y), house) : null;
 		case "feud":
-			return { tone: "warning", text: t("news.feud") };
+			return { tone: "warning", text: t("news.feud", { house }) };
 		case "decay":
 			return {
 				tone: "warning",
 				text:
 					event.a > 0
 						? t("news.decaySoon", { minutes: Math.round(event.a / 60) })
-						: t("news.decay"),
+						: t("news.decay", { house }),
 			};
 		case "hungry":
 			return own ? { tone: "warning", text: t("news.hungry") } : null;
@@ -126,7 +135,8 @@ function describe(
 		case "noWay":
 			return own ? { tone: "warning", text: t("reason.unreachable") } : null;
 		case "wallLost": {
-			if (!own) return { tone: "success", text: t("news.enemyWallLost") };
+			if (!own)
+				return { tone: "success", text: t("news.enemyWallLost", { house }) };
 			const part = WALL_PARTS[event.a] ?? "wall";
 			const name = part === "palisadeGate" ? "gate" : part;
 			return { tone: "warning", text: t(`news.wallLost.${name}`) };
@@ -199,12 +209,17 @@ function describeSiege(
 	}
 }
 
-function describeAttack(front: Front): { tone: Tone; text: string } {
+function describeAttack(
+	front: Front,
+	house: string,
+): { tone: Tone; text: string } {
 	if (front === "field") return { tone: "info", text: t("news.fight") };
 	const isCastle = front === "castle";
 	return {
 		tone: "warning",
-		text: t(isCastle ? "news.castleAttacked" : "news.underAttack"),
+		text: isCastle
+			? t("news.castleAttacked")
+			: t("news.underAttack", { house }),
 	};
 }
 
@@ -219,11 +234,13 @@ export class News {
 	constructor(
 		private readonly frontAt: FrontAt = () => "town",
 		private readonly isAtGate: IsAtGate = () => false,
+		private readonly foe: House = STANDARD_HOUSES.foe,
 	) {}
 
 	add(events: readonly GameEvent[], now: number): void {
+		const foe = houseName(this.foe);
 		for (const event of events) {
-			const news = describe(event, this.frontAt, this.isAtGate);
+			const news = describe(event, this.frontAt, this.isAtGate, foe);
 			if (!news) continue;
 			if (event.kind === "underAttack" && news.tone === "info") {
 				if (now - this.lastFight < FIELD_PAUSE_MS) continue;
@@ -277,8 +294,21 @@ export class News {
 	advise(text: string, now: number): void {
 		const until = now + SHOWN_MS.warning;
 		const message: Message = { tone: "info", text, place: null, until };
-		if (this.current(now)) this.waiting.push({ message, since: now });
+		const shown = this.current(now);
+		if (shown && !shown.saying) this.waiting.push({ message, since: now });
 		else this.message = message;
+	}
+
+	/** Lets a house speak if nothing else is shown or waits. Returns whether it did. */
+	say(
+		text: string,
+		saying: NonNullable<Message["saying"]>,
+		now: number,
+	): boolean {
+		if (this.current(now)) return false;
+		const until = now + SHOWN_MS.warning;
+		this.message = { tone: "info", text, place: null, until, saying };
+		return true;
 	}
 
 	/** A warning that comes only once. */

@@ -70,6 +70,8 @@ Der Task gilt erst als fertig, wenn alle Punkte erfüllt und durch Tests oder ei
 
 - **Aus Task_07 (2026-12-25):** Kartenbild für die Lobby: `preview({ seed, land })` und `paintLand(map, map.starts)` (`src/ui/land-paint.ts`). Es fehlen Farben für Platz 3 und 4.
 
+- **Aus Task_16 (2026-12-30):** `paintLand` wurde entfernt, weil es niemand benutzte; das Kartenbild braucht jetzt immer die Häuser (`src/ui/land-paint.ts`). Wappen und Farben aller vier Häuser sind im Spiel, jedes Haus gibt es nur einmal je Partie (`src/ui/houses.ts`).
+
 Taskspezifische Informationen während der Arbeit hier festhalten. Taskübergreifendes gehört in `Roadmap/README.md`.
 
 ## Abschluss-Checkliste

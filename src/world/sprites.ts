@@ -7,6 +7,7 @@ import { ShaderMaterial } from "@babylonjs/core/Materials/shaderMaterial";
 import { RawTexture } from "@babylonjs/core/Materials/Textures/rawTexture";
 import { Mesh } from "@babylonjs/core/Meshes/mesh";
 import type { Scene } from "@babylonjs/core/scene";
+import type { Houses } from "../sim/protocol";
 import { Batch } from "./batch";
 import { drawAtlas, SPRITES, type SpriteName } from "./sprite-atlas";
 
@@ -189,8 +190,11 @@ export interface SpriteLayers {
 	overlay: SpriteLayer;
 }
 
-export async function createSprites(scene: Scene): Promise<SpriteLayers> {
-	const { width, height, pixels } = await drawAtlas();
+export async function createSprites(
+	scene: Scene,
+	houses: Houses,
+): Promise<SpriteLayers> {
+	const { width, height, pixels } = await drawAtlas(houses);
 	const atlas = RawTexture.CreateRGBATexture(
 		pixels,
 		width,

@@ -1,6 +1,6 @@
 /** All flat signs in one picture, drawn once at the start. */
 
-import type { TroopKind } from "../sim/protocol";
+import type { House, Houses, TroopKind } from "../sim/protocol";
 import { fractalNoise } from "./noise";
 
 const SIZE = 1024;
@@ -95,7 +95,13 @@ const BLOCKED = "#9c3228";
 const WOAD = "#27496d";
 const WOAD_DARK = "#13283d";
 const MADDER = "#8e2a23";
-const TINCTURES = ["#27496d", "#8e2a23"] as const;
+/** Fields of the crests, as the tokens `--house-…`. */
+const TINCTURES: Record<House, string> = {
+	garbenau: "#3f5b2e",
+	sturmhut: "#8e2a23",
+	binsenfurt: "#27496d",
+	quendelstein: "#e3ded2",
+};
 
 type Pen = CanvasRenderingContext2D;
 
@@ -125,6 +131,13 @@ function shieldPath(pen: Pen): void {
 
 export function signOf(kind: TroopKind, owner: number): SpriteName {
 	return `${kind}${owner === 0 ? 0 : 1}`;
+}
+
+/** What a side carries. */
+interface Arms {
+	house: House;
+	/** `null` while its file is missing. */
+	crest: CanvasImageSource | null;
 }
 
 const TROOP_SIGNS: Record<TroopKind, (pen: Pen) => void> = {
@@ -197,12 +210,7 @@ const TROOP_SIGNS: Record<TroopKind, (pen: Pen) => void> = {
 	},
 };
 
-function drawSign(
-	pen: Pen,
-	troop: TroopKind,
-	house: 0 | 1,
-	crest: CanvasImageSource | null,
-): void {
+function drawSign(pen: Pen, troop: TroopKind, { house, crest }: Arms): void {
 	pen.save();
 	pen.translate(8, 4);
 	pen.scale(112 / 240, 112 / 240);
@@ -533,28 +541,29 @@ function drawCloud(
 
 function drawAll(
 	pen: Pen,
-	crests: readonly (CanvasImageSource | null)[],
+	arms: readonly [Arms, Arms],
 	icons: readonly (CanvasImageSource | null)[],
 ): Record<SpriteName, () => void> {
 	const ringOf = (radius: number) => () => pen.arc(128, 128, radius, 0, 7);
-	const sign = (troop: TroopKind, house: 0 | 1) => () =>
-		drawSign(pen, troop, house, crests[house] ?? null);
-	const shield = (house: 0 | 1) => () => {
+	const sign = (troop: TroopKind, side: 0 | 1) => () =>
+		drawSign(pen, troop, arms[side]);
+	const shield = (side: 0 | 1) => () => {
+		const { house, crest } = arms[side];
 		pen.scale(0.6, 0.6);
 		shieldPath(pen);
 		pen.fillStyle = TINCTURES[house];
 		pen.fill();
-		const crest = crests[house];
 		if (crest) pen.drawImage(crest, 0, 0, 240, 280);
 		shieldPath(pen);
-		pen.strokeStyle = CHALK;
+		// The light field would melt into a light edge.
+		pen.strokeStyle = house === "quendelstein" ? INK : CHALK;
 		pen.lineWidth = 7;
 		pen.stroke();
 	};
-	const cloth = (house: 0 | 1) => () => {
+	const cloth = (side: 0 | 1) => () => {
+		const { house, crest } = arms[side];
 		pen.fillStyle = TINCTURES[house];
 		pen.fillRect(0, 0, 192, 128);
-		const crest = crests[house];
 		// Field of the crest without its edge.
 		if (crest) {
 			pen.translate(96, 62);
@@ -794,10 +803,6 @@ const ICON_FILES = [
 	"images/icons/welt-brand.svg",
 	"images/icons/siege-bees.svg",
 ];
-const CREST_FILES = [
-	"images/icons/crest-binsenfurt.svg",
-	"images/icons/crest-sturmhut.svg",
-] as const;
 
 /** `null` if the file is missing: the shield then shows its color only. */
 async function loadCrest(file: string): Promise<HTMLImageElement | null> {
@@ -812,20 +817,25 @@ async function loadCrest(file: string): Promise<HTMLImageElement | null> {
 	}
 }
 
+const armsOf = async (house: House): Promise<Arms> => ({
+	house,
+	crest: await loadCrest(`images/icons/crest-${house}.svg`),
+});
+
 /** Pixels from the top, colors multiplied by their alpha. */
-export async function drawAtlas(): Promise<{
+export async function drawAtlas({ own, foe }: Houses): Promise<{
 	width: number;
 	height: number;
 	pixels: Uint8Array<ArrayBuffer>;
 }> {
-	const crests = await Promise.all(CREST_FILES.map(loadCrest));
+	const arms = await Promise.all([armsOf(own), armsOf(foe)]);
 	const canvas = document.createElement("canvas");
 	canvas.width = WIDTH;
 	canvas.height = SIZE;
 	const pen = canvas.getContext("2d", { willReadFrequently: true });
 	if (!pen) throw new Error("No 2D canvas");
 	const icons = await Promise.all(ICON_FILES.map(loadCrest));
-	const drawings = drawAll(pen, crests, icons);
+	const drawings = drawAll(pen, arms, icons);
 	for (const [name, [x, y, w, h]] of Object.entries(PLACES)) {
 		pen.save();
 		pen.translate(x, y);

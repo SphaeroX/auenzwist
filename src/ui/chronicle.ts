@@ -1,5 +1,12 @@
 import { t } from "../i18n";
-import { type GameEvent, HUMAN, type Snapshot } from "../sim/protocol";
+import {
+	type GameEvent,
+	type House,
+	HUMAN,
+	type Snapshot,
+	STANDARD_HOUSES,
+} from "../sim/protocol";
+import { houseName } from "./houses";
 import type { FrontAt } from "./news";
 
 const LOW_MOOD = 40;
@@ -8,7 +15,8 @@ type TurningPoint =
 	"firstSquad" | "feud" | "attack" | "hungry" | "decay" | "over";
 
 function turningPoint(event: GameEvent): TurningPoint | null {
-	if (event.kind === "feud") return "feud";
+	// The letter tells it first; without one the first announcement does.
+	if (event.kind === "feud" || event.kind === "feudLetter") return "feud";
 	if (event.kind === "decay") return event.a > 0 ? null : "decay";
 	if (event.owner !== HUMAN) return null;
 	if (event.kind === "squadReady") return "firstSquad";
@@ -25,12 +33,20 @@ export class Chronicle {
 	private attackedWithoutSquads = false;
 	private last: Snapshot | null = null;
 
-	constructor(private readonly frontAt: FrontAt = () => "town") {}
+	constructor(
+		private readonly frontAt: FrontAt = () => "town",
+		private readonly foe: House = STANDARD_HOUSES.foe,
+	) {}
 
 	add(snapshot: Snapshot): void {
 		this.last = snapshot;
 		const mood = snapshot.players[HUMAN]?.mood ?? 100;
 		this.lowestMood = Math.min(this.lowestMood, mood);
+		// It may have come before the match was loaded.
+		const { letter } = snapshot;
+		if (letter && letter.from !== HUMAN && !this.points.has("feud")) {
+			this.points.set("feud", letter.arrivedTick);
+		}
 		for (const event of snapshot.events) {
 			const point = turningPoint(event);
 			const isFar =
@@ -63,7 +79,9 @@ export class Chronicle {
 		else if (this.residentsLeft > 0 && mood < LOW_MOOD) {
 			found.push(t("end.bad.left", { amount: this.residentsLeft, mood }));
 		}
-		if (this.attackedWithoutSquads) found.push(t("end.bad.noSquads"));
+		if (this.attackedWithoutSquads) {
+			found.push(t("end.bad.noSquads", { house: houseName(this.foe) }));
+		}
 		if (this.buildingsLost > 0) {
 			found.push(t("end.bad.buildings", { amount: this.buildingsLost }));
 		}

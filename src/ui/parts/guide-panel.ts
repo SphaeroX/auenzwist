@@ -22,11 +22,16 @@ export function guidePanel(match: Match): VNode | null {
 				? t("guide.advice")
 				: t("guide.title", { step: guide.step, total: guide.total }),
 		),
-		h("h2", { class: "title-sm" }, t(`guide.${topic}.title`)),
+		h(
+			"h2",
+			{ class: "title-sm" },
+			t(`guide.${topic}.title`, { house: match.foeName }),
+		),
 		h(
 			"p",
 			{ class: "body" },
 			t(`guide.${topic}.text`, {
+				house: match.foeName,
 				squads: guide.squads,
 				army: ARMY,
 				build: key("openBuild"),

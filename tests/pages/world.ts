@@ -3,6 +3,7 @@
  * `quality=low|medium|high|auto`, `x`, `y`, `zoom`, `angle`, `marks=1`, `allowed=1`, `razed=<id>`, `burning=<id>`, `castle=4|8` (edge in tiles), `crowd=<figures>`.
  */
 
+import { STANDARD_HOUSES } from "../../src/sim/protocol";
 import { createWorldView } from "../../src/world/create-view";
 import type { Quality, WorldView } from "../../src/world/view";
 import { createMap, createSnapshot, definitions } from "./world-scene";
@@ -39,6 +40,7 @@ const view = await createWorldView({
 	canvas,
 	map: createMap(),
 	definitions,
+	houses: STANDARD_HOUSES,
 	quality: (query.get("quality") ?? "auto") as Quality | "auto",
 	...(path === "webgpu" || path === "webgl2" ? { path } : {}),
 	onError: fail,
