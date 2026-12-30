@@ -2,6 +2,10 @@
 
 **Raise a castle, feed your people, take the river.** A medieval castle-building strategy game in 3D that runs in the browser.
 
+### [▶ Play the demo in your browser](https://sphaerox.github.io/auenzwist/)
+
+Free, no account, nothing to install. Made for a computer with mouse and keyboard; the game is in German.
+
 [![Teaser: scenes from the game](docs/media/teaser.webp)](docs/media/teaser.mp4?raw=true)
 
 _Every scene is recorded in the running game. Click the picture to download the video in full HD with sound (10 MB)._
@@ -22,7 +26,7 @@ Two noble houses share one river valley. You start with a castle, a handful of p
 
 ## Status
 
-Auenzwist (a working title) is in active development. A complete match against the computer is playable when you run the game yourself. There is no public version to play online yet, and the game is currently in **German only**.
+Auenzwist (a working title) is in active development. A complete match against the computer is playable in the [demo](https://sphaerox.github.io/auenzwist/), which always shows the latest tested version. The game is currently in **German only**.
 
 Still to come: saving and loading matches from the menu, research, seasons, rumours, floods, online matches for up to four players and a conquest map. The [roadmap](Roadmap/README.md) (in German) shows where things stand.
 
