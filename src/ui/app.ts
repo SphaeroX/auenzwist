@@ -8,7 +8,9 @@ import {
 	STANDARD_HOUSES,
 	type Ways,
 } from "../sim/protocol";
+import { createAudioRoom } from "../sound/audio-room";
 import { createBattleSound } from "../sound/battle-sound";
+import { createMusic } from "../sound/music";
 import { SoundSettings } from "../sound/sound-settings";
 import { createWorldView } from "../world/create-view";
 import { finishSlowly } from "../world/steps";
@@ -286,10 +288,16 @@ async function runMatch(
 		showsWayField: wayField,
 		showsTownPlan: townPlan,
 	});
-	const sound = createBattleSound(settings.sound);
+	const room = createAudioRoom(
+		() => settings.sound.isOn,
+		() => settings.sound.isMusicOn,
+	);
+	const sound = createBattleSound(settings.sound, room);
+	const music = createMusic(settings.sound, room, seed);
 	const stopSnapshots = sim.onSnapshot((snapshot) => {
 		world.setSnapshot(snapshot, now());
 		sound.hear(snapshot, world.camera());
+		music.hear(snapshot, now());
 	});
 	const stopWays = sim.onWays((ways) => world.setWays?.(ways));
 	const stopWalls = sim.onWalls((walls) => {
@@ -309,7 +317,11 @@ async function runMatch(
 	resized.observe(canvas);
 	document.addEventListener(
 		"visibilitychange",
-		() => match.setHidden(document.hidden),
+		() => {
+			match.setHidden(document.hidden);
+			// No picture is drawn any more that would silence it.
+			music.update(match.isHalted, now());
+		},
 		{ signal },
 	);
 	// After a click with the mouse the keys belong to the world again.
@@ -332,6 +344,7 @@ async function runMatch(
 		last = time;
 		world.render(time);
 		hud.render(time);
+		music.update(match.isHalted, time);
 	};
 	for (const page of root.querySelectorAll(":scope > .azs-menu")) page.remove();
 	frame();
@@ -344,6 +357,7 @@ async function runMatch(
 		input.dispose();
 		stopSnapshots();
 		sound.dispose();
+		music.dispose();
 		stopWays();
 		stopWalls();
 		stopSiege();

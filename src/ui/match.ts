@@ -2194,8 +2194,13 @@ export class Match {
 
 	// ---------- Time and dialogs ----------
 
+	/** By the player or by a window that waits for him. */
+	get isHalted(): boolean {
+		return this.paused || this.dialog !== null;
+	}
+
 	private applySpeed(): void {
-		const still = this.paused || this.hidden || this.dialog !== null;
+		const still = this.isHalted || this.hidden;
 		const speed = still ? "paused" : this.speed;
 		if (speed !== this.sentSpeed) this.sim.setSpeed(speed);
 		this.sentSpeed = speed;
