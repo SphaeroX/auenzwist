@@ -5,6 +5,7 @@
 pub mod assault;
 mod buildings;
 pub mod checksum;
+mod claims;
 mod combat;
 mod construction;
 pub mod data;
@@ -26,6 +27,7 @@ pub mod path;
 mod places;
 mod reinforce;
 mod relief;
+pub mod rights;
 pub mod river_net;
 pub mod rng;
 mod roads;

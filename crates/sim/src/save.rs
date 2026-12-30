@@ -51,6 +51,7 @@ pub enum Part {
     Map,
     /// Step, winner, chance, second computer, letter of the feud and next id.
     Core,
+    /// With their market rights behind them as soon as there is something to tell.
     Players,
     /// With the lines players laid out, then wares, market and rafts, then walls if there are any.
     Buildings,
@@ -122,7 +123,8 @@ impl Checksums {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Difference {
     pub part: Part,
-    /// Place in the list of the part. Soldiers come after the squads, lines after the buildings,
+    /// Place in the list of the part. Market rights come after the players as one entry,
+    /// soldiers after the squads, lines after the buildings,
     /// wares, market and rafts as one entry after the lines, then all walls as one entry.
     pub entry: usize,
     /// The entry in both matches, `None` if the list is shorter there.
@@ -202,13 +204,15 @@ impl Sim {
     fn parts(&self) -> [Vec<i32>; 7] {
         let mut squads = self.squads.words();
         self.soldiers.write(&mut squads);
+        let mut players = self.players.words();
+        self.rights.write(&mut players);
         let mut buildings = self.buildings.words();
         self.stretches.write(&mut buildings);
         self.trade.write(&mut buildings);
         self.walls.write(&mut buildings);
         [
             self.core().words(),
-            self.players.words(),
+            players,
             buildings,
             self.workers.words(),
             squads,
@@ -302,6 +306,7 @@ impl Sim {
             .ok_or(SaveProblem::OtherMap)?;
 
         let core = Core::from_words(core)?;
+        let (players, rights) = Stored::from_words(players)?;
         let (buildings, (stretches, (trade, walls))) = Stored::from_words(buildings)?;
         let (squads, soldiers) = Stored::from_words(squads)?;
         let (waiting, log): (Vec<Waiting>, Vec<TimedCommand>) = Stored::from_words(orders)?;
@@ -320,7 +325,8 @@ impl Sim {
             map_sum: setup.map_sum,
             tick: core.tick,
             winner: core.winner,
-            players: Stored::from_words(players)?,
+            players,
+            rights,
             buildings,
             stretches,
             trade,
@@ -442,6 +448,7 @@ impl Sim {
             && is_opponent_sound
             && is_rival_sound
             && self.is_letter_sound()
+            && self.is_rights_sound()
             && are_orders_sound
     }
 }
@@ -488,11 +495,16 @@ pub fn differences(a: &Sim, b: &Sim) -> Vec<Difference> {
         found.entry += a.buildings.len() + a.stretches.len() + 1;
         Some(found)
     });
+    let players = first_difference(Part::Players, &a.players, &b.players).or_else(|| {
+        let mut found = first_difference(Part::Players, &[a.rights], &[b.rights])?;
+        found.entry += a.players.len();
+        Some(found)
+    });
     let map = |sim: &Sim| [((sim.seed, sim.land), sim.map_sum)];
     [
         first_difference(Part::Map, &map(a), &map(b)),
         first_difference(Part::Core, &[a.core()], &[b.core()]),
-        first_difference(Part::Players, &a.players, &b.players),
+        players,
         buildings,
         first_difference(Part::Workers, &a.workers, &b.workers),
         squads,

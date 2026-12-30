@@ -41,6 +41,11 @@ impl<'a> Reader<'a> {
         self.words.len()
     }
 
+    /// The word that `word` would take.
+    pub fn next(&self) -> Option<i32> {
+        self.words.first().copied()
+    }
+
     pub fn is_empty(&self) -> bool {
         self.words.is_empty()
     }

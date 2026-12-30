@@ -451,3 +451,59 @@ Wird trotzdem ein bestehender Test rot und ist er selbst falsch: anhalten und di
 - Probespiel auf der Demo-Seite und Rückmeldung
 - Kampfgeräusche und Musik anhören
 - Impressum, Datenschutz, Lizenz
+
+## 13. Abweichungen beim Bauen
+
+Vom Agenten entschieden (Auftrag vom 2026-12-25).
+
+**Zu 2, Marktrechte:**
+
+- Baut der Computer heute auf Märkten? In 48 Partien zu höchstens 30 Minuten (36 auf 128, 12 auf 256 Feldern, alle Stufen, zwei Computer mit Häusern) kein einziges Mal, weder Gebäude noch Mauer. Steht aber ein Lagerhaus neben einem Markt, setzte er vor dem Verbot Gebäude darauf. R14 prüft deshalb genau diese Lage.
+- Das Bauverbot für Mauern steht in `look_at` (`lines.rs`), nicht in `walls.rs`: Dort läuft jede gezogene Linie durch, auch die Palisade des Computers. Tor und Turm entstehen nur in stehenden Mauern.
+- "Fehdebrief da" heißt auch: Eine Partie mit Häusern, aber ohne Computer kennt keine Marktrechte, weil dort niemand den Brief schreibt.
+- `sim_market_rights` (2.4) und `rights_recording.rs` folgen wie in Abschnitt 9 vorgesehen mit Bauabschnitt 3.
+
+**Zu 3, Computer und Marktrechte:**
+
+- **4 statt 3 Trupps bleiben daheim.** Die Grenze aus 3.3 war mit 3 überschritten: Duelle auf "mittel" 39 statt 35 Minuten (36 Partien). Mit 4 sind alle drei Bedingungen eingehalten. Zahlen in `docs/demo.md`.
+- **Gezählt werden bereite Trupps,** also `ready_squads` mit `is_fit`, nicht alle daheim.
+- **"Der nächste Markt" ist der nächste in Luftlinie.** Das spart je Trupp drei Wegsuchen.
+- **Auch beim Eingreifen geht nur ein Trupp je Denkschritt los,** der zweite einen Denkschritt später.
+- **Eine Fehde wird nur vorgezogen, wenn der Gegner alle drei Rechte hält,** nicht beim eigenen Streben. Nur dann droht der Sieg durch Zumauern.
+- **"leicht" bricht ab, sobald der Gegner nicht mehr alle drei hält.** Sonst nähme der zweite Trupp noch ein weiteres Recht, das wäre Streben.
+- **Schalter `claims_markets` in `data.rs`,** weil dort alle Unterschiede der Stufen stehen.
+- **`posts` belegt ohne Einträge kein Wort.** Partien ohne Häuser verlaufen genau wie vor den Marktrechten: in 9 Partien (3 Landgrößen, 3 Stufen, bis Minute 25) alle Prüfsummen gleich.
+
+**Zu 3, nach der Gegenprüfung (Zäune um Märkte):**
+
+- **Fehler behoben:** Mauern sind ab 4 Feldern Abstand erlaubt, und `MOVE` führt dann vor den Zaun und meldet Erfolg. Der Computer blieb dort stehen, und ein Zaun um den nächsten Markt genügte für den Sieg. Jetzt zählt ein Markt nur als erreichbar, wenn der Platz des Trupps innerhalb der 5 Felder der Regel liegt.
+- **Er schlägt Zäune ein,** wenn der Gegner alle drei Rechte hält und kein Markt offen ist. Die vorgezogene Fehde aus 3.1 allein genügte nicht, denn sie gilt der Burg: Mit Zäunen um alle drei Märkte siegte der Spieler trotzdem. Das ist eine Abweichung von "nur über `MOVE`" in 3.1. Beim eigenen Streben lässt er Zäune in Ruhe.
+- **Aufgehalten** ist, wer untätig 5 statt 4 Felder oder weiter vom Markt steht, dieselbe Grenze wie in der Regel.
+- **Dicht am Zaun zählt als am Markt:** Wer einen Zaun im Abstand 4 angreift, steht näher als 5 Felder und nimmt das Recht schon dabei ein. Das folgt aus der Regel und gilt für beide Seiten.
+- **Zahlen** in `docs/demo.md`, Tests in `tests/sim/rights_fence.rs`.
+
+**Zu 7.1, Ton-Worker:**
+
+- Der Worker startet mit der ersten Eingabe bei eingeschaltetem Ton, nicht schon mit der Partie. Wer den Ton ausschaltet, rechnet nichts. Nach der letzten Welle wird er beendet.
+- Er rechnet bisher nur die 56 Wellen der Kampfgeräusche. Die Töne der Musik kommen mit 7.2 dazu (`FromRenderer` in `renderer.ts` um eine Art erweitern, vor `done` senden).
+- `createBattleSound` legt den Raum der Partie selbst an, wenn keiner übergeben wird, `app.ts` blieb deshalb unverändert. Für die Musik den Raum in `app.ts` anlegen und beiden geben. `isWanted` muss dann auch die Musik berücksichtigen.
+- `sound.spec.ts` prüft zusätzlich die Partie ohne Worker: still, aber spielbar.
+
+**Zu 7.2 bis 7.5, Musik:**
+
+- **Eigener Worker für die Töne** (`tone-render-worker.ts`) statt desselben. `sound-renderer.test.ts` verlangt vom ersten Worker genau 56 Wellen und danach das Ende. Außerdem rechnet so niemand, was er ausgeschaltet hat.
+- **42 statt 41 Töne:** Der Bordun braucht zwei Wellen, eine auf D und eine mit Quinte. Zusammen 8,5 MB, auf dem Laptop in Node in 1,1 s gerechnet.
+- **Musik beginnt erst mit allen Tönen,** sonst klänge sie löchrig. `take` gibt jeden Ton nur einmal her, damit er nicht doppelt im Speicher liegt.
+- **Notenplan je Takt:** Ein ganzer Takt wird vergeben, sobald sein Anfang weniger als 1,5 s entfernt ist. Den Wechsel hört man deshalb höchstens 4 s nach dem Anlass, kurz nach einem anderen Wechsel höchstens 6,5 s.
+- **Nach dem Partieende** ist es sofort ruhig, ohne die 30 s. Jedes Stück setzt nach einer Pause am Anfang eines Abschnitts wieder ein.
+- **Beide Takte dauern 2,5 s** (3/4 bei 72, 4/4 bei 96), daher passt jeder Wechsel auf das Taktende.
+- **Schnittstelle für Abschnitt 8:** `SoundSettings` mit `isMusicOn`, `musicVolume`, `toggleMusic()` und `setMusicVolume()`. Für Abschnitt 3: `Music.foeHoldsAllRights` setzen, sobald `sim_market_rights` da ist.
+- **Gemessen** an je 60 s, ohne Lautstärkeregler: ruhig -20,7 LUFS, angespannt -19,4 LUFS, Spitze -2,8 und -2,3 dBFS, nichts übersteuert, keine Stille, jeder Ton beginnt und endet bei 0. Über 10 Startwerte zu je 170 s liegt die Spitze bei voller Lautstärke bei 0,71 (gemessen mit Faktor 0,9 und vor der Änderung der zweiten Stimme, siehe unten).
+
+**Zu 7, nach der Gegenprüfung:**
+
+- **Volle Lautstärke der Musik ist 0,75 statt 0,9.** Beide Regler auf 100 kamen zusammen in 2 von 24 Läufen auf 1,01 (je 30 s in Chrome gerechnet, Kampf nachgestellt), mit 0,75 höchstens auf 0,95. Bei der Vorgabe 40 ist die Musik damit 1,6 dB leiser.
+- **Zweite Stimme des ruhigen Stücks neu gesetzt,** wo sie unter der Laute, auf demselben Ton oder einen Halbton daneben lag oder in Quinten mitging (Abschnitte 1, 2 und 4). Verzierungen der Laute dürfen sie kurz berühren.
+- **Ein Stück setzt auch nach einem kurzen Wechsel** und nach einer Bildlücke mitten im Wechsel mit dem nächsten Abschnitt fort. Vorher begann es dann von vorn.
+- **Das angespannte Stück wiederholt sich alle 40 s.** So geplant (2 Abschnitte), deshalb unverändert. Bei langer Belagerung könnte es eintönig werden; das muss ein Mensch hören.
+- **Zu entscheiden:** Wer vor der Musik den Ton ausgeschaltet hatte, hört sie trotzdem (7.4: "Anfangs an"; `sound-music-settings.test.ts` legt es fest). Vorschlag: Einträge ohne die Felder der Musik übernehmen `on`. Vor dem Veröffentlichen klären und den Schalter aus Abschnitt 8 einbauen.

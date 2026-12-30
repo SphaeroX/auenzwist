@@ -79,7 +79,10 @@ impl Sim {
         if terrain().any(Terrain::is_wet) {
             return Err(Reason::NotOnWater);
         }
-        if terrain().any(|terrain| terrain != Terrain::Grass) || self.is_occupied(x, y, size) {
+        if terrain().any(|terrain| terrain != Terrain::Grass)
+            || self.is_on_market(x, y, size)
+            || self.is_occupied(x, y, size)
+        {
             return Err(Reason::Blocked);
         }
         if self.map.slope(x, y, size) > MAX_SLOPE_PER_TILE * size {

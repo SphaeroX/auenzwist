@@ -2,6 +2,7 @@
 //! at what a human sees; `tests/sim/town.rs` keeps watch over both. Its town: `town.rs`.
 
 use crate::assault::{HOPELESS_ODDS, Host, odds};
+use crate::claims::Posts;
 use crate::data::{
     COINS, Difficulty, EventKind, FEUD_NOTICE, Formation, Goods, IRON, Kind, MINUTE, OpponentData,
     Order, Reason, SECOND, Troop, Ware, command,
@@ -34,6 +35,8 @@ pub struct Opponent {
     trained: i32,
     /// Whether the campaign has begun to storm the castle.
     storms: bool,
+    /// Who went to win or to keep the right of a market.
+    pub(crate) posts: Posts,
     /// How much he likes rams, see `assault::prefers_ram`. Nobody does at present: against stone
     /// walls the computer won less often with them, `docs/research/Task_16-opponent-war.md`, 15.
     pub ram: Option<i32>,
@@ -51,6 +54,7 @@ stored!(Opponent {
     unsent,
     trained,
     storms,
+    posts,
     ram,
     town,
 });
@@ -80,6 +84,7 @@ impl Opponent {
             unsent: Vec::new(),
             trained: 0,
             storms: false,
+            posts: Posts::default(),
             ram: None,
             town: Memory::default(),
         })
@@ -100,6 +105,7 @@ impl Opponent {
             && self.rally.is_none_or(|(place, until)| {
                 inside.contains(&place.x) && inside.contains(&place.y) && is_by(until, LONGEST_WAIT)
             })
+            && self.posts.is_sound()
             && self.town.is_sound(tick)
     }
 
@@ -152,6 +158,7 @@ impl Opponent {
         }
         self.fortify(sim);
         self.defend(sim);
+        self.claim_markets(sim);
         self.return_home(sim);
         self.withdraw(sim);
         self.lead_campaign(sim);
@@ -577,12 +584,15 @@ impl Opponent {
     fn squads_at_home(&self, sim: &Sim) -> Vec<i32> {
         sim.squads
             .iter()
-            .filter(|squad| squad.owner == self.player && !self.campaign.contains(&squad.id))
+            .filter(|squad| {
+                let is_away = self.campaign.contains(&squad.id) || self.posts.has(squad.id);
+                squad.owner == self.player && !is_away
+            })
             .map(|squad| squad.id)
             .collect()
     }
 
-    fn ready_squads(&self, sim: &Sim) -> Vec<i32> {
+    pub(crate) fn ready_squads(&self, sim: &Sim) -> Vec<i32> {
         const READY_MORALE: i32 = 60;
         let mut ready = self.squads_at_home(sim);
         ready.retain(|&id| {
@@ -592,6 +602,11 @@ impl Opponent {
             })
         });
         ready
+    }
+
+    /// The next feud may be announced from now on. Its patience has begun as well.
+    pub(crate) fn hurry_feud(&mut self, sim: &Sim) {
+        self.next_feud = self.next_feud.min(sim.tick);
     }
 
     fn announce_feud(&mut self, sim: &mut Sim) {
@@ -902,7 +917,7 @@ fn power(sim: &Sim, squad: &Squad) -> i32 {
 }
 
 /// At least half of the men are there.
-fn is_fit(sim: &Sim, id: i32) -> bool {
+pub(crate) fn is_fit(sim: &Sim, id: i32) -> bool {
     sim.squad(id)
         .is_some_and(|squad| sim.members(id).len() as i32 * 2 >= squad.kind.data().figures)
 }
@@ -914,6 +929,6 @@ fn is_attacking(sim: &Sim, id: i32) -> bool {
 }
 
 /// Too few to count as a squad. They still march along, so the houses get free again.
-fn is_remnant(sim: &Sim, squad: i32) -> bool {
+pub(crate) fn is_remnant(sim: &Sim, squad: i32) -> bool {
     sim.members(squad).len() < FEWEST_MEN
 }

@@ -130,6 +130,13 @@ impl Opponent {
         men as i64 * archer_fire() + sim.fire_from_buildings(self.player(), place)
     }
 
+    /// Sends a squad against the wall that shuts a place off.
+    pub(crate) fn break_way(&self, sim: &mut Sim, id: i32, place: Point) -> bool {
+        let at = sim.squad_index(id);
+        let piece = at.and_then(|at| sim.breach_towards(at, place));
+        piece.is_some_and(|piece| self.order_breach(sim, id, piece))
+    }
+
     /// Archers shoot at whoever stands above the place, the others strike.
     fn order_breach(&self, sim: &mut Sim, id: i32, piece: i32) -> bool {
         let shoots = |squad: &Squad| squad.kind.data().shoots;
@@ -160,17 +167,14 @@ impl Opponent {
         if sim.hostile_walls(self.player()).next().is_none() {
             return;
         }
-        let at_wall: Vec<i32> = self
-            .campaign()
-            .iter()
-            .copied()
-            .filter(|&id| {
-                sim.squad(id).is_some_and(|squad| {
-                    squad.order == Order::Attack && matches!(squad.goal, Some(Foe::Wall(_)))
-                })
+        let is_at_wall = |id: &i32| {
+            sim.squad(*id).is_some_and(|squad| {
+                squad.order == Order::Attack && matches!(squad.goal, Some(Foe::Wall(_)))
             })
-            .collect();
-        for &id in &at_wall {
+        };
+        let at_wall: Vec<i32> = self.campaign().iter().copied().filter(is_at_wall).collect();
+        let at_fence: Vec<i32> = self.posts.squads().filter(is_at_wall).collect();
+        for &id in at_wall.iter().chain(&at_fence) {
             if let Some(foe) = self.sally_at(sim, id) {
                 self.order(sim, command::ATTACK_SQUAD, id, foe, 0);
             }

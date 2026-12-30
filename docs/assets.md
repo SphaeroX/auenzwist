@@ -32,7 +32,7 @@ Alle Bilder sind für Auenzwist selbst gemacht. Es sind keine fremden Vorlagen, 
 
 Holzfäller, Fischer, Schenke, Mühle und Waffenhaus stammen aus den abgenommenen Entwürfen; das Waffenhaus nutzt das Bild der Schmiede. Burg, Wohnhaus, Steinbruch, Eisengrube, Garten, Lagerhaus und Wachturm wurden mit denselben Modellen und demselben Licht neu gerendert. Ihre Einstellungen für Ausschnitt und Größe liegen noch nicht in `render-source`.
 
-Tondateien gibt es keine: Die Kampfgeräusche rechnet `src/sound/voices.ts` beim ersten Gebrauch aus Rauschen und Schwingungen.
+Tondateien gibt es keine: Die Kampfgeräusche rechnet `src/sound/voices.ts` nach der ersten Eingabe in einem Worker aus Rauschen und Schwingungen. Die Musik ist für Auenzwist komponiert (`src/sound/pieces.ts`), keine überlieferten Melodien; ihre Töne rechnet `src/sound/tones.ts` ebenso.
 
 Die Spielwelt braucht keine Bilddateien: Modelle und Oberflächen entstehen beim Laden im Code (`src/world/`).
 

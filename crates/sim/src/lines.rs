@@ -207,6 +207,9 @@ impl Sim {
         if is_wall && (0..2).any(|owner| self.gate_tiles(owner).contains(&tile)) {
             return Err(Reason::Blocked);
         }
+        if is_wall && self.is_on_market(x, y, 1) {
+            return Err(Reason::Blocked);
+        }
         match self.wall_spot(player, line, tile) {
             Some(Spot::Blocked) => return Err(Reason::Blocked),
             Some(spot) => return Ok(spot),

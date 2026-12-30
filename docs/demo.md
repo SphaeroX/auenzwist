@@ -9,7 +9,43 @@ Auftrag des Nutzers vom 24.12.2026: selbständig weiterarbeiten, bis es eine ers
 - Karte: Neue Partien beginnen auf einem kleinen Land mit 128 x 128 Feldern (1 Feld = 4 m), aus einem Startwert erzeugt, siehe `docs/architecture.md`, "Simulation: Länder". Der Startwert steht auf der Startseite und lässt sich dort kopieren und eintragen. `?seed=7&size=256&seats=4` öffnet ein großes Land; es ist nur über die Adresse zu erreichen.
 - Das Land der ersten Demo hat 96 x 96 Felder und dient nur noch Tests und Messungen. Ein Fluss trennt beide Seiten, eine Brücke und zwei Furten führen hinüber. Beide Burgen haben Wald, Stein, Eisen und Ufer in ähnlicher Entfernung (Abweichung der Laufwege höchstens 25 %). Alle Übergänge sind von beiden Burgen aus erreichbar.
 - Du wählst auf der Startseite dein Haus und das deines Gegners; Vorgabe sind Binsenfurt und Sturmhut. "Zugelost" lost den Gegner bei jedem Start neu. Der Browser merkt sich die Wahl. Dein Haus ändert nur Name, Wappen und Farbe.
-- Sieg: Marktburg des Gegners zerstört. Niederlage: eigene Marktburg zerstört oder aufgegeben.
+- Sieg: Marktburg des Gegners zerstört oder alle drei Marktrechte insgesamt zehn Minuten gehalten. Niederlage: Der Gegner schafft eines davon, oder du gibst auf.
+- Marktrechte (vom Agenten entschieden, Auftrag vom 2026-12-25): Nach dem Frieden gewinnt ein Marktrecht, wer 45 Sekunden allein an einem Markt steht, mit einem Trupp ab 4 Mann, der nicht flieht und weniger als 5 Felder entfernt ist. Es bleibt ohne Wache, bis das andere Haus dasselbe schafft. Geht eines von dreien verloren, ruht die Frist. Auf einem Markt darf niemand Gebäude oder Mauern bauen, Wege schon. Die Regel gilt in der Simulation; Anzeige und Auswertung fehlen noch.
+- Computer und Marktrechte (vom Agenten entschieden, Auftrag vom 2026-12-25): Hältst du alle drei Rechte, schickt er auf jeder Stufe bis zu zwei Trupps zum nächsten Markt, auch wenn seine Burg bedroht ist. Einen eingezäunten Markt lässt er aus, solange ein anderer offen ist. Sind alle versperrt, geht er gegen den nächsten Zaun vor, und seine nächste Fehde kommt früher. Auf "mittel" und "schwer" greift er auch von selbst nach Rechten, aber nur, solange vier bereite Trupps daheim bleiben, auf "leicht" nie.
+
+  Nachweis (30.12.2026, `house_balance.rs` und `rights_balance.rs`). Vorher ist Commit 7856ab9 ohne Marktrechte. 36 Partien je Zeile auf 128 Feldern ab Startwert 1 700 000, Median in Minuten:
+
+  | Partie | Stufe | vorher | 3 daheim | 4 daheim (gewählt) |
+  |---|---|---|---|---|
+  | Computer gegen Computer | leicht | 51 | 51 | 51 |
+  | | mittel | 35 | 39 | 33 |
+  | | schwer | 40 | 40 | 39 |
+  | Aufbauer gegen Computer (Siege) | leicht | 17 (36) | 17 (36) | 17 (36) |
+  | | mittel | 23 (29) | 23 (29) | 23 (29) |
+  | | schwer | 37 (25) | 40 (24) | 36 (24) |
+  | Wer auffüllt (Siege) | mittel | 26 (29) | 26 (30) | 26 (28) |
+  | | schwer | 33 (15) | 33 (18) | 32 (16) |
+  | Anfänger (Siege) | mittel | 29 (21) | 30 (26) | 29 (18) |
+  | | schwer | 41 (7) | 37 (7) | 34 (6) |
+  | Spieler besetzt nur Märkte, stürmt nie (Siege) | leicht | 60 (0) | 47 (26) | 47 (26) |
+  | | mittel | 56 (0) | 57 (5) | 53 (11) |
+  | | schwer | 47 (0) | 56 (6) | 51 (11) |
+
+  Mit 3 daheim dauerten die Duelle auf "mittel" 4 Minuten länger, erlaubt sind 3. Deshalb gilt der Rückfallwert 4. Gegenprobe mit je 240 Duellen (1 700 010 bis 1 700 029): mittel 33, 36, 34 und schwer 35, 38, 36 Minuten (vorher, 3, 4 daheim). Die Marktrechte verkürzen Duelle also nicht. Mit 4 daheim wechselt ein Markt in diesen Duellen 1,2 mal je Partie auf "mittel" und 2,7 mal auf "schwer", und keines endete durch Marktrecht. Wer nur Märkte besetzt, gewinnt ausschließlich durch Marktrecht.
+
+  Zäune um Märkte (30.12.2026, `fencers` in `rights_balance.rs`): derselbe Spieler, der nur Märkte besetzt, zieht um jeden gewonnenen Markt eine Palisade im Abstand 4. Er zahlt das Holz, sie steht aber sofort und braucht kein Lagerhaus. Je 36 Partien wie oben, Siege des Spielers, alle durch Marktrecht, in Klammern der Median in Minuten. "Vorher" blieb der Computer vor dem Zaun stehen:
+
+  | Stufe | ohne Zaun | mit Zaun, vorher | mit Zaun, jetzt |
+  |---|---|---|---|
+  | leicht | 26 (47) | 34 (29) | 29 (41) |
+  | mittel | 11 (53) | 31 (32) | 17 (47) |
+  | schwer | 10 (51) | 27 (31) | 13 (42) |
+
+  Ein Zaun kostet den Gegner also Zeit und hilft, ist aber kein sicherer Sieg mehr. "Ohne Zaun" ist mit dem heutigen Stand gemessen, auf "schwer" waren es vorher 11.
+
+  Auf 256 Feldern endeten alle 30 Duelle, 10 je Stufe (Median leicht 53, mittel 50, schwer 41 Minuten, vorher 53, 44, 42). Bei 10 Partien sagen Unterschiede von einigen Minuten nichts. Keines endete durch Marktrecht.
+
+  Rechenzeit je Schritt, zwei Computer auf "schwer", nativ auf einem Kern, je zwei Läufe: auf 128 Feldern im Mittel 94 bis 95 µs (vorher 94 bis 98), auf 256 Feldern 186 bis 192 µs (186 bis 190), schlechtester Schritt 10,4 und 27,5 ms (10,8 und 26,8).
 - Ziel-Länge: 12 bis 25 Minuten auf "leicht", 18 bis 30 auf "mittel", 20 bis 35 auf "schwer". Gemessen mit einfachen Spielprogrammen. Eine Fehde-Ankündigung geht jedem Angriff 60 Sekunden voraus.
 
   Auf dem kleinen Land mit 128 Feldern, auf dem neue Partien spielen (je 120 Partien, Startwerte 2000 bis 2119):
@@ -382,7 +418,7 @@ Vom 25.12.2026, Grafikstufe "high": [Start](demo/1-start.jpg), [Siedlung](demo/2
 
 ## Noch nicht enthalten
 
-Speichern, Online, Forschung, Jahreszeiten, Marktrechte, Musik. Nicht zeigen, auch nicht gesperrt.
+Speichern, Online, Forschung, Jahreszeiten, Anzeige der Marktrechte. Nicht zeigen, auch nicht gesperrt.
 
 ## Vorläufige Ansichten
 
@@ -458,6 +494,7 @@ Truppen und Kampf (Tafeln `DeskTraining*`, `DeskTroops*`, `DeskSapper`, `DeskSet
 | Einführung | ein Satz mehr beim letzten Schritt: Pioniere reißen Mauern am schnellsten ein |
 | Zeichen am Trupp | eigenes Zeichen je Art, dazu Pfeile nach oben bei Höhe und rote Fahne bei Flucht |
 | Kampfgeräusche | im Spiel berechnet, keine Dateien: Klinge, Schild, Bogen, Pfeil, Hufe, Mauer. Höchstens 12 in der Sekunde und 8 zugleich, leiser mit Abstand und Höhe der Kamera, still bei Pause. Schalter und, zusätzlich zur Tafel, Lautstärke in den Einstellungen; auch voll aufgedreht bleiben sie leise |
+| Musik (Task_17) | zwei eigene Stücke, im Spiel berechnet: ruhig mit Laute, Bordun und Schalmei, angespannt mit Trommel und tiefer Laute, sobald die Fehde angesagt ist oder du angegriffen wirst, bis 30 s danach. Anfangs an. Schalter und Regler in den Einstellungen folgen, bis dahin lässt sie sich im Spiel nicht abstellen |
 | Kopfleiste | Zahlen laufen nie ineinander; bei 1280 Pixel Breite sind die Bilder voller Waren dafür kleiner |
 
 Mauer, Tor und Turm (Tafeln `DeskWall*`, `DeskGate`, `DeskTower`, `WallMarks`), vom Agenten entschieden (Auftrag vom 2026-12-25), vom Nutzer noch nicht abgenommen:

@@ -15,6 +15,7 @@ use crate::opponent::Opponent;
 use crate::orders::{Pending, TimedCommand};
 use crate::path::Walk;
 use crate::reinforce::Refill;
+use crate::rights::Rights;
 use crate::rng::Rng;
 use crate::save;
 use crate::store::{Damaged, Reader, Stored, stored, stored_choice};
@@ -440,6 +441,8 @@ pub struct Sim {
     pub tick: i32,
     pub winner: Option<usize>,
     pub players: [Player; 2],
+    /// Who holds the markets, the second way to win.
+    pub rights: Rights,
     pub buildings: Vec<Building>,
     /// Ways that players laid out. Their ids ascend and are shared with everything else.
     pub stretches: Vec<Stretch>,
@@ -570,6 +573,7 @@ impl Sim {
             tick: 0,
             winner: None,
             players: [new_player(), new_player()],
+            rights: Rights::default(),
             buildings: Vec::new(),
             stretches: Vec::new(),
             trade: Trade::default(),
@@ -639,6 +643,7 @@ impl Sim {
         self.step_combat();
         self.step_decay();
         self.remove_lost();
+        self.step_rights();
     }
 
     /// Carries out a command without recording it.

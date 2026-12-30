@@ -569,3 +569,19 @@ path = "../../tests/sim/houses_easy.rs"
 [[test]]
 name = "houses_recording"
 path = "../../tests/sim/houses_recording.rs"
+
+[[test]]
+name = "rights"
+path = "../../tests/sim/rights.rs"
+
+[[test]]
+name = "rights_opponent"
+path = "../../tests/sim/rights_opponent.rs"
+
+[[test]]
+name = "rights_fence"
+path = "../../tests/sim/rights_fence.rs"
+
+[[test]]
+name = "rights_balance"
+path = "../../tests/sim/rights_balance.rs"

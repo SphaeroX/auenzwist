@@ -1,7 +1,7 @@
 //! What the computer sees of the buildings in the land. Of the other side it gets no more than
 //! the map shows a player: kind, place and whether the building is finished, and of a wall how
-//! damaged it looks. The files that decide for it (`opponent.rs`, `storm.rs`, `town.rs`,
-//! `roads.rs`, `fortify.rs`) read buildings only from here; `tests/sim/town.rs` and
+//! damaged it looks. The files that decide for it (`opponent.rs`, `storm.rs`, `claims.rs`,
+//! `town.rs`, `roads.rs`, `fortify.rs`) read buildings only from here; `tests/sim/town.rs` and
 //! `tests/sim/storm.rs` keep watch over that.
 
 use crate::assault::arrow_fire;

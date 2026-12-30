@@ -16,7 +16,7 @@ const EDGE_ROOM: i32 = 10;
 /// Beyond this way woods and deposits belong to nobody, so they cannot spoil the balance.
 const NO_MANS_LAND: u32 = 250;
 /// Tiles from the middle of a market to its rim.
-const MARKET: i32 = 3;
+pub(crate) const MARKET: i32 = 3;
 
 /// Shortest way between two castles.
 pub(crate) fn least_gap(size: i32) -> u32 {

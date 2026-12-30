@@ -1351,6 +1351,15 @@ impl Sim {
             .map(|(_, piece)| piece)
     }
 
+    /// The first hostile piece on the way to a place that cannot be reached otherwise.
+    pub(crate) fn breach_towards(&self, at: usize, place: Point) -> Option<i32> {
+        let squad = &self.squads[at];
+        let walk = self.view(squad.owner);
+        let (from, to) = (walk.tile_of(squad.anchor)?, walk.tile_of(place)?);
+        self.breach_route(squad.owner, from, Trust::Open, vec![to])
+            .map(|(_, piece)| piece)
+    }
+
     /// The piece under an enemy on a crown.
     pub(crate) fn piece_under(&self, squad: i32) -> Option<i32> {
         self.squad_index(squad).filter(|&at| self.is_on_top(at))?;

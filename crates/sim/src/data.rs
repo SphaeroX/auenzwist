@@ -605,6 +605,8 @@ pub struct OpponentData {
     pub thinks_again: i32,
     /// Raids what lies outside when a storm of the castle has no chance.
     pub raids: bool,
+    /// Goes for market rights itself. The lowest level only stops whoever holds all three.
+    pub claims_markets: bool,
 }
 
 pub const LATE_MATCH: i32 = 15 * MINUTE;
@@ -638,6 +640,7 @@ const OPPONENTS: [OpponentData; 3] = [
         seeks_weak_spot: false,
         thinks_again: 0,
         raids: false,
+        claims_markets: false,
     },
     OpponentData {
         think_ticks: 25,
@@ -664,6 +667,7 @@ const OPPONENTS: [OpponentData; 3] = [
         seeks_weak_spot: true,
         thinks_again: 0,
         raids: false,
+        claims_markets: true,
     },
     OpponentData {
         think_ticks: 10,
@@ -690,6 +694,7 @@ const OPPONENTS: [OpponentData; 3] = [
         seeks_weak_spot: true,
         thinks_again: 5 * SECOND,
         raids: true,
+        claims_markets: true,
     },
 ];
 
