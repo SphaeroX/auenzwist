@@ -1,5 +1,6 @@
 import {
 	decodeDefinitions,
+	decodeFeudLetter,
 	decodeFolk,
 	decodeLinePlan,
 	decodeMap,
@@ -111,6 +112,7 @@ export function createSimClient(worker = startWorker()): SiegeSimClient {
 				begins.shift()?.resolve({
 					map: decodeMap(data.map, data.places),
 					definitions: decodeDefinitions(data.definitions),
+					...(data.houses && { houses: data.houses }),
 				});
 				break;
 			case "snapshot": {
@@ -130,6 +132,7 @@ export function createSimClient(worker = startWorker()): SiegeSimClient {
 				if (data.folk) latest.folk = decodeFolk(data.folk);
 				if (data.trade) latest.trade = decodeTrade(data.trade);
 				if (data.war) latest.war = decodeWar(data.war);
+				if (data.letter) latest.letter = decodeFeudLetter(data.letter);
 				const wayField = data.wayField && decodeWayField(data.wayField);
 				if (wayField) latest.wayField = wayField;
 				if (data.boughtIron) latest.boughtIron = data.boughtIron;

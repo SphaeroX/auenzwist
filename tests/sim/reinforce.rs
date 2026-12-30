@@ -261,6 +261,15 @@ fn two_weak_squads_become_one() {
     assert!(sim.soldiers.iter().all(|s| s.pos.within(anchor, 3 * UNIT)));
 }
 
+/// Nobody finds room in a full yard before a barracks, so such squads do happen.
+#[test]
+fn two_squads_without_men_become_one_as_well() {
+    let (mut sim, ids) = pair([Troop::Spearman; 2], [0, 0], UNIT);
+    assert_eq!(merge(&mut sim, ids), Reason::Ok);
+    assert!(sim.squad(ids[1]).is_none());
+    assert_eq!(sim.squad(ids[0]).expect("squad").morale, FULL_MORALE);
+}
+
 #[test]
 fn surplus_men_stay_in_the_second_squad() {
     // Also when the squad that gives is the older one.

@@ -256,6 +256,8 @@ ids!(Reason {
     NothingBurns,
     TooFewOnPiece,
     RidersServeNoGear,
+    /// `TRUCE_REASONS`: until the grace of the letter is over, see `truce.rs`.
+    Truce,
 });
 
 ids!(
@@ -346,6 +348,8 @@ ids!(EventKind {
     LadderAtWall,
     RamAtWall,
     SlingAtWall,
+    /// `TRUCE_EVENTS`. `owner` has written, `value` is his house.
+    FeudLetter,
 });
 
 ids!(GearKind {
@@ -423,6 +427,7 @@ pub mod command {
     pub const DOUSE: i32 = 31;
     pub const DROP_STONES: i32 = 32;
     pub const BUILD_POSTERN: i32 = 33;
+    pub const ANSWER_FEUD: i32 = 34;
 }
 
 impl Kind {

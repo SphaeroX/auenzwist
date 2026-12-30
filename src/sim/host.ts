@@ -1,6 +1,7 @@
 import { SimClock } from "./clock";
 import type {
 	Engine,
+	FeudAccess,
 	FolkAccess,
 	LandAccess,
 	MarketAccess,
@@ -15,9 +16,9 @@ import type {
 } from "./engine";
 import {
 	ALL_BUILDINGS,
-	ANSWERS,
 	COMMANDS,
 	DIFFICULTIES,
+	EVERY_ANSWER,
 	type FromWorker,
 	HUMAN,
 	type Land,
@@ -56,6 +57,7 @@ export class SimHost {
 					WayAccess &
 					WallAccess &
 					SiegeAccess &
+					FeudAccess &
 					FolkAccess &
 					TradeAccess &
 					WarAccess &
@@ -184,11 +186,13 @@ export class SimHost {
 		this.clock.tempo = tempo;
 		this.running = true;
 		this.hasMatch = true;
+		const houses = this.state?.houses?.();
 		this.send({
 			type: "started",
 			map: this.engine.map(),
 			definitions: this.engine.definitions(),
 			places: this.state?.places?.(),
+			...(houses && { houses }),
 		});
 		this.knownWays = undefined;
 		this.knownWalls = undefined;
@@ -213,7 +217,7 @@ export class SimHost {
 	}
 
 	private answer(request: number, id: number): void {
-		const reason: Reason | undefined = ANSWERS[id];
+		const reason: Reason | undefined = EVERY_ANSWER[id];
 		if (!reason) throw new Error(`unknown reason ${id}`);
 		this.send({ type: "answer", request, reason });
 	}
@@ -249,6 +253,7 @@ export class SimHost {
 		const folk = this.state?.folk?.();
 		const trade = this.state?.trade?.();
 		const war = this.state?.war?.();
+		const letter = this.state?.letter?.();
 		const { watched } = this;
 		const wayField =
 			watched === null ? undefined : this.state?.wayField?.(watched);
@@ -266,6 +271,7 @@ export class SimHost {
 			...(folk && { folk }),
 			...(trade && { trade }),
 			...(war && { war }),
+			...(letter && { letter }),
 			...(wayField && { wayField }),
 			...(boughtIron && { boughtIron }),
 			...(townPlan && { townPlan }),

@@ -43,6 +43,7 @@ mod town;
 pub mod trade;
 pub mod trails;
 mod troops;
+pub mod truce;
 pub mod walls;
 mod war;
 mod workshops;

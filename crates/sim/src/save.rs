@@ -13,6 +13,7 @@ use crate::rules::FINGERPRINT;
 use crate::sim::{Building, Sim};
 use crate::store::{Damaged, Reader, Stored, stored, sum_of};
 use crate::trails;
+use crate::truce::Mail;
 use std::fmt::Debug;
 
 /// The bytes "AUEN".
@@ -48,7 +49,7 @@ impl From<Damaged> for SaveProblem {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Part {
     Map,
-    /// Step, winner, chance, second computer and next id.
+    /// Step, winner, chance, second computer, letter of the feud and next id.
     Core,
     Players,
     /// With the lines players laid out, then wares, market and rafts, then walls if there are any.
@@ -157,6 +158,7 @@ struct Core {
     winner: Option<usize>,
     rng: Rng,
     rival: Option<Opponent>,
+    letter: Mail,
     next_id: i32,
 }
 
@@ -165,6 +167,7 @@ stored!(Core {
     winner,
     rng,
     rival,
+    letter,
     next_id,
 });
 
@@ -190,6 +193,7 @@ impl Sim {
             winner: self.winner,
             rng: self.rng.clone(),
             rival: self.rival.clone(),
+            letter: self.mail,
             next_id: self.next_id,
         }
     }
@@ -327,6 +331,7 @@ impl Sim {
             events: Vec::new(),
             opponent: Stored::from_words(opponent)?,
             rival: core.rival,
+            mail: core.letter,
             rng: core.rng,
             next_id: core.next_id,
             pending,
@@ -436,6 +441,7 @@ impl Sim {
             && are_arrows_sound
             && is_opponent_sound
             && is_rival_sound
+            && self.is_letter_sound()
             && are_orders_sound
     }
 }

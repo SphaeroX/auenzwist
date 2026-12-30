@@ -152,7 +152,7 @@ Ramme, wenn 100 · T_Hand > Vorliebe · T_Ramme
 ```
 
 - Nur gegen Stein, nur mit einem Trupp Pioniere im Feldzug und 90 Holz. Sonst von Hand.
-- **Vorliebe** 60 bei Quendelstein auf "mittel" und "schwer". Nur er bildet dafür Pioniere aus: einen Trupp, sobald der Gegner ein fertiges Stück Stein hat. Die übrigen Häuser stellen keine auf, denn drei Trupps von Hand sind schneller.
+- **Vorliebe:** kein Haus hat eine. Geplant war 60 bei Quendelstein auf "mittel" und "schwer", mit einem eigenen Trupp Pioniere. Gemessen schadete das, deshalb entfiel es (Abschnitt 15, Nachbesserung). Die Regel bleibt im Code und in den Tests, ist aber in keiner Partie aktiv.
 - Leiter, Schleuder, Schutzdach, Pech und Bienen setzt der Computer nicht ein. Bestehende Abwehr gegen fremdes Gerät bleibt.
 
 ### 4.6 Angriff, Abbruch, Auswertung
@@ -200,26 +200,28 @@ Das gilt für alle Stufen. Der schwere Computer wird dadurch stärker und der An
 
 ### 6.1 Gewichte
 
-Abweichung vom heutigen Wert der Stufe, Reihenfolge leicht / mittel / schwer. Mehr Gewichte gibt es nicht:
+Abweichung vom heutigen Wert der Stufe, Reihenfolge leicht / mittel / schwer. Mehr Gewichte gibt es nicht. Die Tabelle zeigt den Stand nach dem Ausgleich, was dabei geändert wurde, steht in Abschnitt 15 unter A5 und in der Nachbesserung:
 
 | Gewicht | Garbenau | Sturmhut | Binsenfurt | Quendelstein |
 | --- | --- | --- | --- | --- |
-| erste Fehde (s) | +60 / +60 / +60 | −60 / −30 / −60 | 0 | +60 / +60 / +60 |
+| erste Fehde (s) | +60 / +30 / +60 | −60 / −30 / −60 | 0 | +60 / +60 / +60 |
 | Pause zwischen Fehden (s) | 0 | 0 | 0 | +45 / +45 / +45 |
-| Trupps Ritter unter vieren | 0 | 0 / +1 / +1 | 0 | 0 |
+| Trupps Ritter unter vieren | 0 | −2 / +1 / +1 | 0 | 0 / −1 / −1 |
+| Eisenminen | 0 | +1 / 0 / 0 | 0 | 0 |
 | Trupps Schützen unter vieren | 1 | 1 | 2 | 1 |
-| Türme | 0 | 0 | 0 | 0 / +1 / +1 |
+| Türme | 0 | 0 | 0 | +1 / +1 / +1 |
 | Überfälle statt Sturm bis | 2 Trupps | 2 | 3 | 2 |
 | eigener Markt nach der ersten Fehde | verkauft nur / ja / ja | nein | nein | nein |
-| Ramme (Vorliebe) | nein | nein | nein | nein / 60 / 60 |
-| **Bewohner (Ausgleich)** | 0 | 0 / −8 / −8 | 0 | 0 / −8 / −8 |
+| **Bewohner (Ausgleich)** | +8 / 0 / 0 | −3 / −8 / −16 | +10 / 0 / 0 | −5 / −4 / −8 |
 
 - **`residents` ist die einzige Schraube zum Ausgleichen.** Betten gibt es nur in Stufen `14 + 8 · Häuser`, deshalb nur Vielfache von 8 verwenden: Auf kleinem Land wollen 52 und 54 Bewohner beide 54 Betten, und −6 und −12 von 60 enden beide bei 54. Alle anderen Gewichte sind Charakter und werden nur geändert, wenn der Ausgleich sonst misslingt; dann hier festhalten.
-- Sturmhuts zusätzlicher Trupp Ritter gilt auch, wenn "schwer" sein Eisen spart. Sonst wäre er dort nach vier Trupps nicht mehr zu erkennen.
+- **"leicht" gräbt sonst kein Eisen** und wollte drei von vier Trupps als Ritter, bekam aber nie einen. Sturmhut hat dort als Einziger eine Eisenmine, und −2 macht aus dreien einen.
+- Quendelsteins −1 wirkt nur auf "mittel". Auf "schwer" stellt der sparsame Computer ohnehin fast keine Ritter auf, dort erkennt man das Haus an den Türmen.
+- Sturmhuts zusätzlicher Trupp Ritter gilt auf "schwer" auch, wenn der Computer dort sein Eisen spart. Sonst wäre er dort nach vier Trupps nicht mehr zu erkennen.
 - Tabelle `HOUSES[haus][stufe]` in der neuen Datei `houses.rs`.
 - Der **Spieler** bekommt keine Boni. Sein Haus ist Name, Wappen und Farbe.
 
-Ein Prototyp mit einer größeren Tabelle lag je Haus zwischen 40 und 58 % [T, je 480 Partien]. Das zeigt, dass der Ausgleich erreichbar ist. Die Tabelle oben ist gekürzt und **so nicht gemessen**.
+Ein Prototyp mit einer größeren Tabelle lag je Haus zwischen 40 und 58 % [T, je 480 Partien]. Das zeigt, dass der Ausgleich erreichbar ist. Die gekürzte Tabelle war so nicht gemessen; das hat A5 nachgeholt (Abschnitt 15).
 
 Aus der Einzelmessung [T, je 120, gegen unveränderten Computer]: zwei Türme mehr 71 %, häufigere Antwort auf das Heer 65 %, ein Trupp Ritter mehr 60 %, 8 Bewohner mehr 60 %, zweiter Trupp Schützen 51 %, Überfälle bis 3 Trupps 55 %, eigener Markt 45 %. Türme sind also das gefährlichste Gewicht.
 
@@ -230,7 +232,7 @@ Aus der Einzelmessung [T, je 120, gegen unveränderten Computer]: zwei Türme me
 | **Garbenau** | Markt, spätere Fehde, gemischtes Heer | früh Druck machen, Betriebe überfallen, Eisen vor ihm kaufen |
 | **Sturmhut** | früheste Fehde, viele Ritter zu Fuß | Spießknechte, Palisade, nach der ersten Abwehr zurückschlagen |
 | **Binsenfurt** | halbes Heer Schützen, Überfälle auf Höfe und Fischer | Schildknechte oder Reiter, ein Trupp an den Übergängen |
-| **Quendelstein** | mehr Türme, seltene Angriffe, Ramme gegen Stein | eigene Wirtschaft wachsen lassen, Schleuder, Ausfall gegen die Ramme |
+| **Quendelstein** | ein Turm mehr, seltene Angriffe | eigene Wirtschaft wachsen lassen, Schleuder |
 
 **Bewusst weggelassen:** eigene Steinmauer und besetzte Kronen. Der kleinste Ring hat 14 x 14 Felder, also 52 Stücke zu 28 Stein: **1456 Stein**, während der Computer nach 15 Minuten rund 30 bis 100 hat. Steinmauern senkten auch die Siege der Spielprogramme (`docs/demo.md`). Palisaden haben keinen Wehrgang. Kundschafter und Gerüchte folgen in Task_20, Fluten und Flöße für Binsenfurt in Task_21.
 
@@ -451,7 +453,7 @@ Jeder Abschnitt beginnt mit den fehlschlagenden Tests und endet mit `balance`, `
 
 - Die gekürzte Haustabelle, das Abtreten mit 60 s und das Verbot naher Marschziele sind nicht gemessen, ebenso der Preis der Zeit in 4.3 und die Beschränkung von `lesson` auf Stürme.
 - **"mittel" wird deutlich härter gegen Räuber** (42 auf 17 % Siege, Abschnitt 4.7). In 6.3 mitmessen; fallen die Spielprogramme unter ihr Ziel, zuerst `residents` senken, dann den Heimruf auf "schwer" beschränken.
-- Ein Heer kann in der Frist knapp außerhalb der 16 Felder warten oder am Rand hindurchziehen. Hingenommen, weil der Verteidiger es sieht.
+- Ein Heer kann in der Frist knapp außerhalb der 16 Felder warten oder am Rand hindurchziehen. Hingenommen, weil der Verteidiger es sieht. Wer den Marsch genau abpasst, ist beim Ende des Friedens gerade am fremden Tor; anhalten kann er dort seit der Nachbesserung nicht mehr.
 - Eine Fachquelle zur Wahl der Bresche in Strategiespielen fand sich nicht. Abschnitt 4.3 ist eigene Herleitung, und die Umwegsgrenze beruht auf einer einzigen Szene.
 - Der stärkere schwere Computer kann Anfänger zusätzlich entmutigen (heute 17 % Siege). Beim Ausgleich eigens berichten.
 - Mauern nützen dem Spieler auf "mittel" bisher nicht. Ob sich das ändert, zeigt `walls_balance.rs` nach A4.
@@ -519,3 +521,59 @@ Vom Agenten entschieden (Auftrag vom 2026-12-25).
 - **Beschuss durch Burg und Türme** rechnet jetzt wie das Spiel vom nächsten Punkt des Gebäudes, nicht vom Mittelpunkt.
 - **Laden:** Aufstellung und Zustand müssen sich über den zweiten Computer einig sein, in beide Richtungen. Zeiten und Zähler des Computers werden geprüft; ein gefälschtes Ende der Sammelzeit brachte die Simulation zum Absturz.
 - **Siege von Spieler 0, vorher / jetzt** (je 200, ab 1 200 000 und ab 16 000): Aufbauer schwer 95 / 94 und 89 / 88, mittel 177 / 177 und 174 / 167; Anfänger schwer 20 / 28 und 28 / 23. Räuber (2000 bis 2119, von 120, leicht / mittel / schwer): 99 / 27 / 9 vorher, 105 / 30 / 18 jetzt; ohne Eisen 90 / 10 / 2 und 95 / 9 / 2; zwei frühe Trupps 13 / 4 / 1 und 11 / 0 / 0. Der Räuber gewinnt auf "schwer" häufiger. Das kann Zufall sein, bleibt aber unter dem Stand vor Task_16 (28).
+
+**A6 (29.12.2026):**
+
+- **Abtreten kostet zusätzlich 40 Münzen**, ohne sie kommt `NotEnoughGoods`. Das ist die Folge der Bedingung in 7.3. Gemessen mit `what_ceding_is_worth` in `tests/sim/truce.rs` (Startwerte 1 200 000 bis 1 200 999, 128 Felder, Spielprogramm in allen sechs Bauweisen, mit und ohne Ritter und Auffüllen; dieselben Karten je Antwort). Siege des Spielers von 1000:
+
+  | Stufe | annehmen | abtreten ohne Münzen | abtreten für 40 Münzen |
+  | --- | --- | --- | --- |
+  | mittel | 667 | 683 (+1,6 Punkte) | 685 (+1,8) |
+  | schwer | 276 | 352 (+7,6) | 341 (+6,5) |
+
+  Der Standardfehler des Unterschieds liegt bei 1,6 bis 1,7 Punkten.
+- **Offen: Die Bedingung "höchstens 5 Punkte" ist auf "schwer" auch mit Münzen nicht erfüllt.** Der Preis ändert wenig, weil in allen 1000 Partien genug Münzen da waren. Eine weitere Stufe sieht der Plan nicht vor, deshalb blieb es dabei. In A8 nach dem Ausgleich der Häuser neu messen; bleibt es darüber, den Preis erhöhen oder die Frist kürzen.
+- **"Angriff läuft" (Regel 3) ist weit gefasst:** auch Geschosse, geworfenes Feuer, Bienen, Steine, brennendes oder angelegtes Gerät und Gerät mit feindlichem Ziel kosten die Frist, ebenso ein Kampf, der vor weniger als 8 s endete. So ist bei Beginn des Friedens nichts unterwegs, das noch schaden könnte.
+- **Marschziele:** Es zählt der Platz, den der Trupp wirklich bekommt, bei Gerät zusätzlich sein Bauplatz. Pioniere gehen auch nicht von selbst zum nächsten Mauerstück dorthin. Löschen darf, wer schon neben dem Feuer steht.
+- **Steine bereithalten** wird im Frieden abgelehnt, Wegnehmen ist erlaubt.
+- **Im Frieden gilt niemand als Eindringling.** Zuzug und Feste laufen weiter, auch wenn fremde Trupps an der Siedlung vorbeigehen, und "Halten" bei Unterzahl endet. Mit dem Ende des Friedens gilt beides sofort wieder.
+- **Aufgeschobene Fehden:** Die 2 Minuten, die ein Heer auf eine sichere Burg wartet, zählen ab dem Ende des Friedens. Sonst entfiele nach dem Abtreten die erste Fehde ohne Grund.
+- **Die Ansage `Feud` nennt die Sekunden bis zum wirklichen Aufbruch**, nach dem Abtreten also mehr als 60.
+- **Antworten:** Unbekannte Werte, zweite Antworten und Antworten außerhalb der Frist geben `UnknownTarget`, eine Antwort des Absenders `NotYours`.
+- **Laden** lehnt einen Frieden mit Gefallenen, beschädigten Gebäuden oder feindlichen Zielen ab. Trupps nahe der fremden Burg sind kein Grund, denn Hindurchziehen ist erlaubt.
+- **`plan_siege` sah das Land bisher mit den Augen dessen, der zuletzt gerechnet hat.** Jetzt nimmt es die Sicht des Fragenden, sonst wichen Vorschau und Befehl voneinander ab. Am Verlauf einer Partie ändert das nichts.
+- Der Zeitpunkt der ersten Fehde wird an einer Stelle gerechnet (`Sim::first_feud`), seit A5 samt Gewicht des Hauses (`Lineup::first_feud`).
+- **Partien ohne Häuser** sind bitgleich: 96 Partien (96, 128, 256 Felder, alle Stufen, auch zwei Computer, bis 15 000 Takte) mit Prüfsummen alle 100 Takte gegen den Stand vor A6.
+
+**A5 (30.12.2026):**
+
+- **Geändert gegenüber dem ersten Stand der Tabelle 6.1** (eingestellt wurde nur auf 1 200 000 bis 1 200 199):
+  - Bewohner allein in Achterschritten genügten nicht. Quendelstein lag auf "mittel" mit −8 bei 67 % und mit −16 bei 39 bis 46 %; mit −16 gewannen die Spielprogramme dort 90 bis 99 % statt höchstens 85 %.
+  - **Zwischenschritte wirken doch.** Die Aussage in 6.1, nur Vielfache von 8 seien sinnvoll, stimmt nicht ganz: Das Ziel wächst im Lauf der Partie, deshalb ändern auch +4, −2 und −4 die Siegquote messbar.
+  - **Quendelstein hat auf "mittel" und "schwer" einen Trupp Ritter weniger unter vieren** (Charakter, vom Plan abweichend). Auf "mittel" ist das Haus damit an Türmen und fehlenden Rittern zu erkennen, auf "schwer" nur an den Türmen, siehe Nachbesserung.
+  - **Garbenaus erste Fehde kommt auf "mittel" 30 statt 60 s später.** Mit 60 s gewann es 39 %, mit 30 s 45 %.
+  - Sturmhut hat auf "schwer" −16 statt −8 Bewohner.
+- **Einstellen, Haus gegen alle anderen** (120 je Paar, 1 200 000 bis 1 200 059, Prozent, Garbenau / Sturmhut / Binsenfurt / Quendelstein). Vorher: leicht 32,5 / 53,3 / 53,0 / 61,1; mittel 36,9 / 43,6 / 52,7 / 66,6; schwer 43,3 / 60,5 / 37,2 / 58,8. Nachher: 49,4 / 51,3 / 51,1 / 48,0; 47,7 / 41,1 / 53,6 / 57,5; 55,5 / 53,0 / 38,8 / 52,5. Gegenprobe auf 1 200 060 bis 1 200 129: 47,6 / 54,5 / 51,6 / 46,1; 46,9 / 44,2 / 54,5 / 54,2; 52,1 / 60,0 / 40,2 / 47,6.
+- **Nachweis, einmal auf 1 300 000 bis 1 300 199, danach nichts mehr eingestellt.** Alle Ziele aus 6.3 und 7.3 sind gehalten; die Zahlen standen in `docs/demo.md`, "Vier Häuser", und sind dort durch die der Nachbesserung ersetzt. Am nächsten an der Grenze liegt Sturmhut auf "schwer" mit 58,2 %. Binsenfurt ist dort mit 41,5 % das schwächste Haus.
+- **Abtreten** ist nach dem Ausgleich im Nachweis 3,1 (mittel) und 1,5 Punkte (schwer) mehr wert als Annehmen, Standardfehler rund 1,8 und 2,0. Die Bedingung aus 7.3 ist erfüllt, der Preis bleibt bei 40 Münzen. Warum es unter A6 auf "schwer" noch 6,5 Punkte waren, ist nicht untersucht. Seitdem kamen Gewichte und Entscheidung ab Minute 25 dazu, und gemessen wird gegen alle vier Häuser.
+- **Warum Partien seit A3 später enden:** Rund 70 % der Feldzüge ziehen sich zurück. Beide Seiten verlieren je Partie 300 bis 360 Mann im Feld und warten sonst geschlossen vor ihrer Burg, oft sind nach 40 Minuten beide Burgen fast heil. Ohne Nutzen blieben: keine Wache daheim, andere Schwellen für die Gelegenheit, größere oder wachsende Heere, Mindestzahl an Trupps, keine Überfälle, nur die Rückzugsschwelle zu senken.
+- **Neue Regel, nicht im Plan: ab Minute 25 sucht der Computer die Entscheidung** (`LAST_STAND`). Kein Warten und kein Heimruf bei Unterzahl mehr, Rückzug erst unter 10 statt 25. Duelle ohne Häuser vor Minute 40 (je 200, ab 1 200 000): mittel 128 auf 156, schwer 90 auf 105, vor Task_16 waren es 168 und 118. Der Rückstand ist also kleiner, aber nicht weg. Ab Minute 15 oder 20 enden mehr Partien früh, dann gewinnen aber Räuber und Aufbauer auf "schwer" deutlich öfter; das entwertete die Verteidigung. Preis der Regel, Siege von je 100 vorher / jetzt: Aufbauer schwer 47 / 57, Auffüller 41 / 47, Anfänger 12 / 20, Räuber mittel 24 / 34 und schwer 7 / 13.
+- Die Regel gilt auch ohne Häuser; die Tabellen in `docs/demo.md` sind deshalb neu gemessen. Der Anfänger gewann dort auf "schwer" 21 statt 30 von 120 (Stand vor Task_16), sonst änderte sich bei den Spielprogrammen wenig. Bis Minute 25 sind diese Partien bitgleich mit dem letzten Commit (72 Partien auf 96, 128 und 256 Feldern, alle Stufen, auch zwei Computer, Prüfsummen alle 100 Takte).
+- **Schwache Stelle im Duell:** Der Rückstand von 4 bis 6 Siegen je 100 aus A4 ließ sich nicht bestätigen. Auf 800 Duellen (mittel und schwer, zwei Startwertreihen) gewann Spieler 0 mit der Suche 370, ohne sie 383, also 1,6 Punkte bei einem Standardfehler von rund 2. Es wurde nichts geändert.
+- **Absturz behoben, der schon vorher bestand:** Zwei Trupps ohne Männer zu vereinen teilte durch null (Startwert 1 200 109, Minute 22). Solche Trupps entstehen nach dem Code von `spawn_squad`, wenn vor einer Kaserne kein freier Platz zu Fuß erreichbar ist; in der Partie selbst wurde das nicht nachgestellt. **Offen:** Dass eine Kaserne dann einen leeren Trupp ausbildet, ist nicht behoben, weil es Partien ohne Häuser ändern würde.
+- **Ramme:** Hier noch bei Quendelstein und nicht gemessen. Die Messung und die Folge stehen in der Nachbesserung.
+- **Geänderte Tests aus A6** (`truce.rs`, `sim-truce.test.ts`): Die Gewichte verschieben die erste Fehde. Die Partien spielen deshalb Sturmhut gegen Binsenfurt, das keine Abweichung hat, und der Fall zweier gleich früher Computer nimmt Garbenau gegen Quendelstein auf "schwer". `what_ceding_is_worth` misst jetzt gegen alle vier Häuser.
+
+**Nachbesserung nach der Prüfung von A5 und A6 (30.12.2026):**
+
+- **Anhalten im Frieden:** Wer an der fremden Burg vorbeizog, konnte mit "Halten" oder "Nichts tun" vor dem Tor stehen bleiben. Beides wird innerhalb der 16 Felder jetzt mit `Truce` abgelehnt, solange der Trupp marschiert. Wer dort schon steht, darf es weiter.
+- **Wegfallende Arbeit:** Wessen Ziel wegfällt, etwa eine abgerissene eigene Baustelle hinter der fremden Burg, blieb ebenfalls vor dem Tor stehen. Im Frieden geht er jetzt heim.
+- **Hingenommen: Waffenhäuser im Umkreis.** Ein eigenes Waffenhaus näher als 16 Felder an der fremden Burg bildet im Frieden weiter aus, die Trupps stehen dann schon im Umkreis. Der Plan lässt Ausbilden ausdrücklich frei, und wer dort bauen will, braucht vorher ein Lager in der Nähe, das der Gegner sieht. Ein Trupp, der schon beim Brief dort steht, kostet die Frist.
+- **Tests, die fehlten:** Kampf vor weniger als 8 s, brennendes Gerät, Brände, aufgestellte Leiter, Platz des Geräts und Platz daneben, Löschen neben dem Feuer, wartende Ramme, Arbeit neben Feinden, Sicht beim Planen, späteste Ankunft in einem gefälschten Brief, einzelne Männer. Belegt ist jeder durch Weglassen der Regel: 14 Veränderungen, jede ließ mindestens einen passenden Test fehlschlagen.
+- **Die Ramme entfällt als Gewicht.** Ein Spielprogramm mit Steinmauer gegen Quendelstein, Siege des Computers mit / ohne Vorliebe 60, je 200 Startwerte (1 200 000 bis 1 200 199): fertiger Ring auf "mittel" 24 / 36 und "schwer" 52 / 86, selbst gebaute Mauer mit vier Steinbrüchen 19 / 27 und 36 / 67. Zusammen 131 / 216 von 800, in der ersten Hälfte der Startwerte 61 / 107, in der zweiten 70 / 109. Damit greift die Kürzungsregel aus Abschnitt 12. `Opponent::ram` und die Regel aus 4.5 bleiben, weil sie im Spielstand stehen und Partien ohne Häuser sonst andere Prüfsummen hätten; kein Haus nutzt sie. Der Test `only_quendelstein_likes_rams_and_not_on_the_lowest_level` aus A5 wurde deshalb zu `no_house_trains_sappers_for_a_ram`.
+- **"leicht" war kaum zu unterscheiden:** Garbenau, Sturmhut und Quendelstein hatten gleich viele Türme und keine Ritter. Jetzt hat Sturmhut eine Eisenmine und einen Trupp Ritter unter vieren, Quendelstein einen Turm mehr. `every_house_shows_who_it_is` läuft auf allen drei Stufen. Auf "schwer" dürfen dort auch andere Häuser einen Markt haben, weil sie damit auf den von Garbenau antworten.
+- **Garbenaus Markt ist ein Kennzeichen, kein Vorteil.** Auf "leicht" verkauft er nur, und die Münzen (im Mittel 951 am Ende) braucht er nicht. Auf "mittel" kauft er im Mittel 28 Eisen und behält 213, die anderen Häuser behalten 192 (je 40 Duelle). Mit gekauftem Eisen hätte er auf "leicht" so viele Ritter wie Sturmhut, deshalb blieb es beim Verkauf. Ein nützlicher Handel bräuchte eine Ausgabe für Münzen und gehört in einen eigenen Schritt.
+- **Quendelstein auf "schwer"** hat einen ähnlichen Anteil Ritter wie Garbenau und Binsenfurt, weil der sparsame Computer dort ohnehin fast keine will. Zu erkennen ist es dort nur an rund zwei Türmen statt einem.
+- **Einstellen auf "leicht"** nur über Bewohner, auf 1 200 000 bis 1 200 199. Zahlen in 6.1.
+- **Nachweis, einmal auf 1 500 000 bis 1 500 199, danach nichts mehr eingestellt.** Alle Ziele aus 6.3 und 7.3 sind gehalten, die Zahlen stehen in `docs/demo.md`. Höchster Wert ist Quendelstein auf "mittel" mit 57,0 %, niedrigster Garbenau dort mit 42,8 %. Frühe Überfälle liegen auf "leicht" im Mittel bei 9,1 %, gegen Garbenau und Quendelstein einzeln genau bei 10 %. Abtreten ist 3,4 Punkte (mittel) und 0,5 Punkte (schwer) mehr wert als Annehmen.
+- **Partien ohne Häuser** sind bitgleich mit dem Stand vor der Nachbesserung: 45 Partien (128 und 256 Felder, alle Stufen, auch zwei Computer und ein Spielprogramm, bis Minute 45), Prüfsummen alle 100 Takte.

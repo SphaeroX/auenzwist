@@ -16,28 +16,28 @@ Auftrag des Nutzers vom 24.12.2026: selbständig weiterarbeiten, bis es eine ers
 
   | Stufe | Spielweise | Siege / Niederlagen / offen | Minuten: kürzeste, unteres Viertel, Median, oberes Viertel, längste |
   |---|---|---|---|
-  | leicht | Aufbauer | 120 / 0 / 0 | 15, 17, 18, 19, 33 |
-  | leicht | Aufbauer, füllt Trupps auf | 120 / 0 / 0 | 15, 17, 18, 19, 31 |
-  | leicht | Anfänger ohne Ritter | 120 / 0 / 0 | 15, 17, 21, 24, 44 |
-  | leicht | Verteidiger, greift nie an | 6 / 114 / 0 | 57, 60, 60, 60, 60 |
-  | mittel | Aufbauer | 103 / 17 / 0 | 14, 21, 24, 29, 59 |
-  | mittel | Aufbauer, füllt Trupps auf | 102 / 18 / 0 | 14, 21, 24, 30, 59 |
-  | mittel | Anfänger ohne Ritter | 75 / 45 / 0 | 14, 26, 31, 44, 58 |
-  | mittel | Verteidiger, greift nie an | 2 / 118 / 0 | 14, 55, 59, 60, 60 |
-  | schwer | Aufbauer | 61 / 59 / 0 | 12, 27, 34, 44, 56 |
-  | schwer | Aufbauer, füllt Trupps auf | 50 / 70 / 0 | 12, 29, 35, 46, 60 |
-  | schwer | Anfänger ohne Ritter | 30 / 90 / 0 | 12, 27, 34, 47, 59 |
-  | schwer | Verteidiger, greift nie an | 0 / 120 / 0 | 12, 41, 52, 57, 60 |
+  | leicht | Aufbauer | 120 / 0 / 0 | 15, 17, 18, 19, 31 |
+  | leicht | Aufbauer, füllt Trupps auf | 120 / 0 / 0 | 16, 17, 18, 19, 30 |
+  | leicht | Anfänger ohne Ritter | 120 / 0 / 0 | 16, 18, 20, 25, 47 |
+  | leicht | Verteidiger, greift nie an | 2 / 118 / 0 | 58, 60, 60, 60, 60 |
+  | mittel | Aufbauer | 104 / 16 / 0 | 13, 20, 24, 30, 56 |
+  | mittel | Aufbauer, füllt Trupps auf | 99 / 21 / 0 | 13, 21, 24, 35, 57 |
+  | mittel | Anfänger ohne Ritter | 79 / 41 / 0 | 13, 24, 32, 42, 59 |
+  | mittel | Verteidiger, greift nie an | 3 / 117 / 0 | 13, 57, 59, 60, 60 |
+  | schwer | Aufbauer | 61 / 59 / 0 | 13, 28, 33, 44, 56 |
+  | schwer | Aufbauer, füllt Trupps auf | 52 / 68 / 0 | 13, 30, 36, 47, 60 |
+  | schwer | Anfänger ohne Ritter | 21 / 99 / 0 | 13, 30, 35, 47, 59 |
+  | schwer | Verteidiger, greift nie an | 0 / 120 / 0 | 13, 51, 56, 59, 60 |
 
   | Stufe | Frühester erster Schaden | Wer nichts tut (Median) |
   |---|---|---|
-  | leicht | 9:28 | verliert, 18 min |
-  | mittel | 7:48 | verliert, 12 min |
-  | schwer | 7:03 | verliert, 12 min |
+  | leicht | 9:30 | verliert, 18 min |
+  | mittel | 7:50 | verliert, 13 min |
+  | schwer | 6:57 | verliert, 12 min |
 
   Vom Agenten entschieden (Auftrag vom 2026-12-25): Auf neuen Ländern hat der Computer auf "mittel" 54 statt 66 Bewohner als Ziel und auf "schwer" weniger Ritter (`Difficulty::data_on`). Mit den alten Werten gewann der Aufbauer auf "mittel" 180 von 240 Partien, der Anfänger nur 117; mit den neuen sind es 201 und 162, wer auffüllt 195 (Startwerte 2000 bis 2119 und 3000 bis 3119). Über die drei Spielweisen sind das 78 % Siege, auf dem Land mit 96 Feldern 74 %. Eine Gegenprobe mit anderen Startwerten (5000 bis 5119) ergab 105, 102 und 85 Siege von 120, also 81 %.
 
-  Beide Tabellen sind mit Volk und Speisen neu gemessen (26.12.2026), die Zahlen im Absatz darüber stammen von davor. Über drei Reihen (Startwerte 2000 bis 2119, 7000 bis 7119 und 9000 bis 9119) und die ersten drei Spielweisen, je Stufe also 1080 Partien, gewinnt der Spieler:
+  Beide Tabellen sind nach Task_16, A5 neu gemessen, ohne Häuser (30.12.2026), die Zahlen im Absatz darüber stammen von davor. Über drei Reihen (Startwerte 2000 bis 2119, 7000 bis 7119 und 9000 bis 9119) und die ersten drei Spielweisen, je Stufe also 1080 Partien, gewinnt der Spieler:
 
   | Stufe | vor den Wegen | mit Wegen | mit Volk und Speisen |
   |---|---|---|---|
@@ -88,17 +88,17 @@ Auftrag des Nutzers vom 24.12.2026: selbständig weiterarbeiten, bis es eine ers
 
   Über die vier üblichen Reihen sind das 79 % auf "mittel" (vorher 76) und 41 % auf "schwer" (vorher 44), in der neuen allein 80 und 38 %. Auf "leicht" gewinnt der Spieler alle 360 Partien (5000 bis 5119) und 358 von 360 (91000 bis 91119). Keine Partie blieb offen. Median beim Aufbauer: "mittel" 21 bis 22 Minuten (vorher 24 bis 25), "schwer" 32 bis 41 (29 bis 31), "leicht" 17 bis 18 (18).
 
-  **Früher Überfall** (`town_raid.rs`, 600000 bis 600119, Siege des Spielers von 120, in Klammern vorher). Die Spielprogramme oben greifen erst mit fünf Trupps an und zeigen deshalb nicht, ob der Computer am Anfang wehrlos ist:
+  **Früher Überfall** (`town_raid.rs`, 600000 bis 600119, Siege des Spielers von 120, gemessen nach Task_16, A5 ohne Häuser, in Klammern vor Task_16). Die Spielprogramme oben greifen erst mit fünf Trupps an und zeigen deshalb nicht, ob der Computer am Anfang wehrlos ist:
 
   | Angreifer | leicht | mittel | schwer |
   |---|---|---|---|
-  | zwei Trupps Speerträger ab Minute 4,5 auf die Burg | 8 (6) | 3 (3) | 0 (0) |
-  | jeder Trupp auf die Holzfäller, ab fünf auf die Burg | 110 (92) | 55 (40) | 29 (46) |
-  | dasselbe ohne Ritter | 94 (23) | 19 (13) | 4 (22) |
+  | zwei Trupps Speerträger ab Minute 4,5 auf die Burg | 7 (8) | 1 (3) | 0 (0) |
+  | jeder Trupp auf die Holzfäller, ab fünf auf die Burg | 110 (110) | 43 (55) | 20 (29) |
+  | dasselbe ohne Ritter | 96 (94) | 12 (19) | 2 (4) |
 
-  In dieser Messung fiel keine Burg vor Minute 8, in einer Gegenprobe (8200000 bis 8200059) eine von 540, auf "leicht". Der erste Trupp des Computers steht im Median nach 5:44 (leicht), 3:32 (mittel) und 3:34 (schwer).
+  In beiden Messungen fiel keine Burg vor Minute 8, vor Task_16 in einer Gegenprobe (8200000 bis 8200059) eine von 540, auf "leicht". Der erste Trupp des Computers steht im Median nach 5:44 (leicht), 3:32 (mittel) und 3:34 (schwer).
 
-  Zwischenstand nach der geschlossenen Verteidigung (Task_16, A3), andere Startwerte (2000 bis 2119), in Klammern direkt davor: zwei Trupps 13 (10), 4 (9), 1 (0); Räuber 99 (109), 27 (50), 9 (28); ohne Ritter 90 (91), 10 (18), 2 (3). Nach der Nachbesserung von A1 bis A4 auf denselben Startwerten: zwei Trupps 11, 0, 0; Räuber 105, 30, 18; ohne Ritter 95, 9, 2. Die Tabelle wird nach dem Ausgleich der Häuser neu gemessen.
+  Zwischenstand nach der geschlossenen Verteidigung (Task_16, A3), andere Startwerte (2000 bis 2119), in Klammern direkt davor: zwei Trupps 13 (10), 4 (9), 1 (0); Räuber 99 (109), 27 (50), 9 (28); ohne Ritter 90 (91), 10 (18), 2 (3). Nach der Nachbesserung von A1 bis A4 auf denselben Startwerten: zwei Trupps 11, 0, 0; Räuber 105, 30, 18; ohne Ritter 95, 9, 2. Mit der Entscheidung ab Minute 25 (A5): zwei Trupps 12, 0, 0, davon eine Burg vor Minute 8; Räuber 113, 33, 17; ohne Ritter 98, 11, 2.
 
   Mit Volk und Markt (`trade_mix.rs`, 5000 bis 5119, Aufbauer, wer auffüllt, Anfänger):
 
@@ -314,6 +314,44 @@ Auftrag des Nutzers vom 24.12.2026: selbständig weiterarbeiten, bis es eine ers
 - **Gefahr:** Solange Feinde nahe der Burg oder eigenen Gebäuden stehen, zieht niemand zu. In den 2 Minuten nach Verlusten kommt Zuzug zweimal langsamer.
 - **Lange Fehden:** Ab Minute 22 nehmen Gebäude je Minute 20 % mehr Schaden, höchstens das Doppelte (ab Minute 27). Eine Meldung kündigt das in Minute 22 an. Ab Minute 30 kommt Zuzug viermal langsamer. So entscheidet ein Sieg im Feld die Partie.
 - **Verfall:** Ab Minute 40 verlieren beide Marktburgen alle 10 Sekunden 42 Trefferpunkte, andere Gebäude nicht. Die stärker beschädigte Burg fällt zuerst, eine unversehrte in Minute 60. Fallen beide im selben Augenblick, gewinnt die Burg mit mehr Trefferpunkten, dann die Seite, die mehr Schaden an feindlichen Gebäuden angerichtet hat, dann die mit weniger Gefallenen. Ist auch das gleich, gewinnt der erste Spieler; das ist nur in gestellten Lagen zu erwarten. Meldungen kommen in Minute 35 und in Minute 40. Danach zeigt ein Hinweis dauernd den Zustand beider Burgen, und das Ende nennt den Verfall als Grund.
+- **Vier Häuser** (in der Oberfläche noch nicht wählbar; vom Agenten entschieden, Auftrag vom 2026-12-25): Garbenau handelt nach seiner ersten Fehde auf einem eigenen Markt, Sturmhut kommt früher und mit mehr Rittern, Binsenfurt stellt mehr Schützen und überfällt lieber, Quendelstein baut einen Turm mehr, greift seltener an und hat auf "mittel" weniger Ritter. Auf "leicht" hat nur Sturmhut überhaupt Ritter, und Garbenau verkauft auf seinem Markt nur, was übrig ist; das hilft ihm nicht, man erkennt es aber daran. Die Gewichte stehen in `docs/research/Task_16-opponent-war.md`, Abschnitt 6.1. Das Haus des Spielers ändert nichts an seinen Werten.
+
+  Nachweis (30.12.2026, `house_balance.rs`, 128 Felder, Startwerte 1 500 000 bis 1 500 199, mit denen nichts eingestellt wurde). Zwei Computer gegeneinander, 400 Partien je Paar, Seiten halb und halb. Siege des Hauses in der Zeile:
+
+  | Stufe | Haus | gegen Garbenau | Sturmhut | Binsenfurt | Quendelstein | zusammen (Ziel höchstens 60 %) |
+  |---|---|---|---|---|---|---|
+  | leicht | Garbenau | – | 199 | 142 | 208 | 45,8 % |
+  | leicht | Sturmhut | 201 | – | 217 | 205 | 51,9 % |
+  | leicht | Binsenfurt | 258 | 183 | – | 209 | 54,2 % |
+  | leicht | Quendelstein | 192 | 195 | 191 | – | 48,2 % |
+  | mittel | Garbenau | – | 202 | 153 | 158 | 42,8 % |
+  | mittel | Sturmhut | 198 | – | 175 | 161 | 44,5 % |
+  | mittel | Binsenfurt | 247 | 225 | – | 197 | 55,8 % |
+  | mittel | Quendelstein | 242 | 239 | 203 | – | 57,0 % |
+  | schwer | Garbenau | – | 199 | 208 | 208 | 51,2 % |
+  | schwer | Sturmhut | 201 | – | 234 | 225 | 55,0 % |
+  | schwer | Binsenfurt | 192 | 166 | – | 178 | 44,7 % |
+  | schwer | Quendelstein | 192 | 175 | 222 | – | 49,1 % |
+
+  Dauer dieser Duelle: Median 52, 35 und rund 38 Minuten (leicht, mittel, schwer), längste 60, keine offen. Vor dem Verfall ab Minute 40 enden 351, 1574 und 1302 von je 2400, also 15, 66 und 54 %.
+
+  Spielprogramme gegen jedes Haus, Siege von je 200 (Aufbauer, wer auffüllt, Anfänger) und Mittel. Ziel: leicht mindestens 95 %, mittel 70 bis 85, schwer 33 bis 50:
+
+  | Haus des Computers | leicht | mittel | schwer |
+  |---|---|---|---|
+  | Garbenau | 200, 200, 200 = 100 % | 176, 169, 118 = 77 % | 111, 103, 38 = 42 % |
+  | Sturmhut | 200, 199, 197 = 99 % | 167, 165, 109 = 74 % | 102, 123, 34 = 43 % |
+  | Binsenfurt | 200, 200, 193 = 99 % | 171, 160, 102 = 72 % | 114, 93, 24 = 38 % |
+  | Quendelstein | 200, 199, 199 = 100 % | 174, 170, 101 = 74 % | 125, 110, 30 = 44 % |
+  | Median in Minuten (beide Hälften) | 18, 18, 22 bis 26 | 25, 26, 34 | 35, 36, 34 |
+  | vor Minute 40, von je 800 | 769, 776, 602 | 652, 616, 473 | 460, 437, 477 |
+
+  Der Anfänger gewinnt auf "schwer" nur 16 %, das Mittel verdeckt das.
+
+  Früher Überfall mit zwei Trupps, Siege des Spielers von je 200 (Garbenau, Sturmhut, Binsenfurt, Quendelstein, Ziel höchstens 10 %): leicht 20, 17, 16, 20 = 9,1 %; mittel 2, 5, 4, 0 = 1,4 %; schwer 0.
+
+  Antwort auf den Fehdebrief, Siege des Spielers von je 800, annehmen / abtreten (Ziel höchstens 5 Punkte Unterschied): mittel 532 / 559 (+3,4 Punkte), schwer 336 / 340 (+0,5).
+- **Fehdebrief** (nur in Partien mit Häusern, in der Oberfläche noch nicht wählbar; vom Agenten entschieden, Auftrag vom 2026-12-25): Der Computer schickt ihn 30 Sekunden vor seiner ersten möglichen Fehde. Wann, hängt vom Haus ab (leicht / mittel / schwer): Sturmhut 6:30 / 5:00 / 4:00, Binsenfurt 7:30 / 5:30 / 5:00, Garbenau 8:30 / 6:00 / 6:00, Quendelstein 8:30 / 6:30 / 6:00. 90 Sekunden lang herrscht Friede: Niemand greift an, und niemand geht näher als 16 Felder an die fremde Burg oder hält dort an. Bauen, Ausbilden und Handeln gehen weiter. Wer die Weiden abtritt, zahlt 40 Münzen und bekommt 60 Sekunden mehr, dafür bringt seine Burg nie wieder Nahrung. Wer schon vorher angegriffen hat oder vor der fremden Burg steht, bekommt keine Frist.
 - **Meldungen**, die nur einmal kommen (Fehdebrief, mürbe Mauern, Verfall), warten bis zu 60 Sekunden, wenn gerade eine andere Meldung zu sehen ist.
 - **Steiler Boden:** Beim Platzieren sind Felder im Umkreis, die zu steil sind, rötlich getönt. Fluss, Furt und Brücke bleiben ohne Tönung, dort baut ohnehin niemand.
 - **Abriss** erstattet 50 %, eine Baustelle 100 %, auch bei Wegen (abgerundet). An der eigenen Burg erholen sich auch die Trefferpunkte der Trupps.

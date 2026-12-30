@@ -569,14 +569,17 @@ impl Sim {
 
     // ---- Orders ----
 
-    /// What an order of a siege would be answered with. The same checks as for the order.
-    pub fn plan_siege(&self, player: i32, kind: i32, operands: [i32; 4]) -> Reason {
+    /// What an order of a siege would be answered with. The same checks as for the order. The
+    /// state stays as it is, only the view of the land is that of the player meanwhile.
+    pub fn plan_siege(&mut self, player: i32, kind: i32, operands: [i32; 4]) -> Reason {
         let Some(player) = usize::try_from(player).ok().filter(|player| *player < 2) else {
             return Reason::UnknownTarget;
         };
         if self.winner.is_some() {
             return Reason::MatchOver;
         }
+        let side = self.side;
+        self.look(player);
         let [a, b, c, d] = operands;
         let answer = match kind {
             command::BUILD_GEAR => self.site_for(player, a, b, c, d).map(|_| ()),
@@ -588,6 +591,7 @@ impl Sim {
             command::BUILD_POSTERN => self.postern_for(player, a).map(|_| ()),
             _ => Err(Reason::UnknownTarget),
         };
+        self.side = side;
         answer.err().unwrap_or(Reason::Ok)
     }
 
@@ -631,7 +635,9 @@ impl Sim {
         }
         if goal != 0 {
             self.check_goal(player, kind, place, goal)?;
+            self.needs_war()?;
         }
+        self.may_serve_at(at, place)?;
         let from = walk.tile_of(self.squads[at].anchor);
         let ground = self.ground_of(player);
         let isle = ground.isle(ground.place(0, tile));
@@ -708,14 +714,31 @@ impl Sim {
 
     /// The squad goes to a place on the ground or on an own crown and keeps its gear.
     fn go_to(&mut self, squad: usize, place: Point) {
-        let tile = self.walk().tile_of(place);
-        let target = match tile.filter(|_| self.walk().crown_at(place) & (CROWN | GATE) == CROWN) {
-            Some(tile) => self.place_on_top(squad, tile).ok(),
-            None => self.free_target(squad, place),
-        };
-        if let Some(target) = target {
+        if self.may_serve_at(squad, place).is_err() {
+            return;
+        }
+        if let Some(target) = self.place_beside(squad, place) {
             self.give_order(squad, Order::Move, None, target);
         }
+    }
+
+    /// Where a squad stands that serves gear at a place.
+    fn place_beside(&self, squad: usize, place: Point) -> Option<Point> {
+        let tile = self.walk().tile_of(place);
+        match tile.filter(|_| self.walk().crown_at(place) & (CROWN | GATE) == CROWN) {
+            Some(tile) => self.place_on_top(squad, tile).ok(),
+            None => self.free_target(squad, place),
+        }
+    }
+
+    /// In peace neither gear nor its crew comes near the hostile castle.
+    fn may_serve_at(&self, squad: usize, place: Point) -> Result<(), Reason> {
+        self.needs_war().or_else(|_| {
+            let player = self.squads[squad].owner;
+            let beside = self.place_beside(squad, place).unwrap_or(place);
+            self.may_go_to(player, place)?;
+            self.may_go_to(player, beside)
+        })
     }
 
     fn crew_for(&self, player: usize, squad: i32, gear: i32) -> Result<(usize, usize), Reason> {
@@ -735,6 +758,7 @@ impl Sim {
         if (self.members(squad).len() as i32) < CREW_MIN {
             return Err(Reason::TooFewMen);
         }
+        self.may_serve_at(at, gear.pos)?;
         Ok((at, number))
     }
 
@@ -814,6 +838,7 @@ impl Sim {
             return Err(Reason::TooFewMen);
         }
         self.own_squad(player, gear.squad)?;
+        self.needs_war()?;
         Ok(number)
     }
 
@@ -829,8 +854,11 @@ impl Sim {
         Ok(())
     }
 
-    /// Sends the crew where its gear is needed.
+    /// Sends the crew where its gear is needed. In peace that is nowhere.
     fn bring_gear(&mut self, id: i32) {
+        if self.is_truce() {
+            return;
+        }
         let Some(gear) = self.gear(id).filter(|gear| gear.site == 0) else {
             return;
         };
@@ -916,6 +944,7 @@ impl Sim {
         if !self.can_pay(player, &price) {
             return Err(Reason::NotEnoughGoods);
         }
+        self.needs_war()?;
         Ok((what, place))
     }
 
@@ -1021,6 +1050,10 @@ impl Sim {
         if !self.burns_around(place) {
             return Err(Reason::NothingBurns);
         }
+        // Whoever stands beside it already may put it out.
+        if !self.nearest_member(at, place).within(place, HANDS) {
+            self.may_serve_at(at, place)?;
+        }
         Ok((at, tile))
     }
 
@@ -1064,7 +1097,8 @@ impl Sim {
         self.own_squad(player, squad)?;
         let men = self.men_on_pieces(player, |id| id == squad);
         let is_enough = men.iter().any(|(_, men)| *men >= STONES_MEN);
-        is_enough.then_some(()).ok_or(Reason::TooFewOnPiece)
+        is_enough.then_some(()).ok_or(Reason::TooFewOnPiece)?;
+        self.needs_war()
     }
 
     pub(crate) fn order_stones(
@@ -1461,7 +1495,7 @@ impl Sim {
     }
 
     fn ram(&mut self, gear: &mut Gear, crew: i32, outcome: &mut Outcome) {
-        if crew < CREW_MIN {
+        if crew < CREW_MIN || self.is_truce() {
             return;
         }
         let reach = i64::from(RAM_REACH).pow(2);
@@ -1501,7 +1535,7 @@ impl Sim {
         const TILE: i32 = 400;
         const PULL: i32 = 981;
         const SHORTEST: i32 = SECOND;
-        if crew < CREW_MIN {
+        if crew < CREW_MIN || self.is_truce() {
             return;
         }
         gear.work = (gear.work + 1).min(SLING_EVERY);
@@ -1560,7 +1594,7 @@ impl Sim {
             self.carry(gear, crew);
             return;
         };
-        if crew < CREW_MIN {
+        if crew < CREW_MIN || self.is_truce() {
             return;
         }
         gear.work += 1;
@@ -1613,6 +1647,9 @@ impl Sim {
 
     /// Hostile men with free hands beside it strike at it.
     fn hack_at(&mut self, gear: &mut Gear) {
+        if self.is_truce() {
+            return;
+        }
         let is_above = self.piece_at(gear.pos).is_some_and(|piece| piece.is_up);
         for at in 0..self.soldiers.len() {
             let man = &self.soldiers[at];
@@ -1709,7 +1746,7 @@ impl Sim {
     }
 
     fn drop_stones(&mut self) {
-        if self.walls.craft.droppers.is_empty() {
+        if self.walls.craft.droppers.is_empty() || self.is_truce() {
             return;
         }
         for side in 0..2 {
@@ -1869,6 +1906,25 @@ impl Sim {
         if is_first {
             self.emit(EventKind::MenOnWall, owner, to, 0);
         }
+    }
+
+    /// Whether gear, fire, bees or stones do harm at the moment, or gear is on its way to do it.
+    pub(crate) fn is_siege_on(&self) -> bool {
+        let craft = &self.walls.craft;
+        let tick = self.tick;
+        craft
+            .fires
+            .iter()
+            .any(|fire| fire.by != NOBODY && fire.until > tick)
+            || craft.swarms.iter().any(|swarm| swarm.until > tick)
+            || !craft.stones.is_empty()
+            || !craft.blazes.is_empty()
+            // A ladder stands, or men who came over one are still up there.
+            || craft.shown != [false; 2]
+            || craft.gear.iter().any(|gear| {
+                let is_aimed = gear.squad != 0 && self.aim_at(gear.owner, gear.goal).is_some();
+                gear.burn > 0 || is_aimed
+            })
     }
 
     // ---- What the computer sees ----

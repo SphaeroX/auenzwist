@@ -46,7 +46,10 @@ impl Sim {
             .collect();
         let mut out = std::mem::take(&mut self.output);
         out.clear();
-        let feud = self.opponent.as_ref().and_then(|opponent| opponent.feud);
+        let feud = self
+            .opponent
+            .as_ref()
+            .and_then(|opponent| opponent.departure(self));
         out.extend([
             PROTOCOL_VERSION,
             self.tick,

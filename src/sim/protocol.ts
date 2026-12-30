@@ -37,6 +37,11 @@
  *   sim_siege_definitions(), sim_siege_definitions_len() layout: SIEGE_DEFINITIONS
  *   sim_siege() -> ptr, sim_siege_len() -> u32           layout: SIEGE, length as for sim_folk
  *   sim_siege_revision() -> u32                          another number after every change of SIEGE
+ *   sim_feud_letter() -> ptr, sim_feud_letter_len() -> u32   layout: FEUD_LETTER, length as for
+ *                                                        sim_folk
+ *   sim_houses() -> ptr, sim_houses_len() -> u32         ids of HOUSES of human and computer, -1
+ *                                                        in a match without houses. Length as for
+ *                                                        sim_folk, 0 before the first match
  *   sim_folk_definitions(), sim_folk_definitions_len()   layout: FOLK_DEFINITIONS
  *   sim_folk() -> ptr, sim_folk_len() -> u32             layout: FOLK. The length holds for the
  *                                                        last list, so ask for it afterwards
@@ -321,9 +326,16 @@ export const SIEGE_REASONS = [
 	"tooFewOnPiece",
 	"ridersServeNoGear",
 ] as const;
-/** Everything an order can be answered with. Index = id. */
+/** Everything an order was answered with before there was a letter. Index = id. */
 export const ANSWERS = [...ALL_REASONS, ...SIEGE_REASONS] as const;
-export type Reason = (typeof ANSWERS)[number];
+/** Their ids go on behind `ANSWERS`. */
+export const TRUCE_REASONS = [
+	/** Until the grace of the letter is over nobody attacks. */
+	"truce",
+] as const;
+/** Everything an order can be answered with. Index = id. */
+export const EVERY_ANSWER = [...ANSWERS, ...TRUCE_REASONS] as const;
+export type Reason = (typeof EVERY_ANSWER)[number];
 
 /** Command id and the meaning of a, b, c, d. */
 export const COMMANDS = {
@@ -399,6 +411,8 @@ export const COMMANDS = {
 	dropStones: 32,
 	/** a tile of an own stone wall as `tileOperand`. A gate for own men only. */
 	buildPostern: 33,
+	/** a id of `FEUD_ANSWERS`. Once, by the receiver of the letter and only in peace. */
+	answerFeud: 34,
 } as const;
 export type CommandKind = keyof typeof COMMANDS;
 
@@ -582,7 +596,42 @@ export const SIEGE_EVENTS = [
 	"slingAtWall",
 ] as const;
 export const ALL_EVENTS = [...EVENTS, ...SIEGE_EVENTS] as const;
-export type EventKind = (typeof ALL_EVENTS)[number];
+/** Their ids go on behind `ALL_EVENTS`. */
+export const TRUCE_EVENTS = [
+	/** The owner has written, a = id of his house. */
+	"feudLetter",
+] as const;
+export const EVERY_EVENT = [...ALL_EVENTS, ...TRUCE_EVENTS] as const;
+export type EventKind = (typeof EVERY_EVENT)[number];
+
+/** What can be answered to the letter. Index = id. */
+export const FEUD_ANSWERS = [
+	/** The feud begins at the end of the grace. */
+	"accept",
+	/** For `CEDE_COINS`. The peace lasts two days longer, the own castle brings no food again. */
+	"cede",
+] as const;
+export type FeudAnswer = (typeof FEUD_ANSWERS)[number];
+/** Without them ceding is refused with `notEnoughGoods`. The other side does not get them. */
+export const CEDE_COINS = 40;
+
+/** The letter that announces the first feud. Without one `from` is -1. */
+export const FEUD_LETTER = {
+	/** 1 while it can still be answered. */
+	open: 0,
+	from: 1,
+	/** Id of `HOUSES`. */
+	house: 2,
+	arrived: 3,
+	/** First step in which both sides may attack again, -1 without grace. */
+	end: 4,
+	/** Id of `FEUD_ANSWERS` or -1. */
+	answer: 5,
+	hasGrace: 6,
+	/** 1 while there is peace. */
+	truce: 7,
+	length: 8,
+} as const;
 
 /** Reasons for the mood, as bits of `moodFlags`. */
 export const MOOD_FLAGS = {
@@ -1624,6 +1673,21 @@ export interface GameEvent {
 	a: number;
 }
 
+export interface FeudLetter {
+	/** It waits for an answer. */
+	isOpen: boolean;
+	/** Player who has written it. */
+	from: number;
+	house: House;
+	arrivedTick: number;
+	/** First step in which both sides may attack again. `null` without grace. */
+	endTick: number | null;
+	answer: FeudAnswer | null;
+	/** Whoever has taken up arms before gets none. */
+	hasGrace: boolean;
+	isTruce: boolean;
+}
+
 /** One decoded snapshot. Figures and projectiles stay raw, the display reads them directly. */
 export interface Snapshot {
 	tick: number;
@@ -1646,6 +1710,8 @@ export interface Snapshot {
 	trade?: Trade;
 	/** From the real simulation always. */
 	war?: War;
+	/** `null` before there is one. From the real simulation always. */
+	letter?: FeudLetter | null;
 	/** Only after `watchWay`. */
 	wayField?: WayField;
 	/** Pieces of iron that each player bought at the market. From the real simulation always. */
@@ -1846,6 +1912,8 @@ export type FromWorker =
 			definitions: Int32Array;
 			/** Only on new lands. */
 			places?: Int32Array;
+			/** Only in a match with houses, also in a loaded one. */
+			houses?: Houses;
 	  }
 	| {
 			type: "previewed";
@@ -1871,6 +1939,8 @@ export type FromWorker =
 			trade?: Int32Array;
 			/** Layout: WAR_HEADER. */
 			war?: Int32Array;
+			/** Layout: FEUD_LETTER. */
+			letter?: Int32Array;
 			/** Layout: WAY_FIELD. Only after `watchWay`. */
 			wayField?: Int32Array;
 			/** Index = player. */
@@ -1902,7 +1972,7 @@ export interface SimClient {
 		land?: Land;
 		/** Only on a new land. */
 		houses?: Houses;
-	}): Promise<{ map: GameMap; definitions: Definitions }>;
+	}): Promise<{ map: GameMap; definitions: Definitions; houses?: Houses }>;
 	setSpeed(speed: Speed): void;
 	command(command: Command): Promise<Reason>;
 	canPlace(

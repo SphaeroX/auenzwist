@@ -1474,6 +1474,7 @@ impl Sim {
             });
         }
         let place = self.walks[0].center(piece.tile as usize);
+        self.may_go_to(player, place)?;
         if !self.has_way_to(at, Foe::Wall(id)) {
             return Err(Reason::Unreachable);
         }
@@ -1508,6 +1509,7 @@ impl Sim {
         let mut damaged: Vec<(i64, i32)> = pieces
             .filter(|piece| piece.owner == owner && piece.is_damaged())
             .filter(|piece| place(piece).within(anchor, NEXT_PIECE))
+            .filter(|piece| self.may_go_to(owner, place(piece)).is_ok())
             .map(|piece| (place(piece).dist2(anchor), piece.id))
             .collect();
         damaged.sort_unstable();

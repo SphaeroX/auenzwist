@@ -37,6 +37,10 @@ impl<'a> Reader<'a> {
         Ok(taken)
     }
 
+    pub fn left(&self) -> usize {
+        self.words.len()
+    }
+
     pub fn is_empty(&self) -> bool {
         self.words.is_empty()
     }

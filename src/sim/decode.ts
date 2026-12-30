@@ -2,7 +2,6 @@
 
 import {
 	ALL_BUILDINGS,
-	ALL_EVENTS,
 	ALL_REASONS,
 	ALL_TROOPS,
 	ARROW,
@@ -16,6 +15,10 @@ import {
 	type Definitions,
 	DISHES,
 	EVENT,
+	EVERY_EVENT,
+	FEUD_ANSWERS,
+	FEUD_LETTER,
+	type FeudLetter,
 	FIGURE,
 	FOLK,
 	FOLK_DEFINITIONS,
@@ -32,6 +35,7 @@ import {
 	GOODS,
 	type Goods,
 	HOME,
+	HOUSES,
 	LACK,
 	type LackState,
 	LINE_PLAN,
@@ -494,7 +498,7 @@ function refill(read: Read): RefillState {
 
 function event(read: Read): GameEvent {
 	return {
-		kind: named(ALL_EVENTS, read(EVENT.kind)),
+		kind: named(EVERY_EVENT, read(EVENT.kind)),
 		owner: read(EVENT.owner),
 		x: read(EVENT.x) / UNITS_PER_TILE,
 		y: read(EVENT.y) / UNITS_PER_TILE,
@@ -937,6 +941,25 @@ export function decodeSiege(data: Int32Array): Siege {
 	};
 	check(data, at, "siege");
 	return siege;
+}
+
+/** `null` before a letter has come. */
+export function decodeFeudLetter(data: Int32Array): FeudLetter | null {
+	check(data, FEUD_LETTER.length, "letter");
+	const read = reader(data, 0);
+	const from = read(FEUD_LETTER.from);
+	if (from === -1) return null;
+	const end = read(FEUD_LETTER.end);
+	return {
+		isOpen: read(FEUD_LETTER.open) === 1,
+		from,
+		house: named(HOUSES, read(FEUD_LETTER.house)),
+		arrivedTick: read(FEUD_LETTER.arrived),
+		endTick: end === -1 ? null : end,
+		answer: namedOrNull(FEUD_ANSWERS, read(FEUD_LETTER.answer)),
+		hasGrace: read(FEUD_LETTER.hasGrace) === 1,
+		isTruce: read(FEUD_LETTER.truce) === 1,
+	};
 }
 
 export function decodeWays(data: Int32Array): Ways {

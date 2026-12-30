@@ -44,6 +44,8 @@ struct Session {
     war: Vec<i32>,
     siege_definitions: Vec<i32>,
     siege: Vec<i32>,
+    letter: Vec<i32>,
+    houses: Vec<i32>,
     town_plan: Vec<i32>,
 }
 
@@ -288,7 +290,7 @@ pub extern "C" fn sim_walls_revision() -> u32 {
 #[unsafe(no_mangle)]
 pub extern "C" fn sim_plan_siege(player: i32, kind: i32, a: i32, b: i32, c: i32, d: i32) -> i32 {
     with(|session| {
-        let sim = session.sim.as_ref();
+        let sim = session.sim.as_mut();
         let answer = sim.map(|sim| sim.plan_siege(player, kind, [a, b, c, d]));
         answer.unwrap_or(Reason::UnknownTarget).id()
     })
@@ -324,6 +326,38 @@ pub extern "C" fn sim_siege_len() -> u32 {
 #[unsafe(no_mangle)]
 pub extern "C" fn sim_siege_revision() -> u32 {
     with(|session| session.sim.as_ref().map_or(0, Sim::siege_revision))
+}
+
+/// Layout: `Sim::letter_words`.
+#[unsafe(no_mangle)]
+pub extern "C" fn sim_feud_letter() -> *const i32 {
+    with(|session| {
+        let sim = session.sim.as_ref();
+        session.letter = sim.map_or_else(Vec::new, |sim| sim.letter_words().to_vec());
+        session.letter.as_ptr()
+    })
+}
+
+/// Length of the last letter, 0 before the first match.
+#[unsafe(no_mangle)]
+pub extern "C" fn sim_feud_letter_len() -> u32 {
+    with(|session| session.letter.len() as u32)
+}
+
+/// The houses of the running match, as they were given or loaded: `Sim::house_words`.
+#[unsafe(no_mangle)]
+pub extern "C" fn sim_houses() -> *const i32 {
+    with(|session| {
+        let sim = session.sim.as_ref();
+        session.houses = sim.map_or_else(Vec::new, |sim| sim.house_words().to_vec());
+        session.houses.as_ptr()
+    })
+}
+
+/// Length of the last list of houses, 0 before the first match.
+#[unsafe(no_mangle)]
+pub extern "C" fn sim_houses_len() -> u32 {
+    with(|session| session.houses.len() as u32)
 }
 
 #[unsafe(no_mangle)]

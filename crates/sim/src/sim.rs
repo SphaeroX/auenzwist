@@ -20,6 +20,7 @@ use crate::save;
 use crate::store::{Damaged, Reader, Stored, stored, stored_choice};
 use crate::trade::Trade;
 use crate::trails;
+use crate::truce::Mail;
 use crate::walls::Walls;
 
 #[derive(Clone, Debug)]
@@ -454,6 +455,8 @@ pub struct Sim {
     pub opponent: Option<Opponent>,
     /// A second computer that plays for player 0. Only for measurements.
     pub rival: Option<Opponent>,
+    /// The letter that announces the first feud.
+    pub(crate) mail: Mail,
     pub(crate) rng: Rng,
     pub(crate) next_id: i32,
     pub(crate) pending: Pending,
@@ -575,8 +578,9 @@ impl Sim {
             soldiers: Vec::new(),
             projectiles: Vec::new(),
             events: Vec::new(),
-            opponent: lineup.difficulty.map(|level| Opponent::new(1, level)),
-            rival: lineup.rival.map(|level| Opponent::new(0, level)),
+            opponent: Opponent::new(1, lineup),
+            rival: Opponent::new(0, lineup),
+            mail: Mail::default(),
             rng: Rng::new(u64::from(seed) ^ 0xa0e2),
             next_id: 1,
             pending: Pending::new(),
@@ -611,6 +615,7 @@ impl Sim {
             return;
         }
         self.tick += 1;
+        self.deliver_letter();
         for fields in &mut self.fields {
             fields.begin_step(self.tick);
         }
@@ -694,6 +699,7 @@ impl Sim {
             command::SELL => self.sell(player, a, b),
             command::CARGO => self.order_cargo(player, a, b, c),
             command::MAKE => self.order_make(player, a, b),
+            command::ANSWER_FEUD => self.answer_feud(player, a),
             command::SURRENDER => {
                 self.winner = Some(1 - player);
                 Ok(())

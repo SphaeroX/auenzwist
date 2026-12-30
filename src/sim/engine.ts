@@ -79,8 +79,15 @@ export interface SiegeAccess {
 	siege(): Int32Array;
 	/** Another number after every change of `siege`. */
 	siegeRevision(): number;
-	/** Kind and operands as for `command`. Result: index of `ANSWERS`. */
+	/** Kind and operands as for `command`. Result: index of `EVERY_ANSWER`. */
 	planSiege: Engine["command"];
+}
+
+/** What the display has to know about the two houses and the letter between them. */
+export interface FeudAccess {
+	letter(): Int32Array;
+	/** Of the running match, also of a loaded one. Nothing in a match without houses. */
+	houses(): Houses | undefined;
 }
 
 /** What the display has to know about the people. */
@@ -158,6 +165,10 @@ interface SimExports {
 	sim_siege(): number;
 	sim_siege_len(): number;
 	sim_siege_revision(): number;
+	sim_feud_letter(): number;
+	sim_feud_letter_len(): number;
+	sim_houses(): number;
+	sim_houses_len(): number;
 	sim_folk_definitions(): number;
 	sim_folk_definitions_len(): number;
 	sim_folk(): number;
@@ -205,6 +216,7 @@ export async function loadEngine(
 		WayAccess &
 		WallAccess &
 		SiegeAccess &
+		FeudAccess &
 		FolkAccess &
 		TradeAccess &
 		WarAccess &
@@ -276,6 +288,17 @@ export async function loadEngine(
 		},
 		siegeRevision: () => sim.sim_siege_revision(),
 		planSiege: (...args) => sim.sim_plan_siege(...args),
+		letter: () => {
+			const pointer = sim.sim_feud_letter();
+			return copy(pointer, sim.sim_feud_letter_len());
+		},
+		houses: () => {
+			const pointer = sim.sim_houses();
+			const ids = copy(pointer, sim.sim_houses_len());
+			const own = HOUSES[ids[0] ?? -1];
+			const foe = HOUSES[ids[1] ?? -1];
+			return own && foe && { own, foe };
+		},
 		folk: () => {
 			const pointer = sim.sim_folk();
 			return copy(pointer, sim.sim_folk_len());

@@ -656,7 +656,8 @@ impl Sim {
         let limit = self.storage_limit(player);
         let mut income: Goods = [0; 5];
         for good in [WOOD, FOOD] {
-            income[good] = i32::from(self.players[player].goods[good] < limit);
+            let is_lost = good == FOOD && self.has_ceded(player);
+            income[good] = i32::from(!is_lost && self.players[player].goods[good] < limit);
         }
         self.receive(player, &income);
     }

@@ -695,3 +695,74 @@ fn nobody_calls_back_whoever_goes_for_hostile_gear() {
     common::run(&mut sim, 10);
     assert!(goes(&sim), "{:?}", sim.squad(id));
 }
+
+// ---- Late matches ----
+
+/// Before minute 25 the weaker side waits at its castle, later both sides stake everything, so
+/// that a match ends before the castles decay.
+#[test]
+fn from_minute_25_on_the_weaker_side_goes_out_as_well() {
+    for (minute, goes) in [(24, false), (25, true)] {
+        let mut sim = poor(HARD);
+        sim.tick = minute * MINUTE;
+        let place = before_castle(&sim, 1, 5);
+        let ids = [0; 2].map(|_| sim.spawn_squad(1, Troop::Spearman, place));
+        let place = before_castle(&sim, 1, 15);
+        camp(&mut sim, &[Troop::FootKnight; 4], place);
+        let home = center(&sim, 1);
+        let mut has_gone = false;
+        for _ in 0..200 {
+            sim.tick();
+            has_gone |= ids.iter().filter_map(|&id| sim.squad(id)).any(|squad| {
+                // Farther than whoever runs out by himself until the computer thinks again.
+                !squad.anchor.within(home, 11 * UNIT)
+            });
+        }
+        assert_eq!(has_gone, goes, "minute {minute}");
+    }
+}
+
+#[test]
+fn from_minute_25_on_nobody_calls_the_army_home() {
+    for (minute, comes_home) in [(24, true), (25, false)] {
+        let (mut sim, ids) = on_campaign();
+        sim.tick = minute * MINUTE;
+        let place = before_castle(&sim, 1, 13);
+        camp(&mut sim, &[Troop::FootKnight; 2], place);
+        common::run(&mut sim, 11);
+        let home = ids
+            .iter()
+            .filter(|&&id| sim.squad(id).expect("squad").order == Order::Retreat);
+        assert_eq!(
+            home.count(),
+            if comes_home { 2 } else { 0 },
+            "minute {minute}"
+        );
+    }
+}
+
+/// Two squads of spearmen have odds of 15 against six of knights, and of 8 against eight.
+#[test]
+fn from_minute_25_on_an_army_goes_home_only_from_worse_odds() {
+    for (minute, knights, goes_home) in [(24, 6, true), (25, 6, false), (25, 8, true)] {
+        let (mut sim, ids) = on_campaign();
+        sim.tick = minute * MINUTE;
+        for id in ids {
+            let anchor = sim.squad(id).expect("squad").anchor;
+            for _ in 0..knights / 2 {
+                sim.spawn_squad(
+                    0,
+                    Troop::FootKnight,
+                    Point::new(anchor.x, anchor.y + 2 * UNIT),
+                );
+            }
+        }
+        // No danger for the castle, only for whoever is on his way.
+        common::run(&mut sim, 11);
+        let home = ids
+            .iter()
+            .filter_map(|&id| sim.squad(id))
+            .filter(|squad| squad.order == Order::Retreat && !squad.flees);
+        assert_eq!(home.count() == 2, goes_home, "minute {minute}, {knights}");
+    }
+}

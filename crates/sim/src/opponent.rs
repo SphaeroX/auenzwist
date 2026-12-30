@@ -7,6 +7,7 @@ use crate::data::{
     Order, Reason, SECOND, Troop, Ware, command,
 };
 use crate::field::FieldKey;
+use crate::houses::{Lineup, OwnMarket, Weights};
 use crate::lines::pack_tile;
 use crate::math::{Point, UNIT};
 use crate::path::{FAR, STEP};
@@ -33,7 +34,8 @@ pub struct Opponent {
     trained: i32,
     /// Whether the campaign has begun to storm the castle.
     storms: bool,
-    /// How much he likes rams, see `assault::prefers_ram`. A match without houses knows none.
+    /// How much he likes rams, see `assault::prefers_ram`. Nobody does at present: against stone
+    /// walls the computer won less often with them, `docs/research/Task_16-opponent-war.md`, 15.
     pub ram: Option<i32>,
     pub(crate) town: Memory,
 }
@@ -65,13 +67,14 @@ impl Opponent {
         &self.campaign
     }
 
-    pub fn new(player: usize, difficulty: Difficulty) -> Self {
-        Self {
+    /// `None` if a human plays for this player.
+    pub fn new(player: usize, lineup: Lineup) -> Option<Self> {
+        Some(Self {
             player,
-            difficulty,
+            difficulty: lineup.level(player)?,
             waves: 0,
             feud: None,
-            next_feud: difficulty.data().first_feud,
+            next_feud: lineup.first_feud(player)?,
             campaign: Vec::new(),
             rally: None,
             unsent: Vec::new(),
@@ -79,7 +82,7 @@ impl Opponent {
             storms: false,
             ram: None,
             town: Memory::default(),
-        }
+        })
     }
 
     /// Whether a match could have led here, so that no sum of times runs over.
@@ -100,8 +103,20 @@ impl Opponent {
             && self.town.is_sound(tick)
     }
 
+    fn weights(&self, sim: &Sim) -> &'static Weights {
+        sim.lineup.weights(self.player)
+    }
+
+    /// Plan of its level on this land, as its house changes it.
     pub(crate) fn data(&self, sim: &Sim) -> OpponentData {
-        self.difficulty.data_on(sim.map.size)
+        let mut data = self.difficulty.data_on(sim.map.size);
+        let house = self.weights(sim);
+        data.feud_pause += house.feud_pause;
+        data.knights += house.knights;
+        data.towers += house.towers;
+        data.iron_mines += house.iron_mines;
+        data.residents += house.residents;
+        data
     }
 
     pub(crate) fn think(&mut self, sim: &mut Sim) {
@@ -160,9 +175,10 @@ impl Opponent {
         own.filter(|building| building.kind == kind).count() as i32
     }
 
-    /// Against somebody without a market it would only grow too strong.
+    /// Against somebody without a market it would only grow too strong. Merchants trade anyway.
     pub(crate) fn wants_trade(&self, sim: &Sim) -> bool {
-        self.data(sim).trades && sim.sees_hostile(self.player, Kind::Market)
+        let is_merchant = self.weights(sim).market != OwnMarket::Never && self.waves > 0;
+        is_merchant || (self.data(sim).trades && sim.sees_hostile(self.player, Kind::Market))
     }
 
     /// Iron that the other side bought so far. The market shows it to both sides.
@@ -188,6 +204,9 @@ impl Opponent {
             if is_spare && sim.trade.prices[ware as usize] >= LOWEST_PRICE {
                 self.order(sim, command::SELL, ware.id(), 1, 0);
             }
+        }
+        if self.weights(sim).market == OwnMarket::Sells {
+            return;
         }
         let enough = ENOUGH_IRON.min(FIRST_IRON + self.hostile_iron(sim));
         let goods = &sim.players[self.player].goods;
@@ -343,14 +362,16 @@ impl Opponent {
         } else {
             0
         };
+        let house = self.weights(sim);
         let own = if data.saves_iron && answer.is_some() {
-            0
+            house.knights.max(0)
         } else {
             data.knights
         };
         let knights = own + answers;
         match self.trained % 4 {
             1 => Troop::Archer,
+            3 if house.archers > 1 => Troop::Archer,
             // The third, the fourth and the first squad, in this order.
             turn if has_iron && (turn + 2) % 4 < knights => Troop::FootKnight,
             _ => Troop::Spearman,
@@ -362,7 +383,7 @@ impl Opponent {
     fn defend(&mut self, sim: &mut Sim) {
         self.answer_siege(sim);
         let guard = self.squads_at_home(sim);
-        let is_outnumbered = self.is_outnumbered(sim, &guard);
+        let is_outnumbered = sim.tick < LAST_STAND && self.is_outnumbered(sim, &guard);
         if is_outnumbered && !self.is_taking_castle(sim) {
             self.call_army_back(sim);
         }
@@ -599,7 +620,15 @@ impl Opponent {
         }
         self.feud = Some(sim.tick + FEUD_NOTICE);
         let castle = sim.castle_center(self.player);
-        sim.emit(EventKind::Feud, self.player, castle, FEUD_NOTICE / SECOND);
+        let left = self.departure(sim).map_or(FEUD_NOTICE, |at| at - sim.tick);
+        sim.emit(EventKind::Feud, self.player, castle, left / SECOND);
+    }
+
+    /// When the announced attack sets out: not before the end of the peace, which may have been
+    /// put off after the announcement.
+    pub(crate) fn departure(&self, sim: &Sim) -> Option<i32> {
+        let end = sim.truce_end().unwrap_or(0);
+        self.feud.map(|feud| feud.max(end))
     }
 
     /// Odds of these squads against the whole hostile army, on demand with its castle.
@@ -623,9 +652,9 @@ impl Opponent {
     }
 
     fn start_feud(&mut self, sim: &mut Sim) {
-        if self.feud.is_none_or(|start| sim.tick < start) {
+        let Some(start) = self.departure(sim).filter(|&start| sim.tick >= start) else {
             return;
-        }
+        };
         let size = self.wave_size(sim) as usize;
         let mut squads = self.ready_squads(sim);
         squads.retain(|&id| is_fit(sim, id));
@@ -643,10 +672,7 @@ impl Opponent {
         guard.retain(|id| !squads.contains(id));
         if squads.is_empty() || self.is_outnumbered(sim, &guard) {
             // Nobody can go, or they would be called back at once. If the danger lasts, the feud is announced anew.
-            if self
-                .feud
-                .is_some_and(|start| sim.tick >= start + LONGEST_WAIT)
-            {
+            if sim.tick >= start + LONGEST_WAIT {
                 self.feud = None;
             }
             return;
@@ -731,11 +757,11 @@ impl Opponent {
 
     /// An army goes for the castle. Whoever raids goes for what else stands if it has no chance.
     pub(crate) fn next_target(&self, sim: &Sim, from: Point) -> Option<i32> {
-        const ARMY: usize = 3;
         let odds = self.odds(sim, &self.campaign, true);
         // Whoever has begun to storm goes on with it.
         let dares = !self.data(sim).raids || self.storms || odds >= HOPELESS_ODDS;
-        let storms_castle = odds >= SUPERIOR_ODDS || (self.campaign.len() >= ARMY && dares);
+        let storms_castle =
+            odds >= SUPERIOR_ODDS || (self.campaign.len() > self.weights(sim).raiders && dares);
         sim.hostile_buildings(self.player)
             .min_by_key(|building| {
                 let is_wanted = (building.kind == Kind::Castle) == storms_castle;
@@ -775,7 +801,7 @@ impl Opponent {
     /// An army that meets a much stronger one goes home while it still can.
     fn withdraw(&mut self, sim: &mut Sim) {
         const NEAR: i32 = 12 * UNIT;
-        const ENOUGH_ODDS: i32 = 25;
+        let enough = if sim.tick < LAST_STAND { 25 } else { 10 };
         let Some(front) = self
             .campaign
             .iter()
@@ -790,7 +816,7 @@ impl Opponent {
             self.campaign.contains(&squad.id) && near(squad)
         });
         let theirs = host(sim, |squad| squad.owner != self.player && near(squad));
-        if odds(&ours, &theirs) < ENOUGH_ODDS {
+        if odds(&ours, &theirs) < enough {
             self.call_army_back(sim);
         }
     }
@@ -839,6 +865,10 @@ const RALLY_ROOM: i32 = 5 * UNIT;
 /// Odds as in `assault.rs`: they grow with the square of the men.
 const SUPERIOR_ODDS: i32 = 196;
 const EVEN_ODDS: i32 = 100;
+
+/// From then on both sides stake everything, else two that wait for each other at their castles
+/// come to no end before the decay.
+const LAST_STAND: i32 = 25 * MINUTE;
 
 /// Fewer hostile men do not keep an army at home.
 const FEWEST_MEN: usize = 4;

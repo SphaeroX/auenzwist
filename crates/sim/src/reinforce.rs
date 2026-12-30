@@ -98,7 +98,10 @@ impl Sim {
 
         let (own, new) = (present as i32, count as i32);
         let morale = self.squads[at].morale * own + self.squads[from].morale * new;
-        self.squads[at].morale = (morale / (own + new)).min(FULL_MORALE);
+        // Without men on both sides there is nothing to share.
+        if own + new > 0 {
+            self.squads[at].morale = (morale / (own + new)).min(FULL_MORALE);
+        }
         self.assign_slots(at);
         if count < giving {
             self.assign_slots(from);
@@ -281,7 +284,7 @@ impl Sim {
 }
 
 /// Squads with these orders stand at their place.
-fn stays(squad: &Squad) -> bool {
+pub(crate) fn stays(squad: &Squad) -> bool {
     matches!(squad.order, Order::Idle | Order::Hold)
 }
 

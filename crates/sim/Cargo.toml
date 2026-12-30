@@ -549,3 +549,15 @@ path = "../../tests/sim/weak_spot.rs"
 [[test]]
 name = "storm"
 path = "../../tests/sim/storm.rs"
+
+[[test]]
+name = "truce"
+path = "../../tests/sim/truce.rs"
+
+[[test]]
+name = "houses"
+path = "../../tests/sim/houses.rs"
+
+[[test]]
+name = "house_balance"
+path = "../../tests/sim/house_balance.rs"

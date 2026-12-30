@@ -10,6 +10,7 @@ use crate::field::FieldKey;
 use crate::math::{Point, UNIT, heading};
 use crate::movement::Crowd;
 use crate::path::{self, FAR};
+use crate::reinforce::stays;
 use crate::siege;
 use crate::sim::{Building, Foe, Mark, Projectile, Sim, Squad};
 use crate::walls::{CROWN_REACH, Piece, Trust};
@@ -103,6 +104,7 @@ impl Sim {
                 return Err(Reason::PalisadeNotWalkable);
             }
             let target = self.place_on_top(at, tile)?;
+            self.may_go_to(player, target)?;
             self.squads[at].formation = Formation::Line;
             self.walk_away(id);
             self.give_order(at, Order::Move, None, target);
@@ -112,6 +114,7 @@ impl Sim {
             return Err(Reason::Unreachable);
         }
         let target = self.free_target(at, to).ok_or(Reason::Unreachable)?;
+        self.may_go_to(player, target)?;
         self.walk_away(id);
         self.give_order(at, Order::Move, None, target);
         Ok(())
@@ -134,6 +137,10 @@ impl Sim {
         if owner == player && !self.can_work_at(at, goal) {
             return Err(Reason::UnknownTarget);
         }
+        if owner != player {
+            self.needs_war()?;
+        }
+        self.may_go_to(player, place)?;
         let is_possible = self.has_way_to(at, goal)
             || self.can_shoot_at(at, goal)
             || (!matches!(goal, Foe::Wall(_)) && self.breach_for(at, goal, Trust::Open).is_some());
@@ -206,6 +213,10 @@ impl Sim {
         let at = self.own_squad(player, id)?;
         let order = if hold { Order::Hold } else { Order::Idle };
         let here = self.squads[at].anchor;
+        // In peace nobody halts at the hostile castle on his way past it.
+        if !stays(&self.squads[at]) {
+            self.may_go_to(player, here)?;
+        }
         self.give_order(at, order, None, here);
         Ok(())
     }
@@ -413,7 +424,11 @@ impl Sim {
     /// Fighting, or not yet at rest after a fight.
     pub(crate) fn is_in_battle(&self, at: usize) -> bool {
         let squad = &self.squads[at];
-        squad.foe.is_some() || self.tick - squad.last_fight < RECOVER_AFTER
+        squad.foe.is_some() || self.has_just_fought(at)
+    }
+
+    pub(crate) fn has_just_fought(&self, at: usize) -> bool {
+        self.tick - self.squads[at].last_fight < RECOVER_AFTER
     }
 
     // ---- One step ----
@@ -497,6 +512,11 @@ impl Sim {
                 None => {
                     // The work is done, stay here. Sappers go on with the same wall.
                     let next = self.next_to_mend(at).map(Foe::Wall);
+                    let Squad { owner, anchor, .. } = self.squads[at];
+                    if next.is_none() && self.may_go_to(owner, anchor).is_err() {
+                        self.retreat(at);
+                        return;
+                    }
                     let place = next.map_or(center, |next| self.foe_place(next, center));
                     let order = next.map_or(Order::Idle, |_| Order::Attack);
                     self.give_order(at, order, next, place);
@@ -514,7 +534,10 @@ impl Sim {
                 goal => goal,
             },
         };
-        let foe = self.or_wall(at, foe);
+        let owner = self.squads[at].owner;
+        let foe = self
+            .or_wall(at, foe)
+            .filter(|&foe| !(self.is_truce() && self.is_hostile(owner, foe)));
         let had = self.squads[at].foe;
         self.squads[at].foe = foe;
         if foe.is_none() && had.is_some() && self.squads[at].order != Order::Attack {
@@ -596,6 +619,9 @@ impl Sim {
     }
 
     fn enemy_in_sight(&self, at: usize, centers: &[Point], sight: i32) -> Option<Foe> {
+        if self.is_truce() {
+            return None;
+        }
         let squad = &self.squads[at];
         let is_archer = squad.kind.data().shoots;
         let sight = if is_archer {
@@ -901,6 +927,9 @@ impl Sim {
 
     /// Members of all hostile squads close enough to matter this step.
     fn enemies_near(&self, at: usize, centers: &[Point]) -> Vec<usize> {
+        if self.is_truce() {
+            return Vec::new();
+        }
         let reach = self.range_of(at) + 5 * UNIT;
         (0..self.squads.len())
             .filter(|&other| {
@@ -1235,13 +1264,14 @@ impl Sim {
     }
 
     fn shoot_from_buildings(&mut self) {
+        let is_truce = self.is_truce();
         for at in 0..self.buildings.len() {
             let building = &mut self.buildings[at];
             let Some(shooter) = building.kind.data().shooter else {
                 continue;
             };
             building.cooldown = (building.cooldown - 1).max(0);
-            if building.cooldown > 0 || !building.is_finished() {
+            if is_truce || building.cooldown > 0 || !building.is_finished() {
                 continue;
             }
             let building = &self.buildings[at];
@@ -1430,8 +1460,12 @@ impl Sim {
         }
     }
 
-    /// Hostile squads near the castle or another building of the player, nearest first.
+    /// Hostile squads near the castle or another building of the player, nearest first. In peace
+    /// nobody is one.
     pub(crate) fn intruders(&self, player: usize) -> Vec<i32> {
+        if self.is_truce() {
+            return Vec::new();
+        }
         let castle = self.castle_center(player);
         let mut found: Vec<(i64, i32)> = (0..self.squads.len())
             .filter(|&at| self.squads[at].owner != player)
