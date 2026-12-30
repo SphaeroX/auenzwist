@@ -62,7 +62,10 @@ Tasten sind so genannt, wie sie auf der deutschen Tastatur beschriftet sind. „
 | Pause (nur Einzelspieler) | Knopf „Pause“ | P | Knopf „Pause“ |
 | Tempo (nur Einzelspieler) | Menü > „Langsam“, „Normal“, „Schnell“ | Komma langsamer, Punkt schneller | Menü > „Langsam“, „Normal“, „Schnell“ |
 | Brief öffnen | Lasche anklicken | L | Lasche antippen |
+| Siegstand ansehen (Task_17) | Lasche der Marktrechte anklicken, sie öffnet die Karte | K | nur am Computer gezeichnet |
 | Menü | Knopf „Menü“ | M, schließen mit Esc | Knopf „Menü“ |
+| Partie speichern oder verlassen (Task_17) | Menü > „Speichern“ oder „Partie verlassen“ | M, dann Tab und Eingabe | nur am Computer gezeichnet |
+| Spielstand laden, sichern, löschen (Task_17) | Startseite > „Spielstand laden“, dann Knöpfe je Zeile | Tab und Eingabe, Esc schließt | nur am Computer gezeichnet |
 | Karte bedienen | In das Bild klicken springt dorthin, Knöpfe daneben | Tab bis zum Kartenbild, dann Pfeiltasten und Eingabe. T, G, Q, E, C und 1 bis 3 gelten wie sonst | In das Bild tippen springt dorthin, Knöpfe daneben |
 | Forschung öffnen und schließen | Knopf „Forschung“, oder Schreibstube wählen > „Forschung“ | N | Menü > „Forschung“, oder Schreibstube wählen > „Forschung“ |
 | Forschung ansehen | Stufe anklicken | Pfeiltasten: links und rechts zur Stufe, auf und ab zum Weg oder zur Alternative | Stufe antippen |
@@ -253,6 +256,14 @@ Esc und Rücktaste folgen dieser Reihenfolge, je Druck ein Schritt: 1. Erklärun
 - Wer das Haus seines Gegners nimmt, bekommt einen zugelosten Gegner. Gelost wird erst beim Start, bei "Noch eine Partie" von neuem.
 - Der Browser merkt sich beide Häuser zusammen mit Schwierigkeit und Einführung.
 
+**Eine vollständige Partie, vom Agenten entschieden (Auftrag vom 2026-12-25).** Tafeln und Texte in `SCREENS.md` 22.
+
+- **Lasche der Marktrechte:** in der Tab-Reihenfolge nach dem Fehdebrief. Klick, Eingabe oder K öffnet die Karte, der Fokus steht auf deren Überschrift. Beim Schließen kehrt er zur Lasche zurück, wenn er von dort kam. Solange die Karte offen ist, fehlt die Lasche.
+- **Startseite:** Tab-Reihenfolge Hauptknopf, „Partie fortsetzen“, Schwierigkeit, Startwert, „Dein Haus“, „Gegner“, „Karte“, kleine Knöpfe.
+- **„Spielstände“ (Z7):** Fokus auf der Überschrift, dann je Zeile „Laden“, „Als Datei sichern“, „Löschen“, danach „Datei laden“ und „Fertig“. Gesperrtes „Laden“ bleibt erreichbar. Esc schließt, der Fokus steht wieder auf „Spielstand laden“.
+- **Rückfragen:** Der Fokus steht auf dem Knopf, der nichts zerstört: „Behalten“ beim Löschen, „Speichern und verlassen“ beim Verlassen, „Als Datei sichern“, wenn das Speichern versagt. Esc bricht immer ab.
+- **Nachrechnen:** Esc oder „Abbrechen“ führt zur Startseite zurück.
+
 ### 2.7 Tastenbelegung ändern
 
 **Vom Agenten entschieden (Auftrag vom 2026-12-25).** Tafeln `DeskSettings*` und `SettingsStates`, Texte in `SCREENS.md` 13.
@@ -268,6 +279,7 @@ Esc und Rücktaste folgen dieser Reihenfolge, je Druck ein Schritt: 1. Erklärun
 - **Beschriftung:** Tastenzeichen, Erklärungen und Hilfstexte zeigen immer die gewählte Taste. Kennt der Browser das Tastaturlayout, zeigt er dessen Zeichen, sonst gilt die deutsche Beschriftung.
 - **Neue Aktionen späterer Tasks:** Ist ihre Standardtaste durch eine eigene Wahl belegt, behält die Wahl Vorrang und die neue Aktion steht auf „Keine“. „Forschung“ (N) kommt mit Task_18 in die Spalte „Partie“.
 - **Tastaturweg:** Fokus zuerst auf der Überschrift, dann Schalter, Zeilen spaltenweise (nach einer geänderten Zeile ihr Zurücksetzen), „Alle zurücksetzen“, „Fertig“. Gesperrte Zeilen bleiben erreichbar. Nach dem Aufnehmen bleibt der Fokus auf der Zeile, nach dem Zurücksetzen ebenso.
+- **Reiter (Task_17):** „Tasten“, „Ton“, „Grafik“ sind ein einzelner Tab-Halt nach der Überschrift. Pfeil links und rechts wechseln sofort. Eine laufende Aufnahme endet dabei ohne Änderung. Die Stufen der Grafik sind ebenfalls ein Halt, Pfeiltasten wählen.
 
 ## 3. Bildschirm und die vier unteren Zonen
 
@@ -604,7 +616,7 @@ Festes Fenster (Z7) mit Abdunklung. Tafeln `PhoneMenu`, `DeskMenu`, `PhoneMenuOn
 | „Einstellungen“ | ja | ja |
 | „Partie verlassen“, mit Rückfrage | ja | ja |
 
-„Forschung“ schließt das Menü und öffnet die Forschung. Die Rückfrage beim Verlassen ist nicht gezeichnet, siehe `SCREENS.md` 12.3.
+„Forschung“ schließt das Menü und öffnet die Forschung. Mit Task_17 sind Menü und Rückfrage für den Computer gezeichnet (`DeskMenuSave`, `DeskLeave`, `DeskLeaveUnsaved`, Texte in `SCREENS.md` 22.6).
 
 ## 5. Weggelassen und offen
 
@@ -616,4 +628,4 @@ Festes Fenster (Z7) mit Abdunklung. Tafeln `PhoneMenu`, `DeskMenu`, `PhoneMenuOn
 2. Entschieden vom Agenten (Auftrag vom 2026-12-25): Ausgebildet wird im Waffenhaus in einer eigenen Tafel über der Zone „Gebäude“ (3.3), ausgebessert von Pionieren per Rechtsklick (3.4).
 3. Mauerpreis: Die Bauleiste nennt 140 Stein ohne Länge. Hier gedeutet als 20 m, also 7 Stein je Meter, mindestens 20 m **[Annahme]**. Mit Task_13 bestätigt vom Agenten (Auftrag vom 2026-12-25): 28 Stein je Stück von 4 m, ein einzelnes Stück ist erlaubt.
 4. Eisen fällt um 2 je Minute, obwohl die Schmiede gesperrt ist. Gedeutet als Ausbesserung der Rüstungen in der Marktburg **[Annahme]**.
-5. Siegstand „jederzeit sichtbar“ (Task 17): hier nur in der Karte. Vorschlag: Lasche, sobald jemand drei Marktrechte hält.
+5. Siegstand „jederzeit sichtbar“ (Task 17), entschieden vom Agenten (Auftrag vom 2026-12-25): Lasche ab dem Zeitpunkt, an dem Marktrechte zu gewinnen sind, bis zum Ende der Partie. Bei offener Karte fehlt sie (`SCREENS.md` 22.1).

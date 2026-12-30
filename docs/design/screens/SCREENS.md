@@ -65,7 +65,9 @@ Augenblick P, nichts gewählt. Auflage rechts, die Partie läuft weiter, keine A
 | „Furtmarkt“ | „frei“ |
 
 Darunter: „Wer alle drei Marktrechte zehn Minuten lang hält, gewinnt. Oder du eroberst die gegnerische Marktburg.“ Damit ist auch der zweite Siegweg genannt.
-Hält jemand alle drei (nicht gezeigt): „Sturmhut hält alle drei. Noch 7:40.“
+Hält jemand alle drei: „Sturmhut hält alle drei. Noch 7:40.“
+
+**Abweichung mit Task_17, vom Agenten entschieden (Auftrag vom 2026-12-25):** Es heißt „insgesamt zehn Minuten“ statt „zehn Minuten lang“, denn nach einem Verlust ruht die Frist und beginnt nicht neu. Tafeln und Sätze: 22.2.
 
 **Handy:** Auflage höchstens 400 px breit, von unter der Vorratsleiste bis 10 px über den Rand. Bild links, Knöpfe in zwei Spalten rechts, Marktrechte als drei Wappen in einer Zeile, jedes mit Name und Herr oder „frei“. Im kleinen Bild stehen an den Märkten die Ziffern I, II und III, dieselben in der Zeile; römisch, damit sie nicht wie Gruppen aussehen. Die Drehknöpfe heißen kurz „Links“ und „Rechts“ (`aria-label` „Links drehen“, „Rechts drehen“). Bei 300 px stehen „Burg“ und die Gruppen in einer Reihe. Der Siegsatz darf auf dem Handy entfallen, wenn der Platz bei 300 px nicht reicht; er steht dann in der Erklärung der Marktrechte (Name antippen).
 
@@ -144,6 +146,8 @@ Festes Fenster mit Abdunklung (`veil`). Task 17: beide Siegwege und die Niederla
 - **Handy:** Titel und Grund oben, links die Zahlen, rechts Verlauf und „Was schlecht lief“, Knöpfe fest unten rechts. Bei 300 px scrollt der Inhalt innen, Verlauf und Pfeil am unteren Rand zeigen das.
 - **Bild:** Sieg durch Marktrechte zeigt den Markt mit dem Banner von Binsenfurt, Wachen und Händlern, keine eroberte Burg. Der andere Siegweg braucht später ein eigenes Bild.
 
+**Task_17, vom Agenten entschieden (Auftrag vom 2026-12-25):** Tafeln für beide Siegwege und die Niederlage durch Marktrechte in 22.3, das Bild der Eroberung ist gezeichnet. Im Spiel fährt die Kamera, statt ein Standbild zu zeigen. Statt „Erforschte Stufen“ zeigt die Tabelle Soldaten und Gebäude.
+
 ## 5. Startseite (DeskStart, PhoneStart)
 
 Weltbild über die ganze Fläche, daneben oder davor eine Pergamenttafel. Der Schriftzug steht nur auf dem Pergament.
@@ -161,6 +165,8 @@ Weltbild über die ganze Fläche, daneben oder davor eine Pergamenttafel. Der Sc
 - Gibt es einen Spielstand, bleibt „Schnellstart“ der Hauptknopf und überschreibt ihn nicht **[Annahme]**.
 - Nicht zeigen: Spielerzahlen, Bewertungen, Neuigkeiten, Abzeichen, Bezug zu anderen Spielen.
 - **Handy:** Tafel links etwa 380 px, Knöpfe in zwei Spalten, Fußzeile einzeilig. Bei 300 px müssen Rang 2 bis 5 ohne Scrollen sichtbar sein.
+
+**Task_17, vom Agenten entschieden (Auftrag vom 2026-12-25):** „Partie fortsetzen“, „Spielstand laden“ und die Wahl der Karte zeigt 22.4.
 
 ## 6. Online
 
@@ -377,7 +383,7 @@ Alles Übrige in diesem Dokument und in `CONTROLS.md`, sofern es nicht unter 12.
 ### 12.3 Weiter offen
 
 - **Rechtliches:** ob die Startseite ein Impressum braucht, und die Prüfung der Namen. Beides ist nicht geprüft.
-- **Nicht gezeichnet:** Rückfragen „Partie verlassen“ und „Neu beginnen“, Siegbild für die Burgeroberung, Abschluss der gewonnenen Eroberung, Hochformat außerhalb einer Partie, „Einführung“, „Spielstand laden“. Weitere fehlende Ansichten nennt Schritt 1 des jeweiligen Tasks. Alle zuerst im Artefakt ergänzen und vom Nutzer abnehmen lassen, dann umsetzen.
+- **Nicht gezeichnet:** Rückfrage „Neu beginnen“, Abschluss der gewonnenen Eroberung, Hochformat außerhalb einer Partie. „Partie verlassen“, Burgeroberung, „Einführung“ und „Spielstand laden“ sind mit Task_17 für den Computer gezeichnet (Abschnitt 22). Weitere fehlende Ansichten nennt Schritt 1 des jeweiligen Tasks. Alle zuerst im Artefakt ergänzen und vom Nutzer abnehmen lassen, dann umsetzen.
 - **Nicht geprüft:** Die Tafeln haben keine Logik und liefen nicht auf einem echten Handy. Die Weltbilder sind Standbilder.
 - **Spielregeln und weitere Ansichten:** `CONTROLS.md` Abschnitt 5.
 
@@ -400,7 +406,7 @@ Alles Übrige in diesem Dokument und in `CONTROLS.md`, sofern es nicht unter 12.
 - Fenster höchstens 1120 px breit, drei Spalten. Bei 1280 x 720 passt alles ohne Scrollen; wird es höher, scrollen nur die Spalten, Kopf und Fußzeile bleiben stehen.
 - Die ganze Zeile ist der Knopf, mindestens 44 px hoch, rechts die Taste. Rechts daneben sind 44 px für das Zurücksetzen frei, damit beim Ändern nichts springt.
 - Hinweis und Ablehnung nutzen den Baustein Tooltip direkt unter der Zeile, bei den untersten Zeilen darüber.
-- **Platz für Task_17:** Kommen Ton und Grafik dazu, stehen rechts neben „Einstellungen“ Reiter („Tasten“, „Ton“, „Grafik“) und darunter jeweils ein Bereich. Vorher gibt es keine Reiter.
+- **Platz für Task_17:** Kommen Ton und Grafik dazu, stehen rechts neben „Einstellungen“ Reiter („Tasten“, „Ton“, „Grafik“) und darunter jeweils ein Bereich. Vorher gibt es keine Reiter. Gezeichnet in 22.8.
 
 ### 13.2 Texte
 
@@ -827,3 +833,114 @@ Brennendes Gerät verliert 20 Trefferpunkte je Sekunde, 20 s lang. `part-siege.c
 | Ende des Friedens | „Der Friede ist vorbei. Nun gilt die Fehde mit Sturmhut.“ |
 | Sprüche als Meldung | Wappen, „Sturmhut rückt aus.“, „Sturmhut zieht ab.“ oder „Sturmhut an der Bresche.“, danach der Spruch in Anführungszeichen |
 | Spruch in der Auswertung | eine Zeile über die ganze Breite unter dem Kopf, nicht nach dem Aufgeben. Bis 800 px Höhe sind Tabelle und Knöpfe (48 px) niedriger, damit „Was schlecht lief“ ohne Rollen zu sehen ist |
+
+## 22. Eine vollständige Partie (Task_17)
+
+**Vom Agenten entschieden (Auftrag vom 2026-12-25), nicht vom Nutzer abgenommen.** 24 Tafeln, nur Computer, geprüft bei 1280 x 720 und 1440 x 900. Texte und Regeln stammen aus `docs/research/Task_17-full-match.md`. Alle Zahlen, Häuser und Daten auf den Tafeln sind Beispiele.
+
+| Bereich | Tafeln |
+|---|---|
+| Lasche und Karte | `DeskRightsTab`, `DeskRightsWarn`, `DeskMapRights`, `DeskMapRest`, `DeskMapPeace` |
+| Partieende | `DeskEndCastle`, `DeskEndRights`, `DeskDefeatRights` |
+| Startseite | `DeskStartLand`, `DeskStartResume` |
+| Spielstände | `DeskSaves`, `DeskSavesEmpty`, `DeskSavesError`, `DeskSavesDelete`, `DeskSavesProve` |
+| Menü und Verlassen | `DeskMenuSave`, `DeskLeave`, `DeskLeaveUnsaved` |
+| Einführung | `DeskGuide`, `DeskGuideRights` |
+| Einstellungen | `DeskSettingsTabs`, `DeskSettingsTone`, `DeskSettingsGraphics` |
+| Zustände und Meldungen | `MatchStates` |
+
+### 22.1 Lasche der Marktrechte
+
+- Sie steht rechts neben dem Fehdebrief, sobald Marktrechte zu gewinnen sind, und bleibt bis zum Ende. Klick oder K öffnet die Karte. Solange die Karte offen ist, fehlt die Lasche, denn die Karte sagt dasselbe.
+- Hält ein Haus alle drei, trägt sie sein Wappen, sonst das Marktzeichen. In Gefahr wird sie rot mit einem dicken Rand unten; der Text sagt es immer mit.
+- „in Gefahr“ und „noch 0:32“ gelten nur, solange nicht beide dort stehen. Bei mehreren Märkten zählt der mit der kürzesten Restzeit.
+- Eine lange Meldung daneben bricht um. Sie läuft weder über den Rand noch unter die Einführung.
+
+Der erste zutreffende Text gilt:
+
+| Lage | Text |
+|---|---|
+| Gegner hält alle drei (rot) | „Sturmhut hält alle Märkte: noch 7:40“ |
+| Du hältst alle drei | „Du hältst alle Märkte: noch 7:40“ |
+| Gegner nimmt dir einen Markt (rot) | „Westmarkt in Gefahr: noch 0:32“ |
+| Du nimmst einen Markt | „Westmarkt: noch 0:32“ |
+| Beide stehen dort | „Westmarkt umkämpft“ |
+| Sonst | „Märkte: du 1, Sturmhut 1“ |
+
+Meldungen, je einmal beim Wechsel:
+
+| Anlass | Art | Text |
+|---|---|---|
+| Regel beginnt | Hinweis | „Die Märkte sind frei. Wer 45 Sekunden allein an einem steht, hält sein Marktrecht.“ |
+| Gewonnen | Gelungen | „Das Marktrecht am Westmarkt gehört dir.“ |
+| Verloren | Warnung | „Sturmhut hat dir das Marktrecht am Westmarkt genommen.“ |
+| Gegner nimmt ein freies | Hinweis | „Sturmhut hält nun das Marktrecht am Westmarkt.“ |
+| Gegner hält alle drei | Warnung | „Sturmhut hält alle drei Marktrechte. Nimm ihm eines, sonst gewinnt er in 10:00.“ mit der echten Restzeit |
+
+### 22.2 Karte
+
+- Größe und Knöpfe wie in Abschnitt 2. Neben der Überschrift „Marktrechte“ steht rechts der Stand der Frist, damit die Karte nicht höher wird. Im Kartenbild trägt jeder gehaltene Markt das Wappen seines Hauses.
+- Stand der Frist: „Sturmhut hält alle drei. Noch 7:40.“ (rot, mit Warnzeichen), „Du hältst alle drei. Noch 7:40.“, „Deine Frist ruht bei 7:40.“, „Die Frist von Sturmhut ruht bei 7:40.“, vor dem Ende des Friedens „Marktrechte gibt es erst nach dem Frieden.“
+- Darunter immer: „Stehst du 45 Sekunden allein an einem Markt, gehört dir sein Marktrecht. Du gewinnst, wenn die Marktburg von Sturmhut fällt oder du alle drei Marktrechte insgesamt zehn Minuten hältst.“
+
+### 22.3 Partieende
+
+- Zeilen der Tabelle: Bewohner, Soldaten, Gefallene, Eingenommene Münzen, Gebäude und Marktrechte, wo sinnvoll mit „am Ende“. Die Zeit heißt „Nach 38:10 Minuten“.
+- Bei 1280 x 720 sind die Zeilen 30 px und der Kopf 36 px hoch. So passen fünf Zeilen Verlauf, Schwäche und Spruch ohne Rollen.
+- Der Spruch des Hauses mit kleinem Wappen steht nur beim Sieg durch Eroberung. Er redet von einer gefallenen Burg.
+
+| Ausgang | Titel | Grund |
+|---|---|---|
+| Eroberung | „Binsenfurt hat gesiegt.“ | „Du hast die Marktburg von Sturmhut erobert.“ |
+| Marktrechte | „Binsenfurt hat gesiegt.“ | „Du hast alle drei Marktrechte insgesamt zehn Minuten gehalten.“ |
+| Niederlage durch Marktrechte | „Sturmhut hat gesiegt.“ | „Sturmhut hat alle drei Marktrechte insgesamt zehn Minuten gehalten.“ |
+
+- **Bild der Eroberung:** `end-castle.jpg`, selbst gerendert: der Hof von Sturmhut, das Tuch von Binsenfurt am Bergfried, ein Trupp mit Banner, die Besatzung zieht ohne Schilde ab. Kein Blut.
+- **Im Spiel** fährt statt der Standbilder die Kamera zur gefallenen Burg oder zum zuletzt gewonnenen Markt. Die Bilder der Tafeln zeigen Stimmung und Platz.
+
+### 22.4 Startseite
+
+- Grundlage ist `DeskStartHouses` (Abschnitt 20). Neu ist rechts unter „Gegner“ das Feld „Karte“ mit den verbundenen Knöpfen „kleine Karte“ und „große Karte“. Der Hauptknopf nennt die Wahl. Dafür entfällt der Satz unter dem Startwert.
+- „Partie fortsetzen“ mit Wappen und „Binsenfurt gegen Sturmhut, 16:20“ steht unter dem Hauptknopf, nur wenn eine selbsttätig gesicherte Partie da ist.
+- Der kleine Knopf „Spielstand laden“ öffnet das Fenster „Spielstände“.
+
+### 22.5 Spielstände
+
+- Fenster 1040 px breit, eine Zeile je Stand: Wappen beider Häuser, „Binsenfurt gegen Sturmhut“, „leicht, kleine Karte, heute, 18:42“, Spielzeit, dann „Laden“, „Als Datei sichern“ und „Löschen“. Nur das oberste „Laden“ ist ein Hauptknopf. Unten „Datei laden“ und „Fertig“. Lange Listen rollen innen.
+- Unter der Zeit: „Selbsttätig gesichert“, „Minuten gespielt“, „Aus einer anderen Fassung“ oder „Beschädigt“. Die letzten beiden erscheinen erst nach einem gescheiterten Versuch und gelten bis zum Neuladen der Seite; „Laden“ ist dann gesperrt. Vorher sieht die Zeile aus wie jede andere.
+- Keine Obergrenze und keine Anzeige von Platz.
+
+| Stelle | Text |
+|---|---|
+| Leer | „Noch keine Spielstände.“ / „Sichere eine Partie im Menü mit „Speichern“ oder lade eine Datei.“ |
+| Fremde Datei | „Diese Datei ist kein Spielstand von Auenzwist.“ |
+| Andere Fassung | „Dieser Spielstand stammt aus einer anderen Fassung des Spiels. Seitdem haben sich die Regeln geändert, die Partie lässt sich nicht fortsetzen.“ |
+| Beschädigt | „Dieser Spielstand ist beschädigt und lässt sich nicht laden.“ |
+| Löschen | „Spielstand löschen?“ / „Quendelstein gegen Garbenau, 38:10. Gelöschte Spielstände kommen nicht zurück.“ mit „Löschen“ und „Behalten“ |
+| Nachrechnen | „Die Partie wird nachgerechnet.“ / „Das kann einige Sekunden dauern.“ mit „Abbrechen“ |
+| Gespeichert | „Die Partie ist gespeichert.“ |
+| Speicher versagt | „Dein Browser speichert hier nichts. Sichere die Partie als Datei.“ |
+
+### 22.6 Menü und „Partie verlassen“
+
+- Reihenfolge: „Fortsetzen“, Tempo, „Speichern“, „Tasten und Maus“ und „Einstellungen“, „Einführung zeigen“, dann abgesetzt „Partie verlassen“ und „Partie aufgeben“.
+- „Partie verlassen?“ / „Du kannst sie später auf der Startseite fortsetzen.“ mit „Speichern und verlassen“ und „Weiterspielen“.
+- Scheitert das Speichern, bleibt die Frage offen: „Die Partie lässt sich hier nicht speichern. Ohne Datei ist sie verloren.“ mit „Als Datei sichern“, „Trotzdem verlassen“ und „Weiterspielen“.
+
+### 22.7 Einführung
+
+- Tafel oben rechts wie im Spiel, mit „Überspringen“. Erster Schritt: „Erste Schritte, 1 von 6“, „Baue einen Holzfäller“, „Öffne „Bauen“ (B) und setze ihn nahe an den Wald. Arbeiter kommen von selbst.“
+- Neu ist der Rat beim Beginn der Marktrechte: „Rat für die Fehde“, „Halte die drei Märkte“, „Es gibt noch einen Weg zum Sieg: Halte alle drei Märkte. Wo sie liegen, zeigt die Karte (K).“ Die Überschrift ergänzt den Bauplan.
+
+### 22.8 Einstellungen
+
+- Die Reiter „Tasten“, „Ton“ und „Grafik“ stehen rechts neben dem Titel. Alle Bereiche sind gleich hoch, damit beim Wechsel nichts springt.
+- **Ton:** je Schalter, Satz und Regler. „Kampfgeräusche“: „Waffen, Pfeile und Mauern, je näher, desto lauter.“ „Musik“: „Ruhig im Frieden, angespannt im Kampf.“ Ist der Schalter aus, ist der Regler gesperrt und behält seinen Wert. Die Kampfgeräusche ziehen aus dem Kopf des Fensters (`DeskSettingsSound`) hierher.
+- **Grafik:** „Darstellung“ mit vier Stufen, unten „Gilt ab der nächsten Partie.“
+
+| Stufe | Text |
+|---|---|
+| „Selbsttätig“ | „Wählt nach deiner Grafikkarte und senkt die Stufe, wenn das Bild stockt.“ |
+| „Einfach“ | „Für schwache Grafikkarten. Weniger Bildpunkte und Einzelheiten.“ |
+| „Mittel“ | „Alle Einzelheiten und ein schärferes Bild.“ |
+| „Hoch“ | „Weiche Schatten und das schärfste Bild. Für starke Grafikkarten.“ |

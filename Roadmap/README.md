@@ -41,7 +41,7 @@ Stand: 2026-12-30 – Task_01 bis Task_16 erledigt ("Ja alle Tasks weiter abarbe
 | 14 | Belagerung (Research) | erledigt |
 | 15 | KI-Wirtschaft (Research) | erledigt |
 | 16 | KI-Kriegsführung und vier Häuser (Research) | erledigt |
-| 17 | Vollständige Partie gegen die KI | offen |
+| 17 | Vollständige Partie gegen die KI | läuft |
 | 18 | Forschungswege | offen |
 | 19 | Jahreszeiten und Ereignisse | offen |
 | 20 | Gerüchte und Adelshäuser | offen |
@@ -60,7 +60,7 @@ Verbindlich für alle Oberflächen-Tasks (Regeln: [AGENTS.md](AGENTS.md), Abschn
 - **Design-System:** abgenommen am 2026-12-23 (Task_01). Artefakt: https://claude.ai/artifact/Dvb1QBEi7eWwdAqTBYbVMJ, lokaler Stand: `docs/design/auenzwist-design-system/`.
 - **Kern-Screens:** abgenommen am 2026-12-23 (Task_02). Artefakt: https://claude.ai/artifact/1kF9pTKcNfsiSbEyTEqSGh, lokaler Stand: `docs/design/screens/` (Inhalte `SCREENS.md`, Bedienung `CONTROLS.md`).
 - **Noch zu zeichnen und abzunehmen:** Liste in `docs/design/screens/SCREENS.md`, Abschnitt 12.3. Pflicht ist nur die Computeransicht. Der jeweils zuständige Task ergänzt sie im Artefakt und holt die Abnahme des Nutzers ein, bevor er sie umsetzt.
-- **Offene Entscheidungen des Nutzers:** Wodurch gewinnt und verliert ein Haus ein Marktrecht, und ist der Siegstand auch außerhalb der Karte sichtbar (Task_17)? Was geschieht beim Wechsel auf die kleine Karte, wenn mehr als zwei Plätze belegt sind (Task_22)?
+- **Offene Entscheidungen des Nutzers:** Was geschieht beim Wechsel auf die kleine Karte, wenn mehr als zwei Plätze belegt sind (Task_22)?
 
 ## Taskübergreifende Entwicklungsinfos
 

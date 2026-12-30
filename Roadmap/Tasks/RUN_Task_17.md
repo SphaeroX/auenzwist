@@ -36,24 +36,31 @@ Neue Spieler können ohne Erklärung von außen eine ganze Partie spielen.
 
 ## Umsetzungsschritte
 
-1. Fehlende Ansichten für den Computer im Artefakt der Kern-Screens ergänzen und vom Nutzer abnehmen lassen, bevor sie umgesetzt werden (`Roadmap/AGENTS.md`, Abschnitt 6): Rückfrage bei "Partie verlassen", Siegbild für die Burgeroberung, Partie einrichten, Spielstand laden, Einführung (mit den abgenommenen Mustern), Ton und Grafik in den Einstellungen.
-2. Siegbedingungen umsetzen und jederzeit sichtbar machen.
-3. KI Marktrechte anstreben und verteidigen lassen, sobald die offene Frage dazu geklärt ist.
-4. Spielstände mit Versionsnummer in IndexedDB speichern.
-5. Einführung aus echten Spielzielen aufbauen, überspringbar.
-6. Musikwechsel nach Lage, Lautstärke getrennt regelbar.
-7. Grafikstufen automatisch wählen. Unterste Stufen und Messwerte: `docs/architecture.md`, "3D-Engine". Auf einfacher Grafik auch den Weg wählen: WebGL2 war auf der Intel UHD schneller als WebGPU.
-8. Den Nutzer eine Partie probespielen lassen und Rückmeldungen festhalten.
-9. Nach `docs/deployment.md` veröffentlichen, sobald der Nutzer Repository-Name, Sichtbarkeit und Lizenz genannt und Impressum, Datenschutz und Namensprüfung geklärt hat. Gibt er das früher frei, wird es vorgezogen. Ohne Freigabe nichts hochladen.
+Verbindlicher Bauplan mit Zahlen, Texten, Dateien und Tests: [docs/research/Task_17-full-match.md](../../docs/research/Task_17-full-match.md). Vor jedem Schritt den passenden Abschnitt lesen. Je Schritt: rote Tests, Code, Doku, eigener Commit.
+
+- [x] 0. Fehlende Ansichten für den Computer zeichnen und in `SCREENS.md` und `CONTROLS.md` eintragen (Plan, Abschnitt 9). Der Agent gibt sie frei (Auftrag vom 2026-12-25).
+- [ ] 1. Marktrechte als Regel in der Simulation, mit Spielstand und Bauverbot auf Märkten (Abschnitt 2).
+- [ ] 2. Computer greift ein und strebt auf "mittel" und "schwer" selbst nach Rechten. Danach messen und bei Bedarf auf den Rückfallwert gehen (Abschnitt 3).
+- [ ] 3. Siegstand als Lasche und in der Karte, Meldungen, Auswertung für beide Siegwege, Rat in der Einführung (Abschnitt 4 und 6.3).
+- [ ] 4. Spielstände nachrechnen: `Sim::prove` und `sim_prove` (Abschnitt 5.1).
+- [ ] 5. IndexedDB, Datei, "Partie fortsetzen", "Spielstand laden", "Speichern", "Partie verlassen" (Abschnitt 5 und 6).
+- [ ] 6. Kartengröße auf der Startseite wählen; Einführung mit Maus und Touch durchspielen (Abschnitt 6).
+- [ ] 7. Kampfgeräusche in einem Worker rechnen, dann ruhige und angespannte Musik (Abschnitt 7).
+- [ ] 8. Einstellungen mit Reitern: Ton mit getrennten Reglern, Grafikstufen; Automatik auf 60 Bilder ausrichten (Abschnitt 6.4 und 8).
+- [ ] 9. Bildrate, Speicher und Partielängen messen, ganze Suite, Bilder mit dem Entwurf vergleichen (Abschnitt 11). Danach nach `docs/deployment.md` hochladen und die Adresse auf Konsolenfehler prüfen. Vorher nichts hochladen: Jeder grüne Push auf `main` ändert die öffentliche Demo.
+- [ ] 10. Probespiel des Nutzers: Rückmeldungen hier festhalten.
 
 ## Tests
 
-Alle Tests dieses Tasks werden permanent in `tests/` im Hauptverzeichnis des Projekts abgelegt (siehe `AGENTS.md`).
+Alle Tests liegen permanent in `tests/` im Hauptverzeichnis des Projekts (siehe `AGENTS.md`). Kein bestehender Test wird geändert; Konflikte und Lösungen stehen im Plan, Abschnitt 10.
 
-- Beide Siegwege und die Niederlage beenden die Partie richtig.
-- KI greift ein, wenn ein Gegner alle drei Marktrechte hält.
-- Spielstand einer unbekannten Version wird verständlich abgelehnt.
-- Einführung lässt sich mit Touch und Maus abschließen.
+- Beide Siegwege und die Niederlage beenden die Partie richtig: `tests/sim/rights.rs`, `rights.spec.ts`, `end-panel.spec.ts` (besteht schon).
+- KI greift auf jeder Stufe ein, wenn ein Gegner alle drei Marktrechte hält: `tests/sim/rights_opponent.rs`.
+- Spielstand einer unbekannten Version, fremde und gefälschte Dateien werden verständlich abgelehnt: `tests/sim/save_prove.rs`, `ui-saves.test.ts`, `saves.spec.ts`.
+- Speichern, Neuladen und Fortsetzen ergibt dieselbe Partie: `save_prove.rs`, `saves.spec.ts`.
+- Einführung lässt sich mit Touch und Maus abschließen: `guide.spec.ts`.
+- Musikwechsel und Regler: `sound-mood.test.ts`, `sound-music-settings.test.ts`.
+- Grafikwahl und Automatik: `world-governor.test.ts`, `ui-graphics-settings.test.ts`.
 
 ## Akzeptanzkriterien
 
@@ -66,11 +73,32 @@ Der Task gilt erst als fertig, wenn alle Punkte erfüllt und durch Tests oder ei
 
 ## Offene Fragen / Annahmen
 
-- Werte für Marktrechte nach dem Probespiel anpassen.
-- Mit dem Nutzer klären: Wodurch gewinnt und verliert ein Haus ein Marktrecht? Der Entwurf zeigt nur die Besitzer und die Siegregel.
-- Mit dem Nutzer klären: Der Siegstand soll jederzeit sichtbar sein, der abgenommene Entwurf zeigt ihn nur in der Karte. Vorschlag aus `CONTROLS.md`, Abschnitt 5: Lasche, sobald jemand alle drei Marktrechte hält.
+**Geklärt, vom Agenten entschieden (Auftrag vom 2026-12-25):**
+
+- Gewinn und Verlust eines Marktrechts: 45 s allein am Markt stehen. Es bleibt ohne Wache, bis das andere Haus dasselbe schafft. Bei Verlust ruht die Frist.
+- Siegstand jederzeit sichtbar: Lasche neben dem Fehdebrief, sobald Marktrechte zu gewinnen sind.
+- Spielstände nach einer neuen Fassung: nachrechnen und nur bei genau gleichem Ergebnis annehmen. Hat die neue Fassung Regeln geändert, die die Partie schon berührt haben, ist der Stand verloren.
+
+**Offen, durch Messung zu klären:**
+
+- Wie viele Trupps der Computer daheim behält, bevor er nach Märkten greift: Start mit 3, Rückfall 4. Beide sind nur im Prototyp gemessen (Plan 3.3); nach dem Einbau nachmessen.
+- Partielänge: Die Marktrechte verkürzen nur festgefahrene Partien. Das Ziel von 30 bis 45 Minuten ist damit nicht gesichert.
+- Marktrechte auf 256 Feldern sind nicht in ganzen Partien gemessen.
+- Bildrate einer gewachsenen Partie auf der Intel UHD.
+
+**Beim Nutzer:** Probespiel und Rückmeldung (Werte der Marktrechte danach anpassen), Kampfgeräusche und Musik anhören, Impressum, Datenschutz, Lizenz.
 
 ## Notizen zu diesem Task
+
+- **Erkundung und Plan (2026-12-30):**
+  - **Ruckler:** Ein belegter kommt vom Ton: `battle-sound.ts` rechnet die Stimmen nach dem ersten Klick im Hauptfaden (67 statt 13 ms je Bild). Der ältere Ruckler von 0,2 bis 0,4 s (Notiz aus Task_08) ließ sich nicht nachstellen; `warm-up.ts` deshalb nicht auf Verdacht erweitern.
+  - **"Target crashed" (Task_10):** nicht nachgestellt, kein Speicherleck gefunden, Ursache unbekannt.
+  - **Gefälschte Spielstände (Task_05):** Wertebereiche in `is_consistent` nachzurüsten ist nicht nötig, weil beim Nachrechnen nie der Zustand aus der Datei läuft.
+  - **Rechte erst nach dem Brief:** `is_truce()` ist vor der Ankunft des Fehdebriefs falsch, die Regel muss deshalb auch den Brief verlangen.
+  - **"leicht" strebt nicht nach Rechten,** sonst droht `houses_easy.rs` rot zu werden. Die Burg eines Untätigen fällt dort um Minute 19, ein Marktsieg wäre kurz danach möglich und zöge späte Burgfälle vor.
+  - **Nach dem Nachrechnen Ereignisse leeren:** `replay_with` lässt bis zu 256 alte Ereignisse stehen, `load` keine. Ohne Leeren überschwemmen sie Meldungen und Verlauf (Plan 5.1).
+  - **`Point::within` schließt die Grenze ein,** genau 5 Felder wären also anwesend. Deshalb `5 * UNIT - 1` (Plan 2.1).
+  - **Browser-Tests lokal:** mit `E2E_CHANNEL=chrome` und `--project=chromium`, die passende Chromium-Fassung fehlt hier vermutlich.
 
 - **Aus Task_06 (2026-12-25):** Das Fenster "Einstellungen" zeigt nur die Tastenbelegung. Ton und Grafik kommen als Reiter rechts neben dem Titel dazu (`SCREENS.md` 13).
 - **Aus Task_04 (2026-12-25):** Partie einrichten, Einführung, Auswertung, Grafikstufen und automatische Wahl des Grafikwegs laufen in der Demo. Vom Nutzer hier abzunehmen: Partie einrichten, Einführung, Meldungen und Ende durch Verfall sowie die Abweichungen bei "Laden" und "Browser zu alt" (`docs/demo.md`). Die Veröffentlichung ist nach `docs/deployment.md` vorbereitet; der Workflow lief noch nie auf GitHub.
