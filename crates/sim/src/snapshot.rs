@@ -299,7 +299,7 @@ pub fn places_words(seed: u32, map: &Map) -> Vec<i32> {
     out
 }
 
-fn write_kind(kind: Kind, out: &mut Vec<i32>) {
+pub(crate) fn write_kind(kind: Kind, out: &mut Vec<i32>) {
     let data = kind.data();
     out.push(data.size);
     out.extend(data.cost);

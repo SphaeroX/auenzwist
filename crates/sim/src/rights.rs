@@ -70,8 +70,8 @@ impl Right {
     }
 }
 
-/// The last entry of the players. As long as nothing has happened it takes up no words, so that
-/// a match without houses keeps its checksums.
+/// Behind the players, only research follows. As long as nothing has happened it takes up no
+/// words, so that a match without houses keeps its checksums.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct Rights {
     /// In the order of `Map::markets`.
@@ -89,7 +89,8 @@ impl Stored for Rights {
     }
 
     fn read(input: &mut Reader) -> Result<Self, Damaged> {
-        if input.is_empty() {
+        // Research follows with a negative word, rights begin with 0 or 1.
+        if input.next().is_none_or(|word| word < 0) {
             return Ok(Self::default());
         }
         let (rights, held) = Stored::read(input)?;

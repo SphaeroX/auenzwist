@@ -9,7 +9,8 @@ use crate::data::{
 };
 use crate::store::stored;
 
-const KINDS: usize = Kind::ALL.len();
+/// Those that rest. Later kinds are not part of `Memory`, so that saves stay readable.
+const FIRST_KINDS: usize = Kind::ALL.len();
 
 /// What the computer knows when it decides about a building.
 #[derive(Clone, Debug, Default)]
@@ -22,7 +23,7 @@ pub struct View {
     /// With those under construction, like `count`, `jobs` and `rate`.
     pub beds: i32,
     /// Index = `Kind`.
-    pub count: [i32; KINDS],
+    pub count: [i32; Kind::EVERY.len()],
     /// What comes in once every place has its people.
     pub rate: Goods,
     /// Workers for all workplaces together.
@@ -62,8 +63,8 @@ pub struct Memory {
     pub goal: Option<Kind>,
     /// Step in which it chose the goal.
     pub since: i32,
-    /// Until when a kind rests after it found no place. Index = `Kind`.
-    pub rests: [i32; KINDS],
+    /// Until when a kind rests after it found no place. Index = `Kind`, only for `Kind::ALL`.
+    pub rests: [i32; FIRST_KINDS],
 }
 
 stored!(Memory { goal, since, rests });
@@ -75,7 +76,7 @@ impl Memory {
     /// The goal it has, unless that is no longer needed or something much more urgent came up.
     /// `needs` in their order.
     pub fn pick(&self, needs: &[Need], tick: i32) -> Option<Need> {
-        let possible = |need: &&Need| self.rests[need.kind as usize] <= tick;
+        let possible = |need: &&Need| self.rest_of(need.kind) <= tick;
         let first = needs.iter().find(possible)?;
         let kept = needs.iter().filter(possible).find(|need| {
             Some(need.kind) == self.goal && need.stage / URGENCY <= first.stage / URGENCY
@@ -100,7 +101,14 @@ impl Memory {
 
     pub fn refused(&mut self, kind: Kind, tick: i32) {
         self.goal = None;
-        self.rests[kind as usize] = tick + REST;
+        if let Some(rest) = self.rests.get_mut(kind as usize) {
+            *rest = tick + REST;
+        }
+    }
+
+    /// Until when this kind rests. A later kind never does.
+    pub(crate) fn rest_of(&self, kind: Kind) -> i32 {
+        self.rests.get(kind as usize).copied().unwrap_or(0)
     }
 
     /// Do these numbers come from a match?

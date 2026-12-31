@@ -15,6 +15,7 @@ use crate::opponent::Opponent;
 use crate::orders::{Pending, TimedCommand};
 use crate::path::Walk;
 use crate::reinforce::Refill;
+use crate::research::Research;
 use crate::rights::Rights;
 use crate::rng::Rng;
 use crate::save;
@@ -443,6 +444,8 @@ pub struct Sim {
     pub players: [Player; 2],
     /// Who holds the markets, the second way to win.
     pub rights: Rights,
+    /// `None` in a match without research. Rules ask `has` instead.
+    pub research: Option<Research>,
     pub buildings: Vec<Building>,
     /// Ways that players laid out. Their ids ascend and are shared with everything else.
     pub stretches: Vec<Stretch>,
@@ -560,11 +563,22 @@ impl Sim {
     }
 
     pub fn with_lineup(land: Land, seed: u32, lineup: Lineup) -> Self {
-        Self::on_map(Map::draw(seed, land), land, seed, lineup)
+        Self::on_map(Map::draw(seed, land), land, seed, lineup, false)
+    }
+
+    /// The same with research, see `research.rs`.
+    pub fn with_research(land: Land, seed: u32, lineup: Lineup) -> Self {
+        Self::on_map(Map::draw(seed, land), land, seed, lineup, true)
     }
 
     /// On the map that this seed and land give.
-    pub(crate) fn on_map(map: Map, land: Land, seed: u32, lineup: Lineup) -> Self {
+    pub(crate) fn on_map(
+        map: Map,
+        land: Land,
+        seed: u32,
+        lineup: Lineup,
+        has_research: bool,
+    ) -> Self {
         let walk = map.walk();
         let trails = trails::draw(&map);
         let castles = map.castles;
@@ -578,6 +592,7 @@ impl Sim {
             winner: None,
             players: [new_player(), new_player()],
             rights: Rights::default(),
+            research: has_research.then(Research::default),
             buildings: Vec::new(),
             stretches: Vec::new(),
             trade: Trade::default(),
@@ -641,6 +656,7 @@ impl Sim {
             self.opponent = Some(opponent);
         }
         self.step_economy();
+        self.step_research();
         self.step_trade();
         self.step_training();
         self.step_refill();
@@ -666,6 +682,9 @@ impl Sim {
         let Some(player) = usize::try_from(player).ok().filter(|player| *player < 2) else {
             return Reason::UnknownTarget;
         };
+        if let Err(reason) = self.allows_order(player, kind) {
+            return reason;
+        }
         self.look(player);
         let result = match kind {
             command::BUILD => self.build(player, a, b, c, d),
@@ -709,6 +728,7 @@ impl Sim {
             command::CARGO => self.order_cargo(player, a, b, c),
             command::MAKE => self.order_make(player, a, b),
             command::ANSWER_FEUD => self.answer_feud(player, a),
+            command::RESEARCH => self.begin_research(player, a),
             command::SURRENDER => {
                 self.winner = Some(1 - player);
                 Ok(())

@@ -48,6 +48,7 @@ impl Sim {
         let kind = Kind::from_id(kind)
             .filter(|kind| *kind != Kind::Castle && (0..4).contains(&rotation))
             .ok_or(Reason::UnknownTarget)?;
+        self.allows_kind(player, kind)?;
         self.check_ground(player, kind, x, y)?;
         if !self.leaves_ways_open(player, kind, (x, y), None) {
             return Err(Reason::Unreachable);

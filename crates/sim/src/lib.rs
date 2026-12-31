@@ -27,6 +27,7 @@ pub mod path;
 mod places;
 mod reinforce;
 mod relief;
+pub mod research;
 pub mod rights;
 pub mod river_net;
 pub mod rng;

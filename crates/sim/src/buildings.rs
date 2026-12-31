@@ -114,7 +114,7 @@ pub const CASTLE_SIZE: i32 = 8;
 pub const CASTLE_EXTRA: i32 = (CASTLE_SIZE - 4) * UNIT / 2;
 
 /// Index = `Kind`.
-pub(crate) const BUILDINGS: [BuildingData; 22] = [
+pub(crate) const BUILDINGS: [BuildingData; 23] = [
     // Castle
     BuildingData {
         size: CASTLE_SIZE,
@@ -307,6 +307,14 @@ pub(crate) const BUILDINGS: [BuildingData; 22] = [
         cost: [30, 10, 0, 0, 0],
         workers: 1,
         site: Site::Shore,
+        ..PLAIN
+    },
+    // Scriptorium. No coins, research needs them.
+    BuildingData {
+        cost: [40, 30, 0, 0, 0],
+        build_ticks: 20 * SECOND,
+        workers: 2,
+        hp: 450,
         ..PLAIN
     },
 ];

@@ -37,6 +37,7 @@ const SOURCES: &[(&str, &[u8])] = sources![
     "places.rs",
     "reinforce.rs",
     "relief.rs",
+    "research.rs",
     "rights.rs",
     "river_net.rs",
     "rng.rs",

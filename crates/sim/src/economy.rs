@@ -42,8 +42,9 @@ impl Sim {
         self.step_workers();
     }
 
-    /// Residents take work by themselves: building sites first, then priority, then food if it
-    /// is short, then age. Workplaces whose store is full or that have no material come last.
+    /// Residents take work by themselves: building sites first, then the scriptorium while
+    /// something is studied, then priority, then food if it is short, then age. Workplaces whose
+    /// store is full or that have no material come last, like scribes with nothing to write.
     fn assign_workers(&mut self, player: usize) {
         self.clear_piles();
         let owner = &self.players[player];
@@ -57,6 +58,7 @@ impl Sim {
             let building = &self.buildings[at];
             (
                 building.is_finished(),
+                !self.is_studied_in(building),
                 self.works_in_vain(building),
                 !building.priority,
                 !(owner.is_food_short && building.makes_food()),
@@ -161,8 +163,12 @@ impl Sim {
         }
     }
 
-    /// The store is full of what is made here, or almost, or material has been missing for long.
+    /// The store is full of what is made here, or almost, or material has been missing for long,
+    /// or nothing is studied here.
     fn works_in_vain(&self, building: &Building) -> bool {
+        if building.kind == Kind::Scriptorium && building.is_finished() {
+            return !self.is_studied_in(building);
+        }
         let made = building.output_ware().filter(|_| building.is_finished());
         let Some(ware) = made else {
             return false;
@@ -319,6 +325,8 @@ impl Sim {
         let lacks_input = self.lacks_input(building);
         let since = building.starving_since.unwrap_or(self.tick);
         let is_clogged = self.is_clogged(building);
+        // Nobody is missing where nothing is to be written.
+        let is_idle = building.kind == Kind::Scriptorium && !self.is_studied_in(building);
         let stall = if !reachable {
             Stall::NoPath
         } else if !building.is_finished() {
@@ -327,7 +335,7 @@ impl Sim {
             Stall::StorageFull
         } else if lacks_input {
             Stall::NoMaterial
-        } else if building.max_workers() > 0 && present == 0 {
+        } else if building.max_workers() > 0 && present == 0 && !is_idle {
             Stall::NoWorkers
         } else if self.workers_of(id).any(|worker| worker.waits) {
             Stall::StorageFull

@@ -8,6 +8,7 @@ use crate::houses::{Houses, Lineup};
 use crate::map::{Land, Map};
 use crate::opponent::Opponent;
 use crate::orders::{Pending, TimedCommand, Waiting};
+use crate::research::Research;
 use crate::rng::Rng;
 use crate::rules::FINGERPRINT;
 use crate::sim::{Building, Sim};
@@ -19,7 +20,8 @@ use std::fmt::Debug;
 /// The bytes "AUEN".
 const MAGIC: i32 = 1_313_166_657;
 /// `Sim::prove` reads saves of other rules. Whoever changes the header, `Setup`, the place of the
-/// step in `Core` or the list of commands counts this up.
+/// step in `Core` or the list of commands counts this up, unless old saves keep all their words
+/// like those without a `Mark`.
 const FORMAT: i32 = 1;
 
 /// Nobody plays that much: matches of an hour had at most 10 088 words. 1 MiB.
@@ -58,7 +60,8 @@ pub enum Part {
     Map,
     /// Step, winner, chance, second computer, letter of the feud and next id.
     Core,
-    /// With their market rights behind them as soon as there is something to tell.
+    /// With their market rights and then their research behind them as soon as there is something
+    /// to tell.
     Players,
     /// With the lines players laid out, then wares, market and rafts, then walls if there are any.
     Buildings,
@@ -131,7 +134,7 @@ impl Checksums {
 pub struct Difference {
     pub part: Part,
     /// Place in the list of the part. Market rights come after the players as one entry,
-    /// soldiers after the squads, lines after the buildings,
+    /// then research as one, soldiers after the squads, lines after the buildings,
     /// wares, market and rafts as one entry after the lines, then all walls as one entry.
     pub entry: usize,
     /// The entry in both matches, `None` if the list is shorter there.
@@ -148,6 +151,7 @@ struct Setup {
     /// Of the second computer.
     rival: Option<Difficulty>,
     houses: Option<Houses>,
+    research: Mark,
     map_sum: u32,
 }
 
@@ -158,8 +162,29 @@ stored!(Setup {
     land,
     rival,
     houses,
+    research,
     map_sum,
 });
+
+/// Whether the match was begun with research. Without it takes up no words, so that older saves
+/// stay as they are.
+struct Mark(bool);
+
+impl Stored for Mark {
+    fn write(&self, out: &mut Vec<i32>) {
+        if self.0 {
+            out.push(1);
+        }
+    }
+
+    /// Only the sum of the map follows.
+    fn read(input: &mut Reader) -> Result<Self, Damaged> {
+        if input.left() < 2 {
+            return Ok(Self(false));
+        }
+        (input.word()? == 1).then_some(Self(true)).ok_or(Damaged)
+    }
+}
 
 impl Setup {
     fn lineup(&self) -> Lineup {
@@ -223,6 +248,9 @@ impl Sim {
         self.soldiers.write(&mut squads);
         let mut players = self.players.words();
         self.rights.write(&mut players);
+        if let Some(research) = &self.research {
+            research.write(&mut players);
+        }
         let mut buildings = self.buildings.words();
         self.stretches.write(&mut buildings);
         self.trade.write(&mut buildings);
@@ -263,6 +291,7 @@ impl Sim {
             land: self.land,
             rival: self.lineup.rival,
             houses: self.lineup.houses,
+            research: Mark(self.research.is_some()),
             map_sum: self.map_sum,
         };
         let waiting: Vec<Waiting> = self.pending.values().copied().collect();
@@ -306,7 +335,11 @@ impl Sim {
         let map = drawn(&setup)?;
 
         let core = Core::from_words(core)?;
-        let (players, rights) = Stored::from_words(players)?;
+        let (players, (rights, research)) = Stored::from_words(players)?;
+        let research: Research = research;
+        if !setup.research.0 && research != Research::default() {
+            return Err(SaveProblem::Damaged);
+        }
         let (buildings, (stretches, (trade, walls))) = Stored::from_words(buildings)?;
         let (squads, soldiers) = Stored::from_words(squads)?;
         let (waiting, log): (Vec<Waiting>, Vec<TimedCommand>) = Stored::from_words(orders)?;
@@ -323,6 +356,7 @@ impl Sim {
             winner: core.winner,
             players,
             rights,
+            research: setup.research.0.then_some(research),
             buildings,
             stretches,
             trade,
@@ -376,7 +410,7 @@ impl Sim {
         }
         let map = drawn(&setup)?;
 
-        let mut sim = Self::on_map(map, setup.land, setup.seed, lineup);
+        let mut sim = Self::on_map(map, setup.land, setup.seed, lineup, setup.research.0);
         sim.play_again(&log, until);
         let again = sim.save();
         let mut again = sections_of(&again)?;
@@ -496,6 +530,7 @@ impl Sim {
             && is_rival_sound
             && self.is_letter_sound()
             && self.is_rights_sound()
+            && self.is_research_sound()
             && are_orders_sound
     }
 }
@@ -576,6 +611,12 @@ pub fn differences(a: &Sim, b: &Sim) -> Vec<Difference> {
     let players = first_difference(Part::Players, &a.players, &b.players).or_else(|| {
         let mut found = first_difference(Part::Players, &[a.rights], &[b.rights])?;
         found.entry += a.players.len();
+        Some(found)
+    });
+    let players = players.or_else(|| {
+        let research = [&a.research, &b.research].map(Option::as_slice);
+        let mut found = first_difference(Part::Players, research[0], research[1])?;
+        found.entry += a.players.len() + 1;
         Some(found)
     });
     let map = |sim: &Sim| [((sim.seed, sim.land), sim.map_sum)];

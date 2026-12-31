@@ -26,18 +26,22 @@ pub const IRON: usize = 2;
 pub const FOOD: usize = 3;
 pub const COINS: usize = 4;
 
+/// Behind `later` stand those that `ALL` leaves out, because its length is part of the state and
+/// of what the display reads. `EVERY` has them as well.
 macro_rules! ids {
-    ($(#[$meta:meta])* $name:ident { $($(#[$note:meta])* $variant:ident),+ $(,)? }) => {
+    ($(#[$meta:meta])* $name:ident { $($(#[$note:meta])* $variant:ident),+ $(,)? }
+        $(later { $($(#[$hint:meta])* $more:ident),+ $(,)? })?) => {
         $(#[$meta])*
         #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
         #[repr(i32)]
-        pub enum $name { $($(#[$note])* $variant),+ }
+        pub enum $name { $($(#[$note])* $variant),+ $(, $($(#[$hint])* $more),+)? }
 
         impl $name {
             pub const ALL: &'static [Self] = &[$(Self::$variant),+];
+            pub const EVERY: &'static [Self] = &[$(Self::$variant),+ $(, $(Self::$more),+)?];
 
             pub fn from_id(id: i32) -> Option<Self> {
-                usize::try_from(id).ok().and_then(|index| Self::ALL.get(index)).copied()
+                usize::try_from(id).ok().and_then(|index| Self::EVERY.get(index)).copied()
             }
 
             pub fn id(self) -> i32 {
@@ -85,6 +89,9 @@ ids!(Kind {
     Smithy,
     Market,
     Landing,
+} later {
+    /// Only in matches with research, see `research.rs`.
+    Scriptorium,
 });
 
 /// Kinds in `definition_words`. Later ones are in `folk_definition_words`.
@@ -258,6 +265,15 @@ ids!(Reason {
     RidersServeNoGear,
     /// `TRUCE_REASONS`: until the grace of the letter is over, see `truce.rs`.
     Truce,
+    /// From here on research, see `research.rs`.
+    NotResearched,
+    NeedsScriptorium,
+    ResearchRunning,
+    /// Nothing of the step before is known.
+    EarlierStep,
+    /// The house has chosen the alternative.
+    Excluded,
+    AlreadyKnown,
 });
 
 ids!(
@@ -350,6 +366,10 @@ ids!(EventKind {
     SlingAtWall,
     /// `TRUCE_EVENTS`. `owner` has written, `value` is his house.
     FeudLetter,
+    /// From here on research. `value` is the `Advance`.
+    ResearchDone,
+    /// Nobody has written for half a minute.
+    ResearchHalted,
 });
 
 ids!(GearKind {
@@ -428,6 +448,21 @@ pub mod command {
     pub const DROP_STONES: i32 = 32;
     pub const BUILD_POSTERN: i32 = 33;
     pub const ANSWER_FEUD: i32 = 34;
+    pub const RESEARCH: i32 = 35;
+    // All further ones need an advance, see `research.rs`.
+    pub const PRESET: i32 = 36;
+    pub const STAPLE: i32 = 37;
+    pub const CART: i32 = 38;
+    pub const EXCHANGE: i32 = 39;
+    pub const HIRE: i32 = 40;
+    pub const MARKET_DAY: i32 = 41;
+    pub const DROP_GATE: i32 = 42;
+    pub const BUILD_MOAT: i32 = 43;
+    pub const BUILD_OUTWALL: i32 = 44;
+    pub const BUILD_HOARDING: i32 = 45;
+    pub const GARRISON: i32 = 46;
+    pub const BUILD_OUTWORK: i32 = 47;
+    pub const BUILD_CAMP: i32 = 48;
 }
 
 impl Kind {

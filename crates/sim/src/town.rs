@@ -196,7 +196,7 @@ impl Sim {
         );
         out.push(needs.len() as i32);
         for need in needs {
-            let rest = opponent.town.rests[need.kind as usize] - self.tick;
+            let rest = opponent.town.rest_of(need.kind) - self.tick;
             out.extend([need.kind.id(), need.why.id(), need.stage, rest.max(0)]);
         }
         out

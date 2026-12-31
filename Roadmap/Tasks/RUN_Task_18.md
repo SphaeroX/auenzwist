@@ -38,7 +38,7 @@ Spieler prägen jede Partie durch wenige, spürbare Entscheidungen.
 **Research vorab:** abgeschlossen am 2026-12-31, verbindlicher Bauplan in [docs/research/Task_18-research.md](../../docs/research/Task_18-research.md). Regeln je Stufe in Abschnitt 5, Dateien und neue Tests je Schritt in Abschnitt 12. Jeder Schritt endet grün und mit aktueller Doku. Hochgeladen wird erst, wenn alle Stufen wirken.
 
 - [x] 1. Fehlende Tafeln für den Computer ergänzen (Bedienung der Stufen, neue Bauten), `SCREENS.md` 3 und `CONTROLS.md` anpassen. Freigabe durch den Agenten, so gekennzeichnet.
-- [ ] 2. Kern: Marke in `Setup`, Forschungsblock im Spielstand, Datentabelle, Schreibstube, Befehl `RESEARCH`, Sperre der Schmiede.
+- [x] 2. Kern: Marke in `Setup`, Forschungsblock im Spielstand, Datentabelle, Schreibstube, Befehl `RESEARCH`, Sperre der Schmiede.
 - [ ] 3. Computer, Grundform: Schreibstube und Schmiedekunst; Partiedauer und Siegquoten messen.
 - [ ] 4. Oberfläche: Start mit Forschung, Fenster (Z8), Taste N, Bauleiste, Einführung, "Erforschte Stufen", Modell der Schreibstube.
 - [ ] 5. Handel I: Marktordnung, Wechselstube, Stapelplatz.
@@ -116,6 +116,14 @@ Der Task gilt erst als fertig, wenn alle Punkte erfüllt und durch Tests oder ei
   - **Grenze des 60-%-Vergleichs:** Der Computer nutzt Zwinger, Hurden, Bergfried, Vorwerk, Rüstmeister und Einschließung nicht. Sie werden in festen Szenen geprüft und so berichtet.
   - **Umgebung:** Playwright findet seinen Browser nicht (1260 gesucht, 1259 da). Ohne Download läuft nur `E2E_CHANNEL=chrome` mit `--project=chromium`. `scripts/build-sim.mjs` scheitert bei gesetztem `CARGO_TARGET_DIR`.
   - `docs/media/social-preview.jpg` gehört einer anderen Sitzung, nicht anfassen.
+
+- **Aus Schritt 2, Kern (2026-12-31):**
+  - **Einstieg:** `docs/architecture.md`, "Simulation: Forschung". Wirkungen fragen nur `Sim::has`.
+  - **Befehle späterer Stufen** sind schon nummeriert und gesperrt (`ORDERS` in `research.rs`). Wer eine Stufe baut, ergänzt nur den Zweig in `execute` (`sim.rs`).
+  - **`Kind::Camp` fehlt noch,** kommt mit K4 hinter `Scriptorium` in `ids!` (`later`). Dann ändert sich `sim_research_definitions` (Zahl der neuen Arten steht im Kopf).
+  - **Gründe und Ereignisse** ab `NotReady` und `EncirclementBegins` hängt der Schritt an, der sie braucht, in der Reihenfolge des Bauplans.
+  - **Computer:** baut in Partien mit Forschung noch keine Schreibstube und bekommt keine Schmiede. Bis Schritt 3 sind solche Partien nicht ausgewogen.
+  - **Vom Agenten entschieden (Auftrag vom 2026-12-25):** Eine unbeschäftigte Schreibstube meldet keinen Mangel an Leuten. Von mehreren zählt die älteste fertige. Der Forschungsstand des Gegners geht erst nach dem Ende an die Anzeige.
 
 Taskspezifische Informationen während der Arbeit hier festhalten. Taskübergreifendes gehört in `Roadmap/README.md`.
 

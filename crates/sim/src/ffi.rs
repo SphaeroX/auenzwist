@@ -7,9 +7,10 @@
 )]
 
 use crate::data::{Difficulty, Reason};
-use crate::houses::{House, Houses};
+use crate::houses::{House, Houses, Lineup};
 use crate::map::{Land, Map};
 use crate::orders::{Receipt, TimedCommand};
+use crate::research::research_definition_words;
 use crate::save::SaveProblem;
 use crate::siege::siege_definition_words;
 use crate::sim::Sim;
@@ -47,6 +48,8 @@ struct Session {
     letter: Vec<i32>,
     houses: Vec<i32>,
     rights: Vec<i32>,
+    research_definitions: Vec<i32>,
+    research: Vec<i32>,
     town_plan: Vec<i32>,
     setup: Vec<i32>,
 }
@@ -60,6 +63,7 @@ impl Session {
         self.trade_definitions = works_definition_words();
         self.war_definitions = war_definition_words();
         self.siege_definitions = siege_definition_words();
+        self.research_definitions = research_definition_words();
         self.snapshot.clear();
         self.sim = Some(sim);
     }
@@ -110,6 +114,29 @@ pub extern "C" fn sim_new_houses(
     house: i32,
     foe: i32,
 ) -> i32 {
+    begin_with_houses(seed, difficulty, [size, seats], [house, foe], false)
+}
+
+/// The same with research. Operands and result as for `sim_new_houses`.
+#[unsafe(no_mangle)]
+pub extern "C" fn sim_new_research(
+    seed: u32,
+    difficulty: u32,
+    size: i32,
+    seats: i32,
+    house: i32,
+    foe: i32,
+) -> i32 {
+    begin_with_houses(seed, difficulty, [size, seats], [house, foe], true)
+}
+
+fn begin_with_houses(
+    seed: u32,
+    difficulty: u32,
+    [size, seats]: [i32; 2],
+    [house, foe]: [i32; 2],
+    has_research: bool,
+) -> i32 {
     let Some(land) = Land::new(size, seats) else {
         return 1;
     };
@@ -117,7 +144,16 @@ pub extern "C" fn sim_new_houses(
     let Some(houses) = pair.and_then(|(own, foe)| Houses::new(own, foe)) else {
         return 2;
     };
-    let sim = Sim::with_houses(land, seed, difficulty_of(difficulty), houses);
+    let lineup = Lineup {
+        difficulty: Some(difficulty_of(difficulty)),
+        rival: None,
+        houses: Some(houses),
+    };
+    let sim = if has_research {
+        Sim::with_research(land, seed, lineup)
+    } else {
+        Sim::with_lineup(land, seed, lineup)
+    };
     with(|session| session.begin(sim));
     0
 }
@@ -360,6 +396,42 @@ pub extern "C" fn sim_market_rights() -> *const i32 {
 #[unsafe(no_mangle)]
 pub extern "C" fn sim_market_rights_len() -> u32 {
     with(|session| session.rights.len() as u32)
+}
+
+/// 1 if the running match was begun or loaded with research, else 0.
+#[unsafe(no_mangle)]
+pub extern "C" fn sim_has_research() -> i32 {
+    with(|session| {
+        let sim = session.sim.as_ref();
+        i32::from(sim.is_some_and(|sim| sim.research.is_some()))
+    })
+}
+
+/// Layout: `research_definition_words`.
+#[unsafe(no_mangle)]
+pub extern "C" fn sim_research_definitions() -> *const i32 {
+    with(|session| session.research_definitions.as_ptr())
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn sim_research_definitions_len() -> u32 {
+    with(|session| session.research_definitions.len() as u32)
+}
+
+/// Layout: `Sim::research_words`.
+#[unsafe(no_mangle)]
+pub extern "C" fn sim_research() -> *const i32 {
+    with(|session| {
+        let sim = session.sim.as_ref();
+        session.research = sim.map(Sim::research_words).unwrap_or_default();
+        session.research.as_ptr()
+    })
+}
+
+/// Length of the last research, 0 in a match without it.
+#[unsafe(no_mangle)]
+pub extern "C" fn sim_research_len() -> u32 {
+    with(|session| session.research.len() as u32)
 }
 
 /// The houses of the running match, as they were given or loaded: `Sim::house_words`.

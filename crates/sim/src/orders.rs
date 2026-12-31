@@ -193,6 +193,19 @@ impl Sim {
         sim
     }
 
+    /// The same for a match with research.
+    pub fn replay_with_research(
+        land: Land,
+        seed: u32,
+        lineup: Lineup,
+        log: &[TimedCommand],
+        until: i32,
+    ) -> Sim {
+        let mut sim = Sim::with_research(land, seed, lineup);
+        sim.play_again(log, until);
+        sim
+    }
+
     /// From the beginning of the match.
     pub(crate) fn play_again(&mut self, log: &[TimedCommand], until: i32) {
         for command in log.iter().take_while(|command| command.tick <= until) {

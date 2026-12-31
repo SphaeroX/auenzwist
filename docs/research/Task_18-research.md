@@ -33,7 +33,7 @@ Einheiten: 10 Takte = 1 s, 1 Feld = `UNIT` = 1024 = 4 m. Kürzel: H = Handel, F 
 - Der Rest zählt in Schreibertakten: Dauer x 2. Je Takt sinkt er um die Zahl der Schreiber, die dort arbeiten, höchstens 2. Mit einem Schreiber dauert es also doppelt so lang, ohne Schreiber ruht es. Nichts geht verloren.
 - **Während einer Forschung** steht die Schreibstube in `assign_workers` direkt hinter den Baustellen, noch vor den Gebäuden mit "Vorrang". Sonst bekäme sie als junges Gebäude nie Leute: Ab Minute 10 bis 15 hat kaum jemand freie Bewohner [T], und die Reihenfolge endet mit dem Alter [P].
 - **Ohne Forschung** gilt sie als `works_in_vain`: Ihre Plätze werden zuletzt besetzt und ihre Leute sind für Trupps abrufbar.
-- Fällt sie oder wird sie abgerissen, bleibt der Rest stehen. Eine neue setzt fort. Mehrere Schreibstuben sind erlaubt, bringen aber nichts.
+- Fällt sie oder wird sie abgerissen, bleibt der Rest stehen. Eine neue setzt fort. Mehrere Schreibstuben sind erlaubt, bringen aber nichts: Es zählt die älteste fertige, jede weitere gilt als `works_in_vain`. Eine Schreibstube ohne Aufgabe meldet keinen Mangel an Leuten.
 - Bereits Erforschtes gilt auch ohne Schreibstube.
 
 **Orakel:** H1 mit zwei Schreibern vor Ort ist nach genau 600 Takten Arbeit fertig, mit einem nach 1200. Nach 300 Takten Arbeit, Verlust der Schreibstube und Neubau fehlen genau 300 Takte. Münzen: genau 40 weniger, bei jeder Ablehnung 0 weniger.
@@ -258,15 +258,15 @@ Ohne eigenen Befehl wirken F1, K1, K2, K3a, K3b, K5a, K5b und H3a. Befehle mit S
 
 - **Marke:** ein Wort mit dem Wert 1 **vor** `map_sum`, nur mit Forschung geschrieben. Der eigene Leser erkennt sie an der Zahl der übrigen Wörter (`Reader::left`), jeder andere Wert ist beschädigt. `map_sum` bleibt das letzte Wort (`save_prove.rs`), `FORMAT` bleibt 1. `docs/architecture.md` nennt `FORMAT` erhöhen als Regel bei Änderungen an `Setup`; dort die Ausnahme "bedingt angehängt, alte Stände wortgleich" eintragen.
 - **Forschungsblock** hinter `Rights` im Abschnitt der Spieler. Er beginnt mit -1, leer schreibt er nichts. `Rights` beginnt immer mit 0 oder 1 [P] und muss beim Lesen "nichts mehr da **oder** nächstes Wort negativ" als leer nehmen.
-- **`Lineup` bleibt bei drei Feldern:** `house_balance.rs` baut es ohne `..Default`. Neuer Weg: `Sim::with_research(land, seed, lineup)`. `prove`, `load`, `replay_with` und "Noch eine Partie" reichen die Marke weiter; `on_map` bekommt sie als Argument.
-- **`Memory.rests`** bleibt auf die ersten 22 Arten fest. Sonst sind alle alten Stände mit Computer unlesbar (27 von 27 [T]). Die Ruhezeiten der neuen Arten liegen im Forschungsblock.
+- **`Lineup` bleibt bei drei Feldern:** `house_balance.rs` baut es ohne `..Default`. Neuer Weg: `Sim::with_research(land, seed, lineup)`. `prove`, `load` und "Noch eine Partie" reichen die Marke weiter, Nachspielen von Hand geht mit `replay_with_research` (`replay_with` bleibt, wie bestehende Tests es aufrufen); `on_map` bekommt sie als Argument.
+- **`Memory.rests`** bleibt auf die ersten 22 Arten fest. Sonst sind alle alten Stände mit Computer unlesbar (27 von 27 [T]). Die Ruhezeiten der neuen Arten kommen mit Schritt 3 in den Forschungsblock; bis dahin ruhen sie nie (`rest_of`).
 - **`Kind::ALL` bleibt bei 22 Arten**, die neuen stehen nur in einer zweiten Liste (Name frei, etwa `EVERY`), die `from_id`, Laden und die Bedarfsliste des Computers (`count`) nutzen. Mit 24 Arten in `Kind::ALL` fallen drei bestehende Tests: `land_size` (`a_place_is_found_whenever_there_is_one`), `town` (`impossible_memories_are_refused`) und `trade_layout` (`definitions`). Mit zwei Listen, bedingter Marke und Block laufen `land_size`, `town`, `trade_layout`, `steward`, `save`, `save_prove`, `save_checks`, `layout` und `determinism` in der Kopie grün [T].
 - `setup_words` bleibt bei 6 Wörtern, die Marke bekommt einen eigenen Export.
 - `is_consistent` prüft den Block: keine zwei Alternativen, keine Stufe ohne Vorstufe, Rest von 1 bis Dauer x 2, Ids vorhanden, Ruhezeiten nicht länger als möglich.
 
 ### 6.3 Exporte und TypeScript
 
-- `sim_new_research(seed, level, size, seats, house, foe)` neben `sim_new_houses`; `sim_research_definitions()` und `sim_research()` (Stand des Spielers, Gründe je Stufe, Zustände der Stufen). Keine neuen Spalten in vorhandenen Puffern (`layout.rs`, `trade_layout.rs` legen die Länge fest); Definitionen der beiden neuen Gebäude stehen im eigenen Puffer, nicht in `works_definition_words`.
+- `sim_new_research(seed, level, size, seats, house, foe)` neben `sim_new_houses`; `sim_research_definitions()` und `sim_research()` (Stand des Spielers, Gründe je Stufe, Zustände der Stufen). Keine neuen Spalten in vorhandenen Puffern (`layout.rs`, `trade_layout.rs` legen die Länge fest); Definitionen der neuen Gebäude stehen im eigenen Puffer (`sim_research_definitions`), nicht in `works_definition_words`; die Zahl der Arten steht im Kopf, das Feldlager kommt erst mit K4 dazu. `sim_has_research()` nennt die Marke.
 - `client.start({ ..., research?: boolean })`, Vorgabe aus. Nur die Startseite schaltet ein.
 - Zustand mit optionalem Feld `research` wie `rights`. Die Stufen des Gegners stehen erst nach dem Ende darin.
 - Neue Gebäude, Linien und Mauerteile in eigene Listen (`RESEARCH_BUILDINGS`, `RESEARCH_LINES`, `RESEARCH_WALL_PARTS`) hinter den alten.
