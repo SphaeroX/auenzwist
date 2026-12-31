@@ -67,6 +67,10 @@ impl Opponent {
         self.player
     }
 
+    pub(crate) fn level(&self) -> Difficulty {
+        self.difficulty
+    }
+
     pub(crate) fn campaign(&self) -> &[i32] {
         &self.campaign
     }
@@ -140,6 +144,9 @@ impl Opponent {
         self.join_remnants(sim);
         let emergency = self.emergency(sim);
         self.fill_up(sim, emergency);
+        if emergency.is_none() {
+            self.study(sim);
+        }
         if emergency.is_some() {
             // Without wood or bread there would soon be no army either.
             self.advance_town(sim);
@@ -318,7 +325,8 @@ impl Opponent {
     }
 
     /// The kind that beats what the other side has most of, or every other time what it has
-    /// second most of. The first squads always follow the plan.
+    /// second most of. The first squads always follow the plan. None as long as research forbids
+    /// a building that it lacks for that, or it would save for nothing.
     pub(crate) fn answer(&self, sim: &Sim) -> Option<Troop> {
         const FIRST_SQUADS: i32 = 4;
         let every = self.data(sim).answers;
@@ -334,7 +342,11 @@ impl Opponent {
         hostile.sort_by_key(|&kind| (-strength[kind as usize], kind));
         let turn = (self.trained / every) as usize % 2;
         let feared = hostile.get(turn).or(hostile.first())?;
-        Some(feared.data().counter)
+        let answer = feared.data().counter;
+        let mut needs = answer.data().needs.iter();
+        let is_open =
+            |&kind: &Kind| self.count(sim, kind) > 0 || sim.allows_kind(self.player, kind).is_ok();
+        needs.all(is_open).then_some(answer)
     }
 
     /// A building without which the answer cannot be trained. Needs iron as well.

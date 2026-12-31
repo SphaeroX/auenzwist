@@ -420,6 +420,30 @@ Auftrag des Nutzers vom 24.12.2026: selbständig weiterarbeiten, bis es eine ers
   Antwort auf den Fehdebrief, Siege des Spielers von je 800, annehmen / abtreten (Ziel höchstens 5 Punkte Unterschied): mittel 532 / 559 (+3,4 Punkte), schwer 336 / 340 (+0,5).
 - **Fehdebrief** (in Partien mit Häusern, also in jeder Partie der Startseite; ohne Antwort läuft die Frist einfach ab; vom Agenten entschieden, Auftrag vom 2026-12-25): Der Computer schickt ihn 30 Sekunden vor seiner ersten möglichen Fehde. Wann, hängt vom Haus ab (leicht / mittel / schwer): Sturmhut 7:30 / 5:00 / 4:00, Binsenfurt 7:30 / 5:30 / 5:00, Garbenau 8:30 / 6:00 / 6:00, Quendelstein 8:30 / 6:30 / 6:00. 90 Sekunden lang herrscht Friede: Niemand greift an, und niemand geht näher als 16 Felder an die fremde Burg oder hält dort an. Bauen, Ausbilden und Handeln gehen weiter. Wer die Weiden abtritt, zahlt 40 Münzen und bekommt 60 Sekunden mehr, dafür bringt seine Burg nie wieder Nahrung. Wer schon vorher angegriffen hat oder vor der fremden Burg steht, bekommt keine Frist.
 - **Anzeige des Briefs** (vom Agenten entschieden (Auftrag vom 2026-12-25)): Er öffnet sich beim Eintreffen, ohne den Fokus zu nehmen, und nicht über einer offenen Auflage oder beim Platzieren; dann erscheint nur die Lasche. Unter den Knöpfen steht immer, was Abtreten bringt und kostet. Ohne 40 Münzen ist "Weiden abtreten" gesperrt und nennt, was fehlt. Kreuz, Esc und L heißen "Später antworten". Endet der Friede, schließt der Brief und eine Meldung sagt es.
+- **Partien mit Forschung, Zwischenstand** (31.12.2026, Task_18 Schritt 3, `research_balance.rs`, 128 Felder). Die Startseite schaltet Forschung noch nicht ein. Der Computer baut auf "mittel" und "schwer" eine Schreibstube und erforscht nur die Schmiedekunst; auf "leicht" braucht er keine Schmiede und forscht nicht. Verglichen wurden dieselben Länder ohne und mit Forschung.
+
+  Zwei Computer, 480 Partien je Zelle, Startwerte 1 806 000 bis 1 806 039 (nach dem Einstellen gezogen), jede Hauspaarung in beiden Rollen:
+
+  | Stufe | Median ohne → mit | Unterschied je Land im Mittel | vor Minute 40 | Schmiedekunst, Median | erste Schmiede, Median | Garbenau, Sturmhut, Binsenfurt, Quendelstein mit Forschung |
+  |---|---|---|---|---|---|---|
+  | mittel | 34:55 → 36:10 | +1,3 ± 0,6 min | 66 → 64 % | 8:53 | 15:24 → 15:46 | 40, 45, 58, 57 % |
+  | schwer | 38:48 → 36:34 | -1,0 ± 0,6 min | 53 → 59 % | 8:52 | 14:40 → 15:15 | 56, 51, 48, 45 % |
+
+  "leicht" läuft mit und ohne Forschung gleich ab (24 Partien, 1 800 000 und 1 800 001, Median 46:00).
+
+  Spielprogramme, 120 Partien je Zelle, Siege des Spielers. Aufbauer und Anfänger forschen nicht (1 807 000 bis 1 807 029), der Schmied baut nach der Eisenmine eine Schreibstube und erforscht die Schmiedekunst (1 808 000 bis 1 808 029):
+
+  | Stufe | Aufbauer ohne → mit | Anfänger | Schmied |
+  |---|---|---|---|
+  | leicht | 100 → 100 % | 98 → 98 % | 100 → 100 % |
+  | mittel | 91 → 90 % | 53 → 61 % | 88 → 93 % |
+  | schwer | 58 → 58 % | 10 → 12 % | 72 → 61 % |
+
+  Der Zufallsfehler dieser Unterschiede liegt auf "mittel" bei 3 bis 5, auf "schwer" bei 4 bis 6 Punkten. Der Rückstand des Schmieds auf "schwer" ist damit nicht gesichert: Auf den Ländern 1 805 000 bis 1 805 029 lag er 3 Punkte vorn. In Schritt 12 mit mehr Ländern nachmessen.
+
+  Eine zu frühe Schreibstube schadet: Baute der Schmied sie schon nach der Schenke, hatte er in Minute 10 auf "mittel" nur 22 statt 41 Leute und gewann auf "schwer" 40 statt 68 % (1 807 000 bis 1 807 029).
+
+  Was die Forschung den Computer kostet, Waren ohne Münzen bis Minute 12: 32 von 1265 (mittel) und 54 von 1529 (schwer); bis Minute 20 39 und 53. Die Schreibstube selbst kostet 70. Zum Vergleich der Schreiber siehe `docs/research/Task_18-research.md`, Abschnitt 17.
 - **Rechenzeit mit Häusern** (30.12.2026, `houses-determinism.spec.ts`, vier Partien von 15 Minuten mit Brief, Antwort und Speichern, ungedrosselter Laptop): Ein Schritt dauert in Chrome im Mittel 0,02 bis 0,03 ms auf 128 und 0,04 ms auf 256 Feldern, in Firefox und WebKit höchstens 0,05 ms. Grenze sind 2 ms im Mittel. Der schlechteste einzelne Schritt lag in Chrome bei 4,4 ms, in WebKit bei 5 ms.
 - **Sprüche der Häuser** (vom Agenten entschieden (Auftrag vom 2026-12-25)): im Brief am ersten Tag, in der Auswertung (nicht nach dem Aufgeben) und als Meldung mit Wappen bei Aufbruch, Abzug und Bresche in Mauer, Tor oder Turm. Höchstens einer je Minute, jeder Anlass höchstens alle 5 Minuten, gezählt in echter Zeit ab dem Anzeigen. Ein Spruch wartet höchstens 20 Sekunden auf einen freien Platz und weicht jeder anderen Meldung.
 - **Meldungen**, die nur einmal kommen (Fehdebrief, mürbe Mauern, Verfall), warten bis zu 60 Sekunden, wenn gerade eine andere Meldung zu sehen ist.

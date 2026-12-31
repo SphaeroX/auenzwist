@@ -309,7 +309,7 @@ Vom Agenten entschieden (Auftrag vom 2026-12-25). Regel, Zahlen und Begründung:
 
 ## Simulation: Forschung
 
-Regeln, Zahlen und Texte: [research/Task_18-research.md](research/Task_18-research.md). Gebaut ist der Kern (`research.rs`); die Wirkungen der Stufen folgen, bis dahin schaltet nur die Schmiedekunst etwas frei. Die Startseite bietet Forschung noch nicht an.
+Regeln, Zahlen und Texte: [research/Task_18-research.md](research/Task_18-research.md). Gebaut sind der Kern (`research.rs`) und die Grundform des Computers (`scholar.rs`); die Wirkungen der Stufen folgen, bis dahin schaltet nur die Schmiedekunst etwas frei. Die Startseite bietet Forschung noch nicht an.
 
 - **Nur mit Marke:** `Sim::with_research` und `sim_new_research` beginnen eine Partie mit Forschung, dann ist `Sim::research` belegt. Ohne Marke läuft alles wortgleich wie früher: Schmiede frei, keine Schreibstube, `RESEARCH` und die Befehle 36 bis 48 antworten `UnknownTarget`.
 - **Tabelle:** `Advance` hat 21 Einträge, Kennung = Weg x 7 + Platz (Stufe 1, 2, 3a, 3b, 4, 5a, 5b). Die Vorstufe folgt daraus: irgendeine Möglichkeit der Stufe davor im selben Weg.
@@ -319,6 +319,9 @@ Regeln, Zahlen und Texte: [research/Task_18-research.md](research/Task_18-resear
 - **Sperren:** `allows_kind` (Schmiede, vor Boden und Waren geprüft) und `allows_order` (Befehle 36 bis 48, Liste `ORDERS`). Ein Befehl einer noch nicht gebauten Stufe antwortet mit ihr `UnknownTarget`.
 - **Neue Gebäudearten:** `Kind::ALL` bleibt bei 22, weil Länge von Spielstand (`Memory::rests`) und Puffern daran hängt. Spätere Arten stehen in `ids!` hinter `later` und damit nur in `Kind::EVERY`.
 - **Spielstand:** Die Marke ist ein Wort mit dem Wert 1 vor der Kartensumme und fehlt ohne Forschung. Der Block steht hinter den Marktrechten, beginnt mit -1 (Rechte beginnen nie negativ) und fehlt im Anfangszustand. `is_research_sound` lehnt Widersprüche ab, `differences` nennt Forschung als Eintrag 3 der Spieler.
+- **Computer (`scholar.rs`):** `studies` nennt je Stufe, was er der Reihe nach erforscht: "mittel" und "schwer" nur die Schmiedekunst, "leicht" nichts. Neue Stufen erst eintragen, wenn sie wirken und er sie nutzt. Solange etwas offen ist und keine Schreibstube da ist, setzt `wants_desk` in `steward.rs` das Bedürfnis Stufe 43 (`Why::Study`). `study` läuft einmal je Denkschritt, nie in einer Notlage, und nur wenn danach 40 Münzen bleiben.
+- **Nie für Verbotenes sparen:** `Opponent::answer` gibt keine Truppe zurück, für die ein noch gesperrtes Gebäude fehlt (`allows_kind`). Damit entfallen zugleich das Ziel Schmiede, das Vorziehen im Heeresmangel und das Zurückhalten von Eisen (`saves_iron`).
+- **Ruhezeit und Leute:** Findet er keinen Platz für die Schreibstube, ruht sie 30 s in `Research::desk_rests`, nicht in `Memory::rests`. Die zwei Wörter stehen hinter dem Block und nur, wenn schon einmal eine Suche scheiterte. Eine Schreibstube ohne Forschung zählt in seiner Planung keine Arbeitsplätze (`places` in `town.rs`).
 - **Exporte:** `sim_new_research` (Werte und Antworten wie `sim_new_houses`), `sim_has_research`, `sim_research_definitions` (Tabelle und Festwerte der neuen Gebäude, Aufbau an `research_definition_words`), `sim_research` (Stand des Spielers und je Möglichkeit die Antwort auf einen Befehl, Aufbau an `research_words`). Was der Gegner weiß, steht dort erst nach dem Ende. `sim_match_setup` behält 6 Wörter.
 
 ## Simulation: Weg in die Burg

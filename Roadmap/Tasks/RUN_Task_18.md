@@ -39,7 +39,7 @@ Spieler prägen jede Partie durch wenige, spürbare Entscheidungen.
 
 - [x] 1. Fehlende Tafeln für den Computer ergänzen (Bedienung der Stufen, neue Bauten), `SCREENS.md` 3 und `CONTROLS.md` anpassen. Freigabe durch den Agenten, so gekennzeichnet.
 - [x] 2. Kern: Marke in `Setup`, Forschungsblock im Spielstand, Datentabelle, Schreibstube, Befehl `RESEARCH`, Sperre der Schmiede.
-- [ ] 3. Computer, Grundform: Schreibstube und Schmiedekunst; Partiedauer und Siegquoten messen.
+- [x] 3. Computer, Grundform: Schreibstube und Schmiedekunst; Partiedauer und Siegquoten messen.
 - [ ] 4. Oberfläche: Start mit Forschung, Fenster (Z8), Taste N, Bauleiste, Einführung, "Erforschte Stufen", Modell der Schreibstube.
 - [ ] 5. Handel I: Marktordnung, Wechselstube, Stapelplatz.
 - [ ] 6. Krieg I: Marschordnung, Lanzenangriff und Spießwall.
@@ -124,6 +124,13 @@ Der Task gilt erst als fertig, wenn alle Punkte erfüllt und durch Tests oder ei
   - **Gründe und Ereignisse** ab `NotReady` und `EncirclementBegins` hängt der Schritt an, der sie braucht, in der Reihenfolge des Bauplans.
   - **Computer:** baut in Partien mit Forschung noch keine Schreibstube und bekommt keine Schmiede. Bis Schritt 3 sind solche Partien nicht ausgewogen.
   - **Vom Agenten entschieden (Auftrag vom 2026-12-25):** Eine unbeschäftigte Schreibstube meldet keinen Mangel an Leuten. Von mehreren zählt die älteste fertige. Der Forschungsstand des Gegners geht erst nach dem Ende an die Anzeige.
+
+- **Aus Schritt 3, Computer (2026-12-31):**
+  - **Einstieg:** `scholar.rs`, `docs/architecture.md`, "Simulation: Forschung". Messwerte in `docs/demo.md`, Vergleich der Schreiber und verbrauchte Startwerte im Bauplan, Abschnitt 17. Neue Messungen ab 1809000.
+  - **Schreiber:** Zwei mit Vorrang schaden der Wirtschaft nicht messbar, der Bau der Schreibstube kostet. Zu früh gebaut wirft sie auch den Spieler weit zurück. Die Einführung (Schritt 4) sollte sie erst nach der Eisenmine empfehlen.
+  - **Offen für Schritt 12:** Der Schmied unter den Spielprogrammen gewinnt auf "schwer" mit Forschung 61 statt 72 % (Fehler 6 Punkte, auf anderen Ländern 3 Punkte besser). Mit mehr Ländern nachmessen.
+  - **Offen für Schritt 4:** Der Plan des Computers (`?steward=1`) nennt den Grund `study` schon, Art 22 kennt `decode.ts` noch nicht. Der dauerhafte Vergleich nativ gegen WebAssembly mit Forschung (`research-determinism.spec.ts`) fehlt noch.
+  - **Vom Agenten entschieden (Auftrag vom 2026-12-25):** Schreibstube nach der ersten Eisenmine (Stufe 43 statt 41); "leicht" forscht bis Schritt 11 nichts; vor der Schmiedekunst gilt eine Antwort, die eine Schmiede braucht, als keine; Ruhezeit der Schreibstube im Forschungsblock.
 
 Taskspezifische Informationen während der Arbeit hier festhalten. Taskübergreifendes gehört in `Roadmap/README.md`.
 

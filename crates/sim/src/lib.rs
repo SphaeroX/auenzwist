@@ -34,6 +34,7 @@ pub mod rng;
 mod roads;
 pub mod rules;
 mod save;
+mod scholar;
 mod shortage;
 pub mod siege;
 mod sight;

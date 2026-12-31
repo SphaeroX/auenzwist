@@ -37,6 +37,8 @@ pub struct View {
     pub wants_green: bool,
     /// Missing for the troop that beats the hostile army.
     pub for_answer: Vec<Kind>,
+    /// There is something to study and no scriptorium for it, see `scholar.rs`.
+    pub wants_desk: bool,
 }
 
 /// The smallest stage comes first.
@@ -70,7 +72,7 @@ pub struct Memory {
 stored!(Memory { goal, since, rests });
 
 /// Steps a kind rests.
-const REST: i32 = 30 * SECOND;
+pub(crate) const REST: i32 = 30 * SECOND;
 
 impl Memory {
     /// The goal it has, unless that is no longer needed or something much more urgent came up.
@@ -201,6 +203,8 @@ pub fn needs(view: &View, data: &OpponentData) -> Vec<Need> {
         Kind::IronMine,
         Why::Iron,
     );
+    // Before the mine it cost the town nearly twice as many goods and won it nothing.
+    add(view.wants_desk, 43, Kind::Scriptorium, Why::Study);
     for &kind in &view.for_answer {
         let stage = if kind == Kind::Smithy { 43 } else { 44 };
         add(true, stage, kind, Why::Answer);
@@ -296,6 +300,7 @@ fn planned_costs(view: &View, data: &OpponentData, lacks_food: bool) -> Goods {
         missing(Kind::Tavern, 1),
         missing(Kind::Storehouse, 1),
         missing(Kind::Tower, data.towers),
+        (Kind::Scriptorium, i32::from(view.wants_desk)),
     ];
     let mut costs = [0; COINS + 1];
     for (kind, count) in picture {

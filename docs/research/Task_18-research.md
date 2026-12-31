@@ -81,7 +81,7 @@ Je Eintrag: Weg, Stufe, Alternative (`Option<Advance>`), Münzen, Takte. Vorauss
 
 - je Haus: Bits des Erforschten, laufende Stufe mit Rest;
 - Zustände der Stufen: Vormerke, Stapel, Kaufleute, Karren, Söldner, Markttag, Schalter der Wechselstube, Ruhezeiten der Fallgatter, Gräben, Hurden, Besatzungen, Vorwerke, Anritte, Beginn der Einschließung;
-- Ruhezeit des Computers für die neuen Gebäudearten (Abschnitt 6.2).
+- Ruhezeit des Computers für die Schreibstube (`desk_rests`, Abschnitt 6.2).
 
 `has(player, advance)` ist die einzige Abfrage. Die Regeln der Stufen stehen in drei weiteren Dateien: `trade_rights.rs` (H), `strongholds.rs` (F), `field_craft.rs` (K). Die Wahl des Computers steht in `scholar.rs`. Alle fünf gehören in die Liste in `rules.rs` (`tests/sim/numbers.rs` prüft das).
 
@@ -259,7 +259,7 @@ Ohne eigenen Befehl wirken F1, K1, K2, K3a, K3b, K5a, K5b und H3a. Befehle mit S
 - **Marke:** ein Wort mit dem Wert 1 **vor** `map_sum`, nur mit Forschung geschrieben. Der eigene Leser erkennt sie an der Zahl der übrigen Wörter (`Reader::left`), jeder andere Wert ist beschädigt. `map_sum` bleibt das letzte Wort (`save_prove.rs`), `FORMAT` bleibt 1. `docs/architecture.md` nennt `FORMAT` erhöhen als Regel bei Änderungen an `Setup`; dort die Ausnahme "bedingt angehängt, alte Stände wortgleich" eintragen.
 - **Forschungsblock** hinter `Rights` im Abschnitt der Spieler. Er beginnt mit -1, leer schreibt er nichts. `Rights` beginnt immer mit 0 oder 1 [P] und muss beim Lesen "nichts mehr da **oder** nächstes Wort negativ" als leer nehmen.
 - **`Lineup` bleibt bei drei Feldern:** `house_balance.rs` baut es ohne `..Default`. Neuer Weg: `Sim::with_research(land, seed, lineup)`. `prove`, `load` und "Noch eine Partie" reichen die Marke weiter, Nachspielen von Hand geht mit `replay_with_research` (`replay_with` bleibt, wie bestehende Tests es aufrufen); `on_map` bekommt sie als Argument.
-- **`Memory.rests`** bleibt auf die ersten 22 Arten fest. Sonst sind alle alten Stände mit Computer unlesbar (27 von 27 [T]). Die Ruhezeiten der neuen Arten kommen mit Schritt 3 in den Forschungsblock; bis dahin ruhen sie nie (`rest_of`).
+- **`Memory.rests`** bleibt auf die ersten 22 Arten fest. Sonst sind alle alten Stände mit Computer unlesbar (27 von 27 [T]). Die Ruhezeit der Schreibstube steht im Forschungsblock (`desk_rests`, zwei Wörter am Ende, nur wenn eine Suche scheiterte). Weitere neue Arten baut er nicht über `BUILD`.
 - **`Kind::ALL` bleibt bei 22 Arten**, die neuen stehen nur in einer zweiten Liste (Name frei, etwa `EVERY`), die `from_id`, Laden und die Bedarfsliste des Computers (`count`) nutzen. Mit 24 Arten in `Kind::ALL` fallen drei bestehende Tests: `land_size` (`a_place_is_found_whenever_there_is_one`), `town` (`impossible_memories_are_refused`) und `trade_layout` (`definitions`). Mit zwei Listen, bedingter Marke und Block laufen `land_size`, `town`, `trade_layout`, `steward`, `save`, `save_prove`, `save_checks`, `layout` und `determinism` in der Kopie grün [T].
 - `setup_words` bleibt bei 6 Wörtern, die Marke bekommt einen eigenen Export.
 - `is_consistent` prüft den Block: keine zwei Alternativen, keine Stufe ohne Vorstufe, Rest von 1 bis Dauer x 2, Ids vorhanden, Ruhezeiten nicht länger als möglich.
@@ -282,8 +282,9 @@ Ohne eigenen Befehl wirken F1, K1, K2, K3a, K3b, K5a, K5b und H3a. Befehle mit S
 | Quendelstein | K1, F1, F2, F3a, H1, H2, H3b | F1, F2, F3a |
 | Sturmhut | K1, K2, K3a, K4, H1, H2, H3a | K1, K2, K3b |
 
-- **Schreibstube:** `needs` Stufe 41 (nach Schenke, Waffenhaus und Garten, gleichauf mit dem Markt), neuer Zweck `Why::Study`. Auf "mittel" soll K1 im Median vor Minute 11 fertig sein. Heute beginnt die Schmiede dort bei 14:15, auf "schwer" bei 12:48 [T].
-- **Gesperrte Schmiede:** `for_answer` und `missing_for_answer` liefern sie erst nach K1. Sonst spart er auf ein verbotenes Bauwerk und rüstet nicht.
+- **Stand nach Schritt 3:** "mittel" und "schwer" erforschen nur K1, "leicht" nichts. Alles andere hätte noch keine Wirkung. Schritt 11 ergänzt die Tabelle in `studies` (`scholar.rs`).
+- **Schreibstube:** `needs` Stufe 43 (nach Schenke, Waffenhaus, Markt und erster Eisenmine), neuer Zweck `Why::Study`. Geplant war 41, Grund der Änderung: Abschnitt 17. Auf "mittel" soll K1 im Median vor Minute 11 fertig sein. Heute beginnt die Schmiede dort bei 14:15, auf "schwer" bei 12:48 [T].
+- **Gesperrte Schmiede:** `answer` nennt vor K1 keine Truppe, die eine Schmiede braucht; `for_answer` und `missing_for_answer` folgen daraus, ebenso das Zurückhalten von Eisen. Sonst spart er auf ein verbotenes Bauwerk und rüstet nicht.
 - **Was er mit den Stufen tut:**
   - H1: merkt Holz und Stein zum Verkauf vor statt der Regel ab 210. H2, H3a: baut eine Anlegestelle (Stufe 47), lädt Holz und Stein mit Rest 150.
   - H3b: Karren mit derselben Regel, Markt nötig.
@@ -403,7 +404,7 @@ Jeder Abschnitt endet grün, mit aktueller Doku, und lässt sich in einem eigene
 |---|---|---|---|
 | 1 | **Tafeln:** Bedienung aus 8.2 und Bauten aus 10, soweit Muster fehlen; `SCREENS.md` 3 (Kosten, "So geht es"), `CONTROLS.md` | `docs/design/screens/` | – |
 | 2 | **Kern:** Marke, Block, Tabelle, Schreibstube, `RESEARCH`, K1 | `research.rs`, `save.rs`, `sim.rs`, `rights.rs`, `steward.rs` (`rests`), `buildings.rs`, `data.rs`, `construction.rs`, `economy.rs`, `ffi.rs`, `rules.rs` | `research_rules.rs`, `research_save.rs`, `research_scribes.rs` |
-| 3 | **Computer, Grundform:** Schreibstube, K1, keine gesperrte Schmiede; Dauer und Siegquoten messen | `scholar.rs`, `town.rs`, `opponent.rs`, `houses.rs` | `research_opponent.rs` |
+| 3 | **Computer, Grundform:** Schreibstube, K1, keine gesperrte Schmiede; Dauer und Siegquoten messen | `scholar.rs`, `steward.rs`, `town.rs`, `opponent.rs`, `research.rs` | `research_opponent.rs`, `research_balance.rs`, `sim-research-plan.test.ts` |
 | 4 | **Oberfläche:** Startweg, Zustand, Fenster Z8, N, Bauleiste, Schreibstube, Einführung, Auswertung, Modell | `protocol.ts`, `decode.ts`, `engine.ts`, `client.ts`, `match.ts`, `app.ts`, `world-input.ts`, `keys.ts`, `bindings.ts`, `build-bar.ts`, `end-panel.ts`, neu `ui/research.ts`, `ui/parts/research-window.ts`, `styles/research.css`, `de.json`, `work-models.ts` | `sim-research.test.ts`, `ui-research.test.ts`, `ui-research-keys.test.ts`, `ui-end-research.test.ts`, `research.spec.ts`, `research-determinism.spec.ts` |
 | 5 | **Handel I:** H1, H4, H2 | `trade_rights.rs`, `trade.rs`, `construction.rs`, `lines.rs`, `walls.rs`, `market-panel.ts`, `work-panel.ts` | `research_market.rs`, `research_exchange.rs`, `research_staple.rs` |
 | 6 | **Krieg I:** K2, dann K3a und K3b als Paar | `field_craft.rs`, `movement.rs`, `combat.rs` | `research_march.rs`, `research_riders.rs` |
@@ -465,7 +466,7 @@ Der Bau wartet nicht darauf (Auftrag vom 2026-12-25), im Abschlussbericht stehen
 
 ## 15. Risiken
 
-- **Freie Leute:** Zwei Schreiber mit Vorrang kosten in der Mitte der Partie spürbar Erträge. In Abschnitt 3 messen, notfalls 1 Schreiber.
+- **Freie Leute:** Befürchtet war, dass zwei Schreiber mit Vorrang spürbar Erträge kosten. Gemessen in Schritt 3: nein, solange nur K1 erforscht wird (Abschnitt 17). Mit langen Forschungen in Schritt 12 erneut messen.
 - **Computer auf "schwer":** kommt K1 zu spät, werden Partien länger (49 statt 37 Minuten [T]).
 - **Handel zu stark:** Er bezahlt sich selbst. Zuerst Zoll (8) und Sold (120) anfassen. Der Zoll allein bringt rund 11 Münzen je Minute, also gut ein Drittel des üblichen Einkommens, und hat seinen Preis nach etwa 10 Minuten eingespielt.
 - **Umfang:** 21 Regeln mit Bedienung und Bild. Teuerste Stücke sind F5a, K4 und die Karren. Gekürzt wird bei der Darstellung, nicht bei den Regeln.
@@ -482,3 +483,24 @@ Am Code gelesen und in einer Kopie versucht (Marke, Block, zwei neue Arten, gesp
 **Bestätigt [T]:** Mit bedingter Marke und Block laden Stände ohne Marke und werden von `prove` angenommen, Stände mit Marke laden wortgleich (0 oder 3 Wörter mehr plus Marke; Dateien der veröffentlichten Fassung wurden nicht probiert); ein von Hand veränderter Block fällt bei `prove` durch. Verkauf und Floß liegen bei allen zehn Waren unter dem kleinsten Kaufpreis, die Wechselstube nie darunter. Eine überall gesperrte Schmiede bricht 8 bestehende Tests, die Marke ist also nötig.
 
 **Weiter ungeprüft:** Wirkung und Rechenzeit der Stufen selbst, vor allem Zoll, Einschließung mit offenen Außenlagern und Durchbruch der Reiter.
+
+## 17. Messung nach Schritt 3 (31.12.2026)
+
+Alle Entscheidungen vom Agenten entschieden (Auftrag vom 2026-12-25). Ergebnisse der Partien: `docs/demo.md`, "Partien mit Forschung".
+
+**Schreiber.** Zwei Computer, 240 Partien je Zelle, 1804000 bis 1804019, Schreibstube noch auf Stufe 41. Unterschied zu denselben Ländern ohne Forschung, Waren ohne Münzen bis Minute 12 und 20:
+
+| Fassung | mittel | schwer |
+|---|---|---|
+| 2 Schreiber mit Vorrang (gebaut) | -46, -47 | -97, -101 |
+| 1 Schreiber, gleiche Dauer | -47, -46 | -94, -84 |
+| 2 Schreiber ohne Vorrang | -46, -47 | -93, -93 |
+| Forschung ganz ohne Leute | -47, -44 | -92, -89 |
+
+Der Verlust kommt also vom Bau (70 Waren und die Zeit dafür), kaum von den Schreibern. Es bleibt bei zwei Schreibern mit Vorrang.
+
+**Zeitpunkt.** Mit Stufe 43 statt 41 sinkt der Verlust bis Minute 12 auf denselben Ländern von 46 auf 28 ("mittel") und von 97 auf 57 ("schwer"). K1 kommt gut eine Minute später (8:06 → 9:00 und 7:32 → 8:49), die Schmiede 20 bis 30 Sekunden. Siegquoten und Dauer unterscheiden sich nicht gesichert. Deshalb 43. Auch der Spieler sollte erst nach der Eisenmine forschen; die Einführung (Schritt 4) kann das sagen.
+
+**Startwerte.** Zum Einstellen: 1800000 bis 1800039, 1802000 bis 1802039, 1803000 bis 1803029, 1804000 bis 1804019, 1805000 bis 1805029, 1807000 bis 1807029 (nur Schmied). Zur Abnahme: 1806000 bis 1806039, 1807000 bis 1807029 (Aufbauer, Anfänger), 1808000 bis 1808029 (Schmied). In festen Tests: 1800900 bis 1800950, 1801000 bis 1801009. Neue Messungen ab 1809000.
+
+**Entschieden:** Eine Antwort, die eine gesperrte Schmiede braucht, gilt als keine Antwort. Eine Schreibstube ohne Forschung zählt keine Arbeitsplätze. Eine verlorene baut er nur neu, solange etwas zu erforschen ist.

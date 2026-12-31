@@ -605,3 +605,11 @@ path = "../../tests/sim/research_save.rs"
 [[test]]
 name = "research_scribes"
 path = "../../tests/sim/research_scribes.rs"
+
+[[test]]
+name = "research_opponent"
+path = "../../tests/sim/research_opponent.rs"
+
+[[test]]
+name = "research_balance"
+path = "../../tests/sim/research_balance.rs"

@@ -6,8 +6,10 @@
 //! second order can count an advance twice.
 
 use crate::data::{COINS, EventKind, Goods, Kind, PROTOCOL_VERSION, Reason, SECOND, command, ids};
+use crate::opponent::Opponent;
 use crate::sim::{Building, Sim, Task};
 use crate::snapshot::write_kind;
+use crate::steward::REST;
 use crate::store::{Damaged, Reader, Stored, stored};
 
 ids!(Way {
@@ -152,6 +154,12 @@ impl Advance {
     fn work(self) -> i32 {
         self.data().ticks * SCRIBES
     }
+
+    pub(crate) fn price(self) -> Goods {
+        let mut price = [0; COINS + 1];
+        price[COINS] = self.data().coins;
+        price
+    }
 }
 
 /// What is being studied.
@@ -234,6 +242,9 @@ impl Study {
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct Research {
     pub houses: [Study; 2],
+    /// Until when a computer does not look for a place for its scriptorium again. Index = player.
+    /// Only written once one of them rests, `steward.rs` has no room for later kinds.
+    pub desk_rests: [i32; 2],
 }
 
 const BLOCK: i32 = -1;
@@ -243,6 +254,9 @@ impl Stored for Research {
         if *self != Self::default() {
             out.push(BLOCK);
             self.houses.write(out);
+            if self.desk_rests != [0; 2] {
+                self.desk_rests.write(out);
+            }
         }
     }
 
@@ -254,11 +268,18 @@ impl Stored for Research {
             return Err(Damaged);
         }
         let houses = Stored::read(input)?;
-        let research = Self { houses };
-        // The beginning has only one way to be written.
-        (research != Self::default())
-            .then_some(research)
-            .ok_or(Damaged)
+        let desk_rests = if input.is_empty() {
+            None
+        } else {
+            Some(Stored::read(input)?)
+        };
+        let research = Self {
+            houses,
+            desk_rests: desk_rests.unwrap_or_default(),
+        };
+        // Neither the beginning nor a computer that does not rest has two ways to be written.
+        let is_beginning = research == Self::default() || desk_rests == Some([0; 2]);
+        (!is_beginning).then_some(research).ok_or(Damaged)
     }
 }
 
@@ -289,6 +310,24 @@ impl Sim {
                 .is_some_and(|desk| desk.id == building.id)
     }
 
+    /// Whether scribes sit in a scriptorium of this player, or will as soon as it stands.
+    pub(crate) fn needs_scribes(&self, player: usize) -> bool {
+        self.study(player)
+            .is_some_and(|study| study.running.is_some())
+    }
+
+    pub(crate) fn does_desk_rest(&self, player: usize) -> bool {
+        let research = self.research.as_ref();
+        research.is_some_and(|research| research.desk_rests[player] > self.tick)
+    }
+
+    /// The computer found no place for a scriptorium.
+    pub(crate) fn rest_desk(&mut self, player: usize) {
+        if let Some(research) = &mut self.research {
+            research.desk_rests[player] = self.tick + REST;
+        }
+    }
+
     /// What an order for this advance would be answered with. For the display as well.
     pub fn can_research(&self, player: i32, advance: i32) -> Reason {
         let Some(player) = usize::try_from(player).ok().filter(|player| *player < 2) else {
@@ -316,7 +355,7 @@ impl Sim {
             Err(Reason::NeedsScriptorium)
         } else if study.running.is_some() {
             Err(Reason::ResearchRunning)
-        } else if !self.can_pay(player, &price(advance)) {
+        } else if !self.can_pay(player, &advance.price()) {
             Err(Reason::NotEnoughGoods)
         } else {
             Ok(advance)
@@ -326,7 +365,7 @@ impl Sim {
     /// The coins are gone at once, and nobody can call it off.
     pub(crate) fn begin_research(&mut self, player: usize, advance: i32) -> Result<(), Reason> {
         let advance = self.check_research(player, advance)?;
-        self.pay(player, &price(advance));
+        self.pay(player, &advance.price());
         if let Some(research) = &mut self.research {
             research.houses[player].running = Some(Project {
                 advance,
@@ -394,7 +433,10 @@ impl Sim {
     /// finished scriptorium, what the other house knows or -1 until the match is over, then for
     /// each `Advance` the answer to an order. Empty without research.
     pub fn research_words(&self) -> Vec<i32> {
-        let Some(Research { houses: [own, foe] }) = &self.research else {
+        let Some(Research {
+            houses: [own, foe], ..
+        }) = &self.research
+        else {
             return Vec::new();
         };
         let foe = self.winner.map_or(-1, |_| foe.known.cast_signed());
@@ -415,7 +457,15 @@ impl Sim {
     pub(crate) fn is_research_sound(&self) -> bool {
         let is_old = |kind: Kind| Kind::ALL.contains(&kind);
         match &self.research {
-            Some(research) => research.houses.iter().all(Study::is_sound),
+            Some(research) => {
+                let computers = [&self.rival, &self.opponent];
+                let mut rests = research.desk_rests.iter().zip(computers);
+                let is_rest_sound = |(&until, computer): (&i32, &Option<Opponent>)| {
+                    let latest = i64::from(self.tick) + i64::from(REST);
+                    until == 0 || (computer.is_some() && until > 0 && i64::from(until) <= latest)
+                };
+                research.houses.iter().all(Study::is_sound) && rests.all(is_rest_sound)
+            }
             None => {
                 let computers = [&self.opponent, &self.rival].into_iter().flatten();
                 let mut goals = computers.filter_map(|computer| computer.town.goal);
@@ -445,12 +495,6 @@ impl Study {
         self.learn(advance);
         Some((EventKind::ResearchDone, advance))
     }
-}
-
-fn price(advance: Advance) -> Goods {
-    let mut price = [0; COINS + 1];
-    price[COINS] = advance.data().coins;
-    price
 }
 
 /// Version, number of advances and words of each, first kind that only exists with research,

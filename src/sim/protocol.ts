@@ -1333,6 +1333,8 @@ export const TOWN_REASONS = [
 	"trade",
 	"room",
 	"guard",
+	/** In matches with research. */
+	"study",
 ] as const;
 export type TownReason = (typeof TOWN_REASONS)[number];
 

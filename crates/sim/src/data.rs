@@ -153,6 +153,8 @@ ids!(
         Trade,
         Room,
         Guard,
+        /// Something is left to study, in matches with research.
+        Study,
     }
 );
 

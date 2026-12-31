@@ -35,12 +35,13 @@ impl Opponent {
             let data = kind.data();
             view.count[kind as usize] += 1;
             view.beds += data.housing;
-            view.jobs += data.workers;
+            view.jobs += self.places(sim, kind);
             if let Some(trade) = data.trade {
                 view.rate[trade.good] += sim.planned_output(id);
             }
         }
         view.idle = self.hands(sim) - view.jobs;
+        view.wants_desk = self.wants_desk(sim);
         // Whoever trades and feasts would leave a town without either far behind.
         view.wants_green =
             view.wants_market && residents >= FEASTING_TOWN && sim.sees_hostile(me, Kind::Green);
@@ -64,6 +65,9 @@ impl Opponent {
                 self.town.built();
             } else {
                 self.town.refused(next.kind, sim.tick);
+                if next.kind == Kind::Scriptorium {
+                    sim.rest_desk(self.player());
+                }
             }
         }
         Some(next.kind)
@@ -99,6 +103,12 @@ impl Opponent {
             })
     }
 
+    /// People who work in a building of this kind. A scriptorium needs them only for a project.
+    fn places(&self, sim: &Sim, kind: Kind) -> i32 {
+        let is_idle = kind == Kind::Scriptorium && !sim.needs_scribes(self.player());
+        if is_idle { 0 } else { kind.data().workers }
+    }
+
     /// Residents without arms.
     fn hands(&self, sim: &Sim) -> i32 {
         let me = self.player();
@@ -113,7 +123,7 @@ impl Opponent {
         const FULL_STORE: i32 = 80;
         const CLEARLY: i32 = 7;
         let me = self.player();
-        let jobs: i32 = sim.finished(me).map(|b| b.kind.data().workers).sum();
+        let jobs: i32 = sim.finished(me).map(|b| self.places(sim, b.kind)).sum();
         let hands = self.hands(sim);
         let is_on = sim.own_buildings(me).any(|building| building.priority);
         let (wanted, store) = if is_on {
