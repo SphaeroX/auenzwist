@@ -201,16 +201,19 @@ Je Eintrag: Weg, Stufe, Alternative (`Option<Advance>`), Münzen, Takte. Vorauss
 - Heute gehen Trupps schon im gleichen Schritt, wenn sie höchstens 15 Schritte auseinander starten (`pace_together` [P]). Mit der Stufe entfällt diese Grenze: Trupps mit gemeinsamem Befehl kommen auch von verschiedenen Orten zugleich an, das Tempo folgt dem Verhältnis der Restwege, mindestens ein Fünftel.
 - Wer kämpft oder flieht, zählt nicht mit. Beim Addieren von `FAR` (`u32::MAX`) auf Überlauf achten [T].
 - Orakel: Reiter und Schildknechte, 25 und 40 Felder versetzt, kommen höchstens 20 Takte auseinander an. Heute sind es 478 und 559 Takte [T].
+- **Gebaut in Schritt 6:** 3 und 13 Takte Abstand, ohne die Stufe über 400. Beim Angriff zählt der Weg nur bis zum Beginn des Kampfes (Nahkampf oder Schussweite), sonst kämen Schützen und Fußvolk ungleich an. Zange aus drei Richtungen: Ankunft nach 514, 438 und 507 Takten, ohne die Stufe 495, 123 und 496 (vom Agenten entschieden (Auftrag vom 2026-12-25)).
 
 **K3a Lanzenangriff.** *Reiter holen die Schützen hinter der Front.*
 - Ritter zu Pferd im Keil mit ausdrücklichem Angriff auf einen Trupp, nach 4 Feldern Anlauf und 8 s ohne Kampf: 3 s lang tauschen sie mit feindlichem Fußvolk den Platz und schlagen nur nach dem befohlenen Trupp. Kein Schadensbonus.
 - Nicht durch einen Schildwall, nicht durch gesetzte Spieße (K3b), nicht durch Mauern.
 - Orakel: 3 Reitertrupps sind bei den Bogenschützen hinter 3 Spießtrupps nach rund 9 s statt 16 s [T]. Niemand steht auf fremdem Platz, in Mauer oder Wasser.
+- **Gebaut in Schritt 6:** 83 statt 158 Takte. Der Angriff beginnt, wenn nach dem Anlauf feindliches Fußvolk eines anderen Trupps höchstens 1,5 Felder voraus steht. Vor jedem Platztausch wartet der Reiter einen Takt. Pfeile während des Anlaufs brechen ihn nicht ab, ein eigener Hieb schon. Derselbe Befehl noch einmal verlängert nichts. Durch Reiter geht es nicht (vom Agenten entschieden (Auftrag vom 2026-12-25)).
 
 **K3b Spießwall.** *Stehende Spießknechte sperren Reitern den Weg.*
 - Spießknechte auf "Halten" setzen die Spieße. Feindliche Reiter kommen höchstens 1,5 Felder vor ihrer Front (180 Grad) nur mit einem Fünftel Tempo voran, ein Durchbruch endet dort.
 - Nicht auf dem Marsch, nicht von hinten.
 - Orakel: 3 Reitertrupps, nach 25 s haben die Schützen dahinter noch rund 40 % Leben statt 0 [T, rundum gemessen]. Von hinten kein Unterschied zu heute.
+- **Berichtigt in Schritt 6:** Die 40 % hängen von der Aufstellung ab. Schützen 5 Felder hinter den Spießen, 6 Startwerte: Reiter in Linie lassen rund 81 % übrig, im Keil rund 36 %, ohne die Stufe höchstens 10 %. Stehen die Schützen nur 4 Felder dahinter, hauen Reiter im Keil die Front nieder und der Spießwall verzögert nur (0 % nach rund 28 s). Gebremst wird nur, wer sich auf die Spieße zubewegt, nicht im Burgfrieden und nicht von Spießknechten auf Mauern (vom Agenten entschieden (Auftrag vom 2026-12-25)).
 
 **K4 Feldlager.** *Die Front bekommt eine eigene Zuflucht.*
 - Ein Trupp zu Fuß schlägt höchstens 4 Felder entfernt ein Lager auf (mit Vorschau wie das Vorwerk, denn auf dem Platz des Trupps selbst wäre der Boden besetzt): 40 Holz, 20 s, 400 Lebenspunkte, 2 x 2 Felder, eines je Haus. Mindestens 18 Felder zur feindlichen Burgmitte, kein Feind in 10 Feldern. `Kind::Camp` (Kennung 23), nicht über `BUILD` baubar. Boden wie bei jedem Gebäude (`check_ground`), nicht auf Marktplätzen (`is_on_market`), Wege bleiben offen (`leaves_ways_open`); so gehen Angriff, Brand, Abriss und Anzeige über vorhandene Wege.
@@ -270,6 +273,7 @@ Ohne eigenen Befehl wirken F1, K1, K2, K3a, K3b, K5a, K5b und H3a. Befehle mit S
 
 - `sim_new_research(seed, level, size, seats, house, foe)` neben `sim_new_houses`; `sim_research_definitions()` und `sim_research()` (Stand des Spielers, Gründe je Stufe, Zustände der Stufen). Keine neuen Spalten in vorhandenen Puffern (`layout.rs`, `trade_layout.rs` legen die Länge fest); Definitionen der neuen Gebäude stehen im eigenen Puffer (`sim_research_definitions`), nicht in `works_definition_words`; die Zahl der Arten steht im Kopf, das Feldlager kommt erst mit K4 dazu. `sim_has_research()` nennt die Marke.
 - **Berichtigt in Schritt 5:** Vormerke, Schalter, Stapel und Münzanteile stehen im eigenen Puffer `sim_trade_rights`, nicht in `sim_research`, dessen Länge Tests festlegen. Im Zustand ist es das Feld `tradeRights` neben `research`.
+- **Ergänzt in Schritt 6:** Gesetzte Spieße, Anlauf und Lanzenangriff stehen im Puffer `sim_field_craft`, im Zustand als `fieldCraft`. Laufende Angriffe liegen im Teilblock -3 des Forschungsblocks.
 - `client.start({ ..., research?: boolean })`, Vorgabe aus. Nur die Startseite schaltet ein.
 - Zustand mit optionalem Feld `research` wie `rights`. Die Stufen des Gegners stehen erst nach dem Ende darin.
 - Neue Gebäude, Linien und Mauerteile in eigene Listen (`RESEARCH_BUILDINGS`, `RESEARCH_LINES`, `RESEARCH_WALL_PARTS`) hinter den alten.
@@ -414,7 +418,7 @@ Jeder Abschnitt endet grün, mit aktueller Doku, und lässt sich in einem eigene
 | 3 | **Computer, Grundform:** Schreibstube, K1, keine gesperrte Schmiede; Dauer und Siegquoten messen | `scholar.rs`, `steward.rs`, `town.rs`, `opponent.rs`, `research.rs` | `research_opponent.rs`, `research_balance.rs`, `sim-research-plan.test.ts` |
 | 4 | **Oberfläche:** Startweg, Zustand, Fenster Z8, N, Bauleiste, Schreibstube, Einführung, Auswertung, Modell | `protocol.ts`, `decode.ts`, `engine.ts`, `client.ts`, `match.ts`, `app.ts`, `world-input.ts`, `keys.ts`, `bindings.ts`, `build-bar.ts`, `end-panel.ts`, neu `ui/research.ts`, `ui/parts/research-window.ts`, `styles/research.css`, `de.json`, `world/scriptorium-model.ts` | `sim-research-client.test.ts`, `world-scriptorium.test.ts`, `research_recording.rs`, `ui-research.test.ts`, `ui-research-keys.test.ts`, `ui-end-research.test.ts`, `research.spec.ts`, `research-determinism.spec.ts` |
 | 5 | **Handel I:** H1, H4, H2 | `trade_rights.rs`, `trade.rs`, `construction.rs`, `lines.rs`, `walls.rs`, `market-panel.ts`, `work-panel.ts` | `research_market.rs`, `research_exchange.rs`, `research_staple.rs` |
-| 6 | **Krieg I:** K2, dann K3a und K3b als Paar | `field_craft.rs`, `movement.rs`, `combat.rs` | `research_march.rs`, `research_riders.rs` |
+| 6 | **Krieg I:** K2, dann K3a und K3b als Paar | `field_craft.rs`, `movement.rs`, `combat.rs`, `squad-panel.ts`, `skeleton.ts`, `figure-look.ts`, `crowd.ts` | `research_march.rs`, `research_riders.rs`, `research_field.rs`, `research-war.spec.ts`, `research-war-determinism.spec.ts` |
 | 7 | **Festung I:** F1, F2, F3a | `strongholds.rs`, `walls.rs`, `siege.rs`, `lines.rs`, `wall-panel.ts`, `line-view.ts`, `wall-view.ts` | `research_mending.rs`, `research_portcullis.rs`, `research_moat.rs` |
 | 8 | **Handel II:** H5a, H3a, H3b, H5b | `trade_rights.rs`, `economy.rs`, `reinforce.rs`, `rafts.ts`, `training-panel.ts` | `research_hired.rs`, `research_toll.rs`, `research_carts.rs`, `research_market_day.rs`, `research_profit.rs` |
 | 9 | **Krieg II:** K5b, K5a, K4 | `field_craft.rs`, `economy.rs`, `trade.rs`, `siege.rs`, `combat.rs`, `war.rs`, `squad-panel.ts` | `research_encirclement.rs`, `research_armourer.rs`, `research_camp.rs` |
@@ -489,7 +493,7 @@ Am Code gelesen und in einer Kopie versucht (Marke, Block, zwei neue Arten, gesp
 
 **Bestätigt [T]:** Mit bedingter Marke und Block laden Stände ohne Marke und werden von `prove` angenommen, Stände mit Marke laden wortgleich (0 oder 3 Wörter mehr plus Marke; Dateien der veröffentlichten Fassung wurden nicht probiert); ein von Hand veränderter Block fällt bei `prove` durch. Verkauf und Floß liegen bei allen zehn Waren unter dem kleinsten Kaufpreis, die Wechselstube nie darunter. Eine überall gesperrte Schmiede bricht 8 bestehende Tests, die Marke ist also nötig.
 
-**Weiter ungeprüft:** Wirkung und Rechenzeit der Stufen selbst, vor allem Zoll, Einschließung mit offenen Außenlagern und Durchbruch der Reiter.
+**Weiter ungeprüft:** Wirkung und Rechenzeit der Stufen selbst, vor allem Zoll und Einschließung mit offenen Außenlagern. Der Durchbruch der Reiter ist seit Schritt 6 geprüft.
 
 ## 17. Messung nach Schritt 3 (31.12.2026)
 

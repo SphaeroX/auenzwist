@@ -78,7 +78,7 @@ impl Crowd {
     }
 
     /// First soldier around a point who matches. Sees at least as far as `reach`.
-    fn find(
+    pub(crate) fn find(
         &self,
         pos: Point,
         reach: i32,
@@ -260,25 +260,41 @@ impl Sim {
         let speed = self.pace_together(squad, anchor, &field);
         let next = anchor.towards(goal, speed);
         self.squads[squad].anchor = next;
+        self.run_up(self.squads[squad].id, anchor.dist(next));
         self.face(squad, heading(goal.x - anchor.x, goal.y - anchor.y));
         end == Some(next)
     }
 
     /// Speed of a squad on the ground at a point.
     fn pace(&self, squad: usize, at: Point) -> i32 {
+        self.walk().speed_at(self.free_pace(squad), at)
+    }
+
+    /// Speed of a squad where nothing slows it down.
+    pub(crate) fn free_pace(&self, squad: usize) -> i32 {
         let squad = &self.squads[squad];
         let mut speed = squad.kind.data().speed * squad.formation.data().speed / 100;
         if self.carries(squad.id) {
             speed = speed.min(CARRY_SPEED);
         }
-        self.walk().speed_at(speed, at)
+        speed
+    }
+
+    /// Whether two squads were sent to the same place at the same time.
+    pub(crate) fn marches_with(&self, me: &Squad, partner: &Squad) -> bool {
+        const SAME_ORDER_TICKS: i32 = 3;
+        const SAME_PLACE: i32 = 16 * UNIT;
+        partner.owner == me.owner
+            && partner.order == me.order
+            && partner.goal == me.goal
+            && partner.foe == me.foe
+            && (partner.ordered - me.ordered).abs() <= SAME_ORDER_TICKS
+            && partner.target.within(me.target, SAME_PLACE)
     }
 
     /// Squads sent to the same place at the same time go as fast as the slowest of them,
     /// and whoever is far ahead lets the others catch up.
-    fn pace_together(&self, squad: usize, at: Point, field: &SharedField) -> i32 {
-        const SAME_ORDER_TICKS: i32 = 3;
-        const SAME_PLACE: i32 = 16 * UNIT;
+    fn pace_together(&mut self, squad: usize, at: Point, field: &SharedField) -> i32 {
         const AHEAD: u32 = 2 * STEP;
         const TOO_FAR_BEHIND: u32 = 15 * STEP;
         const WAITING_PERCENT: i32 = 50;
@@ -287,6 +303,10 @@ impl Sim {
         if !matches!(me.order, Order::Move | Order::Attack) {
             return own;
         }
+        if let Some(pace) = self.common_pace(squad, at) {
+            return pace;
+        }
+        let me = &self.squads[squad];
         let left = self
             .walk()
             .tile_of(at)
@@ -300,13 +320,7 @@ impl Sim {
         let mut speed = own;
         let mut is_ahead = false;
         for (other, partner) in self.squads.iter().enumerate() {
-            let marches_along = other != squad
-                && partner.owner == me.owner
-                && partner.order == me.order
-                && partner.goal == me.goal
-                && partner.foe == me.foe
-                && (partner.ordered - me.ordered).abs() <= SAME_ORDER_TICKS
-                && partner.target.within(me.target, SAME_PLACE);
+            let marches_along = other != squad && self.marches_with(me, partner);
             if marches_along
                 && left != FAR
                 && let Some(behind) = is_behind(partner)
@@ -405,7 +419,9 @@ impl Sim {
         const DETOURS: [i32; 7] = [0, 80, -80, 160, -160, 250, -250];
         let soldier = &self.soldiers[at];
         let (pos, side) = (soldier.pos, 1 - 2 * (soldier.id % 2));
-        let length = speed.min(pos.dist(goal));
+        let length = self
+            .pace_before_spears(at, goal, speed, crowd)
+            .min(pos.dist(goal));
         let direct = heading(goal.x - pos.x, goal.y - pos.y);
         let next = DETOURS
             .into_iter()
@@ -617,6 +633,7 @@ impl Sim {
         const DETOURS: [i32; 9] = [0, 80, -80, 160, -160, 250, -250, 340, -340];
         /// Steps a soldier waits before others have to let him through.
         const POLITE: i32 = 10;
+        let speed = self.pace_before_spears(at, goal, speed, crowd);
         let soldier = &self.soldiers[at];
         let pos = soldier.pos;
         let length = speed.min(pos.dist(goal));
@@ -637,6 +654,10 @@ impl Sim {
                 pos.offset(direct + detour * side, length)
             }
         };
+        if self.rides_through(at, step(0), crowd) {
+            return true;
+        }
+        let soldier = &self.soldiers[at];
         if pushes && soldier.blocked >= POLITE {
             // Around the corner of a wall the way ahead is not the straight one.
             let ahead = DETOURS
@@ -704,6 +725,28 @@ impl Sim {
             return false;
         };
         let (mine, theirs) = (self.soldiers[at].pos, self.soldiers[other].pos);
+        self.trade_places(at, other, crowd);
+        let soldier = &mut self.soldiers[at];
+        soldier.heading = heading(theirs.x - mine.x, theirs.y - mine.y);
+        soldier.activity = Activity::Walk;
+        true
+    }
+
+    /// Whoever leaves no room for a man at a point.
+    pub(crate) fn in_the_way(&self, at: usize, next: Point, crowd: &Crowd) -> Option<usize> {
+        let is_up = self.walls.is_up(self.soldiers[at].id);
+        crowd.find(next, BODY, |other| {
+            let man = &self.soldiers[other];
+            other != at
+                && man.hp > 0
+                && man.pos.dist2(next) < i64::from(BODY * BODY)
+                && self.walls.is_up(man.id) == is_up
+        })
+    }
+
+    /// Two men stand where the other one stood.
+    pub(crate) fn trade_places(&mut self, at: usize, other: usize, crowd: &mut Crowd) {
+        let (mine, theirs) = (self.soldiers[at].pos, self.soldiers[other].pos);
         crowd.remove(at, mine);
         crowd.remove(other, theirs);
         crowd.insert(at, theirs);
@@ -712,13 +755,8 @@ impl Sim {
         // He does not take his place back at once.
         self.soldiers[other].blocked = 0;
         self.climb(at, theirs);
-        let soldier = &mut self.soldiers[at];
-        soldier.pos = theirs;
+        self.soldiers[at].pos = theirs;
         self.climb(other, mine);
-        let soldier = &mut self.soldiers[at];
-        soldier.heading = heading(theirs.x - mine.x, theirs.y - mine.y);
-        soldier.activity = Activity::Walk;
-        true
     }
 
     /// Creates a squad on free ground around a point.

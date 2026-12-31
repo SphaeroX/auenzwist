@@ -25,6 +25,9 @@ export const BUILT_ADVANCES: readonly Advance[] = [
 	"staple",
 	"exchange",
 	"smithcraft",
+	"marchOrder",
+	"lanceCharge",
+	"spearWall",
 ];
 
 export type StepState = "done" | "run" | "later" | "shut" | "locked" | "open";

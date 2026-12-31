@@ -44,6 +44,24 @@ export function tradeMatchesNatively(): TradeMatch[] {
 	return JSON.parse(printedBy("research_trade", "print_matches", "trade"));
 }
 
+/** Common marches and charges in the first, set spears in the second: `research_field.rs`. */
+export function warMatchesNatively(): ResearchMatch[] {
+	return JSON.parse(printedBy("research_field", "print_matches", "war"));
+}
+
+export interface WarScene {
+	save: number[];
+	/** Tiles of the squad under test and of the one it meets. */
+	own: [number, number];
+	foe: [number, number];
+	size: number;
+}
+
+/** Riders before archers behind a front, and spearmen. */
+export function warScenesNatively(): WarScene[] {
+	return JSON.parse(printedBy("research_field", "print_scenes", "scenes"));
+}
+
 export function researchSavesNatively(): ResearchSaves {
 	return JSON.parse(printedBy("research_recording", "print_saves", "saves"));
 }

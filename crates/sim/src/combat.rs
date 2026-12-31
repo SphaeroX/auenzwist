@@ -22,7 +22,7 @@ const MARCH_SIGHT: i32 = 7 * UNIT / 2;
 /// Idle squads do not follow further than this from their place.
 const LEASH: i32 = 10 * UNIT;
 /// Within this distance everybody looks for his own opponent.
-const CLOSE_IN: i32 = 9 * UNIT / 2;
+pub(crate) const CLOSE_IN: i32 = 9 * UNIT / 2;
 /// Whoever is in the thick of it goes on while any enemy is within this distance.
 const LET_GO: i32 = 11 * UNIT / 2;
 /// After a new order squads get away from the enemy for a moment.
@@ -442,6 +442,7 @@ impl Sim {
             soldier.cooldown = (soldier.cooldown - 1).max(0);
         }
         self.survey_ground(&centers);
+        self.step_charges(&crowd);
         // Nobody always strikes first.
         let count = self.squads.len();
         for turn in 0..count {
@@ -966,7 +967,11 @@ impl Sim {
 
     /// Everybody looks for the nearest enemy.
     fn fight(&mut self, at: usize, centers: &[Point], crowd: &mut Crowd) {
-        let enemies = self.enemies_near(at, centers);
+        let mut enemies = self.enemies_near(at, centers);
+        // A charge goes past everybody else.
+        if let Some(goal) = self.charges_at(self.squads[at].id) {
+            enemies.retain(|&enemy| self.soldiers[enemy].squad == goal);
+        }
         // On a crown everybody stays in his place.
         let target = self.squads[at].target;
         let post = (self.keeps_crown(at))
@@ -1119,6 +1124,7 @@ impl Sim {
         let shoots =
             data.shoots && (!pos.within(goal, UNIT / 2) || !self.are_level(soldier, enemy));
         self.squads[squad].last_fight = self.tick;
+        self.end_run_up(self.squads[squad].id);
         let attacker = &mut self.soldiers[soldier];
         attacker.heading = heading(goal.x - pos.x, goal.y - pos.y);
         attacker.activity = if shoots {
@@ -1426,6 +1432,7 @@ impl Sim {
                 let (owner, kind, anchor) = (squad.owner, squad.kind, squad.anchor);
                 self.emit(EventKind::SquadLost, owner, anchor, kind.id());
                 self.squads.remove(at);
+                self.forget_charges();
                 continue;
             }
             let castle = self.castle_center(squad.owner);

@@ -278,6 +278,7 @@ export class SimHost {
 		const rights = this.state?.rights?.();
 		const research = this.state?.research?.();
 		const tradeRights = this.state?.tradeRights?.();
+		const fieldCraft = this.state?.fieldCraft?.();
 		const { watched } = this;
 		const wayField =
 			watched === null ? undefined : this.state?.wayField?.(watched);
@@ -299,6 +300,7 @@ export class SimHost {
 			...(rights && { rights }),
 			...(research && { research }),
 			...(tradeRights && { tradeRights }),
+			...(fieldCraft && { fieldCraft }),
 			...(wayField && { wayField }),
 			...(boughtIron && { boughtIron }),
 			...(townPlan && { townPlan }),

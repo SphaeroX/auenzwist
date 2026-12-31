@@ -29,6 +29,8 @@ const DEMO = [
 	"**/research.spec.ts",
 	"**/research-trade-determinism.spec.ts",
 	"**/research-trade.spec.ts",
+	"**/research-war-determinism.spec.ts",
+	"**/research-war.spec.ts",
 	"**/rights-determinism.spec.ts",
 	"**/rights.spec.ts",
 	"**/saves-page-end.spec.ts",

@@ -107,6 +107,7 @@ impl Sim {
             self.assign_slots(from);
         } else {
             self.squads.remove(from);
+            self.forget_charges();
             self.redirect_foes(other, id);
         }
         Ok(())

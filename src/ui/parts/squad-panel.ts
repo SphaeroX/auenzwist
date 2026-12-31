@@ -1,10 +1,15 @@
 import { t } from "../../i18n";
 import {
+	type Advance,
+	type FieldCraft,
 	FORMATIONS,
 	type Formation,
 	HOME_REACH_TILES,
+	METERS_PER_TILE,
+	RUN_UP_TILES,
 	type SquadState,
 	TICKS_PER_SECOND,
+	UNITS_PER_TILE,
 } from "../../sim/protocol";
 import type { Match } from "../match";
 import { refillPrice } from "../reinforce";
@@ -46,6 +51,10 @@ const FORMATION_ICONS = {
 export function squadPanel(match: Match, squads: SquadState[]): VNode {
 	const isLost = squads.every(({ id }) => match.isFleeing(id));
 	const fleeing = t("reason.fleeing");
+	const setsSpears =
+		!isLost &&
+		knows(match, "spearWall") &&
+		squads.some(({ kind }) => kind === "spearman");
 	return h(
 		"div",
 		{ class: "azs-game-stack" },
@@ -74,6 +83,7 @@ export function squadPanel(match: Match, squads: SquadState[]): VNode {
 					}),
 					t("squad.hold"),
 					isLost ? fleeing : t("squad.holdHint"),
+					...(setsSpears ? [t("squad.holdHint.spears")] : []),
 				),
 				withTip(
 					tool({
@@ -160,6 +170,7 @@ function notes(match: Match, squads: SquadState[]): VNode {
 	if (states.some(({ isArmed }) => isArmed)) {
 		list.push(note("weapons", t("squad.armed")));
 	}
+	list.push(...craftNotes(match, squads, note));
 	const outcome = squads.length > 1 ? match.mergeOutcome : null;
 	if (outcome) {
 		const { squads: count, men: figures, most: max } = outcome;
@@ -193,6 +204,39 @@ function notes(match: Match, squads: SquadState[]): VNode {
 		list.unshift(h("p", { class: "azs-game-hint label" }, text));
 	}
 	return h("div", { class: "azs-war-notes" }, list);
+}
+
+const knows = (match: Match, advance: Advance): boolean =>
+	match.snapshot?.research?.known.has(advance) ?? false;
+
+/** Set spears, and of the riders those that have come farthest. */
+function craftNotes(
+	match: Match,
+	squads: SquadState[],
+	note: (sign: string, text: string, tone?: string) => VNode,
+): VNode[] {
+	const all = squads.flatMap(
+		({ id }) => match.snapshot?.fieldCraft?.get(id) ?? [],
+	);
+	const valuesOf = (state: FieldCraft["state"]) =>
+		all.filter((one) => one.state === state).map(({ value }) => value);
+	const list: VNode[] = [];
+	if (valuesOf("spears").length > 0) {
+		list.push(note("game-spiesswall", t("squad.spearsSet"), "good"));
+	}
+	const [charges, runUps] = [valuesOf("charge"), valuesOf("runUp")];
+	if (charges.length > 0) {
+		const seconds = Math.ceil(Math.max(...charges) / TICKS_PER_SECOND);
+		const text = t("squad.charge", { seconds });
+		list.push(note("game-lanzenangriff", text, "good"));
+	} else if (runUps.length > 0) {
+		const tiles = Math.min(...runUps) / UNITS_PER_TILE;
+		const meters = Math.ceil(tiles * METERS_PER_TILE);
+		const text =
+			meters > 0 ? t("squad.runUp", { meters }) : t("squad.runUp.done");
+		list.push(note("game-lanzenangriff", text));
+	}
+	return list;
 }
 
 /** Its troop, or the number of squads and men. */
@@ -516,6 +560,10 @@ function formationTool(
 		: reasons.includes(null)
 			? null
 			: (reasons[0] ?? null);
+	const breaksThrough =
+		formation === "wedge" &&
+		knows(match, "lanceCharge") &&
+		squads.some(({ kind }) => kind === "mountedKnight");
 	const { war } = match.definitions;
 	const effects = war
 		? effectsOf(formation, war.formations[formation], war.wedgeOnShieldsPercent)
@@ -542,6 +590,15 @@ function formationTool(
 						h("span", {}, reason),
 					)
 				: h("span", { class: "body" }, t(`squad.formation.${formation}Hint`)),
+			!reason &&
+				breaksThrough &&
+				h(
+					"span",
+					{ class: "body" },
+					t("squad.formation.wedgeHint.lances", {
+						meters: RUN_UP_TILES * METERS_PER_TILE,
+					}),
+				),
 			!reason &&
 				effects.length > 0 &&
 				h(

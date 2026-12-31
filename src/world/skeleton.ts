@@ -76,6 +76,7 @@ export const CLIPS = {
 	rideCanter: 24,
 	rideFight: 25,
 	rideFall: 26,
+	spearSet: 27,
 } as const;
 export type Clip = keyof typeof CLIPS;
 
@@ -239,6 +240,20 @@ const POSES: Record<Clip, (t: number) => Pose> = {
 		pose.chest = [0.1, -0.5 + 0.45 * thrust, 0];
 		arm(pose, "right", -0.35 + 0.95 * thrust, 1.35 - 0.75 * thrust, 0.12, 1.5);
 		arm(pose, "left", 0.95 + 0.25 * thrust, 0.75 - 0.35 * thrust, -0.25);
+		return pose;
+	},
+	spearSet(t) {
+		// On one knee, the foot of the shaft in the ground, the blade at the height of a chest.
+		const pose: Pose = {};
+		pose.shift = [0, -0.42, 0];
+		pose.chest = [0.16 + 0.015 * Math.sin(TURN * t), -0.1, 0];
+		pose.head = [-0.12, 0.08 * Math.sin(TURN * t), 0];
+		pose["thigh-left"] = [-1.5, 0, 0.12];
+		pose["shin-left"] = [1.5, 0, 0];
+		pose["thigh-right"] = [0.05, 0, -0.08];
+		pose["shin-right"] = [1.45, 0, 0];
+		arm(pose, "right", 0.2, 0.2, 0.1, 1.03);
+		arm(pose, "left", 0.85, 0.55, -0.3);
 		return pose;
 	},
 	bowStand(t) {

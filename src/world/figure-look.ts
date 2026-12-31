@@ -3,6 +3,7 @@
 import {
 	ACTIVITIES,
 	ALL_TROOPS,
+	type FieldCraft,
 	METERS_PER_TILE,
 	TICKS_PER_SECOND,
 } from "../sim/protocol";
@@ -41,6 +42,7 @@ const SECONDS: Record<Clip, number> = {
 	rideCanter: 0,
 	rideFight: 1.5,
 	rideFall: 0,
+	spearSet: 5,
 };
 const RIDES: Readonly<Record<Gait, Clip>> = {
 	walk: "rideWalk",
@@ -104,18 +106,24 @@ export function clipOf(
 	activity: number,
 	carrying: boolean,
 	gait: Gait = "walk",
+	craft?: FieldCraft["state"],
 ): Clip {
+	const isRider = kind === "mountedKnight";
+	// The lance stays couched while the throng holds the horse up.
+	const charges = isRider && craft === "charge";
 	switch (activity) {
 		case WALK:
-			if (kind === "mountedKnight") return RIDES[gait];
+			if (isRider) return RIDES[charges ? "canter" : gait];
 			return carrying ? "carry" : WALKS[kind];
 		case WORK:
-			return kind === "mountedKnight" ? "rideStand" : "work";
+			return isRider ? "rideStand" : "work";
 		case FIGHT:
 			return FIGHTS[kind];
 		case SHOOT:
 			return kind === "archer" ? "shoot" : FIGHTS[kind];
 		default:
+			if (charges) return RIDES.canter;
+			if (kind === "spearman" && craft === "spears") return "spearSet";
 			return carrying ? "carryStand" : STANDS[kind];
 	}
 }

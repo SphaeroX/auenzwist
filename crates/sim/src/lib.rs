@@ -12,6 +12,7 @@ pub mod data;
 mod economy;
 mod ffi;
 pub mod field;
+pub mod field_craft;
 pub mod folk;
 mod fortify;
 pub mod ground;

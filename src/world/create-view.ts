@@ -395,6 +395,7 @@ export const createWorldView: CreateWorldView = async ({
 			}
 			const guests = visitors(ground, next, ({ kind }) => sizeOf(kind));
 			crowd.bystanders = undisturbed([...people, ...guests], next);
+			crowd.craft = next.fieldCraft;
 			scenery.watch(next);
 			land.watch(next);
 			lines.watch(next.tick);

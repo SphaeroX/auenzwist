@@ -10,8 +10,10 @@ import { RawTexture } from "@babylonjs/core/Materials/Textures/rawTexture";
 import type { Scene } from "@babylonjs/core/scene";
 import {
 	ACTIVITIES,
+	type FieldCraft,
 	type Houses,
 	METERS_PER_TILE,
+	type Snapshot,
 	WARES,
 } from "../sim/protocol";
 import { Batch, createMesh } from "./batch";
@@ -69,6 +71,8 @@ type FigureBatch = Batch<"tint" | typeof ANIMATION>;
 export interface Crowd {
 	/** People beside the simulation, see `bystanders`. */
 	bystanders: readonly Bystander[];
+	/** Squads with set spears or in a charge. Key = id. */
+	craft: Snapshot["fieldCraft"];
 	/** `pixelHeight` is the height of the drawn picture in pixels. */
 	update(
 		eye: Eye,
@@ -147,6 +151,7 @@ export function createCrowd(
 
 	const crowd: Crowd = {
 		bystanders: [],
+		craft: undefined,
 		update(eye, pixelHeight, { shadowLevels, figureLimits }, marks) {
 			for (const batch of skinned) batch.list.begin();
 			for (const load of loads) load.list.begin();
@@ -170,6 +175,7 @@ export function createCrowd(
 				walked: number,
 				gait: Gait,
 				lift: number,
+				craft?: FieldCraft["state"],
 			): void => {
 				const x = tileX * METERS_PER_TILE;
 				const z = tileY * METERS_PER_TILE;
@@ -189,7 +195,7 @@ export function createCrowd(
 						? isRider
 							? "rideFall"
 							: "fall"
-						: clipOf(kind, activity, carried >= 0, gait);
+						: clipOf(kind, activity, carried >= 0, gait, craft);
 				const cycle =
 					fallen > 0
 						? clamp(fallen / FALL_MS, 0, 0.999)
@@ -283,6 +289,7 @@ export function createCrowd(
 					figures.walked[slot] as number,
 					GAIT_NAMES[figures.gait[slot] as number] ?? "walk",
 					crown.lift[slot] as number,
+					crowd.craft?.get(figures.squad[slot] as number)?.state,
 				);
 			}
 			for (const { id, owner, x, y, yaw } of crowd.bystanders) {

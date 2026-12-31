@@ -961,7 +961,7 @@ Meldungen, je einmal beim Wechsel:
 | Auswertung | `DeskEndResearch` |
 | Texte und Zustände | `ResearchMarks` |
 
-Manche Tafeln fassen zwei Stufen zusammen. `DeskCart`, `DeskStaple` und `DeskWard` (Wechselstube und Zwinger) zeigen dabei Stufen, die sich nicht ausschließen. Bauhütte, Marschordnung, Lanzenangriff, Spießwall, Rüstmeister und Einschließung haben keine eigene Bedienung und deshalb nur ihren Text.
+Manche Tafeln fassen zwei Stufen zusammen. `DeskCart`, `DeskStaple` und `DeskWard` (Wechselstube und Zwinger) zeigen dabei Stufen, die sich nicht ausschließen. Bauhütte, Marschordnung, Lanzenangriff, Spießwall, Rüstmeister und Einschließung haben keine eigene Bedienung und deshalb nur ihren Text. Den Stand zeigt ein Hinweis über der Trupptafel: „Spieße gesetzt: Von vorn kommen Reiter kaum voran.“, „Anlauf: noch 12 m bis zum Lanzenangriff“, „Anlauf genommen: Der Angriff bricht durch Fußvolk.“, „Lanzenangriff: noch 2 s“. Nach der Forschung erklären „Halten“ (Spießknechte) und „Keil“ (Ritter zu Pferd) die neue Wirkung. In der Welt knien Spießknechte mit schräg gestellten Spießen, Reiter legen die Lanze ein (vom Agenten entschieden (Auftrag vom 2026-12-25)).
 
 ### 23.1 Forschungsfenster
 

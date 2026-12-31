@@ -1,6 +1,7 @@
 import {
 	decodeDefinitions,
 	decodeFeudLetter,
+	decodeFieldCraft,
 	decodeFolk,
 	decodeLinePlan,
 	decodeMap,
@@ -151,6 +152,9 @@ export function createSimClient(worker = startWorker()): ProvingSimClient {
 				if (data.research) latest.research = decodeResearch(data.research);
 				if (data.tradeRights) {
 					latest.tradeRights = decodeTradeRights(data.tradeRights);
+				}
+				if (data.fieldCraft) {
+					latest.fieldCraft = decodeFieldCraft(data.fieldCraft);
 				}
 				const wayField = data.wayField && decodeWayField(data.wayField);
 				if (wayField) latest.wayField = wayField;

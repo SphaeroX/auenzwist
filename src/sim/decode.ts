@@ -23,7 +23,10 @@ import {
 	FEUD_ANSWERS,
 	FEUD_LETTER,
 	type FeudLetter,
+	FIELD_CRAFT,
+	FIELD_CRAFT_STATES,
 	FIGURE,
+	type FieldCraft,
 	FOLK,
 	FOLK_DEFINITIONS,
 	FOLK_HEADER,
@@ -1101,6 +1104,19 @@ export function decodeTradeRights(data: Int32Array): TradeRights {
 			coins: of(3),
 		})),
 	};
+}
+
+export function decodeFieldCraft(data: Int32Array): Map<number, FieldCraft> {
+	const { stride, squad, state, value } = FIELD_CRAFT;
+	const count = Math.floor(data.length / stride);
+	check(data, count * stride, "field craft");
+	return new Map(
+		Array.from({ length: count }, (_, i) => {
+			const read = reader(data, i * stride);
+			const name = named(FIELD_CRAFT_STATES, read(state) - 1);
+			return [read(squad), { state: name, value: read(value) }] as const;
+		}),
+	);
 }
 
 export function decodeWays(data: Int32Array): Ways {

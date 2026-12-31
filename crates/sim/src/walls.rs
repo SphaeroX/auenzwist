@@ -594,6 +594,7 @@ impl Sim {
         let squad = self.squads.remove(at);
         self.soldiers.retain(|soldier| soldier.squad != squad.id);
         self.clear_crowns();
+        self.forget_charges();
         squad
     }
 

@@ -799,6 +799,27 @@ export interface TradeRights {
 	shares: ReadonlyMap<number, Goods>;
 }
 
+/** `sim_field_craft`: three words for each squad that makes use of the art of war. */
+export const FIELD_CRAFT = { squad: 0, state: 1, value: 2, stride: 3 } as const;
+
+/** Index + 1 = id. Run-ups only of the own squads. */
+export const FIELD_CRAFT_STATES = [
+	/** Spearmen who hold keep riders off before their front. */
+	"spears",
+	/** `value` is the way that is missing until a charge breaks through, 1024 to a tile. */
+	"runUp",
+	/** `value` is the number of steps in which riders still break through. */
+	"charge",
+] as const;
+
+/** Way of riders before their charge breaks through: `RUN_UP` in `field_craft.rs`. */
+export const RUN_UP_TILES = 4;
+
+export interface FieldCraft {
+	state: (typeof FIELD_CRAFT_STATES)[number];
+	value: number;
+}
+
 /** What can be answered to the letter. Index = id. */
 export const FEUD_ANSWERS = [
 	/** The feud begins at the end of the grace. */
@@ -1995,6 +2016,8 @@ export interface Snapshot {
 	research?: ResearchState;
 	/** As `research`. */
 	tradeRights?: TradeRights;
+	/** As `research`. Key = id of the squad. */
+	fieldCraft?: ReadonlyMap<number, FieldCraft>;
 	/** Only after `watchWay`. */
 	wayField?: WayField;
 	/** Pieces of iron that each player bought at the market. From the real simulation always. */
@@ -2237,6 +2260,8 @@ export type FromWorker =
 			research?: Int32Array;
 			/** Layout: TRADE_RIGHTS. As `research`. */
 			tradeRights?: Int32Array;
+			/** Layout: FIELD_CRAFT. As `research`. */
+			fieldCraft?: Int32Array;
 			/** Layout: WAY_FIELD. Only after `watchWay`. */
 			wayField?: Int32Array;
 			/** Index = player. */

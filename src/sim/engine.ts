@@ -119,6 +119,7 @@ export interface RightsAccess {
 export interface ResearchAccess {
 	research(): Int32Array | undefined;
 	tradeRights(): Int32Array | undefined;
+	fieldCraft(): Int32Array | undefined;
 	researchDefinitions(): Int32Array | undefined;
 }
 
@@ -178,6 +179,8 @@ interface SimExports {
 	sim_research_len(): number;
 	sim_trade_rights(): number;
 	sim_trade_rights_len(): number;
+	sim_field_craft(): number;
+	sim_field_craft_len(): number;
 	sim_places(): number;
 	sim_places_len(): number;
 	sim_preview(seed: number, size: number, seats: number): number;
@@ -392,6 +395,11 @@ export async function loadEngine(
 			if (!hasResearch()) return undefined;
 			const pointer = sim.sim_trade_rights();
 			return copy(pointer, sim.sim_trade_rights_len());
+		},
+		fieldCraft: () => {
+			if (!hasResearch()) return undefined;
+			const pointer = sim.sim_field_craft();
+			return copy(pointer, sim.sim_field_craft_len());
 		},
 		researchDefinitions: () => {
 			if (!hasResearch()) return undefined;

@@ -42,7 +42,7 @@ Spieler prägen jede Partie durch wenige, spürbare Entscheidungen.
 - [x] 3. Computer, Grundform: Schreibstube und Schmiedekunst; Partiedauer und Siegquoten messen.
 - [x] 4. Oberfläche: Start mit Forschung, Fenster (Z8), Taste N, Bauleiste, Einführung, "Erforschte Stufen", Modell der Schreibstube.
 - [x] 5. Handel I: Marktordnung, Wechselstube, Stapelplatz.
-- [ ] 6. Krieg I: Marschordnung, Lanzenangriff und Spießwall.
+- [x] 6. Krieg I: Marschordnung, Lanzenangriff und Spießwall.
 - [ ] 7. Festung I: Bauhütte, Fallgatter, Wassergraben.
 - [ ] 8. Handel II: Soldverträge, Zollrecht, Geleitrecht, Markttag.
 - [ ] 9. Krieg II: Einschließung, Rüstmeister, Feldlager.
@@ -148,7 +148,7 @@ Der Task gilt erst als fertig, wenn alle Punkte erfüllt und durch Tests oder ei
 - **Aus Schritt 5, Handel I (2026-12-31):**
   - **Einstieg:** `trade_rights.rs`, `docs/architecture.md`, "Simulation: Forschung" und "Oberfläche: Forschung". Noch immer nicht hochladen: 17 Möglichkeiten stehen auf "Kommt noch".
   - **Neue Bauten (Schritt 7, 10):** Preis über `bill`, `settle` und `refund_of`, in der Oberfläche über `Match.costBlock`. Sonst gilt die Wechselstube dort nicht, oder Abbrechen gibt falsche Waren zurück.
-  - **Handel II (Schritt 8):** Neuer Teilblock im Spielstand mit -3. Zoll steht auf der Tafel der Anlegestelle neben dem Stapel, die Zeile ist bei 1280 x 720 schon fast voll.
+  - **Handel II (Schritt 8):** Neuer Teilblock im Spielstand mit -4 (-3 belegt Schritt 6). Zoll steht auf der Tafel der Anlegestelle neben dem Stapel, die Zeile ist bei 1280 x 720 schon fast voll.
   - **`Match` ohne `builtAdvances` kennt nur die Schmiedekunst.** `BUILT_ADVANCES` gibt `app.ts` hinein, weil `ui-research.test.ts` ("say so and cannot be begun") die Marktordnung ohne Angabe als noch nicht gebaut erwartet.
   - **`npm run format:sim`** läuft über `scripts/format-sim.mjs`: `cargo fmt` scheitert unter Windows an der Zahl der Testdateien.
   - **Computer** nutzt die drei Stufen noch nicht (Schritt 11). Bildzeit mit Stapeln auf der Intel UHD nicht gemessen (Schritt 12).
@@ -177,3 +177,12 @@ Vor der Archivierung vom Agenten auszufüllen. Schreibe so, dass ein Agent, der 
 - **Wichtige Entscheidungen und ihre Gründe:**
 - **Auswirkungen auf Folge-Tasks:**
 - **Hinweise zu Tests und Befehlen:**
+
+- **Aus Schritt 6, Krieg I (2027-01-01):**
+  - **Einstieg:** `field_craft.rs`, `docs/architecture.md`, "Simulation: Forschung" und "Oberfläche: Forschung". Noch immer nicht hochladen: 14 Möglichkeiten stehen auf "Kommt noch".
+  - **Spielstand:** Der nächste freie Teilblock beginnt mit -4.
+  - **Fallgatter (Schritt 7):** `research.spec.ts` erwartet dort "Diese Kunst ist noch nicht im Spiel." Sobald F2 in `BUILT_ADVANCES` steht, wird dieser bestehende Test rot. Vorher Freigabe einholen, ihn auf eine noch fehlende Stufe umzustellen.
+  - **Trupps auflösen oder Plätze neu vergeben** (Schritt 8, 9): `forget_charges` aufrufen, sonst bleibt ein Lanzenangriff ohne Trupp stehen und `load` lehnt den Stand ab.
+  - **Spießwall:** Hilft klar gegen Reiter in Linie, gegen den Keil nur, wenn die Schützen mindestens 5 Felder dahinter stehen. In Schritt 12 mit messen.
+  - **Computer** nutzt die drei Stufen noch nicht (Schritt 11).
+  - **Vom Agenten entschieden (Auftrag vom 2026-12-25):** Einzelheiten stehen im Bauplan, Abschnitt 5.3, unter K2, K3a und K3b. Anläufe zeigt das Spiel nur bei eigenen Trupps.
