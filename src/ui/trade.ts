@@ -9,6 +9,7 @@ import {
 	type Snapshot,
 	type StandingBuilding,
 	type StandingKind,
+	type StapleState,
 	TICKS_PER_SECOND,
 	WARES,
 	type Ware,
@@ -304,29 +305,35 @@ export interface Note {
 	isBad?: boolean;
 }
 
+/** Seconds until the next raft may leave, and whether the last one is still under way. */
+function timeOf(
+	{ trade }: Snapshot,
+	{ raftJourneyTicks, raftPauseTicks }: WorksDefinition,
+	{ raftProgress }: SiteState,
+) {
+	const isAway =
+		raftProgress * raftPauseTicks < raftJourneyTicks &&
+		(trade?.rafts ?? []).some(({ owner }) => owner === HUMAN);
+	const left =
+		Math.round((1 - raftProgress) * raftPauseTicks) / TICKS_PER_SECOND;
+	return { left, isAway };
+}
+
 /** What the raft of a landing does next, and what it will bring. */
 export function raftView(
 	snapshot: Snapshot,
-	{
-		lot,
-		largestRaft,
-		raftJourneyTicks,
-		raftPauseTicks,
-		prices,
-	}: WorksDefinition,
-	{ cargo, reserve, raftProgress, riverTiles }: SiteState,
+	works: WorksDefinition,
+	site: SiteState,
 	isManned: boolean,
 ): { raft: Note; revenue: number } {
+	const { lot, largestRaft, prices } = works;
+	const { cargo, reserve, riverTiles } = site;
 	const alone = (raft: Note) => ({ raft, revenue: 0 });
 	const none = t("raft.none");
 	if (riverTiles < 0) {
 		return alone({ text: none, note: t("raft.noRiver"), isBad: true });
 	}
-	const left =
-		Math.round((1 - raftProgress) * raftPauseTicks) / TICKS_PER_SECOND;
-	const isAway =
-		raftProgress * raftPauseTicks < raftJourneyTicks &&
-		(snapshot.trade?.rafts ?? []).some(({ owner }) => owner === HUMAN);
+	const { left, isAway } = timeOf(snapshot, works, site);
 	if (isAway) {
 		const note = t("raft.next", { time: formatSeconds(left) });
 		return alone({ text: t("raft.away"), note });
@@ -362,6 +369,68 @@ export function raftView(
 			isBad: !isManned,
 		},
 		revenue: lots * (prices[cargo]?.raft ?? 0),
+	};
+}
+
+/** What both rafts of a landing with a staple do next. */
+export function stapleView(
+	snapshot: Snapshot,
+	works: WorksDefinition,
+	site: SiteState,
+	{ second, reserve: other, piles }: StapleState,
+	pile: number,
+	isManned: boolean,
+): { raft: Note; revenue: number } {
+	const alone = (text: string, note: string, isBad = false) => ({
+		raft: { text, note, isBad },
+		revenue: 0,
+	});
+	const { cargo, reserve } = site;
+	const { left, isAway } = timeOf(snapshot, works, site);
+	const none = t("raft.none");
+	if (site.riverTiles < 0) return alone(none, t("raft.noRiver"), true);
+	if (isAway) {
+		const next = t("staple.next", { time: formatSeconds(left) });
+		return alone(t("staple.away"), next);
+	}
+	const { lot, largestRaft, prices } = works;
+	// Two wares have a raft each, a single one has both.
+	const wares = [
+		{ ware: cargo, reserve, piled: piles[0] },
+		{ ware: second, reserve: other, piled: piles[1] },
+	].flatMap(({ ware, ...one }) => (ware ? [{ ware, ...one }] : []));
+	if (wares.length === 0) return alone(none, t("raft.choose"));
+	const room = pile / wares.length;
+	const most = Math.min((2 * largestRaft) / wares.length, room);
+	let [rafts, revenue, bits] = [0, 0, 0];
+	for (const { ware, reserve, piled } of wares) {
+		const stock = snapshot.trade?.players[HUMAN]?.stock[ware] ?? 0;
+		const ready = piled + Math.max(0, stock - reserve);
+		bits += ready;
+		const lots = Math.floor(Math.min(ready, most) / lot);
+		rafts += Math.ceil((lots * lot) / largestRaft);
+		revenue += lots * (prices[ware]?.raft ?? 0);
+	}
+	if (rafts === 0) {
+		return bits > 0
+			? alone(none, t("raft.from", { amount: lot }))
+			: alone(none, t("staple.nothing"), true);
+	}
+	const isPair = rafts > 1;
+	const note = !isManned
+		? t(isPair ? "staple.unmanned" : "raft.unmanned")
+		: left > 0
+			? t(isPair ? "staple.leave" : "raft.leaves", {
+					time: formatSeconds(left),
+				})
+			: t(isPair ? "staple.leaveNow" : "raft.leavesNow");
+	return {
+		raft: {
+			text: t(isPair ? "staple.two" : "staple.one"),
+			note,
+			isBad: !isManned,
+		},
+		revenue,
 	};
 }
 

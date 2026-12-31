@@ -37,6 +37,7 @@ import { Hud, landSteps } from "./hud";
 import { Match } from "./match";
 import { type PageOptions, readPageOptions } from "./page-options";
 import { fetchFolkSigns, fetchPlaceSigns } from "./parts/build-bar";
+import { BUILT_ADVANCES } from "./research";
 import { holderOf } from "./rights";
 import {
 	failedScreen,
@@ -458,6 +459,7 @@ async function runMatch(
 		isPaused: loaded !== undefined,
 		now,
 		keys,
+		builtAdvances: BUILT_ADVANCES,
 		showsWayField: wayField,
 		showsTownPlan: townPlan,
 	});

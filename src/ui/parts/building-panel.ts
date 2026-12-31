@@ -23,7 +23,7 @@ import {
 	withTip,
 } from "./common";
 import { orders, training } from "./training-panel";
-import { workLine } from "./work-panel";
+import { stapleFact, workLine } from "./work-panel";
 
 export { warning } from "./common";
 
@@ -54,6 +54,7 @@ export function buildingPanel(match: Match, building: StandingBuilding): VNode {
 		...(isFinished ? folkFacts(match, building) : []),
 		...(isFinished && kind === "barracks" ? orders(match, building) : []),
 		isFinished && building.maxWorkers > 0 && crew(match, building),
+		isFinished && stapleFact(match, building),
 		h(
 			"div",
 			{ class: "azs-row azs-end" },

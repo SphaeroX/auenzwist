@@ -88,9 +88,18 @@ function viewButtons(match: Match): VNode[] {
 
 /** Map and castle stay in reach while a panel is open; `inline` stands above the build bar. */
 export function viewBar(match: Match, inline = false): VNode {
+	const chosen = match.selectedBuilding;
+	// Two wares with what stays of them fill the whole width.
+	const isWide =
+		!inline &&
+		chosen?.kind === "landing" &&
+		chosen.progress >= 1 &&
+		match.research?.knows("staple") === true;
 	return h(
 		"div",
-		{ class: `azs-drest ${inline ? "azs-game-inline" : "azs-game-right"}` },
+		{
+			class: `azs-drest ${inline ? "azs-game-inline" : "azs-game-right"}${isWide ? " azs-research-lift" : ""}`,
+		},
 		h("div", { class: "azs-drow" }, ...viewButtons(match)),
 	);
 }

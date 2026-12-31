@@ -6,6 +6,7 @@
 import { t } from "../i18n";
 import {
 	type GameMap,
+	type Goods,
 	type LineKind,
 	type LinePlan,
 	METERS_PER_TILE,
@@ -40,6 +41,8 @@ export interface LineWorld {
 	sizeOf(kind: StandingKind): number;
 	buildings(): readonly StandingBuilding[];
 	player(): PlayerState | null;
+	/** A price as it is really paid. */
+	owed(cost: Goods): Goods;
 	/** An end lies elsewhere, so the numbers on the page belong to the line before. */
 	moved(): void;
 }
@@ -119,7 +122,8 @@ export class LineWork {
 				return t(`line.${this.line}.water`);
 			case "notEnoughGoods": {
 				const player = this.around.player();
-				const missing = player && goodsBlock(player.goods, plan.cost);
+				const missing =
+					player && goodsBlock(player.goods, this.around.owed(plan.cost));
 				return missing ?? t("reason.notEnoughGoods");
 			}
 			case "nothingToBuild":

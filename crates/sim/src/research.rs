@@ -11,6 +11,7 @@ use crate::sim::{Building, Sim, Task};
 use crate::snapshot::write_kind;
 use crate::steward::REST;
 use crate::store::{Damaged, Reader, Stored, stored};
+use crate::trade_rights::TradeRights;
 
 ids!(Way {
     Trade,
@@ -239,12 +240,14 @@ impl Study {
 
 /// The last entry of the players, behind the market rights. As long as nothing has happened it
 /// takes up no words. Otherwise it begins with `BLOCK`, which no market rights begin with.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Research {
     pub houses: [Study; 2],
     /// Until when a computer does not look for a place for its scriptorium again. Index = player.
     /// Only written once one of them rests, `steward.rs` has no room for later kinds.
     pub desk_rests: [i32; 2],
+    /// Between the houses and the rests, with a mark of its own.
+    pub trade: TradeRights,
 }
 
 const BLOCK: i32 = -1;
@@ -254,6 +257,7 @@ impl Stored for Research {
         if *self != Self::default() {
             out.push(BLOCK);
             self.houses.write(out);
+            self.trade.write_block(out);
             if self.desk_rests != [0; 2] {
                 self.desk_rests.write(out);
             }
@@ -268,6 +272,7 @@ impl Stored for Research {
             return Err(Damaged);
         }
         let houses = Stored::read(input)?;
+        let trade = TradeRights::read_block(input)?;
         let desk_rests = if input.is_empty() {
             None
         } else {
@@ -276,6 +281,7 @@ impl Stored for Research {
         let research = Self {
             houses,
             desk_rests: desk_rests.unwrap_or_default(),
+            trade,
         };
         // Neither the beginning nor a computer that does not rest has two ways to be written.
         let is_beginning = research == Self::default() || desk_rests == Some([0; 2]);
@@ -469,6 +475,7 @@ impl Sim {
                 };
                 research.houses.iter().all(Study::is_sound)
                     && rests.all(is_rest_sound)
+                    && self.are_trade_rights_sound(&research.trade)
                     && self.buildings.iter().all(is_allowed)
             }
             None => {

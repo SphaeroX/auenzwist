@@ -50,6 +50,7 @@ struct Session {
     rights: Vec<i32>,
     research_definitions: Vec<i32>,
     research: Vec<i32>,
+    trade_rights: Vec<i32>,
     town_plan: Vec<i32>,
     setup: Vec<i32>,
 }
@@ -432,6 +433,22 @@ pub extern "C" fn sim_research() -> *const i32 {
 #[unsafe(no_mangle)]
 pub extern "C" fn sim_research_len() -> u32 {
     with(|session| session.research.len() as u32)
+}
+
+/// Layout: `Sim::trade_rights_words`.
+#[unsafe(no_mangle)]
+pub extern "C" fn sim_trade_rights() -> *const i32 {
+    with(|session| {
+        let sim = session.sim.as_ref();
+        session.trade_rights = sim.map(Sim::trade_rights_words).unwrap_or_default();
+        session.trade_rights.as_ptr()
+    })
+}
+
+/// Length of the last trade rights, 0 in a match without research.
+#[unsafe(no_mangle)]
+pub extern "C" fn sim_trade_rights_len() -> u32 {
+    with(|session| session.trade_rights.len() as u32)
 }
 
 /// The houses of the running match, as they were given or loaded: `Sim::house_words`.

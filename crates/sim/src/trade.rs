@@ -5,6 +5,7 @@ use crate::construction::per_mille;
 use crate::data::{COINS, FOOD, Goods, Kind, MINUTE, Reason, SECOND, Ware};
 use crate::folk;
 use crate::math::{Point, heading};
+use crate::research::Advance;
 use crate::river_net::{COURSE, END};
 use crate::sim::{Building, Sim, Task};
 use crate::store::stored;
@@ -31,7 +32,7 @@ pub const LARGEST_RAFT: i32 = 20;
 /// Steps until the next raft of a landing lies ready.
 pub const RAFT_PAUSE: i32 = 120 * SECOND;
 /// A newly chosen ware is loaded for so long, else a mere try would cost 20 pieces.
-const LOADING: i32 = 15 * SECOND;
+pub(crate) const LOADING: i32 = 15 * SECOND;
 /// Steps until the load is paid, however long the river is.
 pub const RAFT_JOURNEY: i32 = 30 * SECOND;
 const TICKS_PER_TILE: i32 = 4;
@@ -39,7 +40,7 @@ const TICKS_PER_TILE: i32 = 4;
 const FARTHEST_RAFT: i32 = 32;
 /// With so much river before it a landing looks right.
 const GOOD_CURRENT: i32 = 8;
-const LARGEST_RESERVE: i32 = 100_000;
+pub(crate) const LARGEST_RESERVE: i32 = 100_000;
 /// No match comes near it, and sums with it still fit.
 const LARGEST_COUNT: i32 = 1_000_000_000;
 
@@ -146,14 +147,14 @@ pub fn raft_price(ware: Ware) -> i32 {
     VALUES[ware as usize] * RAFT_PERCENT / 100
 }
 
-fn traded(ware: i32) -> Result<Ware, Reason> {
+pub(crate) fn traded(ware: i32) -> Result<Ware, Reason> {
     Ware::from_id(ware)
         .filter(|ware| VALUES[*ware as usize] > 0)
         .ok_or(Reason::UnknownTarget)
 }
 
 /// Food stays at home, else a town could starve by mistake.
-fn goes_by_raft(ware: Ware) -> bool {
+pub(crate) fn goes_by_raft(ware: Ware) -> bool {
     VALUES[ware as usize] > 0 && ware != Ware::Food
 }
 
@@ -286,6 +287,8 @@ impl Sim {
         if !is_landing || !is_known || !(0..=LARGEST_RESERVE).contains(&reserve) {
             return Err(Reason::UnknownTarget);
         }
+        let before = self.buildings[at].clone();
+        self.change_first_ware(&before, cargo);
         let landing = &mut self.buildings[at];
         if cargo.is_some() && cargo != landing.cargo {
             landing.next_raft = landing.next_raft.max(self.tick + LOADING);
@@ -320,7 +323,7 @@ impl Sim {
     /// Where rafts of a landing on this plot cast off, with the river before them. On a lake at
     /// the end of a river they are sold where they lie, so that no castle is left without. The
     /// first land has no rivers with a direction, so nothing starts there.
-    fn mooring(&self, x: i32, y: i32) -> Option<(usize, i32)> {
+    pub(crate) fn mooring(&self, x: i32, y: i32) -> Option<(usize, i32)> {
         let size = Kind::Landing.data().size;
         let water = self.map.around(x, y, size, 1);
         let runs = water.filter_map(|(x, y)| {
@@ -376,17 +379,7 @@ impl Sim {
         };
         let amount = spare / LOT * LOT;
         self.take_out(owner, ware, amount);
-        self.trade.stores[owner].shipped[ware as usize] += amount;
-        self.buildings[at].next_raft = self.tick + RAFT_PAUSE;
-        let raft = Raft {
-            id: self.new_id(),
-            owner,
-            ware,
-            amount,
-            tile,
-            due: self.tick + RAFT_JOURNEY,
-        };
-        self.trade.rafts.push(raft);
+        self.launch(at, ware, amount, tile);
     }
 
     // ---- Tools and arms ----
@@ -437,9 +430,16 @@ impl Sim {
         if self.tick % SECOND != 0 {
             return;
         }
+        self.trade_by_preset(self.tick / SECOND);
         for at in 0..self.buildings.len() {
             self.hand_out_tools(at);
-            if self.buildings[at].kind == Kind::Landing {
+            let place = &self.buildings[at];
+            if place.kind != Kind::Landing {
+                continue;
+            }
+            if self.has(place.owner, Advance::Staple) {
+                self.work_staple(at);
+            } else {
                 self.cast_off(at);
             }
         }

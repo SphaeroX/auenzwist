@@ -949,7 +949,7 @@ Meldungen, je einmal beim Wechsel:
 
 ## 23. Forschung im Spiel (Task_18)
 
-**Vom Agenten entschieden (Auftrag vom 2026-12-25), nicht vom Nutzer abgenommen.** 21 Tafeln, nur Computer, geprüft bei 1280 x 720 und 1440 x 900 (`ResearchMarks` nur in 1440 breit). Umgesetzt sind Forschungsfenster (`DeskResearch*`), Schreibstube (`DeskScribe`), Bauleiste (`DeskScribeBuild`) und Auswertung (`DeskEndResearch`); Bedienung und Bauten der Stufen sind gezeichnet. Regeln und Zahlen stammen aus `docs/research/Task_18-research.md`; ändert die Balance sie, gilt der Bauplan. Vorräte und Uhrzeiten auf den Tafeln sind Beispiele.
+**Vom Agenten entschieden (Auftrag vom 2026-12-25), nicht vom Nutzer abgenommen.** 21 Tafeln, nur Computer, geprüft bei 1280 x 720 und 1440 x 900 (`ResearchMarks` nur in 1440 breit). Umgesetzt sind Forschungsfenster (`DeskResearch*`), Marktordnung (`DeskPreset`), Stapelplatz (`DeskStaple`), Wechselstube (`DeskWard`), Schreibstube (`DeskScribe`), Bauleiste (`DeskScribeBuild`) und Auswertung (`DeskEndResearch`); Bedienung und Bauten der übrigen Stufen sind gezeichnet. Regeln und Zahlen stammen aus `docs/research/Task_18-research.md`; ändert die Balance sie, gilt der Bauplan. Vorräte und Uhrzeiten auf den Tafeln sind Beispiele.
 
 | Bereich | Tafeln |
 |---|---|
@@ -988,6 +988,8 @@ Manche Tafeln fassen zwei Stufen zusammen. `DeskCart`, `DeskStaple` und `DeskWar
 | Hurden | Tafel der Mauer | „Hurden bauen“, „50 Holz, 40 s“ für die ganze Strecke, „Hurden im Bau“, „Hurden stehen“ |
 | Bergfried | Trupp und Marktburg | „In den Bergfried“, „nahe am Burgtor“; „Besatzung im Bergfried“, „Ausrücken“, „Erst die Burg ausbessern“ |
 | Vorwerk, Feldlager | Trupp, zweite Hälfte der Mannstärke | „Vorwerk bauen“, „Lager aufschlagen“, darunter Preis oder Grund; beim Setzen ersetzt die Vorschau die Mannstärke |
+
+**Im Spiel anders** (vom Agenten entschieden, Auftrag vom 2026-12-25): Die Tafel „Holz vormerken“ steht 108 px unter der Kopfzeile, damit zwei Zeilen Meldungen frei bleiben. Ist nichts vorgemerkt, steht dort „Der Markt handelt mit Holz nur auf dein Wort.“ Die Anlegestelle nennt außerdem „Der Stapel ist leer“, „Platz für 60“ (eine Ware), „Ein Floß“, „Flöße unterwegs“ mit „nächste in 1:48“ und „Kein Floß“ mit „nichts über dem Rest“.
 
 Die Schmiede ist die einzige gesperrt gezeigte Kachel. Alle anderen Kacheln und Knöpfe erscheinen erst mit ihrer Stufe.
 

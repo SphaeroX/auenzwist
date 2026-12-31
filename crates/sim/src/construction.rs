@@ -53,7 +53,7 @@ impl Sim {
         if !self.leaves_ways_open(player, kind, (x, y), None) {
             return Err(Reason::Unreachable);
         }
-        if !self.can_pay(player, &kind.data().cost) {
+        if self.bill(player, &kind.data().cost).is_none() {
             return Err(Reason::NotEnoughGoods);
         }
         Ok(kind)
@@ -208,8 +208,10 @@ impl Sim {
         rotation: i32,
     ) -> Result<(), Reason> {
         let kind = self.check_place(player, kind, x, y, rotation)?;
-        self.pay(player, &kind.data().cost);
-        self.add_building(player, kind, x, y, rotation, false);
+        let cost = kind.data().cost;
+        let bill = self.bill(player, &cost).ok_or(Reason::NotEnoughGoods)?;
+        let id = self.add_building(player, kind, x, y, rotation, false);
+        self.settle(player, &bill, &[id], &cost);
         Ok(())
     }
 
@@ -275,19 +277,13 @@ impl Sim {
         if building.kind == Kind::Castle {
             return Err(Reason::CannotDemolish);
         }
-        let percent = if building.is_finished() {
-            DEMOLISH_REFUND_PERCENT
+        let cost = building.kind.data().cost;
+        let refund = if building.is_finished() {
+            cost.map(|amount| amount * DEMOLISH_REFUND_PERCENT / 100)
         } else {
-            100
+            self.refund_of(id, &cost)
         };
-        self.receive(
-            player,
-            &building
-                .kind
-                .data()
-                .cost
-                .map(|amount| amount * percent / 100),
-        );
+        self.receive(player, &refund);
         self.refund_queue(player, &building.queue);
         self.clear_out(&building);
         self.remove_building(id);

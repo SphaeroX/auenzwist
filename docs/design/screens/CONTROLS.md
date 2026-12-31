@@ -234,7 +234,7 @@ Esc und Rücktaste folgen dieser Reihenfolge, je Druck ein Schritt: 1. Erklärun
 
 **Forschung (Z8):**
 
-- N, der Knopf „Forschung“ oder der gleichnamige Knopf der Schreibstube öffnet sie. Der Fokus steht auf der Stufe, die als Nächstes ansteht.
+- N, der Knopf „Forschung“ oder der gleichnamige Knopf der Schreibstube öffnet sie. Der Fokus steht auf der Stufe, die als Nächstes ansteht: auf der laufenden, sonst mit Einführung auf der Schmiedekunst, zu der sie führt (vom Agenten entschieden, Auftrag vom 2026-12-25), sonst auf der ersten möglichen.
 - Die drei Wege sind zusammen ein einzelner Tab-Halt. Links und rechts gehen eine Stufe weiter, auf und ab zum nächsten Eintrag in derselben Stufe, also erst zur Alternative, dann zum nächsten Weg. Der Fokus zeigt sofort die Vorschau.
 - Eingabe auf einer Stufe beginnt nichts, sie springt nur zum Knopf der Vorschau. Erst Eingabe auf diesem Knopf gibt Münzen aus. So kostet kein einzelner Tastendruck etwas. Eine gehaltene Eingabetaste zählt als ein Druck.
 - Tab-Reihenfolge am Desktop: Wege, Knopf der Vorschau, Kreuz, danach die Kopfzeile mit Vorräten, „Pause“ und „Menü“, dann wieder die Wege. Auf dem Handy: Reiter der Wege (ein Halt), Stufen (ein Halt), Erklärung (scrollt), Knopf, „Pause“, Kreuz. Gesperrte Stufen bleiben erreichbar und nennen den Grund.
@@ -559,7 +559,7 @@ Gleiche Zustände, gleiche Texte, andere Verteilung. Maße für 1440 x 900.
 - **Gesperrt:** Der Knopf bleibt mit Tab erreichbar (`aria-disabled`), zeigt den Preis und darunter den Grund. Der Grund steht auch im `aria-label`.
 - **Fokus:** Überschrift, dann Zeile für Zeile erst Kaufen, dann Verkaufen, zuletzt das Kreuz. Nach dem Handel bleibt er auf dem Knopf, auch wenn dieser gesperrt wird. Beim Schließen geht er dorthin zurück, wo geöffnet wurde.
 
-**Vormerken, vom Agenten entschieden (Auftrag vom 2026-12-25).** Tafel `DeskPreset`. Mit der Marktordnung wird das Fenster 736 px breit (716 px bei 1280) und bekommt die Spalte „Vormerken“. Ihr Knopf öffnet links daneben die Tafel der Ware (`aria-expanded`): „Kaufen“, „Verkaufen“ oder „Aus“, Preis in Münzen und Bestand in Zehnerschritten. Der Preis springt nur zwischen verschiedenen Münzpreisen, kaufen nie unter und verkaufen nie über dem üblichen. Jede Änderung gilt sofort, je Ware ein Vermerk. Fokus: nach „10 verkaufen“ kommt „Vormerken“; Öffnen führt in die Tafel, Esc zurück auf den Knopf, ein weiteres Esc schließt das Fenster.
+**Vormerken, vom Agenten entschieden (Auftrag vom 2026-12-25).** Tafel `DeskPreset`. Mit der Marktordnung wird das Fenster 736 px breit (716 px bei 1280) und bekommt die Spalte „Vormerken“. Ihr Knopf öffnet links daneben die Tafel der Ware (`aria-expanded`): „Kaufen“, „Verkaufen“ oder „Aus“, Preis in Münzen und Bestand in Zehnerschritten. Der Preis springt nur zwischen verschiedenen Münzpreisen, kaufen nie unter und verkaufen nie über dem üblichen. Jede Änderung gilt sofort, je Ware ein Vermerk. Ein neuer Vermerk beginnt mit dem Preis in Ruhe und dem Vorrat von jetzt als Grenze, damit die bloße Wahl nichts handelt; beim Wechsel zwischen Kaufen und Verkaufen bleibt die Grenze. Fokus: nach „10 verkaufen“ kommt „Vormerken“; Öffnen führt in die Tafel, Esc zurück auf den Knopf, ein weiteres Esc schließt das Fenster.
 
 ## 4. Gemeinsamer Spielstand für alle Tafeln
 

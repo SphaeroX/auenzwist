@@ -8,10 +8,12 @@ import { Scene } from "@babylonjs/core/scene";
 import type {
 	Siege,
 	Snapshot,
+	StandingBuilding,
 	StandingKind,
 	Tile,
 	Walls,
 } from "../sim/protocol";
+import { baseHeight, facing } from "./building-look";
 import { bystanders, hasResidents, undisturbed, visitors } from "./bystanders";
 import { CameraRig, FIELD_OF_VIEW } from "./camera-rig";
 import { createCrowd } from "./crowd";
@@ -36,6 +38,7 @@ import { createRafts, raftPlaces } from "./rafts";
 import { createScenery } from "./scenery-view";
 import { createSiegeView } from "./siege-view";
 import { createSprites } from "./sprites";
+import { staplePlaces } from "./staple-piles";
 import { breathe, finishSlowly } from "./steps";
 import { createStructures } from "./structures";
 import {
@@ -296,6 +299,11 @@ export const createWorldView: CreateWorldView = async ({
 		rig.lookAt(castle.x + middle, castle.y + middle + 1, true);
 	}
 
+	const frontOf = ({ kind, x, y, rotation }: StandingBuilding) =>
+		facing(ground, kind, x, y, sizeOf(kind), rotation);
+	const footOf = ({ kind, x, y }: StandingBuilding) =>
+		baseHeight(ground, kind, x, y, sizeOf(kind));
+
 	const draw = (now: number): void => {
 		const seconds = now / 1000;
 		const { eye } = rig;
@@ -313,6 +321,10 @@ export const createWorldView: CreateWorldView = async ({
 			seconds,
 			raftPlaces(snapshot, previous, share, sizeOf),
 			lessMotion.matches,
+			staplePlaces(snapshot, sizeOf, frontOf).map((pile) => ({
+				...pile,
+				height: footOf(pile.landing),
+			})),
 		);
 		const viewHeight = canvas.clientHeight || 1;
 		wayField.update(eye, rig.pose(), snapshot?.wayField, sprites.ground);

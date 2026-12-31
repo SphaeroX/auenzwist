@@ -5,16 +5,18 @@ import type { Match } from "../match";
 import { type Deal, type Offer, offers } from "../trade";
 import { h, type VNode } from "../vdom";
 import { arrow, closeButton, icon, WARE_ICONS } from "./common";
+import { presetButton } from "./preset-panel";
 
 /** Buying and selling, one row for each ware. Boards: `DeskMarket`, `TradeMarks`. */
 export function marketPanel(match: Match): VNode | null {
 	const rows = offers(match.snapshot, match.definitions);
 	if (rows.length === 0) return null;
+	const hasPresets = match.research?.knows("marketOrder") === true;
 	const rivalIron = match.snapshot?.boughtIron?.[1 - HUMAN] ?? 0;
 	return h(
 		"section",
 		{
-			class: "azs-game-mapp ui-trade ui-market",
+			class: `azs-game-mapp ui-trade ui-market${hasPresets ? " azs-research-market" : ""}`,
 			"aria-labelledby": "market-title",
 			"data-overlay": true,
 		},
@@ -54,9 +56,10 @@ export function marketPanel(match: Match): VNode | null {
 					"tr",
 					{ class: "caption" },
 					...COLUMNS.map((key) => h("th", { scope: "col" }, t(key))),
+					hasPresets && h("th", { scope: "col" }, t("preset.column")),
 				),
 			),
-			h("tbody", {}, ...rows.map((offer) => row(match, offer))),
+			h("tbody", {}, ...rows.map((offer) => row(match, offer, hasPresets))),
 		),
 		closeButton(t("market.close"), () => match.toggleOverlay("market")),
 	);
@@ -70,12 +73,16 @@ const COLUMNS = [
 	"market.sell",
 ] as const;
 
-function row(match: Match, { ware, stock, trend, buy, sell }: Offer): VNode {
+function row(
+	match: Match,
+	{ ware, stock, trend, buy, sell }: Offer,
+	hasPresets: boolean,
+): VNode {
 	const name = t(`good.${ware}`);
 	const dir = { usual: null, high: "down", low: "up" }[trend];
 	return h(
 		"tr",
-		{ key: ware },
+		{ key: ware, "data-open": match.openPreset === ware },
 		h(
 			"th",
 			{ scope: "row", class: "label" },
@@ -106,6 +113,7 @@ function row(match: Match, { ware, stock, trend, buy, sell }: Offer): VNode {
 				match.sell(ware),
 			),
 		),
+		hasPresets && h("td", {}, presetButton(match, ware)),
 	);
 }
 

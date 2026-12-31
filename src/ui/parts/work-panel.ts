@@ -1,6 +1,6 @@
 /** Second line of the panels of workshops and landing. Boards: `DeskMill`, `DeskSmithy`, `DeskLanding`. */
 import { t } from "../../i18n";
-import type { SiteState, StandingBuilding } from "../../sim/protocol";
+import type { SiteState, StandingBuilding, Ware } from "../../sim/protocol";
 import { formatNumber } from "../format";
 import type { Match } from "../match";
 import type { ResearchWork } from "../research";
@@ -10,8 +10,10 @@ import {
 	FREIGHT,
 	lackAt,
 	raftView,
+	stapleView,
 	TURNS_IN_STORE,
 } from "../trade";
+import { stapleOf } from "../trade-rights";
 import { h, type VNode } from "../vdom";
 import { bar } from "./bar";
 import { button, fact, icon, value, WARE_ICONS, warning } from "./common";
@@ -27,7 +29,11 @@ export function workLine(
 	if (building.kind === "scriptorium") return studyLine(match);
 	const site = match.snapshot?.trade?.sites.get(building.id);
 	if (!site) return null;
-	if (building.kind === "landing") return raftLine(match, building, site);
+	if (building.kind === "landing") {
+		return match.research?.knows("staple")
+			? stapleLine(match, building, site)
+			: raftLine(match, building, site);
+	}
 	const { input } = match.definition(building.kind);
 	return input ? turnLine(match, building, site) : null;
 }
@@ -190,18 +196,6 @@ function raftLine(
 		isManned,
 	);
 	const seconds = definitions.works.raftJourneyTicks / 10;
-	const keep = (label: string, sign: string, by: number) =>
-		h(
-			"button",
-			{
-				type: "button",
-				class: "az-btn az-btn--secondary",
-				"aria-label": label,
-				"aria-disabled": reserve + by < 0 ? "true" : null,
-				onClick: () => match.loadRafts(building.id, cargo, reserve + by),
-			},
-			sign,
-		);
 	return h(
 		"div",
 		{ class: "ui-work-line" },
@@ -214,41 +208,15 @@ function raftLine(
 				`${t("raft.ware")} `,
 				h("strong", {}, cargo ? t(`good.${cargo}`) : t("raft.noWare")),
 			),
-			h(
-				"div",
-				{ class: "azs-join", role: "group", "aria-label": t("raft.wares") },
-				...FREIGHT.map((ware) =>
-					h(
-						"button",
-						{
-							type: "button",
-							class: "az-btn az-btn--secondary",
-							"aria-label": t(`good.${ware}`),
-							"aria-pressed": String(ware === cargo),
-							title: t(`good.${ware}`),
-							onClick: () =>
-								match.loadRafts(
-									building.id,
-									ware === cargo ? null : ware,
-									reserve,
-								),
-						},
-						icon(WARE_ICONS[ware], 28),
-					),
-				),
+			freightButtons(
+				t("raft.wares"),
+				(ware) => ware === cargo,
+				(ware) =>
+					match.loadRafts(building.id, ware === cargo ? null : ware, reserve),
 			),
 		),
-		h(
-			"div",
-			{ class: "ui-pick" },
-			h("span", { class: "caption azs-dim" }, t("raft.keep")),
-			h(
-				"div",
-				{ class: "ui-pick-stock" },
-				keep(t("raft.less", { amount: STEP }), "\u2212", -STEP),
-				h("span", { class: "value", role: "status" }, String(reserve)),
-				keep(t("raft.more", { amount: STEP }), "+", STEP),
-			),
+		restStepper(t("raft.keep"), reserve, (rest) =>
+			match.loadRafts(building.id, cargo, rest),
 		),
 		fact(icon("trade-raft", 40), emphasized(raft.text), raft.note, raft.isBad),
 		revenue > 0 &&
@@ -257,5 +225,157 @@ function raftLine(
 				[value(`+${formatNumber(revenue)}`), ` ${t("good.coins")}`],
 				t("raft.pays", { seconds }),
 			),
+	);
+}
+
+/** What lies at the jetty. Board: `DeskStaple`. */
+export function stapleFact(
+	match: Match,
+	building: StandingBuilding,
+): VNode | null {
+	if (building.kind !== "landing" || !match.research?.knows("staple")) {
+		return null;
+	}
+	const rights = match.snapshot?.tradeRights;
+	const site = match.snapshot?.trade?.sites.get(building.id);
+	if (!rights || !site) return null;
+	const { second, piles } = stapleOf(rights, building.id);
+	const goods = [site.cargo, second]
+		.flatMap((ware, i) =>
+			ware && piles[i] ? [`${piles[i]} ${t(`good.${ware}`)}`] : [],
+		)
+		.join(", ");
+	return fact(
+		icon("research-staple", 40),
+		[goods ? t("staple.pile", { goods }) : t("staple.empty")],
+		second
+			? t("staple.roomEach", { amount: rights.pile / 2 })
+			: t("staple.room", { amount: rights.pile }),
+	);
+}
+
+function stapleLine(
+	match: Match,
+	building: StandingBuilding,
+	site: SiteState,
+): VNode | null {
+	const { snapshot, definitions } = match;
+	const { works } = definitions;
+	const rights = snapshot?.tradeRights;
+	if (!snapshot || !works || !rights) return null;
+	const { id } = building;
+	const staple = stapleOf(rights, id);
+	const { cargo, reserve } = site;
+	const { second } = staple;
+	const isManned = building.workers > 0;
+	const { raft, revenue } = stapleView(
+		snapshot,
+		works,
+		site,
+		staple,
+		rights.pile,
+		isManned,
+	);
+	const names = [cargo, second].flatMap((ware) =>
+		ware ? [t(`good.${ware}`)] : [],
+	);
+	const [first, last] = names;
+	const both = first && last ? t("goods.and", { first, last }) : first;
+	const seconds = works.raftJourneyTicks / 10;
+	return h(
+		"div",
+		{ class: "ui-work-line" },
+		h(
+			"div",
+			{ class: "ui-pick ui-pick--wares" },
+			h(
+				"span",
+				{ class: "caption azs-dim" },
+				`${t(second ? "staple.wares" : "raft.ware")} `,
+				h("strong", {}, both ?? t("raft.noWare")),
+			),
+			freightButtons(
+				t("staple.choose"),
+				(ware) => ware === cargo || ware === second,
+				(ware) => match.toggleFreight(id, ware),
+			),
+		),
+		cargo &&
+			restStepper(keepLabel(cargo), reserve, (rest) =>
+				match.keepFreight(id, cargo, false, rest),
+			),
+		second &&
+			restStepper(keepLabel(second), staple.reserve, (rest) =>
+				match.keepFreight(id, second, true, rest),
+			),
+		fact(icon("trade-raft", 40), [raft.text], raft.note, raft.isBad),
+		revenue > 0 &&
+			fact(
+				icon("coin", 34),
+				[value(`+${formatNumber(revenue)}`), ` ${t("good.coins")}`],
+				t("staple.pays", { seconds }),
+			),
+	);
+}
+
+const keepLabel = (ware: Ware) =>
+	t(ware === "arms" ? "staple.keepOf" : "staple.keep", {
+		good: t(`good.${ware}`),
+	});
+
+function freightButtons(
+	label: string,
+	isChosen: (ware: Ware) => boolean,
+	onClick: (ware: Ware) => void,
+): VNode {
+	return h(
+		"div",
+		{ class: "azs-join", role: "group", "aria-label": label },
+		...FREIGHT.map((ware) =>
+			h(
+				"button",
+				{
+					type: "button",
+					class: "az-btn az-btn--secondary",
+					"aria-label": t(`good.${ware}`),
+					"aria-pressed": String(isChosen(ware)),
+					title: t(`good.${ware}`),
+					onClick: () => onClick(ware),
+				},
+				icon(WARE_ICONS[ware], 28),
+			),
+		),
+	);
+}
+
+/** How much of a ware stays in the store. */
+function restStepper(
+	label: string,
+	reserve: number,
+	set: (reserve: number) => void,
+): VNode {
+	const step = (name: string, sign: string, by: number) =>
+		h(
+			"button",
+			{
+				type: "button",
+				class: "az-btn az-btn--secondary",
+				"aria-label": name,
+				"aria-disabled": reserve + by < 0 ? "true" : null,
+				onClick: () => set(reserve + by),
+			},
+			sign,
+		);
+	return h(
+		"div",
+		{ class: "ui-pick" },
+		h("span", { class: "caption azs-dim" }, label),
+		h(
+			"div",
+			{ class: "ui-pick-stock" },
+			step(t("raft.less", { amount: STEP }), "\u2212", -STEP),
+			h("span", { class: "value", role: "status" }, String(reserve)),
+			step(t("raft.more", { amount: STEP }), "+", STEP),
+		),
 	);
 }

@@ -11,6 +11,7 @@ import {
 	decodeSnapshot,
 	decodeTownPlan,
 	decodeTrade,
+	decodeTradeRights,
 	decodeWalls,
 	decodeWar,
 	decodeWayField,
@@ -148,6 +149,9 @@ export function createSimClient(worker = startWorker()): ProvingSimClient {
 				if (data.letter) latest.letter = decodeFeudLetter(data.letter);
 				if (data.rights) latest.rights = decodeRights(data.rights);
 				if (data.research) latest.research = decodeResearch(data.research);
+				if (data.tradeRights) {
+					latest.tradeRights = decodeTradeRights(data.tradeRights);
+				}
 				const wayField = data.wayField && decodeWayField(data.wayField);
 				if (wayField) latest.wayField = wayField;
 				if (data.boughtIron) latest.boughtIron = data.boughtIron;

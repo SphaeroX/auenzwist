@@ -1129,7 +1129,7 @@ impl Sim {
         if becomes != WallPart::Gate {
             return Err(Reason::NeedsStoneWall);
         }
-        if !self.can_pay(player, &POSTERN_COST) {
+        if self.bill(player, &POSTERN_COST).is_none() {
             return Err(Reason::NotEnoughGoods);
         }
         Ok(at)
@@ -1137,8 +1137,11 @@ impl Sim {
 
     pub(crate) fn build_postern(&mut self, player: usize, tile: i32) -> Result<(), Reason> {
         let at = self.postern_for(player, tile)?;
-        self.pay(player, &POSTERN_COST);
+        let bill = self
+            .bill(player, &POSTERN_COST)
+            .ok_or(Reason::NotEnoughGoods)?;
         let id = self.begin_part(at, WallPart::Gate);
+        self.settle(player, &bill, &[id], &POSTERN_COST);
         let posterns = &mut self.walls.craft.posterns;
         if let Err(at) = posterns.binary_search(&id) {
             posterns.insert(at, id);

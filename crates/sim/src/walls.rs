@@ -655,23 +655,25 @@ impl Sim {
         })
     }
 
-    pub(crate) fn lay_walls(&mut self, player: usize, line: LineKind, tiles: &[u32]) {
+    /// Result: the ids of the pieces in their order.
+    pub(crate) fn lay_walls(&mut self, player: usize, line: LineKind, tiles: &[u32]) -> Vec<i32> {
         let part = match line {
-            LineKind::Way => return,
+            LineKind::Way => return Vec::new(),
             LineKind::Palisade => WallPart::Palisade,
             LineKind::Wall => WallPart::Wall,
         };
         let data = part.data();
-        let mut order = None;
+        let mut ids = Vec::with_capacity(tiles.len());
         for (at, &tile) in tiles.iter().enumerate() {
             let id = self.new_id();
+            ids.push(id);
             self.walls.pieces.push(Piece {
                 id,
                 owner: player,
                 tile,
                 part,
                 hp: data.hp,
-                line: *order.get_or_insert(id),
+                line: ids[0],
                 ready: self.tick + data.build_ticks * (at as i32 + 1),
                 is_up: false,
                 becomes: None,
@@ -681,6 +683,7 @@ impl Sim {
         }
         // With the first piece of a match each side gets a view of its own.
         self.ways_changed();
+        ids
     }
 
     /// Whether a gate or tower could be built into a wall.
@@ -706,7 +709,7 @@ impl Sim {
         tile: i32,
     ) -> Result<(usize, WallPart), Reason> {
         let (at, becomes) = self.place_for_part(player, is_tower, tile)?;
-        if !self.can_pay(player, &becomes.data().cost) {
+        if self.bill(player, &becomes.data().cost).is_none() {
             return Err(Reason::NotEnoughGoods);
         }
         Ok((at, becomes))
@@ -774,8 +777,10 @@ impl Sim {
 
     fn build_in(&mut self, player: usize, is_tower: bool, tile: i32) -> Result<(), Reason> {
         let (at, becomes) = self.part_for(player, is_tower, tile)?;
-        self.pay(player, &becomes.data().cost);
-        self.begin_part(at, becomes);
+        let cost = becomes.data().cost;
+        let bill = self.bill(player, &cost).ok_or(Reason::NotEnoughGoods)?;
+        let id = self.begin_part(at, becomes);
+        self.settle(player, &bill, &[id], &cost);
         Ok(())
     }
 
@@ -819,18 +824,28 @@ impl Sim {
         };
         // What does not stand yet is paid back in full.
         let mut back = [[0; 5]; 2];
-        for piece in self.walls.pieces.iter().filter(|piece| goes(piece)) {
+        let going: Vec<Piece> = self
+            .walls
+            .pieces
+            .iter()
+            .filter(|p| goes(p))
+            .cloned()
+            .collect();
+        for piece in &going {
             let parts = [(piece.part, piece.is_up)];
             for (part, is_up) in parts
                 .into_iter()
                 .chain(piece.becomes.map(|part| (part, false)))
             {
                 let sum = &mut back[usize::from(is_up)];
-                let cost = if part == WallPart::Gate && self.is_postern(piece.id) {
-                    &POSTERN_COST
+                let mut cost = if part == WallPart::Gate && self.is_postern(piece.id) {
+                    POSTERN_COST
                 } else {
-                    &part.data().cost
+                    part.data().cost
                 };
+                if !is_up {
+                    cost = self.refund_of(piece.id, &cost);
+                }
                 for (good, amount) in cost.iter().enumerate() {
                     sum[good] += amount;
                 }

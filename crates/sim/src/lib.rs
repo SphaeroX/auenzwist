@@ -45,6 +45,7 @@ mod store;
 mod storm;
 mod town;
 pub mod trade;
+pub mod trade_rights;
 pub mod trails;
 mod troops;
 pub mod truce;

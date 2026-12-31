@@ -118,6 +118,7 @@ export interface RightsAccess {
 /** What the display has to know about research. Nothing in a match without. */
 export interface ResearchAccess {
 	research(): Int32Array | undefined;
+	tradeRights(): Int32Array | undefined;
 	researchDefinitions(): Int32Array | undefined;
 }
 
@@ -175,6 +176,8 @@ interface SimExports {
 	sim_research_definitions_len(): number;
 	sim_research(): number;
 	sim_research_len(): number;
+	sim_trade_rights(): number;
+	sim_trade_rights_len(): number;
 	sim_places(): number;
 	sim_places_len(): number;
 	sim_preview(seed: number, size: number, seats: number): number;
@@ -384,6 +387,11 @@ export async function loadEngine(
 			if (!hasResearch()) return undefined;
 			const pointer = sim.sim_research();
 			return copy(pointer, sim.sim_research_len());
+		},
+		tradeRights: () => {
+			if (!hasResearch()) return undefined;
+			const pointer = sim.sim_trade_rights();
+			return copy(pointer, sim.sim_trade_rights_len());
 		},
 		researchDefinitions: () => {
 			if (!hasResearch()) return undefined;

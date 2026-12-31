@@ -30,6 +30,7 @@ import {
 	type MarketRights,
 	METERS_PER_TILE,
 	type PlayerState,
+	type Preset,
 	type Reason,
 	type SiegeSimClient,
 	type SimClient,
@@ -70,14 +71,22 @@ import { LineWork, type ShownLine } from "./line-work";
 import { marketName } from "./market-name";
 import { type Front, News } from "./news";
 import { dismissBlock, isThin, mergeSteps, refillBlock } from "./reinforce";
-import { BUILT_ADVANCES, ResearchWork } from "./research";
+import { ResearchWork } from "./research";
 import { changedMarket, hasFullTerm, newsOf } from "./rights";
-import { buildBlock, formationBlock, goodsBlock, trainBlock } from "./rules";
+import { formationBlock, goodsBlock, trainBlock } from "./rules";
 import { Sayings } from "./sayings";
 import { SiegeWork } from "./siege";
 import { type SiteTrouble, siteTrouble, steepGround, steepTiles } from "./site";
 import { finishedMarket, isOpenMarket, offers, purposeOf } from "./trade";
 import { TradeNews } from "./trade-news";
+import {
+	presetOrder,
+	restOrder,
+	type Swapped,
+	stapleOf,
+	swapped,
+	wareOrders,
+} from "./trade-rights";
 import { missingBuildings, needSentences } from "./troops";
 import { wallDistance } from "./wall";
 import {
@@ -209,12 +218,14 @@ export interface MatchOptions {
 	showsWayField?: boolean;
 	/** For finding mistakes: tells what the computer wants to build and why. */
 	showsTownPlan?: boolean;
-	/** Advances that can be begun. Default: those that have an effect. */
+	/** Advances that can be begun. The page gives `BUILT_ADVANCES`. Default: `FIRST_ADVANCES`. */
 	builtAdvances?: readonly Advance[];
 	/** Milliseconds of the page clock. */
 	now(): number;
 }
 
+/** What every match with research needs: without it nobody gets a smithy. */
+const FIRST_ADVANCES: readonly Advance[] = ["smithcraft"];
 const RUNNING_SPEEDS = ["slow", "normal", "fast"] as const;
 /** Tiles between squads that are sent to the same point. */
 const SQUAD_SPACING = 3.5;
@@ -240,6 +251,9 @@ export class Match {
 	snapshot: Snapshot | null = null;
 	readonly keys: KeyBindings;
 	overlay: Overlay | null = null;
+	private presetWare: Ware | null = null;
+	/** Presets on their way to the simulation: quick presses build on each other. */
+	private sentPresets = new Map<Ware, { preset: Preset | null }>();
 	/** The letter has opened by itself and leaves the focus where it is. */
 	hasLetterCome = false;
 	explanation: Explanation | null = null;
@@ -342,7 +356,7 @@ export class Match {
 		this.warNews = new WarNews(this.news, this.sizeOf);
 		this.sayings = this.newSayings();
 		this.siege = this.newSiege();
-		this.research = this.newResearch(options.builtAdvances ?? BUILT_ADVANCES);
+		this.research = this.newResearch(options.builtAdvances ?? FIRST_ADVANCES);
 		this.unsubscribe = this.sim.onSnapshot((snapshot) =>
 			this.receive(snapshot),
 		);
@@ -410,6 +424,7 @@ export class Match {
 				);
 				return desks.find(({ progress }) => progress >= 1) ?? desks[0];
 			},
+			advised: () => (this.guide ? "smithcraft" : null),
 			send: (command) => this.sendAndClear(command),
 		});
 	}
@@ -691,7 +706,8 @@ export class Match {
 			return t(`site.${zone.trouble.reason}`);
 		}
 		return (
-			(zone.reason === "notEnoughGoods" && buildBlock(definition, player)) ||
+			(zone.reason === "notEnoughGoods" &&
+				goodsBlock(player.goods, this.owed(definition.cost))) ||
 			t(`reason.${zone.reason}`)
 		);
 	}
@@ -718,7 +734,8 @@ export class Match {
 				return t("wall.towerStands");
 			case "notEnoughGoods": {
 				const cost = setting && this.partCost(part, setting);
-				const missing = player && cost && goodsBlock(player.goods, cost);
+				const missing =
+					player && cost && goodsBlock(player.goods, this.owed(cost));
 				return missing || t("reason.notEnoughGoods");
 			}
 			default:
@@ -1874,8 +1891,7 @@ export class Match {
 			return;
 		}
 		const block =
-			this.studyBlock(kind) ??
-			(this.player && buildBlock(this.definition(kind), this.player));
+			this.studyBlock(kind) ?? this.costBlock(this.definition(kind).cost);
 		if (block) {
 			this.refuse(block);
 			return;
@@ -1900,9 +1916,8 @@ export class Match {
 			this.setZone({ type: "build" });
 			return;
 		}
-		const { player } = this;
 		const price = this.linePrice(line);
-		const block = player && price && goodsBlock(player.goods, price);
+		const block = price && this.costBlock(price);
 		if (block) {
 			this.refuse(block);
 			return;
@@ -1920,6 +1935,7 @@ export class Match {
 				sizeOf: this.sizeOf,
 				buildings: () => this.snapshot?.buildings ?? [],
 				player: () => this.player,
+				owed: (cost) => this.owed(cost),
 				moved: () => this.onLineMoved?.(),
 			},
 			{ x: Math.floor(x), y: Math.floor(y) },
@@ -1988,10 +2004,10 @@ export class Match {
 		const { tower, gate, palisadeGate } = walls.parts;
 		if (part === "postern") {
 			const { siege } = this;
-			return siege && goodsBlock(player.goods, siege.rules.postern);
+			return siege && this.costBlock(siege.rules.postern);
 		}
 		const kinds = part === "tower" ? [tower] : [palisadeGate, gate];
-		const blocks = kinds.map(({ cost }) => goodsBlock(player.goods, cost));
+		const blocks = kinds.map(({ cost }) => this.costBlock(cost));
 		return blocks.includes(null) ? null : (blocks[0] ?? null);
 	}
 
@@ -2301,6 +2317,7 @@ export class Match {
 		if (!market) return;
 		this.setZone({ type: "building", id: market.id });
 		this.overlay = "market";
+		this.presetWare = null;
 	}
 
 	/** Buys ten, or tells what is missing. */
@@ -2334,6 +2351,99 @@ export class Match {
 		if (reserve < 0) return;
 		const b = ware ? WARES.indexOf(ware) : -1;
 		void this.sendAndClear({ kind: "loadRafts", a: landing, b, c: reserve });
+	}
+
+	// ---------- Steps of trade ----------
+
+	/** The ware whose board stands beside the market, `null` for none. */
+	get openPreset(): Ware | null {
+		const isShown =
+			this.overlay === "market" && this.research?.knows("marketOrder");
+		return isShown ? this.presetWare : null;
+	}
+
+	togglePreset(ware: Ware): void {
+		this.presetWare = this.openPreset === ware ? null : ware;
+	}
+
+	/** What the market trades by itself. */
+	presetOf(ware: Ware): Preset | null {
+		const sent = this.sentPresets.get(ware);
+		if (sent) return sent.preset;
+		return this.snapshot?.tradeRights?.presets[ware] ?? null;
+	}
+
+	async setPreset(ware: Ware, preset: Preset | null): Promise<void> {
+		const sent = { preset };
+		this.sentPresets.set(ware, sent);
+		await this.sendAndClear(presetOrder(ware, preset));
+		if (this.sentPresets.get(ware) === sent) this.sentPresets.delete(ware);
+	}
+
+	/** Takes a ware for the rafts of a landing with a staple or lets go of it. */
+	toggleFreight(landing: number, ware: Ware): void {
+		const site = this.snapshot?.trade?.sites.get(landing);
+		if (!site) return;
+		const staple = stapleOf(this.snapshot?.tradeRights, landing);
+		for (const order of wareOrders(landing, site, staple, ware)) {
+			void this.sendAndClear(order);
+		}
+	}
+
+	/** What stays in the store of one of both wares. */
+	keepFreight(
+		landing: number,
+		ware: Ware,
+		isSecond: boolean,
+		reserve: number,
+	): void {
+		if (reserve < 0) return;
+		void this.sendAndClear(restOrder(landing, ware, isSecond, reserve));
+	}
+
+	/** Whether coins stand for missing goods, `null` while nobody knows how. */
+	get exchange(): boolean | null {
+		if (!this.research?.knows("exchange")) return null;
+		return this.snapshot?.tradeRights?.exchange.isOn ?? false;
+	}
+
+	async toggleExchange(): Promise<void> {
+		const a = this.exchange ? 0 : 1;
+		if ((await this.sendAndClear({ kind: "exchange", a })) !== "ok") return;
+		// The verdict on the preview may be another one now.
+		this.askPlace();
+		this.line?.refresh();
+		void this.askPart();
+	}
+
+	private swap(cost: Goods): Swapped {
+		const have = this.player?.goods ?? cost;
+		return swapped(cost, have, this.snapshot?.tradeRights);
+	}
+
+	/** What a building really takes from the store and the purse. */
+	owed(cost: Goods): Goods {
+		return this.swap(cost).paid;
+	}
+
+	/** What is missing for something that is built, or `null`. */
+	costBlock(cost: Goods): string | null {
+		return this.player && goodsBlock(this.player.goods, this.owed(cost));
+	}
+
+	/** Coins that the preview costs instead of goods, `null` for none. */
+	get surcharge(): Swapped | null {
+		const zone = this.zoneNow;
+		const { line, setting } = this;
+		let cost: Goods | null | undefined = null;
+		if (line) cost = line.isCurrent ? line.plan?.cost : null;
+		else if (zone.type === "preview") {
+			cost = this.definition(zone.building).cost;
+		} else if (zone.type === "wallPart" && !zone.isSet && setting) {
+			cost = this.partCost(zone.part, setting);
+		}
+		const swap = cost && this.swap(cost);
+		return swap && swap.coins > 0 ? swap : null;
 	}
 
 	forge(smithy: number, ware: "tools" | "arms"): void {
@@ -2540,6 +2650,7 @@ export class Match {
 	toggleOverlay(overlay: Overlay): void {
 		this.research?.close();
 		this.overlay = this.overlay === overlay ? null : overlay;
+		this.presetWare = null;
 		this.hasLetterCome = false;
 		this.explanation = null;
 	}
@@ -2560,6 +2671,7 @@ export class Match {
 		this.explanation = null;
 		if (wasExplained) return;
 		if (this.siege?.aim) this.siege.back();
+		else if (this.openPreset) this.presetWare = null;
 		else if (this.overlay) this.overlay = null;
 		else if (this.several) this.several = false;
 		else if (this.siege?.back()) return;

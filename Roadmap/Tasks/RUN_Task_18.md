@@ -41,7 +41,7 @@ Spieler prägen jede Partie durch wenige, spürbare Entscheidungen.
 - [x] 2. Kern: Marke in `Setup`, Forschungsblock im Spielstand, Datentabelle, Schreibstube, Befehl `RESEARCH`, Sperre der Schmiede.
 - [x] 3. Computer, Grundform: Schreibstube und Schmiedekunst; Partiedauer und Siegquoten messen.
 - [x] 4. Oberfläche: Start mit Forschung, Fenster (Z8), Taste N, Bauleiste, Einführung, "Erforschte Stufen", Modell der Schreibstube.
-- [ ] 5. Handel I: Marktordnung, Wechselstube, Stapelplatz.
+- [x] 5. Handel I: Marktordnung, Wechselstube, Stapelplatz.
 - [ ] 6. Krieg I: Marschordnung, Lanzenangriff und Spießwall.
 - [ ] 7. Festung I: Bauhütte, Fallgatter, Wassergraben.
 - [ ] 8. Handel II: Soldverträge, Zollrecht, Geleitrecht, Markttag.
@@ -144,6 +144,15 @@ Der Task gilt erst als fertig, wenn alle Punkte erfüllt und durch Tests oder ei
   - **Behoben:** Forschungsfenster nahm keine Mausklicks an; gehaltene Eingabe gab Münzen aus; Fehdebrief kam unter dem Fenster unbemerkt an; "Burg" ragte mit drei Gruppen bei 1280 x 720 aus dem Bild; Meldungen verdeckten den Titel; schnelles Drücken meldete eine Ablehnung; `load` nahm eine Schmiede ohne Schmiedekunst an.
   - **Neue Fenster immer mit echten Mausklicks auf Koordinaten prüfen** (`research-mouse.spec.ts`). Tasten und `focus()` merken fehlende `pointer-events` nicht.
   - **Bewusst gelassen:** Die Simulation nimmt den Befehl auch für noch nicht gebaute Stufen an, bis Schritt 5 bis 10 sie bauen (Tests und Messungen brauchen das, die Oberfläche sperrt). Die Taste "Forschung" steht auch in Partien ohne Forschung in den Einstellungen, weil diese für alle Partien gelten.
+
+- **Aus Schritt 5, Handel I (2026-12-31):**
+  - **Einstieg:** `trade_rights.rs`, `docs/architecture.md`, "Simulation: Forschung" und "Oberfläche: Forschung". Noch immer nicht hochladen: 17 Möglichkeiten stehen auf "Kommt noch".
+  - **Neue Bauten (Schritt 7, 10):** Preis über `bill`, `settle` und `refund_of`, in der Oberfläche über `Match.costBlock`. Sonst gilt die Wechselstube dort nicht, oder Abbrechen gibt falsche Waren zurück.
+  - **Handel II (Schritt 8):** Neuer Teilblock im Spielstand mit -3. Zoll steht auf der Tafel der Anlegestelle neben dem Stapel, die Zeile ist bei 1280 x 720 schon fast voll.
+  - **`Match` ohne `builtAdvances` kennt nur die Schmiedekunst.** `BUILT_ADVANCES` gibt `app.ts` hinein, weil `ui-research.test.ts` ("say so and cannot be begun") die Marktordnung ohne Angabe als noch nicht gebaut erwartet.
+  - **`npm run format:sim`** läuft über `scripts/format-sim.mjs`: `cargo fmt` scheitert unter Windows an der Zahl der Testdateien.
+  - **Computer** nutzt die drei Stufen noch nicht (Schritt 11). Bildzeit mit Stapeln auf der Intel UHD nicht gemessen (Schritt 12).
+  - **Vom Agenten entschieden (Auftrag vom 2026-12-25):** Zwei Waren je ein Floß, die zweite rückt nach; ein neuer Vermerk beginnt mit Preis in Ruhe und Vorrat von jetzt; die zweite Ware übernimmt den Rest der ersten; eine dritte ersetzt die erste; das Forschungsfenster öffnet mit Einführung weiter auf der Schmiedekunst.
 
 Taskspezifische Informationen während der Arbeit hier festhalten. Taskübergreifendes gehört in `Roadmap/README.md`.
 

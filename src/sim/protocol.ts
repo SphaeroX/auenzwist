@@ -449,6 +449,12 @@ export const COMMANDS = {
 	answerFeud: 34,
 	/** a id of `ADVANCES`. Takes the coins at once, nobody can call it off. */
 	research: 35,
+	/** a id of `WARES`, b 0 none, 1 buy, 2 sell, c price steps, d stock that is filled up to or stays */
+	preset: 36,
+	/** a landing, b id of the second ware or -1, c pieces of it that stay in the store */
+	staple: 37,
+	/** a 0 or 1: missing wood and stone of a building site are paid with coins */
+	exchange: 39,
 } as const;
 export type CommandKind = keyof typeof COMMANDS;
 
@@ -738,6 +744,59 @@ export interface ResearchState {
 	/** `null` until the match is over. */
 	foe: ReadonlySet<Advance> | null;
 	answers: Readonly<Record<Advance, Reason>>;
+}
+
+/** `sim_trade_rights`: what the player set for the steps of trade. Empty without research. */
+export const TRADE_RIGHTS = {
+	/** 1 while missing goods are paid with coins. */
+	exchange: 0,
+	/** Coins for a thousand pieces. */
+	woodRate: 1,
+	stoneRate: 2,
+	/** Pieces that a staple holds. */
+	pile: 3,
+	/** For each of `WARES`: 0 none, 1 buy, 2 sell, then price steps and stock. */
+	presets: 4,
+	presetStride: 3,
+	/**
+	 * Behind the presets the number of staples, for each landing, second ware or -1, its reserve
+	 * and both piles; then the number of sites, for each id, wood, stone and the coins for them.
+	 */
+	stapleStride: 5,
+	shareStride: 4,
+} as const;
+
+/** The market trades ten each second while price and stock allow it. */
+export interface Preset {
+	isSale: boolean;
+	/** Sells from this price step on, or buys up to it. */
+	steps: number;
+	/** Stays in the store, or is filled up to. */
+	stock: number;
+}
+
+export interface StapleState {
+	/** The first ware is the cargo of the landing. */
+	second: Ware | null;
+	/** Pieces of the second ware that stay in the store. */
+	reserve: number;
+	/** Pieces of both wares at the jetty. */
+	piles: readonly [number, number];
+}
+
+export interface TradeRights {
+	presets: Readonly<Record<Ware, Preset | null>>;
+	exchange: {
+		isOn: boolean;
+		/** Coins for a thousand pieces, rounded up for each ware. */
+		perThousand: Readonly<Record<"wood" | "stone", number>>;
+	};
+	/** Pieces that a staple holds; two wares share it. */
+	pile: number;
+	/** Key = id of the own landing. */
+	staples: ReadonlyMap<number, StapleState>;
+	/** Wood and stone that were paid with coins, and the coins. Key = id of the site. */
+	shares: ReadonlyMap<number, Goods>;
 }
 
 /** What can be answered to the letter. Index = id. */
@@ -1934,6 +1993,8 @@ export interface Snapshot {
 	rights?: MarketRights;
 	/** Only in a match with research. */
 	research?: ResearchState;
+	/** As `research`. */
+	tradeRights?: TradeRights;
 	/** Only after `watchWay`. */
 	wayField?: WayField;
 	/** Pieces of iron that each player bought at the market. From the real simulation always. */
@@ -2174,6 +2235,8 @@ export type FromWorker =
 			rights?: Int32Array;
 			/** Layout: RESEARCH. Only in a match with research. */
 			research?: Int32Array;
+			/** Layout: TRADE_RIGHTS. As `research`. */
+			tradeRights?: Int32Array;
 			/** Layout: WAY_FIELD. Only after `watchWay`. */
 			wayField?: Int32Array;
 			/** Index = player. */

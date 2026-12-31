@@ -21,7 +21,7 @@ impl Opponent {
 
     /// The first that it does not know yet, also while it is being studied.
     fn next_study(&self, sim: &Sim) -> Option<Advance> {
-        sim.research?;
+        sim.research.as_ref()?;
         let mut studies = self.studies().iter().copied();
         studies.find(|&advance| !sim.has(self.player(), advance))
     }

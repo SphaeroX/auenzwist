@@ -277,6 +277,7 @@ export class SimHost {
 		const letter = this.state?.letter?.();
 		const rights = this.state?.rights?.();
 		const research = this.state?.research?.();
+		const tradeRights = this.state?.tradeRights?.();
 		const { watched } = this;
 		const wayField =
 			watched === null ? undefined : this.state?.wayField?.(watched);
@@ -297,6 +298,7 @@ export class SimHost {
 			...(letter && { letter }),
 			...(rights && { rights }),
 			...(research && { research }),
+			...(tradeRights && { tradeRights }),
 			...(wayField && { wayField }),
 			...(boughtIron && { boughtIron }),
 			...(townPlan && { townPlan }),

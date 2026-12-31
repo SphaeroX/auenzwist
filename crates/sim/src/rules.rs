@@ -55,6 +55,7 @@ const SOURCES: &[(&str, &[u8])] = sources![
     "storm.rs",
     "town.rs",
     "trade.rs",
+    "trade_rights.rs",
     "trails.rs",
     "troops.rs",
     "truce.rs",

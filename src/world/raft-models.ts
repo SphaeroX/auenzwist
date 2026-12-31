@@ -14,7 +14,7 @@ import {
 import { ModelBuilder, type ModelMesh, type Surface } from "./model-builder";
 
 /** Top of the boards on which the cargo lies. */
-const DECK = 0.36;
+export const DECK = 0.36;
 const LOG: Surface = { layer: "oak", color: [1.16, 1.04, 0.88] };
 const ROPE: Surface = { layer: "cloth", color: [0.62, 0.54, 0.38] };
 const SKIN: Surface = { layer: "plain", color: [0.72, 0.52, 0.4] };

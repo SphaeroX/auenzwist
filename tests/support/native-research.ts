@@ -31,6 +31,19 @@ export function researchMatchesNatively(): ResearchMatch[] {
 	);
 }
 
+export interface TradeMatch extends ResearchMatch {
+	/** Tiles where they stand. */
+	market: [number, number];
+	landing: [number, number];
+	/** Tiles per side of the land. */
+	size: number;
+}
+
+/** Market order, staple and exchange at work, from `tests/sim/research_trade.rs`. */
+export function tradeMatchesNatively(): TradeMatch[] {
+	return JSON.parse(printedBy("research_trade", "print_matches", "trade"));
+}
+
 export function researchSavesNatively(): ResearchSaves {
 	return JSON.parse(printedBy("research_recording", "print_saves", "saves"));
 }

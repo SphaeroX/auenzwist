@@ -663,6 +663,7 @@ impl Sim {
         self.step_combat();
         self.step_decay();
         self.remove_lost();
+        self.forget_shares();
         self.step_rights();
     }
 
@@ -729,6 +730,9 @@ impl Sim {
             command::MAKE => self.order_make(player, a, b),
             command::ANSWER_FEUD => self.answer_feud(player, a),
             command::RESEARCH => self.begin_research(player, a),
+            command::PRESET => self.order_preset(player, [a, b, c, d]),
+            command::STAPLE => self.order_staple(player, a, b, c),
+            command::EXCHANGE => self.order_exchange(player, a),
             command::SURRENDER => {
                 self.winner = Some(1 - player);
                 Ok(())

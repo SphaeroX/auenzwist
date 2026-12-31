@@ -5,7 +5,7 @@
 ## Werkzeuge
 
 - TypeScript, JSON, CSS: Biome – `npm run format`, prüfen mit `npm run lint`, Regeln in `biome.json`. Ausgenommen sind `docs/design/` (Referenzmaterial, kein Anwendungscode) und `benchmarks/results/` (Rohdaten der Messung, bleiben unverändert).
-- Rust: rustfmt und Clippy – `npm run format:sim`, prüfen mit `npm run lint:sim`, Regeln in `Cargo.toml` und `clippy.toml`
+- Rust: rustfmt und Clippy – `npm run format:sim` (`scripts/format-sim.mjs`, weil `cargo fmt` unter Windows an der Länge der Befehlszeile scheitert), prüfen mit `npm run lint:sim`, Regeln in `Cargo.toml` und `clippy.toml`
 
 ## Verbindlich
 

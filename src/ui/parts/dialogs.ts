@@ -6,6 +6,7 @@ import { GOODS, type Goods, type Ways } from "../../sim/protocol";
 import type { Match } from "../match";
 import { goodsInWords, refundOf } from "../rules";
 import { KeySettings } from "../settings";
+import { withShares } from "../trade-rights";
 import { h, type VNode } from "../vdom";
 import { isPlain, wallRefund } from "../walls";
 import { askWindow } from "./ask-window";
@@ -64,6 +65,7 @@ function demolition(match: Match, id: number): VNode | null {
 	let name: string;
 	let text: string;
 	let back: Goods;
+	let paidWith: number[];
 	if (building && building.kind !== "castle") {
 		const { kind, progress } = building;
 		const { cost, housing, storage } = match.definition(kind);
@@ -73,6 +75,7 @@ function demolition(match: Match, id: number): VNode | null {
 			? t(`demolish.${kind}`, { housing, storage })
 			: t("demolish.unfinished");
 		back = refundOf(cost, isFinished);
+		paidWith = [id];
 	} else if (stretch) {
 		const isFinished = match.secondsLeft(stretch) === 0;
 		const cost = { ...(match.ways as Ways).pricePerTile };
@@ -82,6 +85,7 @@ function demolition(match: Match, id: number): VNode | null {
 			? t(`line.${stretch.line}.gone`)
 			: t("demolish.unfinished");
 		back = refundOf(cost, isFinished);
+		paidWith = [id];
 	} else if (piece && match.walls) {
 		const line = match.wallLine(piece);
 		const isFinished = line.some(({ isUp }) => isUp);
@@ -89,8 +93,10 @@ function demolition(match: Match, id: number): VNode | null {
 		name = t(`wall.${piece.part}.name`);
 		text = t(isFinished ? what : "demolish.unfinished");
 		back = wallRefund(match.walls, line);
+		paidWith = line.map((one) => one.id);
 	} else return null;
-	const goods = goodsInWords(back);
+	const rights = match.snapshot?.tradeRights;
+	const goods = goodsInWords(withShares(back, paidWith, rights));
 	return question({
 		title: t("demolish.title", { name }),
 		text: goods ? `${text} ${t("demolish.back", { goods })}` : text,

@@ -20,7 +20,12 @@ import { goodsBlock, goodsInWords } from "./rules";
  * Advances that do something in the match. The others can be read but not begun: nobody shall
  * pay for what has no effect. Goes away with the last step of Task_18.
  */
-export const BUILT_ADVANCES: readonly Advance[] = ["smithcraft"];
+export const BUILT_ADVANCES: readonly Advance[] = [
+	"marketOrder",
+	"staple",
+	"exchange",
+	"smithcraft",
+];
 
 export type StepState = "done" | "run" | "later" | "shut" | "locked" | "open";
 
@@ -70,6 +75,8 @@ interface ResearchParts {
 	player(): PlayerState | null;
 	/** The own scriptorium, also unfinished. */
 	desk(): StandingBuilding | undefined;
+	/** What the introduction leads to. */
+	advised(): Advance | null;
 	send(command: Command): Promise<unknown>;
 }
 
@@ -113,10 +120,12 @@ export class ResearchWork {
 		this.chosen = id;
 	}
 
-	/** What comes next: the running one, else the first that can be begun. */
+	/** What comes next: the running one, the advised one, else the first that can be begun. */
 	private get due(): Advance {
 		const { running } = this;
 		if (running) return running.advance;
+		const advised = this.parts.advised();
+		if (advised && this.stateOf(advised) !== "done") return advised;
 		return (
 			ADVANCES.find((id) => this.stateOf(id) === "open") ??
 			ADVANCES.find((id) => this.stateOf(id) !== "done") ??

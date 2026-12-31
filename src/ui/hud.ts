@@ -1,5 +1,5 @@
 import { t } from "../i18n";
-import type { GameMap, Houses } from "../sim/protocol";
+import type { GameMap, Houses, Ware } from "../sim/protocol";
 import type { Steps } from "../world/steps";
 import type { WorldView } from "../world/view";
 import { paintSteps } from "./land-paint";
@@ -19,6 +19,7 @@ import { type MapMarker, mapPanel } from "./parts/map-panel";
 import { marketPanel } from "./parts/market-panel";
 import { moodPanel } from "./parts/mood-panel";
 import { messageBar, newsBar } from "./parts/news";
+import { presetPanel } from "./parts/preset-panel";
 import { researchWindow } from "./parts/research-window";
 import { restBar, viewBar } from "./parts/rest-bar";
 import { gearPanel } from "./parts/siege-panel";
@@ -101,6 +102,7 @@ export class Hud {
 	private last = Number.NEGATIVE_INFINITY;
 	private focusedWindow: unknown = null;
 	private shownOverlay: Overlay | null = null;
+	private shownPreset: Ware | null = null;
 	/** The open overlay was called with this focused button, which gets the focus back. */
 	private opener: string | null = null;
 	/** The same for the window of the research, `undefined` while it is closed. */
@@ -157,7 +159,10 @@ export class Hud {
 		this.followFocus(fixed);
 		this.followZone();
 		if (this.shownZone !== "rest") markTurners(this.root);
-		if (!fixed && !research && !isPlaced) this.followOverlay(focused);
+		if (!fixed && !research && !isPlaced) {
+			this.followOverlay(focused);
+			this.followPreset();
+		}
 		this.drawMap();
 	}
 
@@ -168,6 +173,7 @@ export class Hud {
 			match.overlay === "map"
 				? mapPanel(match, world, this.keyboard)
 				: !match.outcome && this.side(),
+			!match.outcome && presetPanel(match),
 			...this.lower(),
 			this.marquee(),
 			!match.outcome && townPlanPanel(match),
@@ -411,6 +417,19 @@ export class Hud {
 		if (!isLost) return;
 		const opener = this.opener === null ? null : find(this.opener);
 		(opener ?? this.canvas).focus();
+	}
+
+	/** The board beside the market takes the focus and gives it back to its button. */
+	private followPreset(): void {
+		const { openPreset: ware } = this.match;
+		const before = this.shownPreset;
+		if (ware === before) return;
+		this.shownPreset = ware;
+		if (!ware && this.match.overlay !== "market") return;
+		const target = ware
+			? '.azs-research-preset [aria-pressed="true"]'
+			: `[data-preset="${before}"]`;
+		this.root.querySelector<HTMLElement>(target)?.focus();
 	}
 
 	/** Words beside a point of the world. Below it where there is no room above. */

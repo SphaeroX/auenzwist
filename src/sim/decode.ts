@@ -56,6 +56,7 @@ import {
 	type PlayerState,
 	PROJECTILE,
 	PROTOCOL_VERSION,
+	type Preset,
 	RAFT,
 	type RaftState,
 	REFILL,
@@ -94,9 +95,11 @@ import {
 	type TownNeed,
 	type TownPlan,
 	TRADE_HEADER,
+	TRADE_RIGHTS,
 	TRADER,
 	TROOP_DEFINITION_STRIDE,
 	type Trade,
+	type TradeRights,
 	type TroopDefinition,
 	UNITS_PER_TILE,
 	WALL_PART,
@@ -117,6 +120,7 @@ import {
 	type Walls,
 	type War,
 	type WarDefinition,
+	type Ware,
 	type WarTroopDefinition,
 	type WayField,
 	type Ways,
@@ -1051,6 +1055,51 @@ export function decodeResearch(data: Int32Array): ResearchState {
 		answers: byAdvance(
 			(id): Reason => named(EVERY_REASON, read(RESEARCH.answers + id)),
 		),
+	};
+}
+
+export function decodeTradeRights(data: Int32Array): TradeRights {
+	const read = reader(data, 0);
+	const { presets, presetStride, stapleStride, shareStride } = TRADE_RIGHTS;
+	const staples = presets + WARES.length * presetStride;
+	const shares = staples + 1 + read(staples) * stapleStride;
+	check(data, shares + 1 + read(shares) * shareStride, "trade rights");
+	const presetOf = (id: number): Preset | null => {
+		const of = reader(data, presets + id * presetStride);
+		const isSet = of(0) !== 0;
+		return isSet ? { isSale: of(0) === 2, steps: of(1), stock: of(2) } : null;
+	};
+	const each = <T>(at: number, stride: number, take: (of: Read) => T) =>
+		new Map(
+			Array.from({ length: read(at) }, (_, i) => {
+				const of = reader(data, at + 1 + i * stride);
+				return [of(0), take(of)] as const;
+			}),
+		);
+	return {
+		presets: Object.fromEntries(
+			WARES.map((ware, id) => [ware, presetOf(id)]),
+		) as Record<Ware, Preset | null>,
+		exchange: {
+			isOn: read(TRADE_RIGHTS.exchange) === 1,
+			perThousand: {
+				wood: read(TRADE_RIGHTS.woodRate),
+				stone: read(TRADE_RIGHTS.stoneRate),
+			},
+		},
+		pile: read(TRADE_RIGHTS.pile),
+		staples: each(staples, stapleStride, (of) => ({
+			second: namedOrNull(WARES, of(1)),
+			reserve: of(2),
+			piles: [of(3), of(4)] as const,
+		})),
+		shares: each(shares, shareStride, (of) => ({
+			wood: of(1),
+			stone: of(2),
+			iron: 0,
+			food: 0,
+			coins: of(3),
+		})),
 	};
 }
 

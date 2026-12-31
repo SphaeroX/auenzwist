@@ -21,14 +21,17 @@ import { writePlacement } from "./instance-list";
 import type { ModelMesh } from "./model-builder";
 import { smoothstep } from "./noise";
 import { raftCourse } from "./raft-course";
-import { cargoModel, raftModel } from "./raft-models";
+import { cargoModel, DECK, raftModel } from "./raft-models";
 import type { Vessel } from "./scenery";
+import { PILE_SCALE, type PilePlace } from "./staple-piles";
 import type { SizeOf } from "./wear";
 
 const TURN = (2 * Math.PI) / 1024;
 /** Tiles by which a raft lies off the pier until it is clear of it. */
 const BERTH = 0.75;
 const PER_PILE = 10;
+/** Tiles from one raft to the next when a landing sends two at once. */
+const BEHIND = 2.2;
 /** Tiles between the middle of a raft and anything it passes. */
 const CLEARANCE = 1.2;
 
@@ -88,6 +91,15 @@ export function isInFairway(
 	);
 }
 
+/** Two rafts that left one landing at once are in the same place for the simulation. */
+const isBeside =
+	({ owner, x, y, ticksLeft }: RaftState) =>
+	(other: RaftState): boolean =>
+		other.owner === owner &&
+		other.x === x &&
+		other.y === y &&
+		other.ticksLeft === ticksLeft;
+
 /** Where the rafts are between two snapshots, `share` of the way from one to the next. */
 export function raftPlaces(
 	snapshot: Pick<Snapshot, "trade" | "buildings"> | null,
@@ -95,7 +107,8 @@ export function raftPlaces(
 	share: number,
 	sizeOf: KindSize,
 ): RaftPlace[] {
-	return (snapshot?.trade?.rafts ?? []).map((raft) => {
+	const rafts = snapshot?.trade?.rafts ?? [];
+	return rafts.map((raft, i) => {
 		const before =
 			previous?.trade?.rafts.find(({ id }) => id === raft.id) ?? raft;
 		const between = (from: number, to: number): number =>
@@ -103,19 +116,21 @@ export function raftPlaces(
 		// The short way round.
 		const turn = ((raft.heading - before.heading + 1536) % 1024) - 512;
 		const heading = (before.heading + turn * share) * TURN;
+		const [sin, cos] = [Math.sin(heading), Math.cos(heading)];
+		const back = rafts.slice(0, i).some(isBeside(raft)) ? BEHIND : 0;
 		return {
 			owner: raft.owner,
 			ware: raft.ware,
 			amount: raft.amount,
 			...offPier(
 				raft,
-				between(before.x, raft.x),
-				between(before.y, raft.y),
+				between(before.x, raft.x) - sin * back,
+				between(before.y, raft.y) - cos * back,
 				snapshot?.buildings ?? [],
 				sizeOf,
 			),
-			sin: Math.sin(heading),
-			cos: Math.cos(heading),
+			sin,
+			cos,
 		};
 	});
 }
@@ -127,6 +142,8 @@ export interface Rafts {
 		seconds: number,
 		places: readonly RaftPlace[],
 		isStill: boolean,
+		/** Goods at the landings, `height` in metres. */
+		ashore: readonly (PilePlace & { height: number })[],
 	): void;
 }
 
@@ -156,7 +173,7 @@ export function createRafts(
 	}
 
 	return {
-		update(eye, seconds, places, isStill) {
+		update(eye, seconds, places, isStill, ashore) {
 			hull.list.begin();
 			for (const batch of cargo.values()) batch.list.begin();
 			for (const { owner, ware, amount, x, y, sin, cos } of places) {
@@ -183,6 +200,24 @@ export function createRafts(
 				};
 				put(hull, 0, clothOf(owner, eye.distance, houses));
 				for (const along of piles(amount)) put(cargoOf(ware), along, [1, 1, 1]);
+			}
+			for (const { ware, x, y, sin, cos, height } of ashore) {
+				const [px, pz] = [x * METERS_PER_TILE, y * METERS_PER_TILE];
+				if (!sphereInView(eye, px, height + 1, pz, 4)) continue;
+				const { list } = cargoOf(ware);
+				const slot = list.add();
+				const at = height - DECK * PILE_SCALE;
+				writePlacement(
+					list.data.matrix,
+					slot * 16,
+					sin,
+					cos,
+					PILE_SCALE,
+					px,
+					at,
+					pz,
+				);
+				list.data.tint.set([1, 1, 1, 1], slot * 4);
 			}
 			hull.upload();
 			for (const batch of cargo.values()) batch.upload();

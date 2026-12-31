@@ -10,13 +10,7 @@ import {
 import { GOOD_CURRENT } from "../../world/raft-course";
 import type { LineWork, ShownLine } from "../line-work";
 import type { Category, Match, Plan, SettingPart } from "../match";
-import {
-	buildBlock,
-	costText,
-	goodsBlock,
-	goodsInWords,
-	goodsList,
-} from "../rules";
+import { costText, goodsInWords, goodsList } from "../rules";
 import { purposeOf } from "../trade";
 import { h, type VNode } from "../vdom";
 import type { SetPart } from "../walls";
@@ -119,6 +113,7 @@ export function buildBand(match: Match): VNode {
 							t(`build.category.${filter}`),
 						),
 					),
+					match.exchange !== null && exchangeSwitch(match, match.exchange),
 				),
 				h(
 					"ul",
@@ -140,6 +135,45 @@ export function buildBand(match: Match): VNode {
 		zone.type === "preview" && placing(match, zone.building),
 		zone.type === "wallPart" && setting(match, zone),
 		match.line && laying(match, match.line),
+	);
+}
+
+/** Coins for missing goods, for everything that is built. Board: `DeskWard`. */
+function exchangeSwitch(match: Match, isOn: boolean): VNode {
+	return h(
+		"button",
+		{
+			type: "button",
+			class: "azs-research-swap label",
+			"aria-pressed": String(isOn),
+			onClick: () => void match.toggleExchange(),
+		},
+		h(
+			"span",
+			{ class: "azs-switch__track" },
+			h("span", { class: "azs-switch__knob" }),
+		),
+		h("span", {}, t("exchange.switch")),
+	);
+}
+
+/** What the preview costs in coins instead of goods. */
+function surcharge({ surcharge: swap }: Match): VNode | null {
+	if (!swap) return null;
+	const { coins, instead } = swap;
+	const goods = goodsInWords(instead);
+	return h(
+		"p",
+		{ class: "azs-research-plus label", role: "status" },
+		icon("coin", 22),
+		h(
+			"span",
+			{},
+			t(coins === 1 ? "exchange.one" : "exchange.plus", {
+				coins,
+				goods,
+			}),
+		),
 	);
 }
 
@@ -212,7 +246,7 @@ function tile(match: Match, building: Plan): VNode {
 	const { kind, cost } = building;
 	const { player, zone } = match;
 	if (match.studyBlock(kind)) return lockedTile(match, building);
-	const block = player && buildBlock(building, player);
+	const block = match.costBlock(cost);
 	const name = t(`building.${kind}.name`);
 	const words = [
 		t("build.tile", { name, cost: costText(cost) }),
@@ -240,7 +274,7 @@ function tile(match: Match, building: Plan): VNode {
 		h(
 			"span",
 			{ class: "az-build-cost caption" },
-			price(cost, 16, player?.goods),
+			price(cost, 16, block ? player?.goods : undefined),
 		),
 	);
 }
@@ -291,7 +325,7 @@ function lineTile(match: Match, line: ShownLine): VNode {
 	const one = match.linePrice(line) ?? NOTHING;
 	const cost = { ...one };
 	for (const good of GOODS) cost[good] *= PIECE;
-	const block = player && goodsBlock(player.goods, one);
+	const block = match.costBlock(one);
 	const meters = PIECE * METERS_PER_TILE;
 	const words = [
 		t("line.tile", { name, cost: costText(cost), meters }),
@@ -317,7 +351,7 @@ function lineTile(match: Match, line: ShownLine): VNode {
 		h(
 			"span",
 			{ class: "az-build-cost caption" },
-			price(cost, 16, player?.goods),
+			price(cost, 16, block ? player?.goods : undefined),
 			h("span", { class: "ui-per" }, t("line.per", { meters })),
 		),
 	);
@@ -366,7 +400,7 @@ function partTile(match: Match, part: SetPart): VNode {
 			"span",
 			{ class: "az-build-cost caption" },
 			isGate && h("span", { class: "azs-wall-from" }, `${t("wall.from")} `),
-			price(cost, 16, player?.goods),
+			price(cost, 16, block ? player?.goods : undefined),
 		),
 	);
 }
@@ -384,7 +418,7 @@ function setting(match: Match, { part, reason }: SettingPart): VNode {
 	return h(
 		"div",
 		{
-			class: "azs-game-place",
+			class: `azs-game-place${match.surcharge ? " azs-research-place" : ""}`,
 			role: "group",
 			"aria-label": t("build.place", { name }),
 		},
@@ -401,6 +435,7 @@ function setting(match: Match, { part, reason }: SettingPart): VNode {
 				]),
 			),
 		),
+		surcharge(match),
 		reason !== null && block !== null
 			? status(block, "error")
 			: status(news ?? block ?? t(`wall.fits.${fits}`), "success"),
@@ -444,7 +479,7 @@ function laying(match: Match, work: LineWork): VNode {
 	return h(
 		"div",
 		{
-			class: "azs-game-place",
+			class: `azs-game-place${match.surcharge ? " azs-research-place" : ""}`,
 			role: "group",
 			"aria-label": t("build.place", { name }),
 		},
@@ -459,6 +494,7 @@ function laying(match: Match, work: LineWork): VNode {
 				...asked.map((good) => icon(GOOD_ICONS[good], 22)),
 			),
 		),
+		surcharge(match),
 		status(
 			block ?? praise,
 			plan !== null && block !== null
@@ -580,7 +616,7 @@ function placing(match: Match, kind: StandingKind): VNode {
 	return h(
 		"div",
 		{
-			class: "azs-game-place",
+			class: `azs-game-place${match.surcharge ? " azs-research-place" : ""}`,
 			role: "group",
 			"aria-label": t("build.place", { name }),
 		},
@@ -594,6 +630,7 @@ function placing(match: Match, kind: StandingKind): VNode {
 				price(match.definition(kind).cost, 22),
 			),
 		),
+		surcharge(match),
 		isBlocked
 			? status(block, "error")
 			: isKnown

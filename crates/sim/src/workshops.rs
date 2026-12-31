@@ -232,15 +232,29 @@ impl Sim {
 
     /// What lies in a workshop goes back to the store before it is torn down.
     pub(crate) fn clear_out(&mut self, building: &Building) {
-        for (ware, amount) in contents(building) {
+        for (ware, amount) in self.contents(building) {
             self.put_in(building.owner, ware, amount);
         }
+        self.drop_staple(building.id);
     }
 
     pub(crate) fn write_off(&mut self, building: &Building) {
-        for (ware, amount) in contents(building) {
+        for (ware, amount) in self.contents(building) {
             self.trade.stores[building.owner].lost[ware as usize] += amount;
         }
+        self.drop_staple(building.id);
+    }
+
+    /// What lies in a workshop or before a landing.
+    fn contents(&self, building: &Building) -> Vec<(Ware, i32)> {
+        let recipe = building.recipe();
+        let input = recipe.and_then(|recipe| recipe.input);
+        let inside = [
+            input.map(|(ware, _)| (ware, building.supply)),
+            recipe.map(|recipe| (recipe.output, building.ready)),
+        ];
+        let all = inside.into_iter().chain(self.piled(building)).flatten();
+        all.filter(|(_, amount)| *amount > 0).collect()
     }
 
     /// Tools or arms. What was made before goes to the store.
@@ -260,16 +274,4 @@ impl Sim {
         }
         Ok(())
     }
-}
-
-fn contents(building: &Building) -> impl Iterator<Item = (Ware, i32)> + use<> {
-    let recipe = building.recipe();
-    let input = recipe.and_then(|recipe| recipe.input);
-    [
-        input.map(|(ware, _)| (ware, building.supply)),
-        recipe.map(|recipe| (recipe.output, building.ready)),
-    ]
-    .into_iter()
-    .flatten()
-    .filter(|(_, amount)| *amount > 0)
 }

@@ -19,7 +19,7 @@
 		"lint": "biome check .",
 		"format": "biome check --write .",
 		"lint:sim": "cargo clippy --workspace --all-targets -- -D warnings",
-		"format:sim": "cargo fmt --all",
+		"format:sim": "node scripts/format-sim.mjs",
 		"bench": "node benchmarks/run/start.mjs laptop",
 		"bench:page": "vite --config benchmarks/vite.config.ts",
 		"bench:report": "node benchmarks/run/start.mjs make-report",

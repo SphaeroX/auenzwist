@@ -148,7 +148,7 @@ impl Sim {
         .find(|reason| troubles.contains(reason))
         .unwrap_or(if new == 0 {
             Reason::NothingToBuild
-        } else if self.can_pay(player, &cost) {
+        } else if self.bill(player, &cost).is_some() {
             Reason::Ok
         } else {
             Reason::NotEnoughGoods
@@ -251,12 +251,16 @@ impl Sim {
             return Err(plan.reason);
         }
         let line = LineKind::from_id(line).ok_or(Reason::UnknownTarget)?;
-        self.pay(player, &plan.cost);
+        let bill = self
+            .bill(player, &plan.cost)
+            .ok_or(Reason::NotEnoughGoods)?;
+        let share = line.data().cost;
         let new = plan.tiles.into_iter().filter(|(_, s)| *s == Spot::New);
         let tiles: Vec<u32> = new.map(|(tile, _)| tile).collect();
         self.clear_rubble(&tiles.iter().map(|&tile| tile as usize).collect::<Vec<_>>());
         if line != LineKind::Way {
-            self.lay_walls(player, line, &tiles);
+            let pieces = self.lay_walls(player, line, &tiles);
+            self.settle(player, &bill, &pieces, &share);
             return Ok(());
         }
         let stretch = Stretch {
@@ -266,6 +270,7 @@ impl Sim {
             tiles,
             begun: self.tick,
         };
+        self.settle(player, &bill, &[stretch.id], &plan.cost);
         self.stretches.push(stretch);
         self.lines_revision += 1;
         self.ways_changed();
@@ -280,14 +285,14 @@ impl Sim {
         }
         let stretch = self.stretches.remove(at);
         let is_finished = stretch.is_finished(self.tick);
-        let percent = if is_finished {
-            DEMOLISH_REFUND_PERCENT
-        } else {
-            100
-        };
         let count = stretch.tiles.len() as i32;
-        let share = stretch.line.data().cost;
-        self.receive(player, &share.map(|amount| amount * count * percent / 100));
+        let cost = stretch.line.data().cost.map(|amount| amount * count);
+        let refund = if is_finished {
+            cost.map(|amount| amount * DEMOLISH_REFUND_PERCENT / 100)
+        } else {
+            self.refund_of(id, &cost)
+        };
+        self.receive(player, &refund);
         self.lines_revision += 1;
         if is_finished {
             self.ways_changed();

@@ -105,6 +105,8 @@ Je Eintrag: Weg, Stufe, Alternative (`Option<Advance>`), Münzen, Takte. Vorauss
 - Abriss gibt den Stapel zurück, Zerstörung verliert ihn (zählt in `Stores::lost`).
 - Orakel: Holz 100, Rest 0, eine Ware: im selben Takt legen zwei Flöße mit je 20 ab, nach 300 Takten kommen 32 Münzen, ohne die Stufe 16. Lager + Stapel + an Bord + verkauft bleibt gleich.
 
+- **Genauer in Schritt 5, vom Agenten entschieden (Auftrag vom 2026-12-25):** Zwei Waren haben je ein Floß, eine Ware hat beide. Wählt man die erste ab, rückt die zweite mit ihrem Stapel nach. Was über 30 Stück liegt, wenn eine zweite Ware dazukommt, geht zurück ins Lager. Eine neue zweite Ware löst die gewöhnliche Ladepause aus. Flöße warten, solange der Stapel noch wächst.
+
 **H3a Zollrecht.** *Eine Anlegestelle verdient ohne Ware, muss aber besetzt und frei von Feinden sein.*
 - Alle 45 s kommt ein fremder Kaufmann zur ältesten fertigen, besetzten Anlegestelle und zahlt beim Vorbeikommen **8 Münzen**. Er kommt abwechselnd mit dem Floß (bis 16 Felder oberhalb, treibt weiter) und mit dem Karren (vom nächsten Markt der Karte auf dem kürzesten Weg). Fehlt Strömung oder Weg, kommt immer die andere Art, fehlt beides, niemand. Er gehört keinem Haus und lässt sich nicht angreifen.
 - Er kommt nicht, solange ein feindlicher Trupp ab 4 Mann höchstens 5 Felder entfernt steht oder niemand dort arbeitet. Je Haus zählt nur eine Anlegestelle.
@@ -267,6 +269,7 @@ Ohne eigenen Befehl wirken F1, K1, K2, K3a, K3b, K5a, K5b und H3a. Befehle mit S
 ### 6.3 Exporte und TypeScript
 
 - `sim_new_research(seed, level, size, seats, house, foe)` neben `sim_new_houses`; `sim_research_definitions()` und `sim_research()` (Stand des Spielers, Gründe je Stufe, Zustände der Stufen). Keine neuen Spalten in vorhandenen Puffern (`layout.rs`, `trade_layout.rs` legen die Länge fest); Definitionen der neuen Gebäude stehen im eigenen Puffer (`sim_research_definitions`), nicht in `works_definition_words`; die Zahl der Arten steht im Kopf, das Feldlager kommt erst mit K4 dazu. `sim_has_research()` nennt die Marke.
+- **Berichtigt in Schritt 5:** Vormerke, Schalter, Stapel und Münzanteile stehen im eigenen Puffer `sim_trade_rights`, nicht in `sim_research`, dessen Länge Tests festlegen. Im Zustand ist es das Feld `tradeRights` neben `research`.
 - `client.start({ ..., research?: boolean })`, Vorgabe aus. Nur die Startseite schaltet ein.
 - Zustand mit optionalem Feld `research` wie `rights`. Die Stufen des Gegners stehen erst nach dem Ende darin.
 - Neue Gebäude, Linien und Mauerteile in eigene Listen (`RESEARCH_BUILDINGS`, `RESEARCH_LINES`, `RESEARCH_WALL_PARTS`) hinter den alten.
