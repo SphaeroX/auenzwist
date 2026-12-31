@@ -48,7 +48,13 @@ describe("switch and volume of the music", () => {
 		stored.set("auenzwist.sound", '{"on":false,"volume":15}');
 		const sound = new SoundSettings(storage);
 		expect([sound.isOn, sound.volume]).toEqual([false, 15]);
-		expect([sound.isMusicOn, sound.musicVolume]).toEqual([true, 40]);
+		// Whoever had turned the sound off does not want to hear music all at once.
+		expect([sound.isMusicOn, sound.musicVolume]).toEqual([false, 40]);
+		sound.toggle();
+		expect(new SoundSettings(storage).isMusicOn).toBe(false);
+
+		stored.set("auenzwist.sound", '{"on":true,"volume":15}');
+		expect(new SoundSettings(storage).isMusicOn).toBe(true);
 	});
 
 	it("survive nonsense", () => {

@@ -110,7 +110,11 @@ test("calm music sounds, softer in a halted match, without the battle", async ({
 	page,
 }) => {
 	test.setTimeout(240_000);
-	const problems = await listenIn(page, { on: false, musicVolume: 100 });
+	const problems = await listenIn(page, {
+		on: false,
+		music: true,
+		musicVolume: 100,
+	});
 	await page.goto("/?seed=5");
 	await startMatch(page);
 	await wake(page);
@@ -146,7 +150,7 @@ test("calm music sounds, softer in a halted match, without the battle", async ({
 test("an announced march brings the drum", async ({ page }) => {
 	test.setTimeout(240_000);
 	const save = await announcedMarch();
-	const problems = await listenIn(page, { on: false });
+	const problems = await listenIn(page, { on: false, music: true });
 	await goOnFrom(page, save);
 	await page.goto("/?seed=48213");
 	await startMatch(page);

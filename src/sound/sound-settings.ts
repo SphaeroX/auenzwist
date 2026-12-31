@@ -24,8 +24,9 @@ export class SoundSettings {
 		try {
 			const stored = JSON.parse(storage?.getItem(STORAGE) ?? "null");
 			this.isOn = stored?.on !== false;
-			this.isMusicOn = stored?.music !== false;
-			// Entries from before the music only have the first two.
+			// Entries from before the music only have the first two. Who had silenced the game
+			// shall not suddenly hear music.
+			this.isMusicOn = (stored?.music ?? stored?.on) !== false;
 			const { volume, musicVolume } = stored ?? {};
 			if (typeof volume === "number") this.volume = limited(volume);
 			if (typeof musicVolume === "number") {
