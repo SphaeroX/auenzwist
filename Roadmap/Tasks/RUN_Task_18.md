@@ -35,14 +35,20 @@ Spieler prägen jede Partie durch wenige, spürbare Entscheidungen.
 
 ## Umsetzungsschritte
 
-1. Fehlende Ansichten für den Computer im Artefakt der Kern-Screens ergänzen und vom Nutzer abnehmen lassen, bevor sie umgesetzt werden (`Roadmap/AGENTS.md`, Abschnitt 6): Bauten und Bedienung der Stufen aus `SCREENS.md` 3.1, soweit abgenommene Muster sie nicht abdecken, etwa Preise vormerken (Marktordnung), Fallgatter schließen, Wassergraben ziehen, Zwinger, Hurden, Bergfried, Vorwerk, Feldlager, mit Münzen bezahlen (Wechselstube), Trupps anwerben (Soldverträge), Markttag ausrufen.
-2. Forschung als Datendatei mit Voraussetzungen anlegen.
-3. Schreibstube und Forschungsdauer umsetzen.
-4. Vorteile zentral auf Spielwerte anwenden.
-5. Neue Bauten, Befehle und Truppenverhalten der Stufen umsetzen, nicht nur Werte ändern.
-6. Forschungsfenster mit klarer Vorschau bauen.
-7. KI-Auswahl und die Zeile "Erforschte Stufen" in der Auswertung ergänzen.
-8. Balanceläufe erweitern.
+**Research vorab:** abgeschlossen am 2026-12-31, verbindlicher Bauplan in [docs/research/Task_18-research.md](../../docs/research/Task_18-research.md). Regeln je Stufe in Abschnitt 5, Dateien und neue Tests je Schritt in Abschnitt 12. Jeder Schritt endet grün und mit aktueller Doku. Hochgeladen wird erst, wenn alle Stufen wirken.
+
+- [x] 1. Fehlende Tafeln für den Computer ergänzen (Bedienung der Stufen, neue Bauten), `SCREENS.md` 3 und `CONTROLS.md` anpassen. Freigabe durch den Agenten, so gekennzeichnet.
+- [ ] 2. Kern: Marke in `Setup`, Forschungsblock im Spielstand, Datentabelle, Schreibstube, Befehl `RESEARCH`, Sperre der Schmiede.
+- [ ] 3. Computer, Grundform: Schreibstube und Schmiedekunst; Partiedauer und Siegquoten messen.
+- [ ] 4. Oberfläche: Start mit Forschung, Fenster (Z8), Taste N, Bauleiste, Einführung, "Erforschte Stufen", Modell der Schreibstube.
+- [ ] 5. Handel I: Marktordnung, Wechselstube, Stapelplatz.
+- [ ] 6. Krieg I: Marschordnung, Lanzenangriff und Spießwall.
+- [ ] 7. Festung I: Bauhütte, Fallgatter, Wassergraben.
+- [ ] 8. Handel II: Soldverträge, Zollrecht, Geleitrecht, Markttag.
+- [ ] 9. Krieg II: Einschließung, Rüstmeister, Feldlager.
+- [ ] 10. Festung II: Hurden, Zwinger, Vorwerk, Bergfried.
+- [ ] 11. Computer wählt und nutzt die Wege seines Hauses und kommt mit allen fremden Stufen zurecht.
+- [ ] 12. Balance nach Messplan (Abschnitt 11), Werte festlegen, Screenshots vergleichen, ganze Suite, Doku, Task_19 anpassen.
 
 ## Tests
 
@@ -52,7 +58,18 @@ Alle Tests dieses Tasks werden permanent in `tests/` im Hauptverzeichnis des Pro
 - Vorteile wirken genau einmal.
 - Was eine Stufe freischaltet, ist vorher gesperrt und danach nutzbar.
 - Bei offenem Forschungsfenster laufen die Takte weiter.
-- Speichern und Laden erhält den Forschungsstand.
+- Speichern und Laden erhält den Forschungsstand, auch mitten in einer Forschung und mitten in der Wirkung jeder Stufe. `prove` nimmt den Stand an.
+- Partien ohne Forschung und alte Spielstände laufen wortgleich wie vorher.
+- Verkauf, Floß, Karren und Markttag bringen immer weniger als der kleinste Kaufpreis, die Wechselstube kostet nie weniger.
+- Jeder Markt und jede Burg bleibt trotz Graben, Zwinger und Vorwerk für beide Seiten erreichbar.
+- Jede Partie endet, auch mit einer Besatzung im Bergfried. Eine Burg mit 0 Lebenspunkten und Besatzung wird weiter angegriffen.
+- Bauen mit Münzen und sofort Abbrechen stellt Waren und Münzen genau wieder her.
+- Das Fallgatter verletzt im Burgfrieden niemanden.
+- Der Computer spart nie auf eine gesperrte Schmiede.
+- Die Auswertung passt bei 1280 x 720 auch mit "Erforschte Stufen" ohne Rollen.
+- Nativ und WebAssembly stimmen in einer Partie mit Forschung überein.
+
+Orakel mit Zahlen je Stufe: Bauplan, Abschnitt 5. Bestehende Tests bleiben unverändert (Abschnitt 14).
 
 ## Akzeptanzkriterien
 
@@ -66,6 +83,16 @@ Der Task gilt erst als fertig, wenn alle Punkte erfüllt und durch Tests oder ei
 
 - Entschieden (Nutzer, 2026-12-23): drei Wege, je fünf Stufen, Wahl auf Stufe 3 und 5, Partie läuft weiter.
 - Namen und Wirkungen der Stufen, eine Forschung zugleich und M über der Forschung sind mit dem Gesamtentwurf abgenommen, aber nicht einzeln besprochen. Kosten und Dauern sind Startwerte. Muss eine Wirkung geändert werden, den Nutzer fragen.
+- **Vom Agenten entschieden (Auftrag vom 2026-12-25), nicht vom Nutzer abgenommen:** der ganze Bauplan. Namen und Texte aus `SCREENS.md` 3.1 bleiben wörtlich, eine Zeile "So geht es" ergänzt sie. Kosten 40/70/110/150/200 Münzen, Dauern 1:00 bis 3:00, weil 1100 Münzen je Weg das übliche Einkommen übersteigen.
+- **Offen für den Nutzer** (Einzelheiten im Bauplan, Abschnitt 13; der Bau wartet nicht, im Abschlussbericht nennen):
+  1. Zollrecht: zahlen neutrale Kaufleute statt fast nur des Gegners?
+  2. Geleitrecht: führt es Karren über Land ein?
+  3. Marschordnung, Rüstmeister, Hurden: Der Kern ist heute schon frei. Darüber hinausgehen (Plan) oder die freie Wirkung sperren?
+  4. Zwinger: Nur eigene Leute steigen hinüber.
+  5. Bergfried: "Tor gefallen" heißt Burg bei 0 Lebenspunkten, ein Burgtor zum Einreißen gibt es nicht.
+  6. Schmiedekunst sperrt auch Schildknechte und Ritter zu Pferd.
+  7. Kosten und Dauern etwa halbiert.
+- **Nur mit Freigabe, nicht nötig:** `KEY_IDS` auf 31 Einträge, eine Zeile in `tests/support/state.ts`, Forschung in jeder Partie (8 Rust-Tests).
 
 ## Notizen zu diesem Task
 
@@ -79,13 +106,24 @@ Der Task gilt erst als fertig, wenn alle Punkte erfüllt und durch Tests oder ei
   - **Computer:** Er kämpft jetzt auch um Märkte und behält dafür 4 bereite Trupps daheim (`claims.rs`). Stufen, die Heer oder Mauern stärken, auch mit `rights_balance.rs` messen.
   - **Freie Bewohner sind im Probespiel der Engpass,** nicht Waren. Eine Schreibstube, die Leute bindet, verschärft das.
 
+- **Aus der Erkundung (2026-12-31):**
+  - **Forschung nur mit Marke:** Die Startseite schaltet sie ein, alte Tests und Spielstände laufen ohne. Eigenes Feld in `Sim`, nicht in `Lineup`. `FORMAT` bleibt 1.
+  - **Neue Gebäudeart:** `Memory.rests` (`steward.rs`) auf 22 Arten fest lassen, sonst sind alte Spielstände unlesbar.
+  - **`Kind::ALL` nicht erweitern:** Neue Arten in eine zweite Liste, sonst fallen `land_size`, `town` und `trade_layout` (in einer Kopie nachgewiesen).
+  - **Gegenprüfung des Bauplans:** Was falsch war, steht dort in Abschnitt 16. Vor F2, F4, F5a, H1, H4 und K4 lesen.
+  - **Schreiber bekommen während einer Forschung Vorrang,** sonst arbeitet dort nie jemand.
+  - **Schmiede:** `for_answer` und `missing_for_answer` anpassen, sonst rüstet der Computer nicht. Ganz ohne Schmiede dauern Partien auf "schwer" im Median 49 statt 37 Minuten.
+  - **Grenze des 60-%-Vergleichs:** Der Computer nutzt Zwinger, Hurden, Bergfried, Vorwerk, Rüstmeister und Einschließung nicht. Sie werden in festen Szenen geprüft und so berichtet.
+  - **Umgebung:** Playwright findet seinen Browser nicht (1260 gesucht, 1259 da). Ohne Download läuft nur `E2E_CHANNEL=chrome` mit `--project=chromium`. `scripts/build-sim.mjs` scheitert bei gesetztem `CARGO_TARGET_DIR`.
+  - `docs/media/social-preview.jpg` gehört einer anderen Sitzung, nicht anfassen.
+
 Taskspezifische Informationen während der Arbeit hier festhalten. Taskübergreifendes gehört in `Roadmap/README.md`.
 
 ## Abschluss-Checkliste
 
 Reihenfolge und Details stehen in `AGENTS.md`, Abschnitt "Abschluss- und Archivierungs-Workflow".
 
-- [ ] Falls vorhanden: "Research vorab" abgeschlossen und verlinkt
+- [x] Falls vorhanden: "Research vorab" abgeschlossen und verlinkt
 - [ ] Alle Akzeptanzkriterien erfüllt, Tests liegen permanent in `tests/` und laufen grün
 - [ ] Abschnitt "Erkenntnisse für Folge-Agenten" unten ausgefüllt
 - [ ] Folge-Tasks und `Roadmap/README.md` geprüft und bei Bedarf angepasst

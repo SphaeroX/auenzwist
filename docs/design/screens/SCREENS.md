@@ -37,7 +37,7 @@ Gleiche Teile wie auf dem Handy, Bausteine aus `lib.cjs`. Kopfzeile 57 px, Nachr
 | **DeskTroops** | wie DeskBuilding | Felder aus `CONTROLS.md` 3.4. Formation F, „Halten“ H, „Rückzug“ X, „Mehrere“ V, „Gruppe“. Hilfszeile: „Rechtsklick auf den Boden: bewegen. Angreifen erst nach Ende der Frist.“ |
 | **DeskLetter** | Brief offen unter der Kopfzeile links, keine zweite Meldung, `deskRest` bleibt | wie `CONTROLS.md` 4.5, im Spiel mit Spruch und Hinweis, siehe 21 |
 
-**Menü:** DeskMenu, PhoneMenu und die Fassungen für online stehen mit allen Texten in `CONTROLS.md` 4.6. **Schreibstube gewählt:** PhoneScribe, siehe `CONTROLS.md` 3.3.
+**Menü:** DeskMenu, PhoneMenu und die Fassungen für online stehen mit allen Texten in `CONTROLS.md` 4.6. **Schreibstube gewählt:** PhoneScribe und für den Computer DeskScribe (Abschnitt 23), siehe `CONTROLS.md` 3.3.
 
 Auf dem Desktop dürfen Tafel und Hilfszeile zusammen stehen. Nie gleichzeitig offen: Bauen, Gebäude, Trupp.
 
@@ -77,23 +77,23 @@ Augenblick P. Fenster über der Welt, die Partie läuft weiter **[Annahme]**. Vo
 
 ### 3.1 Stufen [Annahme]
 
-Entschieden ist der Aufbau: drei Zweige mit je fünf Stufen, Wahl auf Stufe 3 und 5. Namen, Wirkungen, Kosten und Dauern sind nur mit dem Gesamtentwurf abgenommen, nicht einzeln besprochen. Kosten und Dauern sind Startwerte.
+Entschieden ist der Aufbau: drei Zweige mit je fünf Stufen, Wahl auf Stufe 3 und 5. Namen, Wirkungen, Kosten und Dauern sind nur mit dem Gesamtentwurf abgenommen, nicht einzeln besprochen. Kosten und Dauern sind Startwerte, seit Task_18 niedriger (vom Agenten entschieden (Auftrag vom 2026-12-25)). `DeskResearch` und `PhoneResearch` zeigen noch die abgenommenen alten Zahlen (60, 120, 200, 300, 420 Münzen); es gelten die Zahlen hier und auf den Tafeln aus Abschnitt 23. Die Zeile „So geht es“ je Stufe steht in `ResearchMarks`.
 
 | Stufe | Kosten | Dauer | Handel | Festungsbau | Kriegskunst |
 |---|---|---|---|---|---|
-| 1 | 60 Münzen | 1:00 | **Marktordnung.** „Merke Preise vor. Der Markt kauft oder verkauft, sobald sie erreicht sind.“ | **Bauhütte.** „Arbeiter bessern beschädigte Mauern und Tore von selbst aus.“ | **Schmiedekunst.** „Du kannst die Schmiede bauen. Sie macht aus Eisen Werkzeug und Waffen.“ |
-| 2 | 120 Münzen | 2:00 | **Stapelplatz.** „Waren lagern an der Anlegestelle und fahren mit dem nächsten Floß.“ | **Fallgatter.** „Du kannst ein Tor sofort schließen, auch wenn Feinde darin stehen.“ | **Marschordnung.** „Mehrere Trupps gehen gleich schnell und kommen gemeinsam an.“ |
-| 3, entweder | 200 Münzen | 3:00 | **Zollrecht.** „Fremde Flöße und Karren zahlen dir Münzen, wenn sie an deiner Anlegestelle vorbeikommen.“ | **Wassergraben.** „Du kannst Gräben ziehen. Leitern und Rammen kommen nicht hinüber.“ | **Lanzenangriff.** „Ritter zu Pferd durchbrechen im Keil eine Linie.“ |
-| 3, oder | 200 Münzen | 3:00 | **Geleitrecht.** „Deine Flöße und Karren fahren auch während einer Fehde unbehelligt.“ | **Zwinger.** „Vor der Mauer darf eine zweite, niedrige stehen. Schützen schießen über sie hinweg.“ | **Spießwall.** „Spießknechte setzen die Spieße ein und halten Reiter auf.“ |
-| 4 | 300 Münzen | 4:00 | **Wechselstube.** „Fehlt dir beim Bauen eine Ware, kannst du sie mit Münzen bezahlen.“ | **Hurden.** „Hölzerne Vorbauten auf der Mauer. Schützen treffen Feinde direkt am Mauerfuß.“ | **Feldlager.** „Trupps sammeln sich im Lager und müssen nicht zur Burg zurück.“ |
-| 5, entweder | 420 Münzen | 5:00 | **Soldverträge.** „Du wirbst Trupps für Münzen an statt aus deinem Volk.“ | **Bergfried.** „Eine Besatzung im Bergfried hält die Marktburg, auch wenn das Tor gefallen ist.“ | **Rüstmeister.** „Pioniere bauen Belagerungsgerät auch mitten im Gefecht.“ |
-| 5, oder | 420 Münzen | 5:00 | **Markttag.** „Du kannst selbst einen Markttag ausrufen, der Händler und Gäste bringt.“ | **Vorwerk.** „Du kannst einen befestigten Turm fern der Burg bauen und besetzen.“ | **Einschließung.** „Umstellst du eine Burg, kommen keine Waren mehr hinein.“ |
+| 1 | 40 Münzen | 1:00 | **Marktordnung.** „Merke Preise vor. Der Markt kauft oder verkauft, sobald sie erreicht sind.“ | **Bauhütte.** „Arbeiter bessern beschädigte Mauern und Tore von selbst aus.“ | **Schmiedekunst.** „Du kannst die Schmiede bauen. Sie macht aus Eisen Werkzeug und Waffen.“ |
+| 2 | 70 Münzen | 1:30 | **Stapelplatz.** „Waren lagern an der Anlegestelle und fahren mit dem nächsten Floß.“ | **Fallgatter.** „Du kannst ein Tor sofort schließen, auch wenn Feinde darin stehen.“ | **Marschordnung.** „Mehrere Trupps gehen gleich schnell und kommen gemeinsam an.“ |
+| 3, entweder | 110 Münzen | 2:00 | **Zollrecht.** „Fremde Flöße und Karren zahlen dir Münzen, wenn sie an deiner Anlegestelle vorbeikommen.“ | **Wassergraben.** „Du kannst Gräben ziehen. Leitern und Rammen kommen nicht hinüber.“ | **Lanzenangriff.** „Ritter zu Pferd durchbrechen im Keil eine Linie.“ |
+| 3, oder | 110 Münzen | 2:00 | **Geleitrecht.** „Deine Flöße und Karren fahren auch während einer Fehde unbehelligt.“ | **Zwinger.** „Vor der Mauer darf eine zweite, niedrige stehen. Schützen schießen über sie hinweg.“ | **Spießwall.** „Spießknechte setzen die Spieße ein und halten Reiter auf.“ |
+| 4 | 150 Münzen | 2:30 | **Wechselstube.** „Fehlt dir beim Bauen eine Ware, kannst du sie mit Münzen bezahlen.“ | **Hurden.** „Hölzerne Vorbauten auf der Mauer. Schützen treffen Feinde direkt am Mauerfuß.“ | **Feldlager.** „Trupps sammeln sich im Lager und müssen nicht zur Burg zurück.“ |
+| 5, entweder | 200 Münzen | 3:00 | **Soldverträge.** „Du wirbst Trupps für Münzen an statt aus deinem Volk.“ | **Bergfried.** „Eine Besatzung im Bergfried hält die Marktburg, auch wenn das Tor gefallen ist.“ | **Rüstmeister.** „Pioniere bauen Belagerungsgerät auch mitten im Gefecht.“ |
+| 5, oder | 200 Münzen | 3:00 | **Markttag.** „Du kannst selbst einen Markttag ausrufen, der Händler und Gäste bringt.“ | **Vorwerk.** „Du kannst einen befestigten Turm fern der Burg bauen und besetzen.“ | **Einschließung.** „Umstellst du eine Burg, kommen keine Waren mehr hinein.“ |
 
-Ein ganzer Weg kostet 1 100 Münzen und 15 Minuten. In einer Partie von 30 bis 45 Minuten schafft man also etwa zwei Wege, nicht alle.
+Ein ganzer Weg kostet 570 Münzen und 10 Minuten. In einer Partie von 30 bis 45 Minuten schafft man also etwa zwei Wege, nicht alle.
 
 ### 3.2 Stand in P
 
-- Erforscht: Marktordnung, Stapelplatz, Bauhütte (zusammen 240 Münzen, 4:00 Minuten; vor 16:20 schon bezahlt).
+- Erforscht: Marktordnung, Stapelplatz, Bauhütte (auf den abgenommenen Tafeln zusammen 240 Münzen und 4:00 Minuten, mit den neuen Zahlen 150 Münzen und 3:30; vor 16:20 schon bezahlt).
 - Als Nächstes möglich: Handel 3 (Zollrecht oder Geleitrecht), Festungsbau 2 (Fallgatter), Kriegskunst 1 (Schmiedekunst). Deshalb ist die Schmiede in der Bauleiste „Noch nicht erforscht“.
 - Alles andere ist gesperrt. Es läuft gerade keine Forschung.
 - Angesehen wird **Zollrecht**.
@@ -108,7 +108,7 @@ Ein ganzer Weg kostet 1 100 Münzen und 15 Minuten. In einer Partie von 30 bis 4
 | Zustände | „Erforscht“ (mit Haken), „Möglich“, „Gesperrt“ (mit Schloss), „Ausgeschlossen“ (durchgestrichener Name), „Läuft, noch 1:40“ |
 | Vorschau: Kopf | „Zollrecht“, „Handel, Stufe 3“ |
 | Vorschau: Wirkung | „Fremde Flöße und Karren zahlen dir Münzen, wenn sie an deiner Anlegestelle vorbeikommen.“ |
-| Vorschau: Preis | „200 Münzen“, „3:00 Minuten“, „Danach bleiben dir 312 Münzen.“ |
+| Vorschau: Preis | „110 Münzen“, „2:00 Minuten“, „Danach bleiben dir 402 Münzen.“ (`DeskResearch` noch mit 200, 3:00 und 312) |
 | Vorschau: Wahl, mit Warnzeichen | „Damit verzichtest du in dieser Partie auf das Geleitrecht.“ |
 | Hauptknopf | „Zollrecht erforschen“ |
 | Kreuz | `aria-label` „Forschung schließen“, Taste N oder Esc |
@@ -119,6 +119,8 @@ Ein ganzer Weg kostet 1 100 Münzen und 15 Minuten. In einer Partie von 30 bis 4
 **Nicht zeigen:** Fortschrittsprozente, Wege-Bilder mit Fabelwesen, Verbindungslinien, die sich kreuzen.
 
 ## 4. Partieende (DeskEnd, PhoneEnd, DeskDefeat, PhoneDefeat)
+
+In Partien mit Forschung steht „Erforschte Stufen“ an der Stelle von „Gebäude am Ende“ (`DeskEndResearch`, Abschnitt 23, vom Agenten entschieden (Auftrag vom 2026-12-25)).
 
 Festes Fenster mit Abdunklung (`veil`). Task 17: beide Siegwege und die Niederlage enden richtig. Knapp und ehrlich heißt: ein Satz zum Grund, fünf Zahlen für beide Häuser, drei Zeitpunkte, ein Satz zu dem, was schlecht lief. Keine Sterne, Ränge, Punkte, Erfahrungswerte, kein Lob ohne Grund, keine Aufforderung zum Teilen.
 
@@ -137,7 +139,7 @@ Festes Fenster mit Abdunklung (`veil`). Task 17: beide Siegwege und die Niederla
 | Überschrift „Was schlecht lief“ | „Ohne Brot sank die Stimmung auf 41 %, und neun Bewohner zogen fort.“ | „Am Westtor stand kein Trupp, als der Angriff begann.“ |
 | Knöpfe | „Noch eine Partie“ (Hauptknopf), „Zur Startseite“ | ebenso |
 
-- Alle Zahlen hier sind Beispielwerte **[Annahme]**. Geprüft ist nur, dass Zeiten zur Jahreszeit und Münzen zu den Forschungskosten passen (S: 1 240 und 740 Münzen, N: 620 und 1 280 Münzen für Forschung).
+- Alle Zahlen hier sind Beispielwerte **[Annahme]**. Geprüft ist nur, dass Zeiten zur Jahreszeit und Münzen zu den Forschungskosten passen (S: 1 240 und 740 Münzen, N: 620 und 1 280 Münzen für Forschung). Das gilt für die ersten Kosten; mit denen aus 3.1 (Task_18) wären es bei S 700 und 410, bei N 370 und 680 Münzen.
 - „Was schlecht lief“ kommt aus gezählten Ereignissen (leeres Lager, unbesetztes Tor, verlorene Trupps), nicht aus freier Bewertung. Gibt es nichts, entfällt der Abschnitt **[Annahme]**.
 - „Noch eine Partie“ nimmt dieselben Einstellungen und eine neue Karte **[Annahme]**.
 - Anderer Siegweg (nicht gezeigt): „Du hast die Marktburg von Sturmhut erobert.“
@@ -944,3 +946,52 @@ Meldungen, je einmal beim Wechsel:
 | „Einfach“ | „Für schwache Grafikkarten. Weniger Bildpunkte und Einzelheiten.“ |
 | „Mittel“ | „Alle Einzelheiten und ein schärferes Bild.“ |
 | „Hoch“ | „Weiche Schatten und das schärfste Bild. Für starke Grafikkarten.“ |
+
+## 23. Forschung im Spiel (Task_18)
+
+**Vom Agenten entschieden (Auftrag vom 2026-12-25), nicht vom Nutzer abgenommen.** 21 Tafeln, nur Computer, geprüft bei 1280 x 720 und 1440 x 900 (`ResearchMarks` nur in 1440 breit). Gezeichnet, noch nicht umgesetzt. Regeln und Zahlen stammen aus `docs/research/Task_18-research.md`; ändert die Balance sie, gilt der Bauplan. Vorräte und Uhrzeiten auf den Tafeln sind Beispiele.
+
+| Bereich | Tafeln |
+|---|---|
+| Schreibstube | `DeskScribe` (gewählt, Forschung läuft), `DeskScribeBuild` (Kachel und Bauplatz, Schmiede gesperrt) |
+| Forschungsfenster | `DeskResearchRun` (läuft), `DeskResearchLocked` (gesperrt), `DeskResearchShut` (ausgeschlossen), `DeskResearchPoor` (zu wenig Münzen), `DeskResearchNone` (keine Schreibstube) |
+| Handel | `DeskPreset` (Marktordnung), `DeskCart` (Geleitrecht und Markttag), `DeskStaple` (Stapelplatz und Zollrecht), `DeskWard` (Wechselstube), `DeskHire` (Soldverträge) |
+| Festungsbau | `DeskPortcullis`, `DeskMoat`, `DeskWard`, `DeskHoard` und `DeskHoardDone` (Hurden), `DeskKeep` (Bergfried), `DeskFort` (Vorwerk) |
+| Kriegskunst | `DeskCamp` (Feldlager) |
+| Auswertung | `DeskEndResearch` |
+| Texte und Zustände | `ResearchMarks` |
+
+Manche Tafeln fassen zwei Stufen zusammen. `DeskCart`, `DeskStaple` und `DeskWard` (Wechselstube und Zwinger) zeigen dabei Stufen, die sich nicht ausschließen. Bauhütte, Marschordnung, Lanzenangriff, Spießwall, Rüstmeister und Einschließung haben keine eigene Bedienung und deshalb nur ihren Text.
+
+### 23.1 Forschungsfenster
+
+- Aufbau wie `DeskResearch`. Neu sind die Zeile „So geht es“ unter der Wirkung und die Preise aus 3.1.
+- **Läuft:** Das Feld ist blau hinterlegt und trägt „Läuft, noch 1:40“ mit Balken. Die Alternative ist sofort „Ausgeschlossen“. In der Vorschau stehen Balken und Schreiber statt des Knopfs. Abbrechen gibt es nicht. Zeile unter dem Titel: „Die Schreibstube arbeitet am Zollrecht, noch 1:40.“
+- **Abgelehnt:** Der Knopf bleibt sichtbar und gesperrt, darüber steht genau ein Grund. Reihenfolge: schon erforscht, ausgeschlossen, frühere Stufe fehlt, keine Schreibstube, Schreibstube arbeitet, Münzen fehlen.
+- **Ohne Schreibstube:** „Du hast noch keine Schreibstube.“ unter dem Titel, dazu „Du brauchst eine Schreibstube.“ und „Sie kostet 40 Holz und 30 Stein.“ Die ersten Stufen bleiben „Möglich“.
+
+### 23.2 Bedienung der Stufen
+
+| Stufe | Ort | Text |
+|---|---|---|
+| Marktordnung | Marktfenster, Spalte „Vormerken“ | „Verkaufen“ mit „ab 6, über 100“, „Kaufen“ mit „bis 36, unter 60“, „Aus“. Daneben „Holz vormerken“: „Kaufen“, „Verkaufen“, „Aus“, „Münzen je 10, ab“ oder „bis“, „Im Lager bleiben“ oder „Im Lager bis“ |
+| Stapelplatz | Anlegestelle | „Waren: Holz und Tuch“, je Ware „Holz bleibt“, „Im Stapel: 20 Holz, 10 Tuch“, „Platz für je 30“, „Zwei Flöße“ |
+| Zollrecht | Anlegestelle | „Zoll: 8 Münzen“, „je Kaufmann“; sonst „Kein Zoll“ mit „niemand am Steg“, „Feinde sind zu nahe“ oder „kein Weg führt vorbei“ |
+| Geleitrecht | Tafel des Markts | „Karren: Tuch“, „Bleibt im Lager“, „fährt in 0:35“, „60 s nach Abfahrt“; „Karren unterwegs“, „Karren wartet“ |
+| Wechselstube | Bauleiste, Zeile der Rubriken | Schalter „Fehlendes mit Münzen bezahlen“, in der Vorschau „dazu 30 Münzen für 16 Stein“ |
+| Soldverträge | Waffenhaus | „Aus deinem Volk“ und „Für Sold anwerben“, 120 Münzen je Trupp, „Sofort bereit, danach 40 s Ruhe“, „Noch 28 Sekunden“ |
+| Markttag | Tafel des Markts | „Markttag ausrufen“ mit „40 Münzen, 20 Nahrung, 60 s“ (Münzen als Zeichen); „Markttag läuft“, „Noch 6:10 Minuten“, „Feinde sind zu nahe“ |
+| Fallgatter | Tafel des Tors | „Fallgatter“, „Schließt sofort“, „Noch 12 Sekunden“, „Darunter ist kein Platz“, „Das Tor ist schon zu“, „Bis zum Ende der Frist herrscht Friede.“ |
+| Wassergraben, Zwinger | Bauleiste „Verteidigung“ | Ziehen wie die Mauer, Preis je 20 m, „Dicht vor deiner Mauer.“ oder „Nur dicht vor deiner Mauer.“ |
+| Hurden | Tafel der Mauer | „Hurden bauen“, „50 Holz, 40 s“ für die ganze Strecke, „Hurden im Bau“, „Hurden stehen“ |
+| Bergfried | Trupp und Marktburg | „In den Bergfried“, „nahe am Burgtor“; „Besatzung im Bergfried“, „Ausrücken“, „Erst die Burg ausbessern“ |
+| Vorwerk, Feldlager | Trupp, zweite Hälfte der Mannstärke | „Vorwerk bauen“, „Lager aufschlagen“, darunter Preis oder Grund; beim Setzen ersetzt die Vorschau die Mannstärke |
+
+Die Schmiede ist die einzige gesperrt gezeigte Kachel. Alle anderen Kacheln und Knöpfe erscheinen erst mit ihrer Stufe.
+
+### 23.3 Schreibstube, Einführung, Auswertung
+
+- **Schreibstube:** „Erforscht neue Künste“, zwei Schreiber, „Zollrecht, noch 1:40“, „2 Schreiber, volles Tempo“. Mit einem Schreiber doppelte Restzeit und „Es fehlt ein Schreiber.“, ohne „Ruht: Niemand schreibt.“, sonst „Keine Forschung läuft“ oder „Alles erforscht“.
+- **Einführung:** nach dem ersten Trupp „Baue eine Schreibstube“, dann „Erforsche die Schmiedekunst“.
+- **Auswertung:** „Erforschte Stufen“ ersetzt „Gebäude am Ende“. Es bleiben sechs Zeilen, ohne Rollen bei 1280 x 720.
+- **Meldungen:** „Das Zollrecht ist erforscht.“, „In der Schreibstube schreibt niemand.“, „Sturmhut hat deine Burg eingeschlossen.“, „Der Weg zu deiner Burg ist wieder frei.“, „Die Besatzung hält den Bergfried.“, „Der Markttag ist vorbei.“

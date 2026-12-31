@@ -14,7 +14,7 @@ Auenzwist ist ein eigenständiges, kostenloses 3D-Aufbau- und Strategiespiel im 
 
 ## Aktueller Status
 
-Stand: 2026-12-31 – Task_01 bis Task_17 erledigt ("Ja alle Tasks weiter abarbeiten am Stück"), die Demo zeigt den Stand von Task_17. Danach Pause auf Wunsch des Nutzers ("nach dem task machen wir Pause"); Task_18 beginnt erst, wenn er es sagt. Offen ist sein Probespiel. Der Quelltext liegt öffentlich unter https://github.com/SphaeroX/auenzwist. Die Spielseite hat der Nutzer am 2026-12-30 als Demo freigegeben ("nach Part 16 erstmal spielbare demo auf github bauen"); Impressum und Datenschutz folgen später von ihm (`docs/deployment.md`). Design-System und Kern-Screens sind abgenommen, die Engine ist Babylon.js. Eine vollständige kleine Partie gegen den Computer läuft lokal (`npm run dev`, Regeln in `docs/demo.md`). Task_04 wurde auf Wunsch des Nutzers ("und 4 abschließen") ohne Veröffentlichung abgeschlossen: Sie ist vorbereitet (`docs/deployment.md`) und liegt jetzt in Task_17, die Abnahme der vorläufigen Ansichten in Task_08, 09, 12 und 17.
+Stand: 2026-12-31 – Task_01 bis Task_17 erledigt ("Ja alle Tasks weiter abarbeiten am Stück"), die Demo zeigt den Stand von Task_17. Task_18 läuft seit dem 31.12.2026 ("Fahre mit task 18 fort"), Bauplan in `docs/research/Task_18-research.md`. Offen ist das Probespiel des Nutzers. Der Quelltext liegt öffentlich unter https://github.com/SphaeroX/auenzwist. Die Spielseite hat der Nutzer am 2026-12-30 als Demo freigegeben ("nach Part 16 erstmal spielbare demo auf github bauen"); Impressum und Datenschutz folgen später von ihm (`docs/deployment.md`). Design-System und Kern-Screens sind abgenommen, die Engine ist Babylon.js. Eine vollständige kleine Partie gegen den Computer läuft lokal (`npm run dev`, Regeln in `docs/demo.md`). Task_04 wurde auf Wunsch des Nutzers ("und 4 abschließen") ohne Veröffentlichung abgeschlossen: Sie ist vorbereitet (`docs/deployment.md`) und liegt jetzt in Task_17, die Abnahme der vorläufigen Ansichten in Task_08, 09, 12 und 17.
 
 **Auftrag des Nutzers vom 2026-12-24, im Wortlaut:** "Fahre selbständig immer weiter fort bis ich stop sage oder die erste brauche Demo zum spielen gibt" (mit "brauche" ist vermutlich "brauchbare" gemeint). Die Grenzen aus der Root-`AGENTS.md` gelten weiter, auch für Veröffentlichung und neue Laufzeit-Abhängigkeiten.
 
@@ -41,8 +41,8 @@ Stand: 2026-12-31 – Task_01 bis Task_17 erledigt ("Ja alle Tasks weiter abarbe
 | 14 | Belagerung (Research) | erledigt |
 | 15 | KI-Wirtschaft (Research) | erledigt |
 | 16 | KI-Kriegsführung und vier Häuser (Research) | erledigt |
-| 17 | Vollständige Partie gegen die KI | läuft |
-| 18 | Forschungswege | offen |
+| 17 | Vollständige Partie gegen die KI | erledigt |
+| 18 | Forschungswege | läuft |
 | 19 | Jahreszeiten und Ereignisse | offen |
 | 20 | Gerüchte und Adelshäuser | offen |
 | 21 | Wehre und Fluten | offen |

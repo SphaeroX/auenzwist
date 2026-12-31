@@ -239,6 +239,7 @@ Esc und Rücktaste folgen dieser Reihenfolge, je Druck ein Schritt: 1. Erklärun
 - Eingabe auf einer Stufe beginnt nichts, sie springt nur zum Knopf der Vorschau. Erst Eingabe auf diesem Knopf gibt Münzen aus. So kostet kein einzelner Tastendruck etwas.
 - Tab-Reihenfolge am Desktop: Wege, Knopf der Vorschau, Kreuz, danach die Kopfzeile mit Vorräten, „Pause“ und „Menü“, dann wieder die Wege. Auf dem Handy: Reiter der Wege (ein Halt), Stufen (ein Halt), Erklärung (scrollt), Knopf, „Pause“, Kreuz. Gesperrte Stufen bleiben erreichbar und nennen den Grund.
 - P, M, Komma und Punkt wirken weiter, damit du beim Lesen anhalten kannst. Auf dem Handy steht dafür „Pause“ im Kopf des Fensters. N, Esc, Rücktaste oder das Kreuz schließen.
+- **Seit Task_18, vom Agenten entschieden (Auftrag vom 2026-12-25):** Läuft eine Forschung, hat die Vorschau keinen Knopf; Eingabe auf einer Stufe lässt den Fokus dann dort. Gesperrte Knöpfe bleiben mit Tab erreichbar (`aria-disabled`) und nennen den Grund. Sind Partieende (Z9) oder ein Fenster (Z7) offen, öffnet N nichts. Tafeln `DeskResearch*`.
 
 **Partieende (Z9):**
 
@@ -277,7 +278,7 @@ Esc und Rücktaste folgen dieser Reihenfolge, je Druck ein Schritt: 1. Erklärun
 - **Zurücksetzen:** Der Knopf neben einer geänderten Taste stellt den Standard her, aber nur, wenn dieser frei ist. „Alle zurücksetzen“ fragt nicht nach, dafür lässt es sich bis zur nächsten Änderung oder bis zum Schließen widerrufen.
 - **„Tastenkürzel aus“:** Alle änderbaren Tasten ruhen, die festen wirken weiter. Tastenzeichen und `aria-keyshortcuts` verschwinden überall, außer Esc und Eingabe. Die Zeilen sind gesperrt, eigene Tasten bleiben gespeichert.
 - **Beschriftung:** Tastenzeichen, Erklärungen und Hilfstexte zeigen immer die gewählte Taste. Kennt der Browser das Tastaturlayout, zeigt er dessen Zeichen, sonst gilt die deutsche Beschriftung.
-- **Neue Aktionen späterer Tasks:** Ist ihre Standardtaste durch eine eigene Wahl belegt, behält die Wahl Vorrang und die neue Aktion steht auf „Keine“. „Forschung“ (N) kommt mit Task_18 in die Spalte „Partie“.
+- **Neue Aktionen späterer Tasks:** Ist ihre Standardtaste durch eine eigene Wahl belegt, behält die Wahl Vorrang und die neue Aktion steht auf „Keine“. „Forschung öffnen“ (N) kommt mit Task_18 in die Spalte „Partie“; die übrigen Bedienungen der Stufen haben keine eigene Taste.
 - **Tastaturweg:** Fokus zuerst auf der Überschrift, dann Schalter, Zeilen spaltenweise (nach einer geänderten Zeile ihr Zurücksetzen), „Alle zurücksetzen“, „Fertig“. Gesperrte Zeilen bleiben erreichbar. Nach dem Aufnehmen bleibt der Fokus auf der Zeile, nach dem Zurücksetzen ebenso.
 - **Reiter (Task_17):** „Tasten“, „Ton“, „Grafik“ sind ein einzelner Tab-Halt nach der Überschrift. Pfeil links und rechts wechseln sofort. Eine laufende Aufnahme endet dabei ohne Änderung. Die Stufen der Grafik sind ebenfalls ein Halt, Pfeiltasten wählen.
 
@@ -331,6 +332,8 @@ Bei „Mehrere“ steht über den Knöpfen: „Rahmen ziehen oder Trupps antippe
 | 8 | Kreuz, `aria-label` „Bauen schließen“ | nie |
 
 Weitere Gebäude folgen in ihrer Kategorie, etwa die Schreibstube. Ein Pfeil rechts neben den Kacheln (`aria-label` „Weitere Gebäude zeigen“) zeigt, dass es weitergeht, und blättert; die Kategorie führt ohne Wischen hin. Mögliche Gründe: „Es fehlen [Menge] [Ware]“, „Noch nicht erforscht“, „Davon gibt es nur eine“ (Marktburg).
+
+**Forschung am Computer, vom Agenten entschieden (Auftrag vom 2026-12-25).** Tafeln `DeskScribeBuild`, `DeskMoat`, `DeskWard`. Die Schreibstube steht in „Handwerk“, nur in Partien mit Forschung. Wassergraben und Zwinger stehen nach ihrer Stufe in „Verteidigung“ hinter dem Nebentor und werden gezogen wie die Mauer (Z3). Nach der Wechselstube steht rechts in der Zeile der Rubriken der Schalter „Fehlendes mit Münzen bezahlen“ (`aria-pressed`, anfangs aus); er folgt im Fokus auf die Rubriken. Ist er an, nennt die Vorschau den Aufpreis.
 
 **Schritt 2, Vorschau (Z2):** ersetzt die Kacheln in derselben Zone. Beim Öffnen hält die Kamera die ganze Vorschau samt Grundfläche zwischen Kopfband und Zone, auch bei 300 px Höhe.
 
@@ -391,6 +394,18 @@ Gründe für „bauen“: „Die Mühle braucht fließendes Wasser.“ / „Hier
 Vorrang hat bewusst nur zwei Stufen. Rückfrage nach „Abreißen“ (Z7): „Wassermühle abreißen? Ohne Mühle wird kein Korn gemahlen. Du erhältst 40 Holz und 20 Stein zurück.“ Knöpfe „Mühle abreißen“ und „Mühle behalten“, Fokus auf „Mühle behalten“. **Achtung:** In Abschnitt 4 gibt es nur eine Mühle, der Satz stimmt also.
 
 **Schreibstube (Tafel `PhoneScribe`):** An Stelle von Feld 2 steht der Hauptknopf „Forschung“. Unter dem Namen steht „Keine Forschung läuft“. Arbeiter „2 von 2“, „voll besetzt“ **[Annahme]**; der eine fehlende Arbeiter bleibt der in der Mühle.
+
+**Schreibstube und Stufen am Computer, vom Agenten entschieden (Auftrag vom 2026-12-25).** Tafeln und Texte in `SCREENS.md` 23.
+
+- **Schreibstube (`DeskScribe`):** oben Name, Schreiber, „Vorrang“, „Abreißen“, Kreuz; unten der Stand mit Balken und der Hauptknopf „Forschung“ (N).
+- **Handlung einer Stufe:** Knopf, darunter Preis oder Grund. Gesperrt bleibt er mit Tab erreichbar (`aria-disabled`), der Grund steht auch im `aria-label`.
+- **Tor (`DeskPortcullis`):** zweite Zeile mit Torstellung und „Fallgatter“. Es wirkt sofort und ohne Rückfrage und stellt das Tor auf „Zu“. Im Burgfrieden ist es gesperrt, solange Feinde darunter stehen.
+- **Mauer (`DeskHoard`):** „Hurden bauen“ gilt für die ganze gewählte Strecke, Preis und Dauer sind die Summe der noch fehlenden Stücke.
+- **Marktburg (`DeskKeep`):** Besatzung und „Ausrücken“; kein „Abreißen“, kein „Vorrang“.
+- **Feldlager (`DeskCamp`):** Zustand, Verwundete, „Abreißen“. Rückzug (X) führt in das nähere von Lager und Burg.
+- **Anlegestelle (`DeskStaple`):** Mit dem Stapelplatz sind bis zu zwei Waren gewählt; eine dritte ersetzt die zuerst gewählte. Jede hat ihren eigenen Rest. „Karte“ und „Burg“ stehen über der breiten Tafel.
+- **Markt (`DeskCart`):** Ist das Marktfenster geschlossen, zeigt die Tafel „Markt öffnen“, „Markttag ausrufen“ und den Karren.
+- **Waffenhaus (`DeskHire`):** „Aus deinem Volk“ und „Für Sold anwerben“ wechseln die Auswahl. Ein Klick wirbt sofort an.
 
 Zustände von Feld 2: „Im Bau, noch 0:40“ / „Steht still: kein Korn“ / „Steht still: Lager voll“ / „Beschädigt“.
 
@@ -496,6 +511,8 @@ Bewegen und Angreifen haben keinen Knopf, weil Antippen der Grundbefehl ist. Bis
 
 **Kampfgeräusche, vom Agenten entschieden (Auftrag vom 2026-12-25).** Tafel `DeskSettingsSound`: ein Schalter im Kopf der Einstellungen, an ist Standard, daneben ein Regler für die Lautstärke (0 bis 100 in Fünferschritten, zuerst 50, gesperrt bei ausgeschaltetem Ton), keine Taste. Sonst gleicht das Fenster `DeskSettings`.
 
+**Aufträge der Stufen, vom Agenten entschieden (Auftrag vom 2026-12-25).** Tafeln `DeskFort`, `ResearchMarks`. Rechts in der Mannstärke stehen bei Trupps zu Fuß „In den Bergfried“, „Vorwerk bauen“ und „Lager aufschlagen“, je nach Forschung, ohne eigene Taste. Vorwerk und Lager öffnen eine Vorschau an Stelle der Mannstärke: Linksklick oder Pfeiltasten setzen, Eingabe baut, Esc bricht ab. „In den Bergfried“ wirkt sofort.
+
 Moralstufen **[Annahme]**: ab 70 % „standhaft“, 40 bis 69 % „unruhig“, 20 bis 39 % „wankt“, darunter „flieht“.
 
 ### 3.5 Desktop
@@ -540,6 +557,8 @@ Gleiche Zustände, gleiche Texte, andere Verteilung. Maße für 1440 x 900.
 - **Preis und Richtung:** „hoch, fällt“ (nach Käufen), „niedrig, steigt“ (nach Verkäufen), sonst „üblich“. Pfeil und Wort sagen dasselbe, ohne Farbe.
 - **Gesperrt:** Der Knopf bleibt mit Tab erreichbar (`aria-disabled`), zeigt den Preis und darunter den Grund. Der Grund steht auch im `aria-label`.
 - **Fokus:** Überschrift, dann Zeile für Zeile erst Kaufen, dann Verkaufen, zuletzt das Kreuz. Nach dem Handel bleibt er auf dem Knopf, auch wenn dieser gesperrt wird. Beim Schließen geht er dorthin zurück, wo geöffnet wurde.
+
+**Vormerken, vom Agenten entschieden (Auftrag vom 2026-12-25).** Tafel `DeskPreset`. Mit der Marktordnung wird das Fenster 736 px breit (716 px bei 1280) und bekommt die Spalte „Vormerken“. Ihr Knopf öffnet links daneben die Tafel der Ware (`aria-expanded`): „Kaufen“, „Verkaufen“ oder „Aus“, Preis in Münzen und Bestand in Zehnerschritten. Der Preis springt nur zwischen verschiedenen Münzpreisen, kaufen nie unter und verkaufen nie über dem üblichen. Jede Änderung gilt sofort, je Ware ein Vermerk. Fokus: nach „10 verkaufen“ kommt „Vormerken“; Öffnen führt in die Tafel, Esc zurück auf den Knopf, ein weiteres Esc schließt das Fenster.
 
 ## 4. Gemeinsamer Spielstand für alle Tafeln
 
