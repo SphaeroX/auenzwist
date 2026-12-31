@@ -13,7 +13,7 @@ Stand 30.12.2026: Der Nutzer hat die Spielseite am 30.12.2026 als Demo freigegeb
 
 Die Rechner von GitHub haben keine GPU. Chromium zeichnet dort WebGL2 in Software; der WebGPU-Test wird übersprungen.
 
-Der Lauf dauert dort 25 bis 40 Minuten (Stand 29.12.2026), abgebrochen wird er nach 90. Node bleibt auf Fassung 24, siehe `tests/unit/build-wasm-optimizer.test.ts`.
+Der Lauf dauert dort rund 50 Minuten (Stand 31.12.2026), abgebrochen wird er nach 90. Node bleibt auf Fassung 24, siehe `tests/unit/build-wasm-optimizer.test.ts`.
 
 ## Entscheidungen des Nutzers
 

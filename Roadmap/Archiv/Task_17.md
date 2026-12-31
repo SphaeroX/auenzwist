@@ -47,8 +47,8 @@ Verbindlicher Bauplan mit Zahlen, Texten, Dateien und Tests: [docs/research/Task
 - [x] 6. Kartengröße auf der Startseite wählen; Einführung mit Maus und Touch durchspielen (Abschnitt 6).
 - [x] 7. Kampfgeräusche in einem Worker rechnen, dann ruhige und angespannte Musik (Abschnitt 7).
 - [x] 8. Einstellungen mit Reitern: Ton mit getrennten Reglern, Grafikstufen; Automatik auf 60 Bilder ausrichten (Abschnitt 6.4 und 8).
-- [ ] 9. Bildrate, Speicher und Partielängen messen, ganze Suite, Bilder mit dem Entwurf vergleichen (Abschnitt 11). Danach nach `docs/deployment.md` hochladen und die Adresse auf Konsolenfehler prüfen. Vorher nichts hochladen: Jeder grüne Push auf `main` ändert die öffentliche Demo.
-- [ ] 10. Probespiel des Nutzers: Rückmeldungen hier festhalten.
+- [x] 9. Bildrate, Speicher und Partielängen messen, ganze Suite, Bilder mit dem Entwurf vergleichen (Abschnitt 11). Danach nach `docs/deployment.md` hochladen und die Adresse auf Konsolenfehler prüfen. Vorher nichts hochladen: Jeder grüne Push auf `main` ändert die öffentliche Demo.
+- [ ] 10. Probespiel des Nutzers: Rückmeldungen hier festhalten. Offen beim Archivieren am 31.12.2026: Der Nutzer spielt später auf der Demo-Seite, Rückmeldungen kommen dann in einen eigenen Task.
 
 ## Tests
 
@@ -132,17 +132,13 @@ Taskspezifische Informationen während der Arbeit hier festhalten. Taskübergrei
 
 Reihenfolge und Details stehen in `AGENTS.md`, Abschnitt "Abschluss- und Archivierungs-Workflow".
 
-- [ ] Falls vorhanden: "Research vorab" abgeschlossen und verlinkt
-- [ ] Alle Akzeptanzkriterien erfüllt, Tests liegen permanent in `tests/` und laufen grün
-- [ ] Abschnitt "Erkenntnisse für Folge-Agenten" unten ausgefüllt
-- [ ] Folge-Tasks und `Roadmap/README.md` geprüft und bei Bedarf angepasst
-- [ ] Datei ohne `RUN_` nach `Roadmap/Archiv/` verschoben
+- [x] Falls vorhanden: "Research vorab" abgeschlossen und verlinkt
+- [x] Alle Akzeptanzkriterien erfüllt, Tests liegen permanent in `tests/` und laufen grün
+- [x] Abschnitt "Erkenntnisse für Folge-Agenten" unten ausgefüllt
+- [x] Folge-Tasks und `Roadmap/README.md` geprüft und bei Bedarf angepasst
+- [x] Datei ohne `RUN_` nach `Roadmap/Archiv/` verschoben
 
 ## Erkenntnisse für Folge-Agenten
-
-<!-- ERKENNTNISSE-OFFEN: Vor der Archivierung ausfüllen und diese Zeile löschen. -->
-
-Vor der Archivierung vom Agenten auszufüllen. Schreibe so, dass ein Agent, der diesen Task nie gesehen hat, davon bei späteren Tasks profitiert:
 
 - **Umgesetzt (und Abweichungen vom Plan):** Bauabschnitte 0 bis 8. Zweiter Siegweg über drei Marktrechte (`crates/sim/src/rights.rs`), Computer greift ein und strebt selbst danach (`claims.rs`), Lasche, Karte, Meldungen und Auswertung (`src/ui/rights.ts`). Spielstände in IndexedDB und als Datei (`src/saves/`), geprüft durch Nachrechnen (`Sim::prove`). Kartenwahl, Einstellungen mit Reitern, Musik in zwei Stimmungen, Töne aus eigenen Workern, Grafikstufen mit Automatik. Abweichungen je Abschnitt: Plan, Abschnitt 13. Zum Beispiel bleiben 4 statt 3 Trupps des Computers daheim, und er schlägt Zäune um Märkte ein.
 - **Belege (31.12.2026):** Zahlen und Bedingungen in `docs/demo.md`. Bildrate und Speicher auf Intel UHD und RTX, Partielängen auf beiden Landgrößen, zwei ganze Partien durchgespielt und gewonnen, eine je Siegweg, ohne Konsolenfehler.
@@ -156,7 +152,8 @@ Vor der Archivierung vom Agenten auszufüllen. Schreibe so, dass ein Agent, der 
   - Nachrechnen statt Prüfen von Wertebereichen: So kann eine gefälschte Datei die Partie nie abbrechen, und Stände überleben neue Fassungen, solange die Regeln die Partie nicht berührt haben.
   - "leicht" strebt nicht nach Marktrechten, damit Anfänger nicht daran verlieren.
   - Keine Spielwerte geändert, obwohl das große Land leichter ist als angestrebt. Keine Grafikstufe ohne Schatten.
-- **Offen:** Hochladen und Prüfung der Adresse (Schritt 9), Probespiel des Nutzers (Schritt 10), die Punkte "Zu entscheiden" oben. Kurze Ruckler auf der Intel UHD (viermal rund 0,5 s in 20 Minuten) sind nicht geklärt.
+- **Veröffentlicht (31.12.2026):** GitHub-Lauf 52949217025 grün (131 Browser-Tests, 1 übersprungen, Gleichlauf auch in Firefox und WebKit). Auf der Demo-Seite in Chrome geprüft: Partie starten, Karte mit Marktrechten, speichern, Seite neu laden, Stand laden; Konsole ohne Fehler.
+- **Offen:** Probespiel des Nutzers (Schritt 10), die Punkte "Zu entscheiden" oben. Kurze Ruckler auf der Intel UHD (viermal rund 0,5 s in 20 Minuten) sind nicht geklärt.
 - **Wünsche aus dem Durchspielen, nicht gebaut:** Zahl der freien Bewohner oben zeigen und in der Einführung erklären; sagen, wie man alle Trupps wählt und zur fremden Burg kommt; Hinweis, wenn eine Datei keine Einführung enthält; "Als Datei sichern" auch im Menü bei funktionierendem Speicher; "Partie fortsetzen" als Hauptknopf; 45 Sekunden, zehn Minuten und mindestens 4 Mann schon im Rat nennen; Tage als Minuten; bei "Hier steht schon etwas im Weg." den Grund nennen (Soldaten, Markt); "Wasser fehlt" genauer.
 - **Auswirkungen auf Folge-Tasks:** In Task_18 bis Task_25 unter "Aus Task_17" eingetragen, Übergreifendes in `Roadmap/README.md`.
-- **Hinweise zu Tests und Befehlen:** Zuordnung in `docs/testing.md`. Lokal `E2E_CHANNEL=chrome` mit `--project=chromium`, nichts daneben laufen lassen. Verbrauchte Startwerte: 1 700 000 bis 1 700 029 und 1 800 000 bis 1 800 029.
+- **Hinweise zu Tests und Befehlen:** Neue Browser-Tests vor dem Hochladen auch mit `E2E_SOFTWARE=1` laufen lassen. Der Einführungstest war mit Grafikkarte grün und wäre auf GitHub gescheitert, weil die Partie weiterlief, während er langsam klickte. Zuordnung in `docs/testing.md`. Lokal `E2E_CHANNEL=chrome` mit `--project=chromium`, nichts daneben laufen lassen. Verbrauchte Startwerte: 1 700 000 bis 1 700 029 und 1 800 000 bis 1 800 029.
