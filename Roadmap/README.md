@@ -110,7 +110,7 @@ Dinge, die global noch zu beachten sind: Besonderheiten, bekannte Einschränkung
 
 - Recherchestand ist der 23.12.2026 und beruht auf Suchergebnissen, nicht auf vollständig gelesenen Quellen. Versionsabhängige Angaben vor der Nutzung prüfen.
 - Alle Balancewerte sind Startwerte. Geprüft sind sie nur mit Spielprogrammen und zwei Partien eines Agenten (Task_17), noch nicht mit Menschen. Auf 256 Feldern ist das Spiel leichter als angestrebt.
-- Selten rot, ohne dass sich etwas geändert hat (Task_17): `walls.spec.ts:55` (liest zu früh), `saves-page-end.test.ts:101` (feste Wartezeit, nur unter Last) und `ways.spec.ts:119` (Ursache unbekannt). Einzeln wiederholen; Änderung nur mit Freigabe des Nutzers.
+- Selten rot, ohne dass sich etwas geändert hat (Task_17): `saves-page-end.test.ts:101` (feste Wartezeit, nur unter Last) und `ways.spec.ts:119` (Ursache unbekannt). Einzeln wiederholen; Änderung nur mit Freigabe des Nutzers.
 - Echtzeitprobe der Burgszene (Task_01, 1600 x 900): 2,7 ms je Bild auf RTX 4080 Laptop, 148 ms auf Intel UHD. Andere Geräte sind nicht gemessen.
 - Die Engine-Messung (Task_03) lief für die Intel UHD über den externen Monitor an der RTX 4080. Viele WebGPU-Läufe wurden verworfen, die Wahl ist knapp und weicht vom Messplan ab: `docs/research/Task_03-engine-measurement.md`, Abschnitt 11. Am eingebauten Display ist nichts gemessen.
 - GitHub Pages erlaubt 100 GB Datenverkehr pro Monat; bei 25 MB sind das rund 4.000 Erstbesuche.

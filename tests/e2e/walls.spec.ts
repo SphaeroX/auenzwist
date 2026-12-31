@@ -52,6 +52,20 @@ async function choose(page: Page, name: string) {
 	await page.getByRole("button", { name: new RegExp(`^${name}, `) }).click();
 }
 
+/** Waits for a band that knows of the last move: it is drawn at most every 50 ms. */
+const redrawn = (page: Page) =>
+	page.evaluate(
+		() =>
+			new Promise<void>((done) => {
+				const start = performance.now();
+				const wait = () =>
+					requestAnimationFrame(
+						performance.now() - start > 50 ? () => done() : wait,
+					);
+				wait();
+			}),
+	);
+
 test("a wall is drawn, a gate and a tower are set into it", async ({
 	page,
 }) => {
@@ -92,6 +106,7 @@ test("a wall is drawn, a gate and a tower are set into it", async ({
 			await expect(async () => {
 				await page.mouse.move(x + right + 5, y);
 				await page.mouse.move(x + right, y);
+				await redrawn(page);
 				await expect(answer).toHaveText(praise, { timeout: 1000 });
 			}).toPass({ timeout: 90_000 });
 			const before = await stone(page);

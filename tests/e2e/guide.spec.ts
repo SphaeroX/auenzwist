@@ -114,12 +114,25 @@ const isAt = (page: Page, step: number, title: string) =>
 		await expect(guide(page)).toContainText(title);
 	});
 
+/** Halted, so that a slow picture does not cost the match its peace. Orders count once it goes on. */
+async function halted<T>(page: Page, hand: Hand, act: () => Promise<T>) {
+	await hand.press(button(page, "Pause"));
+	await expect(button(page, "Weiter")).toBeVisible();
+	const result = await act();
+	await hand.press(button(page, "Weiter"));
+	return result;
+}
+
 async function build(page: Page, hand: Hand, name: string): Promise<Spot> {
 	const tile = button(page, new RegExp(`^${name}, `));
 	if (!(await tile.isVisible())) await hand.press(button(page, "Bauen"));
 	await expect(tile).not.toHaveAttribute("aria-disabled", "true", {
 		timeout: 150_000,
 	});
+	return halted(page, hand, () => setDown(page, hand, name, tile));
+}
+
+async function setDown(page: Page, hand: Hand, name: string, tile: Locator) {
 	await hand.press(tile);
 	const place = page.getByRole("group", { name: `${name} platzieren` });
 	const answer = place.getByRole("status");
@@ -225,7 +238,9 @@ async function followGuide(page: Page, hand: Hand): Promise<void> {
 		// In peace the squad waits where it may, else his men would kill it on the way.
 		let tries = 0;
 		await expect(async () => {
-			await sendTo(waiting[tries++ % waiting.length] as Spot);
+			await halted(page, hand, () =>
+				sendTo(waiting[tries++ % waiting.length] as Spot),
+			);
 			await expect(page.getByText("Kein Auftrag")).toBeHidden({
 				timeout: 1000,
 			});
@@ -237,7 +252,9 @@ async function followGuide(page: Page, hand: Hand): Promise<void> {
 		});
 		tries = 0;
 		await expect(async () => {
-			await sendTo(near[tries++ % near.length] as Spot);
+			await halted(page, hand, () =>
+				sendTo(near[tries++ % near.length] as Spot),
+			);
 			await expect(guide(page)).toBeHidden({ timeout: 8000 });
 		}).toPass({ timeout: 60_000 });
 		// Halted, because at this tempo a battle warns so often that nothing else is ever told.

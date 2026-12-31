@@ -556,7 +556,7 @@ Vom Agenten entschieden (Auftrag vom 2026-12-25).
 - **Das Fenster öffnet immer mit "Tasten".**
 - **Beginnt die Automatik schon auf "Einfach",** gibt es keine Rückkehr. Halb gefüllte Gruppen verfallen beim Start der nächsten Partie.
 - **Startseite in niedrigen Fenstern enger,** wie auf der Tafel. Mit "Partie fortsetzen" war sie 667 px hoch und bei 660 px Fensterhöhe oben und unten abgeschnitten, denn gescrollt wird erst darunter.
-- **Einführungstest:** `guide.spec.ts` spielt mit sechsfachem Tempo ohne eine einzige Taste; mit dem Finger wählt "Mehrere" und ein Rahmen den Trupp. Für das sechste Ziel wartet der Trupp im Frieden seitlich vor der gegnerischen Burg und rückt danach vor. Geklickt wird in die Bildmitte, wohin die Karte gesprungen ist. Dann wird angehalten, weil eine Schlacht bei diesem Tempo so oft warnt, dass der Schlusssatz sonst verfällt.
+- **Einführungstest:** `guide.spec.ts` spielt mit sechsfachem Tempo ohne eine einzige Taste; mit dem Finger wählt "Mehrere" und ein Rahmen den Trupp. Für das sechste Ziel wartet der Trupp im Frieden seitlich vor der gegnerischen Burg und rückt danach vor. Geklickt wird in die Bildmitte, wohin die Karte gesprungen ist. Dann wird angehalten, weil eine Schlacht bei diesem Tempo so oft warnt, dass der Schlusssatz sonst verfällt. Seit dem 31.12.2026 (Freigabe des Nutzers) steht die Partie beim Bauen und Schicken still: Mit langsamer Grafik wie auf GitHub fiel sonst die Burg vor dem ersten Trupp.
 
 **Nach der Gegenprüfung aller Abschnitte:**
 
@@ -587,7 +587,7 @@ Vom Agenten entschieden (Auftrag vom 2026-12-25).
 **Zu 11, Partielängen und Wackler:**
 
 - **Partielängen** in `docs/demo.md`, "Partielängen mit Marktrechten auf beiden Landgrößen". Statt 10 Partien auf 256 Feldern je Stufe 120 Duelle und 480 Partien mit Spielprogrammen. Alle enden.
-- **`walls.spec.ts:55` wackelt wegen des Tests, nicht wegen des Spiels.** Nach der Wahl von "Mauerturm" sitzt die Vorschau auf einem fertigen Stück, das Band lobt es. Der Test bewegt die Maus und liest sofort. Das Band wird aber nur alle 50 ms gezeichnet (`REDRAW_MS` in `hud.ts`), er liest also manchmal noch das alte Lob und klickt auf ein Stück im Bau. Das Spiel lehnt richtig ab ("Dieses Stück ist noch im Bau."), und der Stein sinkt nie.
+- **`walls.spec.ts:55` wackelt wegen des Tests, nicht wegen des Spiels.** Nach der Wahl von "Mauerturm" sitzt die Vorschau auf einem fertigen Stück, das Band lobt es. Der Test bewegt die Maus und liest sofort. Das Band wird aber nur alle 50 ms gezeichnet (`REDRAW_MS` in `hud.ts`), er liest also manchmal noch das alte Lob und klickt auf ein Stück im Bau. Das Spiel lehnt richtig ab ("Dieses Stück ist noch im Bau."), und der Stein sinkt nie. Behoben am 31.12.2026 mit Freigabe des Nutzers.
 - **Belegt am 31.12.2026** mit Abschriften des Tests in Chrome: unverändert 7 von 7 grün; wartet die Abschrift vor der Mausbewegung auf das Lob der Startstelle, 3 von 3 rot; dieselbe Abschrift mit der Wartezeile unten 3 von 3 grün, der Test mit nur dieser Zeile ebenso.
 - **Vorschlag, braucht Freigabe:** nach `await page.mouse.move(x + right, y);` die Zeile `await redrawn(page);` und vor dem Test:
 

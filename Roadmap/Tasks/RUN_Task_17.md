@@ -84,7 +84,7 @@ Der Task gilt erst als fertig, wenn alle Punkte erfüllt und durch Tests oder ei
 - Wie viele Trupps der Computer daheim behält, bevor er nach Märkten greift: geklärt, 4 Trupps, nach Messung vom Agenten entschieden (Auftrag vom 2026-12-25; Plan, Abschnitt 13).
 - Partielänge: gemessen am 31.12.2026 auf 128 und 256 Feldern (`docs/demo.md`, "Partielängen mit Marktrechten auf beiden Landgrößen"). Jede Partie endet spätestens in Minute 60. Im Median liegen auf "leicht" stürmende Spieler unter 30 Minuten, Duelle auf 256 Feldern auf "schwer" bei 46.
 - **Zu entscheiden:** Auf 256 Feldern gewinnt der Spieler auf "mittel" und "schwer" öfter als angestrebt (87 und 56 % im Mittel der drei Spielweisen). Nichts geändert.
-- **Zu entscheiden:** Freigabe, `walls.spec.ts:55` um eine Wartezeile zu ergänzen (Plan, Abschnitt 13, "Zu 11, Partielängen und Wackler").
+- **Erledigt (Freigabe des Nutzers, 31.12.2026):** `walls.spec.ts` wartet auf das neu gezeichnete Band (Plan, Abschnitt 13, "Zu 11, Partielängen und Wackler").
 - Bildrate einer gewachsenen Partie auf der Intel UHD: gemessen am 31.12.2026 (`docs/demo.md`, "Bildrate und Speicher einer gewachsenen Partie"). Im Mittel 12,6 ms nah und 15,1 ms fern. Eine sehr große, von Hand vergrößerte Siedlung braucht fern 18 bis 20 ms. **Zu entscheiden:** Stufe ohne Schatten unter "Einfach" (fern 16,5 ms); dafür wäre ein bestehender Test zu ändern.
 
 **Beim Nutzer:** Probespiel und Rückmeldung (Werte der Marktrechte danach anpassen), Kampfgeräusche und Musik anhören, Impressum, Datenschutz, Lizenz.
