@@ -1,17 +1,21 @@
 /** Full pages around the match: start, loading and errors. */
 import { t } from "../i18n";
 import { KeyBindings } from "../input/bindings";
+import type { SaveList } from "../saves/list";
+import type { SavedMatch } from "../saves/store";
 import {
 	DIFFICULTIES,
 	type Difficulty,
 	HOUSES,
 	type House,
+	LAND_SIZES,
 	type Land,
 	STANDARD_HOUSES,
 } from "../sim/protocol";
 import { type FoeChoice, houseName, settled } from "./houses";
 import { button, crest, icon, picture } from "./parts/common";
 import { keysWindow } from "./parts/dialogs";
+import { provingWindow, savesWindow, whoOf } from "./parts/saves-window";
 import { settingsWindow } from "./parts/settings-window";
 import { KeySettings } from "./settings";
 import { h, type VNode } from "./vdom";
@@ -37,6 +41,20 @@ export interface StartState {
 export interface StartActions {
 	change(part: Partial<StartState>): void;
 	play(): void;
+	/** Without it the page knows nothing of saves. */
+	saves?: StartSaves;
+}
+
+export interface StartSaves {
+	list: SaveList;
+	open(): void;
+	close(): void;
+	load(save: SavedMatch): void;
+	loadFile(): void;
+	toFile(save: SavedMatch): void;
+	/** `null` keeps it. */
+	ask(save: SavedMatch | null): void;
+	remove(): void;
 }
 
 export function randomSeed(): number {
@@ -74,7 +92,7 @@ function field(
 	id: string,
 	label: string,
 	answers: VNode[],
-	hint: string,
+	hint: string | null,
 	className: string,
 ): VNode {
 	return h(
@@ -86,7 +104,8 @@ function field(
 			{ class: className, role: "group", "aria-labelledby": id },
 			answers,
 		),
-		h("span", { class: "caption azs-dim azs-house-hint" }, hint),
+		hint !== null &&
+			h("span", { class: "caption azs-dim azs-house-hint" }, hint),
 	);
 }
 
@@ -109,10 +128,11 @@ function answer(
 	);
 }
 
-/** Both houses with their shields. Board: `DeskStartHouses`. */
-function houseFields(
+/** Both houses with their shields, and the map. Board: `DeskStartLand`. */
+function sideFields(
 	house: House,
 	foe: FoeChoice,
+	{ size }: Land,
 	change: StartActions["change"],
 ): VNode {
 	const others = HOUSES.filter((name) => name !== house);
@@ -149,6 +169,17 @@ function houseFields(
 				: `${t(`house.${foe}.kind`)} ${t(`house.${foe}.style`)}`,
 			"azs-house-pick",
 		),
+		field(
+			"land",
+			t("start.land"),
+			LAND_SIZES.map((one) =>
+				answer(t(`start.land.${one}`), one === size, () =>
+					change({ land: { size: one, seats: SMALL_LAND.seats } }),
+				),
+			),
+			null,
+			"azs-join",
+		),
 	);
 }
 
@@ -157,15 +188,17 @@ export function startScreen(
 	actions: StartActions,
 	settings = new KeySettings(new KeyBindings()),
 ): VNode[] {
-	const { change } = actions;
-	const { size } = state.land ?? SMALL_LAND;
+	const { change, saves } = actions;
+	// The picture alone, as on the boards: two sheets one above the other only confuse.
+	if (saves?.list.isOpen) return page(backdrop(), savesWindow(saves));
+	const land = state.land ?? SMALL_LAND;
 	const { house, foe } = settled(
 		state.house ?? STANDARD_HOUSES.own,
 		state.foe ?? STANDARD_HOUSES.foe,
 	);
 	const kindOfMatch = {
 		difficulty: t(`start.difficulty.${state.difficulty}`),
-		land: t(`start.land.${size}`),
+		land: t(`start.land.${land.size}`),
 	};
 	return page(
 		backdrop(),
@@ -211,6 +244,7 @@ export function startScreen(
 								),
 							),
 						),
+						saves && resume(saves),
 					),
 					field(
 						"difficulty",
@@ -249,10 +283,9 @@ export function startScreen(
 								onClick: () => change({ seed: randomSeed() }),
 							}),
 						),
-						h("span", { class: "caption azs-dim" }, t("start.seedHint")),
 					),
 				),
-				houseFields(house, foe, change),
+				sideFields(house, foe, land, change),
 			),
 			h(
 				"div",
@@ -272,6 +305,18 @@ export function startScreen(
 					),
 					t("start.guide"),
 				),
+				saves &&
+					h(
+						"button",
+						{
+							type: "button",
+							class: "azs-menu-small label",
+							"data-opens": "saves",
+							onClick: saves.open,
+						},
+						icon("menu-load", 20),
+						t("start.load"),
+					),
 				h(
 					"button",
 					{
@@ -308,6 +353,32 @@ export function startScreen(
 			? settingsWindow(settings, () => change({ showsSettings: false }))
 			: null,
 	);
+}
+
+/** Board: `DeskStartResume`. */
+function resume({ list, load }: StartSaves): VNode | null {
+	const save = list.resumable;
+	if (!save) return null;
+	return h(
+		"button",
+		{
+			type: "button",
+			class: "az-btn az-btn--secondary azs-menu-go azs-match-resume",
+			onClick: () => load(save),
+		},
+		crest(save.houses.own),
+		h(
+			"span",
+			{ class: "azs-menu-go__text" },
+			h("span", { class: "azs-menu-go__word" }, t("start.resume")),
+			h("span", { class: "caption" }, whoOf(save)),
+		),
+	);
+}
+
+/** While a match is played again. Board: `DeskSavesProve`. */
+export function provingScreen(onCancel: () => void): VNode[] {
+	return page(backdrop(), provingWindow(onCancel));
 }
 
 export function loadingScreen(onCancel: () => void): VNode[] {

@@ -25,7 +25,7 @@ Vor dem ersten Hochladen:
 
 Zur Seite:
 
-- [ ] Impressum und Datenschutzhinweis: folgen später vom Nutzer (30.12.2026), die Demo geht vorher online. Rechtlich nicht geprüft. Das Spiel lädt nichts von fremden Servern und speichert nur Schwierigkeit und Einführung im Browser. GitHub als Betreiber der Seite verarbeitet beim Abruf IP-Adressen.
+- [ ] Impressum und Datenschutzhinweis: folgen später vom Nutzer (30.12.2026), die Demo geht vorher online. Rechtlich nicht geprüft. Das Spiel lädt nichts von fremden Servern und speichert im Browser des Spielers nur, was er selbst einstellt (Schwierigkeit, Häuser, Karte, Einführung, Tasten, Ton, Grafik), und seine Spielstände. Nichts davon wird übertragen. GitHub als Betreiber der Seite verarbeitet beim Abruf IP-Adressen.
 - [x] Name "Auenzwist": Laut Nutzer (30.12.2026) gibt es ihn noch nicht. Eine Prüfung auf fremde Rechte an Name, Häusernamen und Wappen gab es nicht.
 - [ ] Vorläufige Ansichten abnehmen (`docs/demo.md`).
 

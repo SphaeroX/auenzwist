@@ -8,6 +8,7 @@ import { goodsInWords, refundOf } from "../rules";
 import { KeySettings } from "../settings";
 import { h, type VNode } from "../vdom";
 import { isPlain, wallRefund } from "../walls";
+import { askWindow } from "./ask-window";
 import { button } from "./common";
 import { settingsWindow } from "./settings-window";
 import { nameOf } from "./squad-panel";
@@ -33,6 +34,8 @@ export function dialog(
 				onConfirm: () => match.surrender(),
 				onKeep: () => match.act("cancel"),
 			});
+		case "leave":
+			return leaving(match, match.dialog.isUnsaved === true);
 		case "demolish":
 			return demolition(match, match.dialog.id);
 		case "dismiss": {
@@ -102,7 +105,7 @@ function demolition(match: Match, id: number): VNode | null {
 function frame(
 	key: string,
 	title: string,
-	text: string | null,
+	text: VNode | string | null,
 	className: string,
 	...content: (VNode | null)[]
 ): VNode {
@@ -130,18 +133,29 @@ function frame(
 					},
 					title,
 				),
-				text && h("p", { class: "body" }, text),
+				typeof text === "string" ? h("p", { class: "body" }, text) : text,
 			),
 			...content,
 		),
 	);
 }
 
+function menuText({ saving }: Match): string {
+	if (saving?.hasFailed) return t("saves.noStore");
+	return t(saving?.isSaved ? "menu.saved" : "menu.paused");
+}
+
+/** Board: `DeskMenuSave`. */
 function menu(match: Match): VNode {
+	const { saving } = match;
+	const surrender = button({
+		label: t("menu.surrender"),
+		onClick: () => match.setDialog({ type: "surrender" }),
+	});
 	return frame(
 		"menu",
 		t("menu.title"),
-		t("menu.paused"),
+		h("p", { class: "body", role: "status" }, menuText(match)),
 		"",
 		button({
 			label: t("menu.resume"),
@@ -170,16 +184,28 @@ function menu(match: Match): VNode {
 				),
 			),
 		),
-		button({
-			label: t("settings.title"),
-			onClick: () => match.setDialog({ type: "settings" }),
-			extra: { "data-opens": "settings" },
-		}),
-		button({
-			label: t("menu.keys"),
-			onClick: () => match.setDialog({ type: "keys" }),
-			extra: { "data-opens": "keys" },
-		}),
+		saving &&
+			button({ label: t("menu.save"), onClick: () => void saving.save() }),
+		saving?.hasFailed
+			? button({
+					label: t("saves.toFile"),
+					onClick: () => void saving.toFile(),
+				})
+			: null,
+		h(
+			"div",
+			{ class: "azs-menuw__row" },
+			button({
+				label: t("menu.keys"),
+				onClick: () => match.setDialog({ type: "keys" }),
+				extra: { "data-opens": "keys" },
+			}),
+			button({
+				label: t("settings.title"),
+				onClick: () => match.setDialog({ type: "settings" }),
+				extra: { "data-opens": "settings" },
+			}),
+		),
 		match.guide?.current
 			? null
 			: button({
@@ -189,11 +215,69 @@ function menu(match: Match): VNode {
 						match.act("cancel");
 					},
 				}),
-		button({
-			label: t("menu.surrender"),
-			onClick: () => match.setDialog({ type: "surrender" }),
-		}),
+		saving
+			? h(
+					"div",
+					{ class: "azs-match-leave" },
+					h(
+						"div",
+						{ class: "azs-menuw__row" },
+						button({
+							label: t("menu.leave"),
+							onClick: () => match.setDialog({ type: "leave" }),
+							extra: { "data-opens": "leave" },
+						}),
+						surrender,
+					),
+				)
+			: surrender,
 	);
+}
+
+/** Boards: `DeskLeave`, `DeskLeaveUnsaved`. */
+function leaving(match: Match, isUnsaved: boolean): VNode {
+	const { saving } = match;
+	const stay = button({
+		label: t("surrender.keep"),
+		key: escapeSign(),
+		onClick: () => match.act("cancel"),
+	});
+	const focused = { "data-autofocus": true };
+	return isUnsaved
+		? askWindow({
+				key: "unsaved",
+				title: t("leave.title"),
+				text: t("leave.unsaved"),
+				isWide: true,
+				buttons: [
+					button({
+						label: t("saves.toFile"),
+						kind: "main",
+						onClick: () => void saving?.toFile(),
+						extra: focused,
+					}),
+					button({
+						label: t("leave.anyway"),
+						kind: "danger",
+						onClick: () => saving?.quit(),
+					}),
+					stay,
+				],
+			})
+		: askWindow({
+				key: "leave",
+				title: t("leave.title"),
+				text: t("leave.text"),
+				buttons: [
+					button({
+						label: t("leave.confirm"),
+						kind: "main",
+						onClick: () => void saving?.leave(),
+						extra: focused,
+					}),
+					stay,
+				],
+			});
 }
 
 function question(options: {

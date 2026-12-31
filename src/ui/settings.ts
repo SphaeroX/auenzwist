@@ -5,6 +5,11 @@ import { isAssignable } from "../input/bindings";
 import { signOf } from "../input/key-names";
 import { DEFAULT_CODES, type KeyId } from "../input/keys";
 import { SoundSettings } from "../sound/sound-settings";
+import { GraphicsSettings } from "./graphics-settings";
+
+/** Areas of the window, in the order of their tabs. */
+export const TABS = ["keys", "sound", "graphics"] as const;
+export type Tab = (typeof TABS)[number];
 
 const FIXED = [
 	"Enter",
@@ -25,6 +30,7 @@ type KeyPress = Pick<
 > & { preventDefault(): void };
 
 export class KeySettings {
+	tab: Tab = "keys";
 	/** Action that waits for its new key. */
 	listening: KeyId | null = null;
 	/** Why the last key was refused. */
@@ -35,8 +41,18 @@ export class KeySettings {
 	constructor(
 		readonly keys: KeyBindings,
 		readonly sound = new SoundSettings(),
+		readonly graphics = new GraphicsSettings(),
 	) {
 		sound.onChange = () => this.onChange();
+		graphics.onChange = () => this.onChange();
+	}
+
+	/** A recording ends without a change. */
+	chooseTab(tab: Tab): void {
+		this.tab = tab;
+		this.listening = null;
+		this.trouble = null;
+		this.onChange();
 	}
 
 	listen(id: KeyId): void {
@@ -55,6 +71,7 @@ export class KeySettings {
 
 	/** The window was closed. */
 	close(): void {
+		this.tab = "keys";
 		this.keys.forgetUndo();
 		this.stopListening();
 	}

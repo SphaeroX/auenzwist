@@ -88,14 +88,20 @@ function showFocusedTile({ target }: Event): void {
 	}
 }
 
+/** The map has two buttons: the tab of the market rights is not there while it is open. */
+function openerOf(overlay: Overlay, button: Element): string {
+	const tab = ".azs-match-tab";
+	return `[data-opens="${overlay}"]${button.matches(tab) ? tab : `:not(${tab})`}`;
+}
+
 /** Draws the interface of a running match over the world. */
 export class Hud {
 	private readonly keyboard: MapMarker = { marker: null };
 	private last = Number.NEGATIVE_INFINITY;
 	private focusedWindow: unknown = null;
 	private shownOverlay: Overlay | null = null;
-	/** The open overlay was called with a focused button, which gets the focus back. */
-	private hasOpener = false;
+	/** The open overlay was called with this focused button, which gets the focus back. */
+	private opener: string | null = null;
 	/** What is being placed, `null` for nothing. */
 	private placing: string | null = null;
 	private shownZone = "rest";
@@ -328,20 +334,19 @@ export class Hud {
 			this.match.hasLetterCome &&
 			before !== overlay
 		) {
-			this.hasOpener = false;
+			this.opener = null;
 			return;
 		}
 		if (overlay && overlay !== before) {
-			this.hasOpener =
-				focused?.getAttribute("data-opens") === overlay && focused !== null;
+			const isOpener = focused?.getAttribute("data-opens") === overlay;
+			this.opener = isOpener ? openerOf(overlay, focused) : null;
 			find("[data-overlay-focus]")?.focus();
 			return;
 		}
 		// The control with the focus went away with its panel.
 		const isLost = focused !== null && !focused.isConnected;
 		if (!isLost) return;
-		const opener =
-			before && this.hasOpener ? find(`[data-opens="${before}"]`) : null;
+		const opener = this.opener === null ? null : find(this.opener);
 		(opener ?? this.canvas).focus();
 	}
 

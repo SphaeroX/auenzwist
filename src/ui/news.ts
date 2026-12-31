@@ -323,6 +323,11 @@ export class News {
 		this.show({ tone: "warning", text, place, until }, now);
 	}
 
+	/** The same without an alarm. */
+	tellAt(text: string, place: Message["place"], now: number): void {
+		this.show({ tone: "info", text, place, until: now + SHOWN_MS.info }, now);
+	}
+
 	/** Tells what the interface itself notices. */
 	succeedWith(text: string, place: Message["place"], now: number): void {
 		const until = now + SHOWN_MS.success;

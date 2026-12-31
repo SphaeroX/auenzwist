@@ -8,6 +8,7 @@ import type { Message, Tone } from "../news";
 import { sayingOf } from "../sayings";
 import { h, type VNode } from "../vdom";
 import { button, closeButton, crest, keySign, line, warning } from "./common";
+import { rightsTab } from "./rights-tab";
 
 const SIGNS: Record<Tone, VNode> = {
 	info: line("letter"),
@@ -33,6 +34,7 @@ export function newsBar(match: Match, _world: WorldView, now: number): VNode {
 			class: isBeside ? `azs-dnews ui-beside-${match.overlay}` : "azs-dnews",
 		},
 		feud && (isLetterOpen ? letter(match, feud) : letterTab(match, feud)),
+		rightsTab(match),
 		isShown && message && messageBox(match, message),
 		!isLetterOpen &&
 			decay &&

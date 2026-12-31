@@ -6,11 +6,11 @@ Auftrag des Nutzers vom 24.12.2026: selbständig weiterarbeiten, bis es eine ers
 
 ## Partie
 
-- Karte: Neue Partien beginnen auf einem kleinen Land mit 128 x 128 Feldern (1 Feld = 4 m), aus einem Startwert erzeugt, siehe `docs/architecture.md`, "Simulation: Länder". Der Startwert steht auf der Startseite und lässt sich dort kopieren und eintragen. `?seed=7&size=256&seats=4` öffnet ein großes Land; es ist nur über die Adresse zu erreichen.
+- Karte: Neue Partien beginnen auf einem kleinen Land mit 128 x 128 Feldern (1 Feld = 4 m), aus einem Startwert erzeugt, siehe `docs/architecture.md`, "Simulation: Länder". Der Startwert steht auf der Startseite und lässt sich dort kopieren und eintragen. "kleine Karte" und "große Karte" (256 x 256 Felder) stehen auf der Startseite zur Wahl, die letzte bleibt gemerkt. `?seed=7&size=256&seats=4` geht vor; vier Sitze sind nur über die Adresse zu erreichen.
 - Das Land der ersten Demo hat 96 x 96 Felder und dient nur noch Tests und Messungen. Ein Fluss trennt beide Seiten, eine Brücke und zwei Furten führen hinüber. Beide Burgen haben Wald, Stein, Eisen und Ufer in ähnlicher Entfernung (Abweichung der Laufwege höchstens 25 %). Alle Übergänge sind von beiden Burgen aus erreichbar.
 - Du wählst auf der Startseite dein Haus und das deines Gegners; Vorgabe sind Binsenfurt und Sturmhut. "Zugelost" lost den Gegner bei jedem Start neu. Der Browser merkt sich die Wahl. Dein Haus ändert nur Name, Wappen und Farbe.
 - Sieg: Marktburg des Gegners zerstört oder alle drei Marktrechte insgesamt zehn Minuten gehalten. Niederlage: Der Gegner schafft eines davon, oder du gibst auf.
-- Marktrechte (vom Agenten entschieden, Auftrag vom 2026-12-25): Nach dem Frieden gewinnt ein Marktrecht, wer 45 Sekunden allein an einem Markt steht, mit einem Trupp ab 4 Mann, der nicht flieht und weniger als 5 Felder entfernt ist. Es bleibt ohne Wache, bis das andere Haus dasselbe schafft. Geht eines von dreien verloren, ruht die Frist. Auf einem Markt darf niemand Gebäude oder Mauern bauen, Wege schon. Die Regel gilt in der Simulation; Anzeige und Auswertung fehlen noch.
+- Marktrechte (vom Agenten entschieden, Auftrag vom 2026-12-25): Nach dem Frieden gewinnt ein Marktrecht, wer 45 Sekunden allein an einem Markt steht, mit einem Trupp ab 4 Mann, der nicht flieht und weniger als 5 Felder entfernt ist. Es bleibt ohne Wache, bis das andere Haus dasselbe schafft. Geht eines von dreien verloren, ruht die Frist. Auf einem Markt darf niemand Gebäude oder Mauern bauen, Wege schon. Lasche, Karte und Meldungen zeigen den Stand, die Auswertung nennt den Siegweg.
 - Computer und Marktrechte (vom Agenten entschieden, Auftrag vom 2026-12-25): Hältst du alle drei Rechte, schickt er auf jeder Stufe bis zu zwei Trupps zum nächsten Markt, auch wenn seine Burg bedroht ist. Einen eingezäunten Markt lässt er aus, solange ein anderer offen ist. Sind alle versperrt, geht er gegen den nächsten Zaun vor, und seine nächste Fehde kommt früher. Auf "mittel" und "schwer" greift er auch von selbst nach Rechten, aber nur, solange vier bereite Trupps daheim bleiben, auf "leicht" nie.
 
   Nachweis (30.12.2026, `house_balance.rs` und `rights_balance.rs`). Vorher ist Commit 7856ab9 ohne Marktrechte. 36 Partien je Zeile auf 128 Feldern ab Startwert 1 700 000, Median in Minuten:
@@ -418,7 +418,7 @@ Vom 25.12.2026, Grafikstufe "high": [Start](demo/1-start.jpg), [Siedlung](demo/2
 
 ## Noch nicht enthalten
 
-Speichern, Online, Forschung, Jahreszeiten, Anzeige der Marktrechte. Nicht zeigen, auch nicht gesperrt.
+Online, Forschung, Jahreszeiten. Nicht zeigen, auch nicht gesperrt.
 
 ## Vorläufige Ansichten
 
@@ -433,6 +433,10 @@ Abweichungen von abgenommenen Tafeln, vom Agenten entschieden (Auftrag vom 2026-
 
 - "Laden": kein Ladestand in MB, sondern "Das dauert nur einen Augenblick." Das Spiel lädt nur rund 5 MB, die übrige Zeit malt es die Landschaft.
 - "Browser zu alt": Die Karte liegt auf dem Startbild, der Text nennt auch WebGPU.
+
+Spielstände (Tafeln `DeskSaves` bis `DeskSavesProve`, `DeskMenuSave`, `DeskLeave`, `DeskLeaveUnsaved`, `DeskStartResume`): wie die Tafeln. Anders ist der Satz beim Nachrechnen ("bis zu einer halben Minute" statt "einige Sekunden"). Dazu kommt im Menü "Als Datei sichern", wenn der Browser nichts speichert.
+
+Karte und Einstellungen (Tafeln `DeskStartLand`, `DeskSettingsTabs`, `DeskSettingsTone`, `DeskSettingsGraphics`): wie die Tafeln. Der Schalter "Einführung" ist etwas kleiner.
 
 Bauleiste (Tafeln `DeskBuild`, `DeskWay`, `DeskFolkTiles`, `DeskFolkBuild`):
 

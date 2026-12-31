@@ -61,10 +61,45 @@ body,
 	border: 1px solid var(--edge);
 	box-shadow: var(--shadow-panel);
 }
-/* What does not fit beside the advice at the right edge goes into a second row. */
+/* What does not fit beside each other or beside the advice goes into a second row. */
 .azs-desk .azs-dnews {
 	flex-wrap: wrap;
+	max-width: calc(100% - 2 * var(--azs-edge));
+}
+.azs-desk:has(.ui-guide) .azs-dnews {
 	max-width: calc(100% - 365px - var(--azs-edge));
+}
+.azs-dnews > .az-dialog-tab {
+	flex: none;
+}
+/* A long message breaks beside the tabs as long as it keeps a readable width. */
+.azs-desk .azs-dnews > .az-message {
+	flex: 1 1 400px;
+	max-width: max-content;
+}
+/* The market rights beside the letter. */
+.azs-match-tab > img {
+	display: block;
+	flex: none;
+}
+.azs-match-tab .az-dialog-tab__text {
+	font-variant-numeric: lining-nums tabular-nums;
+}
+.azs-match-tab--warn {
+	color: var(--madder-600);
+	background: var(--madder-100);
+	box-shadow:
+		inset 0 -4px 0 var(--madder-600),
+		var(--shadow-panel);
+}
+.azs-match-tab--warn .azs-kbd {
+	color: var(--madder-600);
+	border-color: currentColor;
+}
+@media (hover: hover) {
+	.azs-match-tab--warn:hover {
+		background: var(--parchment-100);
+	}
 }
 .ui-letter-text {
 	display: grid;
@@ -83,10 +118,16 @@ body,
 		height: 28px;
 	}
 	.azs-game-end .azs-game-tab2 thead :is(th, td) {
-		height: 40px;
+		height: 36px;
 	}
 	.azs-game-end .azs-game-end__text .body {
 		line-height: 1.3;
+	}
+	.azs-game-end .azs-game-end__text h2 {
+		margin: 8px 0 3px;
+	}
+	.azs-game-end header p {
+		margin-top: 3px;
 	}
 	.azs-game-end footer .az-btn {
 		min-height: 48px;
@@ -387,9 +428,13 @@ body,
 .ui-map .azs-game-mapp__mid {
 	gap: var(--space-3);
 }
+/* The markets and the sentence below them stay above the buttons at the lower edge. */
+.ui-map {
+	--ui-map-size: clamp(292px, 100vh - 402px, 448px);
+}
 /* In a low window the map ends above the open panel instead of covering half of its buttons. */
 .ui-map--above {
-	--ui-map-size: clamp(292px, 100vh - 434px, 448px);
+	--ui-map-size: clamp(292px, 100vh - 518px, 448px);
 	width: calc(var(--ui-map-size) + 240px);
 }
 @media (max-height: 940px) {
@@ -398,8 +443,11 @@ body,
 	}
 }
 @media (max-height: 800px) {
+	.ui-map {
+		--ui-map-size: clamp(292px, 100vh - 368px, 448px);
+	}
 	.ui-map--above {
-		--ui-map-size: clamp(292px, 100vh - 406px, 448px);
+		--ui-map-size: clamp(292px, 100vh - 440px, 448px);
 	}
 }
 :is(
@@ -985,5 +1033,65 @@ body,
 	.ui-goods {
 		gap: 10px;
 		padding-block: 12px 14px;
+	}
+}
+/* Who holds the markets. The rest of the term stands in the line of the heading. */
+.azs-match-row {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: var(--space-4);
+	margin: 14px 0 8px;
+}
+.azs-match-row > * {
+	margin: 0;
+}
+.azs-match-term {
+	display: flex;
+	align-items: center;
+	gap: var(--space-2);
+	font-variant-numeric: lining-nums tabular-nums;
+}
+.azs-match-term--warn {
+	color: var(--madder-600);
+}
+.azs-game-rechte {
+	display: flex;
+	gap: var(--space-4);
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+.azs-game-rechte li {
+	display: flex;
+	align-items: center;
+	flex: 1 1 0;
+	gap: 10px;
+}
+.azs-game-rechte li + li {
+	padding-left: var(--space-4);
+	border-left: 1px solid var(--limestone-400);
+}
+.azs-game-rechte .az-crest {
+	width: 34px;
+}
+.azs-game-frei {
+	flex: none;
+	width: 32px;
+	height: 38px;
+	border: 2px dashed var(--edge);
+	border-radius: 4px 4px 16px 16px;
+}
+@media (max-height: 800px) {
+	.azs-match-row {
+		margin: 6px 0 4px;
+	}
+	/* The crests on the map still tell who holds what. */
+	.ui-map--above .azs-game-rechte {
+		display: none;
+	}
+	/* Without the list and a term there is nothing below the heading. */
+	.ui-map--above .azs-match-row:not(:has(.azs-match-term)) {
+		display: none;
 	}
 }

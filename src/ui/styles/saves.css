@@ -1,0 +1,138 @@
+/* Way back into a match. Board: DeskStartResume. */
+.az-btn.azs-menu-go.azs-match-resume {
+	min-height: 64px;
+}
+.azs-menu-gos:has(.azs-match-resume) .azs-menu-go:first-child {
+	margin-bottom: 0;
+}
+/* Four small buttons need the room between them. */
+.azs-house-start .azs-menu-smalls {
+	gap: var(--space-4);
+}
+/* The saves. Boards: DeskSaves, DeskSavesEmpty, DeskSavesError. */
+.azs-match-saves {
+	width: min(1040px, calc(100% - 48px));
+	max-height: calc(100% - 48px);
+	padding: 26px 32px 28px;
+	gap: var(--space-3);
+}
+.azs-match-list {
+	flex: 1 1 auto;
+	min-height: 0;
+	margin: 0;
+	padding: 0;
+	overflow-y: auto;
+	overscroll-behavior: contain;
+	list-style: none;
+	border-top: 1px solid var(--ink);
+}
+.azs-match-save {
+	display: grid;
+	grid-template-columns: auto minmax(0, 1fr) 184px auto;
+	align-items: center;
+	gap: var(--space-4);
+	min-height: 76px;
+	box-sizing: border-box;
+	padding: 10px 6px 10px 0;
+	border-bottom: 1px solid var(--limestone-400);
+}
+.azs-match-pair {
+	display: flex;
+	gap: 4px;
+}
+.azs-match-pair .az-crest {
+	width: 36px;
+	height: auto;
+}
+.azs-match-when {
+	display: grid;
+	justify-items: end;
+	gap: 2px;
+	text-align: right;
+	font-variant-numeric: lining-nums tabular-nums;
+}
+.azs-match-bad {
+	display: flex;
+	align-items: center;
+	gap: 5px;
+	color: var(--madder-600);
+	white-space: nowrap;
+}
+.azs-match-save .az-btn {
+	min-height: 48px;
+	padding-inline: 14px;
+}
+.azs-match-saves footer {
+	display: flex;
+	justify-content: space-between;
+	gap: var(--space-4);
+}
+.azs-match-saves footer .az-btn {
+	min-width: 132px;
+	padding-inline: 16px;
+}
+.azs-match-empty {
+	display: grid;
+	gap: 6px;
+	padding: 44px 0;
+	border: solid var(--limestone-400);
+	border-width: 1px 0;
+	text-align: center;
+}
+.azs-match-note {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	padding: 10px 14px;
+	color: var(--madder-600);
+	background: var(--madder-100);
+	border: 1px solid var(--madder-600);
+	border-radius: var(--radius-md);
+	line-height: 1.3;
+	text-wrap: pretty;
+}
+.azs-match-note img {
+	flex: none;
+}
+/* Questions, and the wait while a match is played again. */
+.azs-match-ask {
+	width: 480px;
+	padding: 24px 28px 28px;
+	gap: 12px;
+}
+.azs-match-ask--wide {
+	width: 640px;
+}
+.azs-match-ask .body {
+	line-height: 1.4;
+}
+.azs-match-ask .azs-menuw__row {
+	gap: var(--space-3);
+	margin-top: 8px;
+}
+.azs-match-ask .azs-menuw__row .az-btn {
+	flex: 1 1 0;
+	padding-inline: 10px;
+}
+.azs-match-ask--wide .azs-menuw__row .az-btn {
+	flex-basis: auto;
+}
+.azs-match-wait {
+	display: flex;
+	align-items: center;
+	gap: var(--space-3);
+}
+/* Leaving and giving up stand apart from the rest of the menu. */
+.azs-match-leave {
+	padding-top: 12px;
+	border-top: 1px solid var(--limestone-400);
+}
+@media (max-height: 800px) {
+	.azs-match-saves {
+		padding-block: 18px 20px;
+	}
+	.azs-match-save {
+		min-height: 70px;
+		padding-block: 8px;
+	}
+}

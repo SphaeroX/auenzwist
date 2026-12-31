@@ -5,10 +5,12 @@ import {
 	HUMAN,
 	type Snapshot,
 	type SquadState,
+	TICKS_PER_SECOND,
 } from "../sim/protocol";
+import { countOf } from "./rights";
 import { wallDistance } from "./wall";
 
-const GOALS = [
+export const GOALS = [
 	"woodcutter",
 	"food",
 	"house",
@@ -31,6 +33,8 @@ const BEATEN = 2;
 
 /** Tiles from the wall of the castle; near enough to see it. */
 const BEFORE_THE_CASTLE = 12;
+/** How long the way over the markets is explained: two minutes. */
+const RIGHTS_ADVICE_TICKS = 2 * 60 * TICKS_PER_SECOND;
 /** Share of the men that must be left, or filling up is worth a word. */
 const STRONG = 2 / 3;
 
@@ -39,16 +43,29 @@ export class Guide {
 	readonly total = GOALS.length;
 	/** Own squads. */
 	squads = 0;
-	private readonly reached = new Set<Goal>();
+	private readonly reached: Set<Goal>;
 	private hasArmy = false;
 	private hasWeakSquad = false;
 	private isHungry = false;
+	/** The markets were not free yet when this was last looked at. */
+	private awaitsRights = false;
+	/** Step until which the markets are explained. */
+	private rightsUntil = 0;
+	private explainsRights = false;
 
 	constructor(
 		private readonly map: GameMap,
 		/** Edge length in tiles; without it only the corner counts. */
 		private readonly castleSize = 0,
-	) {}
+		/** Of a loaded match. */
+		reached: readonly Goal[] = [],
+	) {
+		this.reached = new Set(reached);
+	}
+
+	get goals(): Goal[] {
+		return [...this.reached];
+	}
 
 	get current(): Goal | null {
 		return GOALS.find((goal) => !this.reached.has(goal)) ?? null;
@@ -60,7 +77,8 @@ export class Guide {
 	}
 
 	/** What to tell: before the attack on the opponent stand food and the defence. */
-	get topic(): Goal | "army" | "refill" | "hunger" | null {
+	get topic(): Goal | "army" | "refill" | "hunger" | "rights" | null {
+		if (this.explainsRights) return "rights";
 		if (this.current !== "enemy") return this.current;
 		if (this.isHungry) return "hunger";
 		if (this.hasArmy) return this.current;
@@ -85,9 +103,22 @@ export class Guide {
 		this.hasWeakSquad = own.some(needsMen);
 		this.hasArmy =
 			this.squads >= ARMY || (this.hasArmy && this.squads > BEATEN);
+		this.followRights(snapshot);
 		for (const goal of GOALS) {
 			if (this.isReached(goal, snapshot)) this.reached.add(goal);
 		}
+	}
+
+	/** The other way to win is told once, when the markets become free. */
+	private followRights({ rights, tick }: Snapshot): void {
+		if (rights?.isOpen && this.awaitsRights) {
+			this.rightsUntil = tick + RIGHTS_ADVICE_TICKS;
+		}
+		this.awaitsRights = rights?.isOpen === false;
+		this.explainsRights =
+			rights !== undefined &&
+			tick < this.rightsUntil &&
+			countOf(rights, HUMAN) === 0;
 	}
 
 	private isReached(goal: Goal, { buildings, squads }: Snapshot): boolean {

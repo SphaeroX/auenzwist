@@ -42,6 +42,10 @@
  *   sim_houses() -> ptr, sim_houses_len() -> u32         ids of HOUSES of human and computer, -1
  *                                                        in a match without houses. Length as for
  *                                                        sim_folk, 0 before the first match
+ *   sim_market_rights() -> ptr, sim_market_rights_len()  layout: MARKET_RIGHTS, length as for
+ *                                                        sim_folk
+ *   sim_match_setup() -> ptr, sim_match_setup_len()      layout: MATCH_SETUP, length as for
+ *                                                        sim_folk, 0 before the first match
  *   sim_folk_definitions(), sim_folk_definitions_len()   layout: FOLK_DEFINITIONS
  *   sim_folk() -> ptr, sim_folk_len() -> u32             layout: FOLK. The length holds for the
  *                                                        last list, so ask for it afterwards
@@ -58,6 +62,9 @@
  *                                                        then nothing may be written
  *   sim_load() -> i32                                    result: SAVE_PROBLEMS. Unless it is `ok`,
  *                                                        the running match stays as it was
+ *   sim_prove() -> i32                                   as sim_load, but plays the match again and
+ *                                                        accepts it only if the same comes out.
+ *                                                        Seconds after a long match
  *   sim_schedule(tick, player, number, kind, a, b, c, d: i32) -> i32   result: RECEIPTS
  */
 
@@ -485,7 +492,7 @@ export const PARTS = [
 ] as const;
 export type Part = (typeof PARTS)[number];
 
-/** Index = result of `sim_load`. `ok` means loaded. */
+/** Index = result of `sim_load` and `sim_prove`. `ok` means loaded. */
 export const SAVE_PROBLEMS = [
 	"ok",
 	"notASave",
@@ -633,6 +640,53 @@ export const FEUD_LETTER = {
 	/** 1 while there is peace. */
 	truce: 7,
 	length: 8,
+} as const;
+
+/** Steps alone at a market until its right is won. */
+export const RIGHT_TAKING_TICKS = 45 * TICKS_PER_SECOND;
+/** Steps with all three rights, in sum, until the match is won. */
+export const RIGHT_TERM_TICKS = 10 * 60 * TICKS_PER_SECOND;
+
+/** How a match was set up, in the order of `sim_new_houses`. */
+export const MATCH_SETUP = {
+	/** Without a sign. */
+	seed: 0,
+	/** Index of DIFFICULTIES, -1 without a computer. */
+	difficulty: 1,
+	size: 2,
+	seats: 3,
+	/** Ids of HOUSES, -1 in a match without houses. */
+	own: 4,
+	foe: 5,
+	length: 6,
+} as const;
+/** Everything that the start page chooses. */
+export interface MatchSetup {
+	seed: number;
+	difficulty: Difficulty;
+	land: Land;
+	houses: Houses;
+}
+
+/** The rights of the markets in the order of MARKETS. */
+export const MARKET_RIGHTS = {
+	/** 1 as soon as they can be won. */
+	open: 0,
+	/** RIGHT for each market. */
+	markets: 1,
+	/** Steps with all three, per player. */
+	held: 13,
+	length: 15,
+} as const;
+export const RIGHT = {
+	/** Player or -1. */
+	owner: 0,
+	/** Player who is about to take it, or -1. */
+	claimant: 1,
+	progress: 2,
+	/** 1 while both sides stand there. */
+	contested: 3,
+	stride: 4,
 } as const;
 
 /** Reasons for the mood, as bits of `moodFlags`. */
@@ -1690,6 +1744,25 @@ export interface FeudLetter {
 	isTruce: boolean;
 }
 
+export interface MarketRight {
+	owner: number | null;
+	/** Who is about to take it, never the owner. */
+	claimant: number | null;
+	/** Steps he has stood there alone, less than `RIGHT_TAKING_TICKS`. */
+	progress: number;
+	/** Both sides stand there, so nothing moves. */
+	isContested: boolean;
+}
+
+export interface MarketRights {
+	/** From the end of the peace on they can be won. */
+	isOpen: boolean;
+	/** In the order of MARKETS. */
+	markets: readonly MarketRight[];
+	/** Index = player: steps with all three, in sum. `RIGHT_TERM_TICKS` win the match. */
+	held: readonly number[];
+}
+
 /** One decoded snapshot. Figures and projectiles stay raw, the display reads them directly. */
 export interface Snapshot {
 	tick: number;
@@ -1714,6 +1787,8 @@ export interface Snapshot {
 	war?: War;
 	/** `null` before there is one. From the real simulation always. */
 	letter?: FeudLetter | null;
+	/** Only in a match with houses, there from the real simulation always. */
+	rights?: MarketRights;
 	/** Only after `watchWay`. */
 	wayField?: WayField;
 	/** Pieces of iron that each player bought at the market. From the real simulation always. */
@@ -1904,7 +1979,9 @@ export type ToWorker =
 	/** Answer: a snapshot and `saved`, or `notSaved`. */
 	| { type: "save"; request: number }
 	/** Answer: `started` and a snapshot as for `start`, or `refused`. */
-	| { type: "load"; data: Int32Array; tempo?: number };
+	| { type: "load"; data: Int32Array; tempo?: number }
+	/** The same after playing the match again. Until then nothing else is answered. */
+	| { type: "prove"; data: Int32Array; tempo?: number };
 
 /** Worker to display. Buffers are transferred, not shared. */
 export type FromWorker =
@@ -1916,6 +1993,8 @@ export type FromWorker =
 			places?: Int32Array;
 			/** Only in a match with houses, also in a loaded one. */
 			houses?: Houses;
+			/** As `houses`. */
+			setup?: MatchSetup;
 	  }
 	| {
 			type: "previewed";
@@ -1943,6 +2022,8 @@ export type FromWorker =
 			war?: Int32Array;
 			/** Layout: FEUD_LETTER. */
 			letter?: Int32Array;
+			/** Layout: MARKET_RIGHTS. Only in a match with houses. */
+			rights?: Int32Array;
 			/** Layout: WAY_FIELD. Only after `watchWay`. */
 			wayField?: Int32Array;
 			/** Index = player. */
@@ -1957,7 +2038,8 @@ export type FromWorker =
 	/** The match that was running goes on. */
 	| { type: "refused"; problem: SaveProblem }
 	/** The simulation cannot go on. Only a new worker helps. */
-	| { type: "failed"; message: string };
+	/** `isMissing`: the simulation never came, so nothing that was asked of it is to blame. */
+	| { type: "failed"; message: string; isMissing?: true };
 
 /**
  * What the display uses instead of the worker. `src/sim/client.ts` implements it.
@@ -1974,7 +2056,13 @@ export interface SimClient {
 		land?: Land;
 		/** Only on a new land. */
 		houses?: Houses;
-	}): Promise<{ map: GameMap; definitions: Definitions; houses?: Houses }>;
+	}): Promise<{
+		map: GameMap;
+		definitions: Definitions;
+		houses?: Houses;
+		/** For playing the same again. Only in a match with houses, also in a loaded one. */
+		setup?: MatchSetup;
+	}>;
 	setSpeed(speed: Speed): void;
 	command(command: Command): Promise<Reason>;
 	canPlace(
@@ -2107,4 +2195,17 @@ export interface SiegeSimClient extends WallSimClient {
 	planSiege(command: Command): Promise<Reason>;
 	/** Tells the present state at once if a match has begun, then every change. */
 	onSiege(listener: (siege: Siege) => void): () => void;
+}
+
+export interface ProvingSimClient extends SiegeSimClient {
+	/**
+	 * As `load`, but plays the match again and rejects unless the same comes out: for saves from
+	 * another version and for files. Takes seconds after a long match and cannot be stopped, so
+	 * whoever wants to give up disposes of the client. Rejects with another error than
+	 * `SaveRefused` if the simulation breaks off; then the save was damaged.
+	 */
+	prove(
+		data: Int32Array,
+		options?: { tempo?: number },
+	): ReturnType<SimClient["start"]>;
 }

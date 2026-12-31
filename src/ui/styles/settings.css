@@ -10,10 +10,61 @@
 	padding: 0;
 	list-style: none;
 }
-/* Tabs of further sections will stand beside the title. */
 .azs-menuw > .azs-set-head {
 	min-height: 44px;
 	align-items: center;
+}
+.azs-match-tabs {
+	display: flex;
+	gap: var(--space-1);
+}
+.azs-match-tabs button {
+	appearance: none;
+	min-width: 108px;
+	min-height: 44px;
+	margin: 0;
+	padding: 0 var(--space-4);
+	color: var(--ink);
+	background: transparent;
+	border: 0;
+	border-bottom: 4px solid transparent;
+	border-radius: var(--radius-sm) var(--radius-sm) 0 0;
+	cursor: pointer;
+}
+.azs-match-tabs button[aria-selected="true"] {
+	background: var(--woad-100);
+	border-bottom-color: var(--woad-600);
+}
+.azs-match-tabs button:focus-visible {
+	outline: var(--focus-width) solid var(--focus-color);
+	outline-offset: var(--focus-offset-inset);
+}
+@media (hover: hover) {
+	.azs-match-tabs button:hover {
+		background: var(--woad-100);
+	}
+}
+/* All areas share one height, so nothing moves when another one is chosen. */
+.azs-match-set {
+	height: min(790px, calc(100% - 48px));
+}
+.azs-match-keys {
+	display: flex;
+	flex: 1 1 auto;
+	flex-direction: column;
+	min-height: 0;
+}
+.azs-match-area {
+	flex: 1 1 auto;
+	min-height: 0;
+	overflow-y: auto;
+	margin-top: var(--space-2);
+	padding: var(--space-6) 0;
+	border-top: 1px solid var(--limestone-400);
+}
+/* `display` above would show them again. */
+.azs-match-set > [role="tabpanel"][hidden] {
+	display: none;
 }
 .azs-set-bar {
 	display: flex;
@@ -42,6 +93,9 @@
 	border: 0;
 	border-radius: var(--radius-md);
 	cursor: pointer;
+}
+.azs-match-keys .azs-set-switch {
+	margin-top: 0;
 }
 .azs-set-switch + p {
 	padding-left: 40px;
@@ -316,6 +370,161 @@
 	.azs-set-foot {
 		padding-top: 8px;
 	}
+	.azs-match-set {
+		height: calc(100% - 32px);
+	}
+	.azs-match-area {
+		padding-block: var(--space-4);
+		margin-top: 6px;
+	}
+}
+
+/* From the design system: the slider, a river that is full up to its knob */
+.az-river__current {
+	position: absolute;
+	inset: 0;
+	background: linear-gradient(
+		to right,
+		var(--az-current-on) var(--az-fill),
+		transparent var(--az-fill)
+	);
+	-webkit-mask: var(--az-current) 0 0 / 240px 20px repeat-x;
+	mask: var(--az-current) 0 0 / 240px 20px repeat-x;
+}
+.az-slider {
+	box-sizing: border-box;
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) auto;
+	gap: 0 var(--space-3);
+	align-items: center;
+	min-width: 0;
+	color: var(--ink);
+}
+.az-slider__value {
+	min-width: 4ch;
+	text-align: right;
+	font-variant-numeric: lining-nums tabular-nums;
+}
+.az-slider__rail {
+	--az-pos: 50;
+	grid-column: 1 / -1;
+	position: relative;
+	display: block;
+	height: var(--button-height);
+}
+/* The knob is 44 px wide and stays inside at the ends, hence 22 px. */
+.az-slider__rail .az-river {
+	--az-fill: calc(22px + (100% - 44px) * var(--az-pos) / 100);
+	position: absolute;
+	inset: 14px 0 auto;
+}
+.az-slider__input {
+	--az-knob: var(--parchment-100);
+	--az-rim: var(--ink);
+	--az-core: var(--iron-600);
+	--az-ring: transparent;
+	--az-gap: transparent;
+	--az-thumb: radial-gradient(
+		circle closest-side,
+		var(--az-core) 4px,
+		var(--az-knob) 4.8px 10.5px,
+		var(--az-rim) 11.3px 13px,
+		var(--az-gap) 13.8px 16px,
+		var(--az-ring) 16.8px 20px,
+		transparent 20.8px
+	);
+	appearance: none;
+	-webkit-appearance: none;
+	position: absolute;
+	z-index: 2;
+	inset: 0;
+	width: 100%;
+	height: var(--button-height);
+	margin: 0;
+	padding: 0;
+	background: transparent;
+	cursor: pointer;
+	touch-action: pan-y;
+	-webkit-tap-highlight-color: transparent;
+}
+.az-slider__input:focus {
+	outline: none;
+}
+.az-slider__input::-webkit-slider-runnable-track {
+	height: 48px;
+	background: transparent;
+}
+.az-slider__input::-moz-range-track {
+	height: 48px;
+	background: transparent;
+}
+.az-slider__input::-webkit-slider-thumb {
+	-webkit-appearance: none;
+	width: 44px;
+	height: 48px;
+	border: 0;
+	background: var(--az-thumb) center / 44px 44px no-repeat;
+	cursor: grab;
+}
+.az-slider__input::-moz-range-thumb {
+	width: 44px;
+	height: 48px;
+	border: 0;
+	border-radius: 0;
+	background: var(--az-thumb) center / 44px 44px no-repeat;
+	cursor: grab;
+}
+@media (hover: hover) {
+	.az-slider__input:hover {
+		--az-knob: var(--woad-100);
+		--az-core: var(--woad-600);
+		--az-rim: var(--woad-900);
+	}
+}
+.az-slider__input:active {
+	--az-knob: var(--woad-900);
+	--az-core: var(--parchment-100);
+	--az-rim: var(--woad-900);
+}
+.az-slider__input:active::-webkit-slider-thumb {
+	cursor: grabbing;
+}
+.az-slider__input:active::-moz-range-thumb {
+	cursor: grabbing;
+}
+.az-slider__input:focus-visible {
+	--az-ring: var(--madder-600);
+	--az-gap: var(--parchment-100);
+}
+.az-slider--disabled {
+	color: var(--disabled-text);
+}
+.az-slider--disabled .az-river {
+	--az-water-on: var(--limestone-400);
+	--az-water-off: var(--disabled-surface);
+	--az-bank-on: var(--edge);
+	--az-current-on: transparent;
+}
+.az-slider__input:disabled {
+	--az-knob: var(--disabled-surface);
+	--az-rim: var(--edge);
+	--az-core: var(--edge);
+	cursor: not-allowed;
+}
+.az-slider__input:disabled::-webkit-slider-thumb {
+	cursor: not-allowed;
+}
+.az-slider__input:disabled::-moz-range-thumb {
+	cursor: not-allowed;
+}
+@media (forced-colors: active) {
+	.az-slider__input {
+		appearance: auto;
+		-webkit-appearance: auto;
+	}
+	.az-slider__rail .az-river {
+		display: none;
+	}
 }
 
 /* From the design system */
@@ -352,4 +561,73 @@
 	flex: 1 1 0;
 	gap: 3px;
 	padding-inline: 4px;
+}
+
+/* Sound and graphics */
+.azs-match-area > * {
+	max-width: 640px;
+}
+.azs-match-area h2 {
+	margin: 0 0 var(--space-3);
+}
+.azs-match-sound {
+	display: grid;
+	gap: var(--space-2);
+}
+.azs-match-sound + .azs-match-sound {
+	margin-top: var(--space-6);
+	padding-top: var(--space-6);
+	border-top: 1px solid var(--limestone-400);
+}
+.azs-match-sound .azs-set-switch {
+	justify-self: start;
+	margin-block: 0;
+}
+.azs-match-sound > p {
+	margin: -10px 0 var(--space-2);
+	padding-left: 40px;
+}
+.azs-match-sound .az-slider {
+	padding-left: 40px;
+}
+.azs-match-levels {
+	display: grid;
+	gap: var(--space-2);
+}
+.azs-match-levels .az-btn {
+	justify-content: flex-start;
+	gap: var(--space-4);
+	min-height: 72px;
+	padding: 8px 18px;
+	text-align: left;
+	white-space: normal;
+}
+.azs-match-levels .azs-lines {
+	gap: 4px;
+}
+.azs-match-levels .body {
+	line-height: 1.25;
+}
+.azs-match-levels .az-btn[aria-checked="true"] {
+	background: var(--woad-100);
+	border-color: var(--woad-600);
+	box-shadow: var(--shadow-selected);
+}
+.azs-match-dot {
+	flex: none;
+	width: 22px;
+	height: 22px;
+	background: var(--parchment-100);
+	border: 2px solid var(--ink);
+	border-radius: var(--radius-pill);
+}
+[aria-checked="true"] > .azs-match-dot {
+	background: var(--woad-600);
+	box-shadow: inset 0 0 0 4px var(--parchment-100);
+}
+@media (min-width: 900px) and (max-height: 800px) {
+	.azs-match-sound + .azs-match-sound {
+		margin-top: var(--space-4);
+		padding-top: var(--space-4);
+	}
 }

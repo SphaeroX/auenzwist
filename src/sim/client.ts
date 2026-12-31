@@ -4,6 +4,7 @@ import {
 	decodeFolk,
 	decodeLinePlan,
 	decodeMap,
+	decodeRights,
 	decodeSiege,
 	decodeSnapshot,
 	decodeTownPlan,
@@ -17,10 +18,10 @@ import type {
 	FromWorker,
 	GameMap,
 	LinePlan,
+	ProvingSimClient,
 	Reason,
 	SaveProblem,
 	Siege,
-	SiegeSimClient,
 	SimClient,
 	Snapshot,
 	ToWorker,
@@ -42,6 +43,9 @@ export class SaveRefused extends Error {
 	}
 }
 
+/** The simulation could not be loaded, for example without a connection. */
+export class EngineMissing extends Error {}
+
 interface Waiting<T> {
 	resolve(result: T): void;
 	reject(error: Error): void;
@@ -58,7 +62,7 @@ function subscribe<T>(listeners: Set<T>, listener: T): () => void {
 	return () => listeners.delete(listener);
 }
 
-export function createSimClient(worker = startWorker()): SiegeSimClient {
+export function createSimClient(worker = startWorker()): ProvingSimClient {
 	const snapshots = new Set<(snapshot: Snapshot) => void>();
 	const failures = new Set<(message: string) => void>();
 	const requests = new Map<number, (reason: Reason) => void>();
@@ -79,14 +83,15 @@ export function createSimClient(worker = startWorker()): SiegeSimClient {
 	/** Set once the worker has failed. It answers nothing any more. */
 	let failed: Error | null = null;
 
-	const fail = (message: string) => {
-		failed = new Error(message);
+	const fail = (message: string, isMissing = false) => {
+		const error = isMissing ? new EngineMissing(message) : new Error(message);
+		failed = error;
 		for (const { reject } of [
 			...begins.splice(0),
 			...saves.values(),
 			...previews.values(),
 		]) {
-			reject(failed);
+			reject(error);
 		}
 		saves.clear();
 		previews.clear();
@@ -100,7 +105,7 @@ export function createSimClient(worker = startWorker()): SiegeSimClient {
 			send(request);
 		});
 
-	worker.onerror = (event) => fail(event.message);
+	worker.onerror = (event) => fail(event.message, true);
 	worker.onmessage = ({ data }) => {
 		switch (data.type) {
 			case "started":
@@ -113,6 +118,7 @@ export function createSimClient(worker = startWorker()): SiegeSimClient {
 					map: decodeMap(data.map, data.places),
 					definitions: decodeDefinitions(data.definitions),
 					...(data.houses && { houses: data.houses }),
+					...(data.setup && { setup: data.setup }),
 				});
 				break;
 			case "snapshot": {
@@ -133,6 +139,7 @@ export function createSimClient(worker = startWorker()): SiegeSimClient {
 				if (data.trade) latest.trade = decodeTrade(data.trade);
 				if (data.war) latest.war = decodeWar(data.war);
 				if (data.letter) latest.letter = decodeFeudLetter(data.letter);
+				if (data.rights) latest.rights = decodeRights(data.rights);
 				const wayField = data.wayField && decodeWayField(data.wayField);
 				if (wayField) latest.wayField = wayField;
 				if (data.boughtIron) latest.boughtIron = data.boughtIron;
@@ -171,7 +178,7 @@ export function createSimClient(worker = startWorker()): SiegeSimClient {
 				begins.shift()?.reject(new SaveRefused(data.problem));
 				break;
 			case "failed":
-				fail(data.message);
+				fail(data.message, data.isMissing);
 		}
 	};
 
@@ -185,6 +192,7 @@ export function createSimClient(worker = startWorker()): SiegeSimClient {
 	return {
 		start: (options) => begin({ type: "start", ...options }),
 		load: (data, options) => begin({ type: "load", data, ...options }),
+		prove: (data, options) => begin({ type: "prove", data, ...options }),
 		save: () =>
 			new Promise((resolve, reject) => {
 				if (failed) return reject(failed);

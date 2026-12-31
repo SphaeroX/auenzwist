@@ -3,6 +3,7 @@ import { t } from "../i18n";
 import { KeyBindings } from "../input/bindings";
 import type { MatchAction, MatchState } from "../input/keys";
 import type { Frame } from "../input/pointer";
+import type { MatchView } from "../saves/view";
 import {
 	ALL_BUILDINGS,
 	ALL_TROOPS,
@@ -27,6 +28,7 @@ import {
 	type Houses,
 	HUMAN,
 	LINES,
+	type MarketRights,
 	METERS_PER_TILE,
 	type PlayerState,
 	type Reason,
@@ -59,13 +61,15 @@ import { BESIDE_END, castleZoom, END_RIDE_MS } from "./camera";
 import { Chronicle } from "./chronicle";
 import { type Feud, feudOf, isInPeace } from "./feud";
 import { formatSeconds } from "./format";
-import { Guide } from "./guide";
+import { type Goal, Guide } from "./guide";
 import { houseName } from "./houses";
 import { Income } from "./income";
 import { LackMemory } from "./lack-memory";
 import { LineWork, type ShownLine } from "./line-work";
+import { marketName } from "./market-name";
 import { type Front, News } from "./news";
 import { dismissBlock, isThin, mergeSteps, refillBlock } from "./reinforce";
+import { changedMarket, hasFullTerm, newsOf } from "./rights";
 import { buildBlock, formationBlock, goodsBlock, trainBlock } from "./rules";
 import { Sayings } from "./sayings";
 import { SiegeWork } from "./siege";
@@ -132,6 +136,8 @@ export type Dialog =
 	| { type: "keys" }
 	| { type: "settings" }
 	| { type: "surrender" }
+	/** `isUnsaved` after the browser did not keep the match. */
+	| { type: "leave"; isUnsaved?: boolean }
 	/** A building, a stretch or a piece of a wall. */
 	| { type: "demolish"; id: number }
 	| { type: "dismiss"; ids: readonly number[] };
@@ -157,6 +163,20 @@ export interface Explanation {
 export type Category = "all" | "supply" | "craft" | "trade" | "defence";
 export type Outcome = "won" | "lost" | "surrendered";
 
+/** Ways out of a match that keep it. */
+export interface Saving {
+	/** Since the open window appeared, the player has saved. */
+	readonly isSaved: boolean;
+	/** The browser kept nothing when the player tried. */
+	readonly hasFailed: boolean;
+	save(): Promise<void>;
+	/** Saves and leaves, or asks again if it cannot be saved. */
+	leave(): Promise<void>;
+	toFile(): Promise<void>;
+	/** Leaves without saving. */
+	quit(): void;
+}
+
 /** A simulation without ways, as in tests, offers none. */
 type MatchSim = SimClient &
 	Partial<
@@ -174,6 +194,10 @@ export interface MatchOptions {
 	map: GameMap;
 	definitions: Definitions;
 	guide: boolean;
+	/** Of a loaded match; `null` if it came without one. It decides about the introduction. */
+	view?: MatchView | null | undefined;
+	/** The match waits for the player, as after loading. */
+	isPaused?: boolean;
 	/** Of the running match, also of a loaded one. Default `STANDARD_HOUSES`. */
 	houses?: Houses | undefined;
 	/** Without it the standard keys work. */
@@ -222,6 +246,10 @@ export class Match {
 	/** Selection frame on the screen while it is drawn. */
 	marquee: Frame | null = null;
 	groups: number[][] = [[], [], []];
+	/** `null` where a match cannot be saved. */
+	saving: Saving | null = null;
+	/** Called after every new state of the match. */
+	onStep: (() => void) | null = null;
 	/** The kind of troop that the barracks explain in words. */
 	touchedTroop: TroopKind | null = null;
 	/** What the player told his sappers to work on, by squad. */
@@ -233,6 +261,8 @@ export class Match {
 	private hidden = false;
 	private surrendered = false;
 	private isOver = false;
+	/** The market that changed its house last, a place in `MARKETS`. */
+	private lastMarket: number;
 	private sentSpeed: Speed | null = null;
 	private shownSelection = "";
 	private readonly showsWayField: boolean;
@@ -283,7 +313,12 @@ export class Match {
 			},
 			this.houses.foe,
 		);
-		this.chronicle = new Chronicle(frontAt, this.houses.foe);
+		const { view } = options;
+		const told = view === null ? null : view?.chronicle;
+		this.chronicle = new Chronicle(frontAt, this.houses.foe, told);
+		if (view) this.groups = view.groups.map((group) => [...group]);
+		this.lastMarket = view?.lastMarket ?? 0;
+		this.paused = options.isPaused ?? false;
 		this.sim = options.sim;
 		this.world = options.world;
 		this.map = options.map;
@@ -291,7 +326,8 @@ export class Match {
 		this.now = options.now;
 		this.keys = options.keys ?? new KeyBindings();
 		this.showsWayField = options.showsWayField ?? false;
-		this.guide = options.guide ? this.newGuide() : null;
+		const goals = view === undefined && options.guide ? [] : view?.guide;
+		this.guide = goals ? this.newGuide(goals) : null;
 		this.income = new Income(options.definitions);
 		this.tradeNews = new TradeNews(this.news, options.definitions);
 		this.warNews = new WarNews(this.news, this.sizeOf);
@@ -357,8 +393,18 @@ export class Match {
 		this.unsubscribe();
 	}
 
-	private newGuide(): Guide {
-		return new Guide(this.map, this.definition("castle").size);
+	private newGuide(reached: readonly Goal[] = []): Guide {
+		return new Guide(this.map, this.definition("castle").size, reached);
+	}
+
+	/** What a save of the simulation does not know. */
+	get view(): MatchView {
+		return {
+			groups: this.groups.map((group) => [...group]),
+			chronicle: this.chronicle.view,
+			guide: this.guide?.goals ?? null,
+			lastMarket: this.lastMarket,
+		};
 	}
 
 	/** Begins the introduction anew; what is done already stays done. */
@@ -725,8 +771,20 @@ export class Match {
 		return this.surrendered ? "surrendered" : "lost";
 	}
 
+	/** Of a match with houses, or nothing. */
+	get rights(): MarketRights | undefined {
+		return this.snapshot?.rights;
+	}
+
+	/** Whether the winner held all markets long enough and no castle fell. */
+	get isWonByRights(): boolean {
+		const { winner = null, rights } = this.snapshot ?? {};
+		return winner !== null && !this.surrendered && hasFullTerm(rights, winner);
+	}
+
 	/** Whether the decay brought the castle down, not a storm. Both only fall in their own tick. */
 	get isDecayed(): boolean {
+		if (this.isWonByRights) return false;
 		const { winner = null, tick = 0 } = this.snapshot ?? {};
 		const since = tick - DECAY_FROM_TICK;
 		const isStep = since > 0 && since % DECAY_STEP_TICKS === 0;
@@ -776,6 +834,7 @@ export class Match {
 			this.now(),
 		);
 		this.tellPeace(before, snapshot);
+		this.tellRights(before, snapshot);
 		this.tellComplete(before, snapshot);
 		this.tellWear(before, snapshot);
 		this.tellMovement(before, snapshot);
@@ -789,7 +848,7 @@ export class Match {
 		});
 		if (snapshot.winner !== null) {
 			this.finish();
-			if (!this.isOver) this.showFallen(snapshot);
+			if (!this.isOver) this.showEnd(snapshot);
 			this.isOver = true;
 		}
 		const second = Math.floor(snapshot.tick / TICKS_PER_SECOND);
@@ -800,12 +859,54 @@ export class Match {
 		this.siege?.refresh(
 			second !== Math.floor((before?.tick ?? 0) / TICKS_PER_SECOND),
 		);
+		this.onStep?.();
+	}
+
+	warn(text: string): void {
+		this.news.warn(text, this.now());
 	}
 
 	/** From this step on both sides may attack, and nothing else would tell it. */
 	private tellPeace(before: Snapshot | null, next: Snapshot): void {
 		if (!isInPeace(before) || isInPeace(next) || next.winner !== null) return;
 		this.news.warn(t("news.peaceOver", { house: this.foeName }), this.now());
+	}
+
+	/** Every change of the market rights, once. */
+	private tellRights(before: Snapshot | null, next: Snapshot): void {
+		const { rights, winner } = next;
+		if (!rights) return;
+		this.lastMarket = changedMarket(before?.rights, rights) ?? this.lastMarket;
+		if (winner !== null) return;
+		const now = this.now();
+		const house = this.foeName;
+		for (const news of newsOf(before?.rights, rights)) {
+			switch (news.kind) {
+				case "open":
+					// The end of the peace is told first.
+					this.news.advise(t("news.rights.open"), now);
+					break;
+				case "foeAll": {
+					const time = formatSeconds(news.ticks / TICKS_PER_SECOND);
+					this.news.warn(t("news.rights.foeAll", { house, time }), now);
+					break;
+				}
+				default: {
+					const market = marketName(news.market);
+					const text = t(`news.rights.${news.kind}`, { house, market });
+					const place = this.marketPlace(news.market);
+					if (news.kind === "won") this.news.succeedWith(text, place, now);
+					else if (news.kind === "lost") this.news.warnAt(text, place, now);
+					else this.news.tellAt(text, place, now);
+				}
+			}
+		}
+	}
+
+	/** Middle of a market. */
+	private marketPlace(at: number): { x: number; y: number } | null {
+		const market = this.map.markets?.[at];
+		return market ? { x: market.x + 0.5, y: market.y + 0.5 } : null;
 	}
 
 	/** Opens the letter when it arrives, unless the player is busy, and closes it in time. */
@@ -891,7 +992,8 @@ export class Match {
 		}
 		if (this.guide?.current !== null) return;
 		this.guide = null;
-		this.hint(t("guide.done"));
+		// Before the castle of the opponent there are often warnings.
+		this.news.advise(t("guide.done"), this.now());
 	}
 
 	private forgetLost(): void {
@@ -933,8 +1035,13 @@ export class Match {
 		this.setDialog(null);
 	}
 
-	/** Rides to the castle that fell, behind the end page. After giving up none did. */
-	private showFallen({ winner, buildings }: Snapshot): void {
+	/** Rides to what decided the match, behind the end page. After giving up nothing did. */
+	private showEnd({ winner, buildings }: Snapshot): void {
+		if (this.isWonByRights) {
+			const market = this.marketPlace(this.lastMarket);
+			if (market) this.rideTo(market);
+			return;
+		}
 		const loser = winner === HUMAN ? COMPUTER : HUMAN;
 		const place = this.map.castles[loser];
 		const stands = buildings.some(
@@ -942,10 +1049,15 @@ export class Match {
 		);
 		if (!place || stands) return;
 		const { size } = this.definition("castle");
+		this.rideTo({ x: place.x + size / 2, y: place.y + size / 2 });
+	}
+
+	private rideTo({ x, y }: { x: number; y: number }): void {
+		const { size } = this.definition("castle");
 		const { angle } = this.world.camera();
 		this.world.lookAt(
-			place.x + size / 2 - Math.cos(angle) * BESIDE_END,
-			place.y + size / 2 - Math.sin(angle) * BESIDE_END,
+			x - Math.cos(angle) * BESIDE_END,
+			y - Math.sin(angle) * BESIDE_END,
 			false,
 			{ zoom: castleZoom(size), ms: END_RIDE_MS },
 		);
@@ -2346,7 +2458,7 @@ export class Match {
 	/** Closes exactly the topmost thing. */
 	private cancel(): void {
 		if (this.dialog) {
-			const fromMenu = ["keys", "settings", "surrender"];
+			const fromMenu = ["keys", "settings", "surrender", "leave"];
 			const isBack = fromMenu.includes(this.dialog.type);
 			this.setDialog(isBack ? { type: "menu" } : null);
 			return;

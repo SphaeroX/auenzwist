@@ -35,6 +35,7 @@ export function guidePanel(match: Match): VNode | null {
 				squads: guide.squads,
 				army: ARMY,
 				build: key("openBuild"),
+				map: key("toggleMap"),
 				dismiss: key("askDismiss"),
 				refill: key("toggleRefill"),
 				merge: key("merge"),

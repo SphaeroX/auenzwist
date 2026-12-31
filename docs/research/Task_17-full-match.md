@@ -369,7 +369,7 @@ Eigene Melodien, keine überlieferten und keine aus Spielen. `src/sound/score.ts
 
 ### 7.4 Regler
 
-Gemerkt in `auenzwist.sound` als zusätzliche Felder `music` und `musicVolume`. Anfangs an, 40. Alte Einträge behalten Schalter und Lautstärke der Kampfgeräusche.
+Gemerkt in `auenzwist.sound` als zusätzliche Felder `music` und `musicVolume`. Anfangs an, 40. Alte Einträge behalten Schalter und Lautstärke der Kampfgeräusche. Fehlt `music`, gilt ihr `on` auch für die Musik: Wer den Ton ausgeschaltet hatte, hört nicht plötzlich Musik.
 
 ### 7.5 Tests
 
@@ -482,6 +482,45 @@ Vom Agenten entschieden (Auftrag vom 2026-12-25).
 - **Dicht am Zaun zählt als am Markt:** Wer einen Zaun im Abstand 4 angreift, steht näher als 5 Felder und nimmt das Recht schon dabei ein. Das folgt aus der Regel und gilt für beide Seiten.
 - **Zahlen** in `docs/demo.md`, Tests in `tests/sim/rights_fence.rs`.
 
+**Zu 2.4, 4 und 6.3, Schnittstelle und Anzeige:**
+
+- **Partien ohne Häuser** haben kein `Snapshot.rights`. Dort bleibt der alte Satz in der Karte.
+- **Aufzeichnung:** Partien mit Startwert 21 auf dem kleinen Land, Sieg des Spielers bei Takt 18423, des Computers bei 22018. Gleich in Node, Chrome und WebKit. Firefox startet auf dem Laptop zurzeit nicht (`spawn UNKNOWN`), dort ungeprüft.
+- **Hält der Gegner alle drei,** kommt nur diese eine Warnung; sie schließt den letzten Verlust ein.
+- **Meldungen über einen Markt** tragen seinen Ort und den Knopf "Hinsehen". Die Meldung zum Beginn wartet, bis "Der Friede ist vorbei" gelesen ist. Es bleibt bei den vorhandenen Meldungswörtern.
+- **Rat in der Einführung:** 2 Minuten ab Beginn oder bis zum ersten eigenen Recht. Er zählt nicht zu den sechs Zielen.
+- **Ruhen beide Fristen,** steht in der Karte die kürzere.
+- **Karte:** Das Bild bleibt quadratisch statt 6:5 und schrumpft in niedrigen Fenstern (352 px bei 720 px Höhe). Über der offenen Bauleiste fehlt unter 800 px Höhe die Liste der Märkte; Überschrift, Frist und Wappen im Bild bleiben.
+- **Lange Meldungen** brechen neben den Laschen um, solange 400 px frei sind, sonst rücken sie darunter.
+- **Auswertung:** Bei der Eroberung steht der Spruch unter dem Kopf und ohne kleines Wappen, weil `ui-houses.test.ts` genau drei Wappen verlangt. Bei 720 px Höhe sind die Tabellenzeilen 28 statt 30 px hoch. Die Kamera fährt zum zuletzt gewonnenen Markt, statt ein Standbild zu zeigen.
+- **`Music.foeHoldsAllRights`** setzt `app.ts`.
+
+**Zu 5.1, Nachrechnen:**
+
+- **Auch Befehle im Namen des Computers werden abgelehnt,** ohne Nachrechnen. Sonst könnte eine Datei ihn aufgeben lassen und als echter Sieg gelten. Der Computer zeichnet seine Befehle nie auf.
+- **Zu viele Wörter** heißen `NotASave`, wie "falsche Größe" in 5.4. Alle anderen Grenzen heißen `Damaged`.
+- **Zwei Fälschungen bleiben unbemerkt und harmlos:** ein anderes Haus des Spielers, denn es ist nur Name und Farbe, und ein Befehl zu einem Takt, an dem er dasselbe bewirkt. Beides ergibt eine ehrliche Partie mit genau dem gespeicherten Zustand.
+- **Der Takt muss das erste Wort von `Core` bleiben,** sonst `FORMAT` erhöhen.
+- **In TypeScript:** `prove()` neben `load()` (`ProvingSimClient`), nicht als Schalter von `load`. `setup` steht in der Antwort auf `start`, `load` und `prove`, nur in Partien mit Häusern.
+- **Dauer in Chrome:** 40 Spielminuten auf "schwer" 3,3 s (128 Felder) und 7,3 s (256 Felder), mehr als die 1,3 bis 2,0 s aus 5.1. Auf den schnellen Kernen mit hohem Vorrang 2,3 bis 2,5 und 5,6 bis 5,7 s, dort vierfach gebremst 13 und 30 s. Der Laptop taktet stark schwankend, die Zahlen gelten nur ungefähr. Fast die ganze Zeit ist die Simulation selbst. Auf einem langsamen Rechner dauert das große Land also eine halbe Minute; "Abbrechen" ist dort nötig, "einige Sekunden" untertreibt.
+
+**Zu 5.2 bis 5.5, 6.1 und 6.2, Spielstände, Menü und Verlassen:**
+
+- **"Das kann bis zu einer halben Minute dauern."** statt "einige Sekunden", nach den Messungen oben.
+- **Fehlt die Simulation selbst,** etwa ohne Verbindung, kommt die gewohnte Fehlerseite, und der Stand gilt nicht als beschädigt.
+- **`notASave` bei einem Stand aus dem Browser** heißt "beschädigt", denn das Spiel hat ihn selbst geschrieben.
+- **Der selbsttätige Stand gehört einer Partie.** Beim Verbergen der Seite wird er nur ersetzt, wenn er schon dieser Partie gehört, also nach ihrer ersten Minute oder wenn sie daraus fortgesetzt wurde. Am Ende löscht eine Partie nur ihren eigenen, auch bei zwei Tabs. "Trotzdem verlassen" lässt einen älteren liegen. Zwei Tabs teilen sich diesen einen Stand, der zuletzt gesicherte gilt: Sichert der andere danach und endet, ist auch für diesen keiner mehr da, bis er wieder sichert.
+- **Schlägt "Partie fortsetzen" fehl,** öffnet sich das Fenster "Spielstände" mit dem Grund, und der Knopf fehlt bis zum Neuladen.
+- **Ein gesperrtes "Laden"** nennt beim Drücken noch einmal den Grund.
+- **"Die Partie ist gespeichert."** steht im Menü an der Stelle von "Die Partie ist angehalten.", weil die Meldungszeile hinter dem Schleier liegt. Speichert der Browser nichts, steht dort der Rat zur Datei, dazu der Knopf "Als Datei sichern". Ohne ihn gäbe es im Menü keinen Weg zur Datei außer über das Verlassen.
+- **"Der Spielstand ließ sich nicht löschen."** ist ein zusätzlicher Text.
+- **Unvollständiger Verlauf:** Das Zeichen dafür wird mitgesichert. Eine Partie aus einer Datei behält den Satz in der Auswertung auch, wenn sie danach im Browser gesichert wurde. Dasselbe gilt für ein verworfenes `view`.
+- **"Noch eine Partie" nach einer geladenen Partie** behält deren Häuser, Stufe und Größe mit neuem Startwert. Die gemerkte Wahl der Startseite ändert sich nicht.
+- **Die Zahl "steigt um 10 je Minute"** bei Holz, Münzen und anderen Waren errechnet die Seite aus dem, was sie beobachtet. Nach dem Laden fehlt sie, bis wieder genug beobachtet ist. Die Mengen selbst stimmen.
+- **Hinter den Fenstern der Startseite** liegt wie auf den Tafeln nur das Bild, nicht die Starttafel.
+- **"Dieselbe Zahl ergibt dieselbe Karte."** ist wie auf `DeskStartResume` entfallen.
+- **Fremde Fassung im Test:** `saves.spec.ts` erhöht die Nummer des Formats in einem echten Stand.
+
 **Zu 7.1, Ton-Worker:**
 
 - Der Worker startet mit der ersten Eingabe bei eingeschaltetem Ton, nicht schon mit der Partie. Wer den Ton ausschaltet, rechnet nichts. Nach der letzten Welle wird er beendet.
@@ -506,4 +545,28 @@ Vom Agenten entschieden (Auftrag vom 2026-12-25).
 - **Zweite Stimme des ruhigen Stücks neu gesetzt,** wo sie unter der Laute, auf demselben Ton oder einen Halbton daneben lag oder in Quinten mitging (Abschnitte 1, 2 und 4). Verzierungen der Laute dürfen sie kurz berühren.
 - **Ein Stück setzt auch nach einem kurzen Wechsel** und nach einer Bildlücke mitten im Wechsel mit dem nächsten Abschnitt fort. Vorher begann es dann von vorn.
 - **Das angespannte Stück wiederholt sich alle 40 s.** So geplant (2 Abschnitte), deshalb unverändert. Bei langer Belagerung könnte es eintönig werden; das muss ein Mensch hören.
-- **Zu entscheiden:** Wer vor der Musik den Ton ausgeschaltet hatte, hört sie trotzdem (7.4: "Anfangs an"; `sound-music-settings.test.ts` legt es fest). Vorschlag: Einträge ohne die Felder der Musik übernehmen `on`. Vor dem Veröffentlichen klären und den Schalter aus Abschnitt 8 einbauen.
+- **Entschieden:** Einträge aus der Zeit vor der Musik übernehmen `on` auch für sie (7.4). Der eine Fall in `sound-music-settings.test.ts`, der in diesem Task entstanden war, wurde dafür umgestellt. **Offen:** Zwei Fälle in `sound-music.spec.ts` (Zeilen 109 und 146) speichern `on: false` ohne `music` und erwarten trotzdem Musik. Sie sind seitdem rot und brauchen `music: true`.
+
+**Zu 6.1, 6.3, 6.4 und 8, Karte, Einführung, Einstellungen, Grafik:**
+
+- **Gemerkt wird die Karte erst nach einer Wahl** und nur ihre Größe. Wer im Feld "Karte" wählt, bekommt immer zwei Sitze, auch wenn die Adresse vier nennt.
+- **Kampfgeräusche und Musik bleiben Knöpfe mit `aria-pressed`** statt `role="switch"` wie auf der Tafel, weil `sound-battle.test.ts` und `keyboard-way.spec.ts` das verlangen.
+- **Schritt der Regler ist 5,** wie bisher.
+- **Der Hinweis zu "Selbsttätig"** steht wie auf der Tafel bei der Stufe, nicht unter allen.
+- **Das Fenster öffnet immer mit "Tasten".**
+- **Beginnt die Automatik schon auf "Einfach",** gibt es keine Rückkehr. Halb gefüllte Gruppen verfallen beim Start der nächsten Partie.
+- **Startseite in niedrigen Fenstern enger,** wie auf der Tafel. Mit "Partie fortsetzen" war sie 667 px hoch und bei 660 px Fensterhöhe oben und unten abgeschnitten, denn gescrollt wird erst darunter.
+- **Einführungstest:** `guide.spec.ts` spielt mit sechsfachem Tempo ohne eine einzige Taste; mit dem Finger wählt "Mehrere" und ein Rahmen den Trupp. Für das sechste Ziel wartet der Trupp im Frieden seitlich vor der gegnerischen Burg und rückt danach vor. Geklickt wird in die Bildmitte, wohin die Karte gesprungen ist. Dann wird angehalten, weil eine Schlacht bei diesem Tempo so oft warnt, dass der Schlusssatz sonst verfällt.
+
+**Nach der Gegenprüfung aller Abschnitte:**
+
+- **Neu laden, Wegnavigieren und Schließen sichern jetzt.** Vorher ging bis zu eine Spielminute verloren, weil der Worker beim Verlassen nicht mehr antwortet. Die Seite hält die Wörter deshalb alle 2 s bereit und schreibt sie bei `pagehide`. In der ersten Spielminute gibt es weiterhin keinen Stand (5.3).
+- **Auch Befehle in der Pause** zählen als Änderung und werden beim Verbergen gesichert.
+- **"Aus einer anderen Fassung" und "Beschädigt"** hängen am einzelnen Stand, nicht mehr an der Kennung `auto`.
+- **"Partie fortsetzen" liest vorher neu,** ebenso die Startseite, wenn ihr Tab wieder sichtbar wird. Ist der Stand inzwischen weg, verschwindet der Knopf.
+- **Scheitert das Sichern im Verborgenen,** kommt die Warnung erst bei der Rückkehr.
+- **Verlauf einer Partie aus einer Datei:** Trupp, Angriff, Hunger und Fehde stehen dort nur, wenn sie sicher bekannt sind. "Hält alle drei Marktrechte" fehlt, wenn das Halten schon vor dem Laden begann.
+- **`view.lastMarket`** merkt sich den zuletzt gewonnenen Markt für die Kamerafahrt am Ende. Aus einer Datei bleibt es beim ersten Markt.
+- **"Die ersten Schritte sind getan."** wartet, bis eine Warnung gelesen ist, höchstens 60 s.
+- **Karte über der Bauleiste unter 800 px Höhe:** Ohne Frist entfällt auch die Überschrift "Marktrechte", weil nichts darunter stünde.
+- **Bleibt so:** "Weiterspielen" in "Partie verlassen?" führt ins Menü zurück, wie bei "Partie aufgeben".

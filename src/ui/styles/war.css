@@ -196,31 +196,6 @@
 	text-align: right;
 }
 
-/* Sounds of battle in the head of the settings */
-.azs-set-sound {
-	display: flex;
-	align-items: center;
-	gap: var(--space-3);
-}
-.azs-set-sound .azs-set-switch {
-	margin: 0;
-}
-.azs-set-sound input {
-	width: 150px;
-	height: 44px;
-	margin: 0;
-	accent-color: var(--woad-600);
-	cursor: pointer;
-}
-.azs-set-sound input:disabled {
-	cursor: not-allowed;
-	opacity: 0.5;
-}
-.azs-set-sound input:focus-visible {
-	outline: var(--focus-width) solid var(--focus-color);
-	outline-offset: 2px;
-}
-
 /* Small laptop */
 @media (max-width: 1360px) {
 	.azs-war-grid {
@@ -248,10 +223,4 @@
 	.azs-desk .azs-war-pick h2 {
 		margin-bottom: 4px;
 	}
-}
-
-/* A pressed button that looks like the switch below it. */
-.azs-set-sound [aria-pressed="true"] .azs-switch__track {
-	background: var(--woad-600);
-	border-color: var(--woad-900);
 }

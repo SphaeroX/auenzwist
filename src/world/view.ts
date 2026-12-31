@@ -20,6 +20,7 @@ import type {
 	Walls,
 	Ways,
 } from "../sim/protocol";
+import type { QualityMemory } from "./quality";
 
 export type Quality = "low" | "medium" | "high";
 
@@ -31,6 +32,8 @@ export interface WorldOptions {
 	houses: Houses;
 	/** `auto` starts by GPU and lowers itself when images take too long. */
 	quality: Quality | "auto";
+	/** Carries the level that `auto` found from one view to the next. */
+	qualityMemory?: QualityMemory;
 	/** Trodden ways of the land. Without them the view lays out its own. */
 	trails?: Ways["trails"] | undefined;
 	/** Forces a path, for tests. Default: WebGPU, on failure or on Intel graphics WebGL2. */

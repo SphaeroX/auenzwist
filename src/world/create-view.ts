@@ -28,10 +28,9 @@ import { createMarks } from "./marks";
 import { pickAt, pickSquadsIn } from "./picking";
 import {
 	FrameClock,
+	governorFor,
 	QUALITY_SETTINGS,
-	QualityGovernor,
 	renderSize,
-	startQuality,
 } from "./quality";
 import { createRafts, raftPlaces } from "./rafts";
 import { createScenery } from "./scenery-view";
@@ -103,22 +102,22 @@ export const createWorldView: CreateWorldView = async ({
 	definitions,
 	houses,
 	quality: wanted,
+	qualityMemory = {},
 	path: forced,
 	trails,
 	onError,
 }) => {
 	const { engine, path, gpu } = await createGraphics(
 		canvas,
-		wanted,
+		// Some parts, like smooth edges, cannot change later.
+		wanted === "auto" ? (qualityMemory.governor?.quality ?? wanted) : wanted,
 		forced,
 		onError,
 	);
 	engine.onEffectErrorObservable.add(({ errors }) =>
 		onError(`Shader: ${errors}`),
 	);
-	const governor = new QualityGovernor(
-		wanted === "auto" ? startQuality(gpu) : wanted,
-	);
+	const governor = governorFor(wanted, gpu, qualityMemory);
 	const settings = () => QUALITY_SETTINGS[governor.quality];
 
 	const scene = new Scene(engine);
@@ -390,8 +389,7 @@ export const createWorldView: CreateWorldView = async ({
 		},
 		render(now) {
 			const passed = clock.tick(now);
-			if (wanted === "auto" && passed !== null && governor.add(passed))
-				resize();
+			if (passed !== null && governor.add(passed)) resize();
 			rig.update(now);
 			draw(now);
 		},

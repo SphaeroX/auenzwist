@@ -41,6 +41,9 @@ import {
 	LINE_PLAN,
 	type LinePlan,
 	MAP_HEADER,
+	MARKET_RIGHTS,
+	MARKETS,
+	type MarketRights,
 	METERS_PER_TILE,
 	MOVEMENTS,
 	ORDERS,
@@ -53,6 +56,7 @@ import {
 	type RaftState,
 	REFILL,
 	type RefillState,
+	RIGHT,
 	SHORTAGES,
 	SIEGE,
 	SIEGE_DEFINITIONS,
@@ -959,6 +963,28 @@ export function decodeFeudLetter(data: Int32Array): FeudLetter | null {
 		answer: namedOrNull(FEUD_ANSWERS, read(FEUD_LETTER.answer)),
 		hasGrace: read(FEUD_LETTER.hasGrace) === 1,
 		isTruce: read(FEUD_LETTER.truce) === 1,
+	};
+}
+
+export function decodeRights(data: Int32Array): MarketRights {
+	check(data, MARKET_RIGHTS.length, "rights");
+	const read = reader(data, 0);
+	const player = (field: number) => {
+		const id = read(field);
+		return id === -1 ? null : id;
+	};
+	return {
+		isOpen: read(MARKET_RIGHTS.open) === 1,
+		markets: MARKETS.map((_, i) => {
+			const at = MARKET_RIGHTS.markets + i * RIGHT.stride;
+			return {
+				owner: player(at + RIGHT.owner),
+				claimant: player(at + RIGHT.claimant),
+				progress: read(at + RIGHT.progress),
+				isContested: read(at + RIGHT.contested) === 1,
+			};
+		}),
+		held: [read(MARKET_RIGHTS.held), read(MARKET_RIGHTS.held + 1)],
 	};
 }
 

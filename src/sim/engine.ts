@@ -1,9 +1,13 @@
 /** Typed access to the exports of `sim.wasm`, listed in `protocol.ts`. */
 import {
 	COMMANDS,
+	DIFFICULTIES,
 	HOUSES,
 	type Houses,
+	isLand,
 	type Land,
+	MATCH_SETUP,
+	type MatchSetup,
 	SAVE_PROBLEMS,
 	type ScheduledCommand,
 } from "./protocol";
@@ -49,6 +53,14 @@ export interface StateAccess {
 	schedule(command: ScheduledCommand): number;
 }
 
+/** For saves from other versions and from files. */
+export interface ProofAccess {
+	/** As `load`, but plays the match again and accepts it only if the same comes out. */
+	prove(data: Int32Array): number;
+	/** Of the running match, also of a loaded one. Nothing in a match without houses. */
+	setup(): MatchSetup | undefined;
+}
+
 /** What the display has to know about new lands. */
 export interface LandAccess {
 	/** Nothing on the first land. */
@@ -88,6 +100,12 @@ export interface FeudAccess {
 	letter(): Int32Array;
 	/** Of the running match, also of a loaded one. Nothing in a match without houses. */
 	houses(): Houses | undefined;
+}
+
+/** What the display has to know about the market rights. */
+export interface RightsAccess {
+	/** Nothing in a match without houses, which has no such rule. */
+	rights(): Int32Array | undefined;
 }
 
 /** What the display has to know about the people. */
@@ -169,6 +187,8 @@ interface SimExports {
 	sim_feud_letter_len(): number;
 	sim_houses(): number;
 	sim_houses_len(): number;
+	sim_market_rights(): number;
+	sim_market_rights_len(): number;
 	sim_folk_definitions(): number;
 	sim_folk_definitions_len(): number;
 	sim_folk(): number;
@@ -193,6 +213,9 @@ interface SimExports {
 	sim_save_len(): number;
 	sim_load_buffer(length: number): number;
 	sim_load(): number;
+	sim_prove(): number;
+	sim_match_setup(): number;
+	sim_match_setup_len(): number;
 	sim_checksums(): number;
 	sim_checksums_len(): number;
 	sim_schedule(
@@ -212,11 +235,13 @@ export async function loadEngine(
 ): Promise<
 	Engine &
 		StateAccess &
+		ProofAccess &
 		LandAccess &
 		WayAccess &
 		WallAccess &
 		SiegeAccess &
 		FeudAccess &
+		RightsAccess &
 		FolkAccess &
 		TradeAccess &
 		WarAccess &
@@ -231,6 +256,33 @@ export async function loadEngine(
 		new Int32Array(sim.memory.buffer, pointer >>> 0, length).slice();
 	const check = (problem: number, { size, seats }: Land) => {
 		if (problem !== 0) throw new Error(`no land ${size} for ${seats}`);
+	};
+	const houses = () => {
+		const pointer = sim.sim_houses();
+		const ids = copy(pointer, sim.sim_houses_len());
+		const own = HOUSES[ids[0] ?? -1];
+		const foe = HOUSES[ids[1] ?? -1];
+		return own && foe && { own, foe };
+	};
+	const setup = (): MatchSetup | undefined => {
+		const pointer = sim.sim_match_setup();
+		const words = copy(pointer, sim.sim_match_setup_len());
+		const land = {
+			size: words[MATCH_SETUP.size] ?? 0,
+			seats: words[MATCH_SETUP.seats] ?? 0,
+		};
+		const difficulty = DIFFICULTIES[words[MATCH_SETUP.difficulty] ?? -1];
+		const pair = houses();
+		if (!difficulty || !pair || !isLand(land)) return undefined;
+		const seed = (words[MATCH_SETUP.seed] ?? 0) >>> 0;
+		return { seed, difficulty, land, houses: pair };
+	};
+	const takeUp = (data: Int32Array, read: () => number) => {
+		const pointer = sim.sim_load_buffer(data.length) >>> 0;
+		// No room: writing would destroy the memory of the running match.
+		if (pointer === 0) return SAVE_PROBLEMS.indexOf("notASave");
+		new Int32Array(sim.memory.buffer, pointer, data.length).set(data);
+		return read();
 	};
 	return {
 		create: (seed, difficulty, land, houses) => {
@@ -292,12 +344,11 @@ export async function loadEngine(
 			const pointer = sim.sim_feud_letter();
 			return copy(pointer, sim.sim_feud_letter_len());
 		},
-		houses: () => {
-			const pointer = sim.sim_houses();
-			const ids = copy(pointer, sim.sim_houses_len());
-			const own = HOUSES[ids[0] ?? -1];
-			const foe = HOUSES[ids[1] ?? -1];
-			return own && foe && { own, foe };
+		houses,
+		rights: () => {
+			if (!houses()) return undefined;
+			const pointer = sim.sim_market_rights();
+			return copy(pointer, sim.sim_market_rights_len());
 		},
 		folk: () => {
 			const pointer = sim.sim_folk();
@@ -323,13 +374,9 @@ export async function loadEngine(
 		tick: () => sim.sim_tick(),
 		snapshot: () => copy(sim.sim_snapshot(), sim.sim_snapshot_len()),
 		save: () => copy(sim.sim_save(), sim.sim_save_len()),
-		load: (data) => {
-			const pointer = sim.sim_load_buffer(data.length) >>> 0;
-			// No room: writing would destroy the memory of the running match.
-			if (pointer === 0) return SAVE_PROBLEMS.indexOf("notASave");
-			new Int32Array(sim.memory.buffer, pointer, data.length).set(data);
-			return sim.sim_load();
-		},
+		load: (data) => takeUp(data, sim.sim_load),
+		prove: (data) => takeUp(data, sim.sim_prove),
+		setup,
 		checksums: () => copy(sim.sim_checksums(), sim.sim_checksums_len()),
 		schedule: ({ tick, player, number, kind, a = 0, b = 0, c = 0, d = 0 }) =>
 			sim.sim_schedule(tick, player, number, COMMANDS[kind], a, b, c, d),

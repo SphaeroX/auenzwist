@@ -39,14 +39,14 @@ Neue Spieler können ohne Erklärung von außen eine ganze Partie spielen.
 Verbindlicher Bauplan mit Zahlen, Texten, Dateien und Tests: [docs/research/Task_17-full-match.md](../../docs/research/Task_17-full-match.md). Vor jedem Schritt den passenden Abschnitt lesen. Je Schritt: rote Tests, Code, Doku, eigener Commit.
 
 - [x] 0. Fehlende Ansichten für den Computer zeichnen und in `SCREENS.md` und `CONTROLS.md` eintragen (Plan, Abschnitt 9). Der Agent gibt sie frei (Auftrag vom 2026-12-25).
-- [ ] 1. Marktrechte als Regel in der Simulation, mit Spielstand und Bauverbot auf Märkten (Abschnitt 2).
-- [ ] 2. Computer greift ein und strebt auf "mittel" und "schwer" selbst nach Rechten. Danach messen und bei Bedarf auf den Rückfallwert gehen (Abschnitt 3).
-- [ ] 3. Siegstand als Lasche und in der Karte, Meldungen, Auswertung für beide Siegwege, Rat in der Einführung (Abschnitt 4 und 6.3).
-- [ ] 4. Spielstände nachrechnen: `Sim::prove` und `sim_prove` (Abschnitt 5.1).
-- [ ] 5. IndexedDB, Datei, "Partie fortsetzen", "Spielstand laden", "Speichern", "Partie verlassen" (Abschnitt 5 und 6).
-- [ ] 6. Kartengröße auf der Startseite wählen; Einführung mit Maus und Touch durchspielen (Abschnitt 6).
-- [ ] 7. Kampfgeräusche in einem Worker rechnen, dann ruhige und angespannte Musik (Abschnitt 7).
-- [ ] 8. Einstellungen mit Reitern: Ton mit getrennten Reglern, Grafikstufen; Automatik auf 60 Bilder ausrichten (Abschnitt 6.4 und 8).
+- [x] 1. Marktrechte als Regel in der Simulation, mit Spielstand und Bauverbot auf Märkten (Abschnitt 2).
+- [x] 2. Computer greift ein und strebt auf "mittel" und "schwer" selbst nach Rechten. Danach messen und bei Bedarf auf den Rückfallwert gehen (Abschnitt 3).
+- [x] 3. Siegstand als Lasche und in der Karte, Meldungen, Auswertung für beide Siegwege, Rat in der Einführung (Abschnitt 4 und 6.3).
+- [x] 4. Spielstände nachrechnen: `Sim::prove` und `sim_prove` (Abschnitt 5.1).
+- [x] 5. IndexedDB, Datei, "Partie fortsetzen", "Spielstand laden", "Speichern", "Partie verlassen" (Abschnitt 5 und 6).
+- [x] 6. Kartengröße auf der Startseite wählen; Einführung mit Maus und Touch durchspielen (Abschnitt 6).
+- [x] 7. Kampfgeräusche in einem Worker rechnen, dann ruhige und angespannte Musik (Abschnitt 7).
+- [x] 8. Einstellungen mit Reitern: Ton mit getrennten Reglern, Grafikstufen; Automatik auf 60 Bilder ausrichten (Abschnitt 6.4 und 8).
 - [ ] 9. Bildrate, Speicher und Partielängen messen, ganze Suite, Bilder mit dem Entwurf vergleichen (Abschnitt 11). Danach nach `docs/deployment.md` hochladen und die Adresse auf Konsolenfehler prüfen. Vorher nichts hochladen: Jeder grüne Push auf `main` ändert die öffentliche Demo.
 - [ ] 10. Probespiel des Nutzers: Rückmeldungen hier festhalten.
 
@@ -81,7 +81,7 @@ Der Task gilt erst als fertig, wenn alle Punkte erfüllt und durch Tests oder ei
 
 **Offen, durch Messung zu klären:**
 
-- Wie viele Trupps der Computer daheim behält, bevor er nach Märkten greift: Start mit 3, Rückfall 4. Beide sind nur im Prototyp gemessen (Plan 3.3); nach dem Einbau nachmessen.
+- Wie viele Trupps der Computer daheim behält, bevor er nach Märkten greift: geklärt, 4 Trupps, nach Messung vom Agenten entschieden (Auftrag vom 2026-12-25; Plan, Abschnitt 13).
 - Partielänge: Die Marktrechte verkürzen nur festgefahrene Partien. Das Ziel von 30 bis 45 Minuten ist damit nicht gesichert.
 - Marktrechte auf 256 Feldern sind nicht in ganzen Partien gemessen.
 - Bildrate einer gewachsenen Partie auf der Intel UHD.

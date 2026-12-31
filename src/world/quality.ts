@@ -122,30 +122,83 @@ export class FrameClock {
 	}
 }
 
-const SLOW_MS = 30;
-/** Images judged together, and slow groups in a row before the quality drops. */
+/** Above this an image is slow: the goal are 60 a second. */
+const SLOW_MS = 22;
+/** Images of a page that something holds at 30 a second, for example to save power. */
+const CAPPED_MS = 33;
+const CAPPED_RANGE = 1.5;
+/** Images judged together, and groups in a row before the quality changes. */
 const GROUP = 60;
 const PATIENCE = 3;
 
-/** Lowers the quality when images stay slow. Never raises it, so it does not swing. */
+/**
+ * Lowers the quality when images stay slow. It rises only once: when even the lowest level
+ * stays at 30 images, less quality does not help, and from then on 30 are good enough.
+ */
 export class QualityGovernor {
 	private times: number[] = [];
 	private slowGroups = 0;
+	private cappedGroups = 0;
+	private hasReturned = false;
+	private readonly first: Quality;
 
-	constructor(public quality: Quality) {}
+	constructor(
+		public quality: Quality,
+		/** Chosen by the player: never changes. */
+		private readonly isFixed = false,
+	) {
+		this.first = quality;
+	}
+
+	/** Forgets the images, not what was learned from them. */
+	restart(): void {
+		this.times.length = 0;
+		this.slowGroups = 0;
+		this.cappedGroups = 0;
+	}
 
 	/** Returns true when the quality changed. */
 	add(ms: number): boolean {
+		if (this.isFixed) return false;
 		this.times.push(ms);
 		if (this.times.length < GROUP) return false;
 		// The median ignores single hitches.
 		const median = this.times.sort((a, b) => a - b)[GROUP / 2] as number;
 		this.times.length = 0;
-		this.slowGroups = median > SLOW_MS ? this.slowGroups + 1 : 0;
-		const lower = ORDER[ORDER.indexOf(this.quality) - 1];
-		if (this.slowGroups < PATIENCE || !lower) return false;
-		this.slowGroups = 0;
-		this.quality = lower;
+		const next = this.judge(median);
+		if (!next) return false;
+		this.restart();
+		this.quality = next;
 		return true;
 	}
+
+	/** The level to change to, if any. */
+	private judge(median: number): Quality | undefined {
+		const isCapped = Math.abs(median - CAPPED_MS) <= CAPPED_RANGE;
+		const limit = this.hasReturned ? CAPPED_MS + CAPPED_RANGE : SLOW_MS;
+		this.slowGroups = median > limit ? this.slowGroups + 1 : 0;
+		this.cappedGroups = isCapped ? this.cappedGroups + 1 : 0;
+		const lower = ORDER[ORDER.indexOf(this.quality) - 1];
+		if (lower) return this.slowGroups < PATIENCE ? undefined : lower;
+		if (this.hasReturned || this.quality === this.first) return undefined;
+		if (this.cappedGroups < PATIENCE) return undefined;
+		this.hasReturned = true;
+		return this.first;
+	}
+}
+
+/** Kept by the page until it is loaded anew, so that each match profits from the one before. */
+export interface QualityMemory {
+	governor?: QualityGovernor;
+}
+
+export function governorFor(
+	wanted: Quality | "auto",
+	gpu: string,
+	memory: QualityMemory,
+): QualityGovernor {
+	if (wanted !== "auto") return new QualityGovernor(wanted, true);
+	memory.governor ??= new QualityGovernor(startQuality(gpu));
+	memory.governor.restart();
+	return memory.governor;
 }

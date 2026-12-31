@@ -8,6 +8,7 @@ import "./ui/styles/tokens.css";
 import "./ui/styles/design.css";
 import "./ui/styles/settings.css";
 import "./ui/styles/app.css";
+import "./ui/styles/saves.css";
 import "./ui/styles/war.css";
 import "./ui/styles/wall.css";
 import "./ui/styles/siege.css";

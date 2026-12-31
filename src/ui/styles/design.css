@@ -1915,7 +1915,13 @@
 }
 @media (max-height: 780px) {
 	.azs-menu-start.azs-house-start {
-		padding-bottom: 14px;
+		padding-block: 22px 14px;
+	}
+	.azs-house-start .azs-menu-gos {
+		margin-top: 12px;
+	}
+	.azs-house-cols > :first-child > .ui-field {
+		margin-top: var(--space-3);
 	}
 }
 /* Too small for the whole page: it scrolls over the picture. */

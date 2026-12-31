@@ -5,6 +5,8 @@ import type {
 	FolkAccess,
 	LandAccess,
 	MarketAccess,
+	ProofAccess,
+	RightsAccess,
 	SiegeAccess,
 	StateAccess,
 	TownPlanAccess,
@@ -53,11 +55,13 @@ export class SimHost {
 		private readonly send: (message: FromWorker) => void,
 		private readonly state?: StateAccess &
 			Partial<
-				LandAccess &
+				ProofAccess &
+					LandAccess &
 					WayAccess &
 					WallAccess &
 					SiegeAccess &
 					FeudAccess &
+					RightsAccess &
 					FolkAccess &
 					TradeAccess &
 					WarAccess &
@@ -110,12 +114,13 @@ export class SimHost {
 					data: this.access().save(),
 				});
 				break;
-			case "load": {
-				const id = this.access().load(message.data);
-				const problem = SAVE_PROBLEMS[id];
-				if (!problem) throw new Error(`unknown save problem ${id}`);
-				if (problem === "ok") this.begin(message.tempo);
-				else this.send({ type: "refused", problem });
+			case "load":
+				this.takeUp(this.access().load(message.data), message.tempo);
+				break;
+			case "prove": {
+				const id = this.state?.prove?.(message.data);
+				if (id === undefined) throw new Error("no access to the proof");
+				this.takeUp(id, message.tempo);
 				break;
 			}
 			case "speed":
@@ -183,17 +188,27 @@ export class SimHost {
 		}
 	}
 
+	/** After loading or proving a save. */
+	private takeUp(id: number, tempo?: number): void {
+		const problem = SAVE_PROBLEMS[id];
+		if (!problem) throw new Error(`unknown save problem ${id}`);
+		if (problem === "ok") this.begin(tempo);
+		else this.send({ type: "refused", problem });
+	}
+
 	private begin(tempo = 1): void {
 		this.clock.tempo = tempo;
 		this.running = true;
 		this.hasMatch = true;
 		const houses = this.state?.houses?.();
+		const setup = this.state?.setup?.();
 		this.send({
 			type: "started",
 			map: this.engine.map(),
 			definitions: this.engine.definitions(),
 			places: this.state?.places?.(),
 			...(houses && { houses }),
+			...(setup && { setup }),
 		});
 		this.knownWays = undefined;
 		this.knownWalls = undefined;
@@ -255,6 +270,7 @@ export class SimHost {
 		const trade = this.state?.trade?.();
 		const war = this.state?.war?.();
 		const letter = this.state?.letter?.();
+		const rights = this.state?.rights?.();
 		const { watched } = this;
 		const wayField =
 			watched === null ? undefined : this.state?.wayField?.(watched);
@@ -273,6 +289,7 @@ export class SimHost {
 			...(trade && { trade }),
 			...(war && { war }),
 			...(letter && { letter }),
+			...(rights && { rights }),
 			...(wayField && { wayField }),
 			...(boughtIron && { boughtIron }),
 			...(townPlan && { townPlan }),

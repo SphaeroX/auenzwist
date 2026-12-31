@@ -5,6 +5,7 @@ import { mapToTile } from "../minimap";
 import { h, type VNode } from "../vdom";
 
 import { button, closeButton, icon } from "./common";
+import { rightsList } from "./rights-tab";
 import { groupName } from "./squad-panel";
 import { TROOP_ICONS } from "./training-panel";
 
@@ -119,10 +120,11 @@ export function mapPanel(
 				),
 			),
 		),
+		...rightsList(match),
 		h(
 			"p",
 			{ class: "body azs-game-satz" },
-			t("map.goal", { house: match.foeName }),
+			t(match.rights ? "rights.rule" : "map.goal", { house: match.foeName }),
 		),
 		closeButton(t("map.close"), () => match.act("toggleMap")),
 	);

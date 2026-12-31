@@ -32,6 +32,7 @@ function lists(message: FromWorker): Int32Array[] {
 				...(message.trade ? [message.trade] : []),
 				...(message.war ? [message.war] : []),
 				...(message.letter ? [message.letter] : []),
+				...(message.rights ? [message.rights] : []),
 				...(message.wayField ? [message.wayField] : []),
 				...(message.townPlan ? [message.townPlan] : []),
 			];
@@ -61,7 +62,7 @@ const host = fetch(wasmUrl)
 	});
 
 host.catch((error: unknown) =>
-	send({ type: "failed", message: String(error) }),
+	send({ type: "failed", message: String(error), isMissing: true }),
 );
 
 scope.onmessage = ({ data }) => {

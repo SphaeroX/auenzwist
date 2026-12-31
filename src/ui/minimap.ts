@@ -97,6 +97,8 @@ const CREST = 22;
 const NUMBER = 22;
 /** From the middle of a castle to its crest, and of a market to its name. */
 const CREST_AT = [-29, -17] as const;
+/** From the middle of a market to the crest of its house, on the side with more room. */
+const RIGHT_AT = [23, -10] as const;
 const NAME_BELOW = 21;
 
 export function drawMap(
@@ -229,6 +231,19 @@ function drawWalls(
 	context.restore();
 }
 
+/** Not before the picture of the crest is loaded. */
+function drawCrest(
+	context: CanvasRenderingContext2D,
+	crest: HTMLImageElement | undefined,
+	{ x, y }: Point,
+	scale: number,
+): void {
+	if (!crest?.complete || crest.naturalWidth === 0) return;
+	const wide = CREST * scale;
+	const high = (wide * crest.naturalHeight) / crest.naturalWidth;
+	context.drawImage(crest, x - wide / 2, y - high / 2, wide, high);
+}
+
 function drawBuildings(
 	context: CanvasRenderingContext2D,
 	map: GameMap,
@@ -248,8 +263,6 @@ function drawBuildings(
 		if (isCastle(building)) {
 			context.globalAlpha = 1;
 			// The land shows the castle itself.
-			const crest = crests[building.owner];
-			if (!crest?.complete || crest.naturalWidth === 0) continue;
 			const scale = shrunk(picture);
 			const { x, y } = tileToMap(
 				map,
@@ -257,15 +270,11 @@ function drawBuildings(
 				building.x + size / 2,
 				building.y + size / 2,
 			);
-			const wide = CREST * scale;
-			const high = (wide * crest.naturalHeight) / crest.naturalWidth;
-			context.drawImage(
-				crest,
-				x + CREST_AT[0] * scale - wide / 2,
-				y + CREST_AT[1] * scale - high / 2,
-				wide,
-				high,
-			);
+			const middle = {
+				x: x + CREST_AT[0] * scale,
+				y: y + CREST_AT[1] * scale,
+			};
+			drawCrest(context, crests[building.owner], middle, scale);
 			continue;
 		}
 		const plot = footprint(map, picture, building, size);
@@ -283,7 +292,7 @@ function drawNames(
 	context: CanvasRenderingContext2D,
 	map: GameMap,
 	picture: number,
-	{ riverName }: MapMarks,
+	{ riverName, crests, snapshot: { rights } }: MapMarks,
 	color: Color,
 ): void {
 	const size = Math.round(NAME_SIZE * shrunk(picture));
@@ -310,8 +319,6 @@ function drawNames(
 				size / 2,
 			),
 		);
-		const covers = (box: Box) =>
-			taken.reduce((sum, other) => sum + overlap(box, other), 0);
 		const best = boxes.reduce((a, b) => (covers(b) < covers(a) ? b : a));
 		taken.push(best);
 		const [x, y] = [(best.x0 + best.x1) / 2, (best.y0 + best.y1) / 2];
@@ -321,6 +328,29 @@ function drawNames(
 		context.fillStyle = color(ink);
 		context.fillText(text, x, y);
 	};
+	const covers = (box: Box) =>
+		taken.reduce((sum, other) => sum + overlap(box, other), 0);
+	for (const [i, market] of (map.markets ?? []).entries()) {
+		const owner = rights?.markets[i]?.owner ?? null;
+		if (owner === null) continue;
+		const { x, y } = tileToMap(map, picture, market.x + 0.5, market.y + 0.5);
+		const half = (CREST / 2) * scale;
+		const [right, left] = [1, -1].map((side) =>
+			boxAround(
+				Math.min(
+					picture - half,
+					Math.max(half, x + side * RIGHT_AT[0] * scale),
+				),
+				Math.max(half * 1.2, y + RIGHT_AT[1] * scale),
+				half,
+				half * 1.2,
+			),
+		) as [Box, Box];
+		const box = covers(left) < covers(right) ? left : right;
+		taken.push(box);
+		const middle = { x: (box.x0 + box.x1) / 2, y: (box.y0 + box.y1) / 2 };
+		drawCrest(context, crests[owner], middle, scale);
+	}
 	for (const [i, market] of (map.markets ?? []).entries()) {
 		const name = MARKETS[i];
 		if (!name) continue;

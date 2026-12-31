@@ -1,5 +1,6 @@
 import { t } from "../../i18n";
 import { COMPUTER, HUMAN } from "../../sim/protocol";
+import type { Chronicle, TurningPoint } from "../chronicle";
 import { formatNumber, formatTicks } from "../format";
 import { houseName, houseOf } from "../houses";
 import type { Match, Outcome } from "../match";
@@ -12,6 +13,30 @@ export interface EndActions {
 	home(): void;
 }
 
+/** More does not fit beside the numbers on a small screen. */
+const COURSE_LINES = 5;
+/** What the course can do without, the least important first. */
+const SPARE: readonly TurningPoint[] = ["firstSquad", "hungry", "attack"];
+
+function courseOf(chronicle: Chronicle): ReturnType<Chronicle["course"]> {
+	let lines = chronicle.course();
+	for (const spare of SPARE) {
+		if (lines.length <= COURSE_LINES) break;
+		lines = lines.filter(({ key }) => key !== spare);
+	}
+	return lines;
+}
+
+/** Why the match is over, as the end of a key. */
+function reasonOf(
+	match: Match,
+	outcome: Outcome,
+): "rights" | "decayed" | "text" {
+	if (outcome === "surrendered") return "text";
+	if (match.isWonByRights) return "rights";
+	return match.isDecayed ? "decayed" : "text";
+}
+
 export function endPanel(
 	match: Match,
 	outcome: Outcome,
@@ -20,8 +45,11 @@ export function endPanel(
 	const { chronicle, houses } = match;
 	const house = match.foeName;
 	const weaknesses = chronicle.weaknesses();
-	const { isDecayed } = match;
-	if (isDecayed && outcome === "lost") {
+	const reason = reasonOf(match, outcome);
+	// Nothing fell, so the title names the winner.
+	const isTakenOver = outcome === "lost" && reason === "rights";
+	const winner = isTakenOver ? houses.foe : houses.own;
+	if (match.isDecayed && outcome === "lost" && !chronicle.isPartial) {
 		weaknesses.unshift(t("end.bad.decay", { house }));
 	}
 	return h(
@@ -50,17 +78,16 @@ export function endPanel(
 							tabindex: -1,
 							"data-autofocus": true,
 						},
-						t(`end.${outcome}.title`, { house: houseName(houses.own) }),
+						t(`end.${isTakenOver ? "won" : outcome}.title`, {
+							house: houseName(winner),
+						}),
 					),
 					h(
 						"p",
 						{ class: "body" },
-						t(
-							isDecayed && outcome !== "surrendered"
-								? `end.${outcome}.decayed`
-								: `end.${outcome}.text`,
-							{ house },
-						),
+						outcome === "surrendered"
+							? t("end.surrendered.text", { house })
+							: t(`end.${outcome}.${reason}`, { house }),
 					),
 					h(
 						"p",
@@ -69,8 +96,9 @@ export function endPanel(
 					),
 				),
 			),
-			// Whoever gives up has lost no castle, and the words speak of one.
+			// The words speak of a fallen castle: not after giving up, not after the markets.
 			outcome !== "surrendered" &&
+				reason !== "rights" &&
 				h(
 					"p",
 					{ class: "ui-end-saying body" },
@@ -87,17 +115,17 @@ export function endPanel(
 					h(
 						"ol",
 						{ class: "azs-game-lauf body" },
-						chronicle
-							.course()
-							.map(({ tick, key }) =>
-								h(
-									"li",
-									{},
-									h("strong", {}, formatTicks(tick)),
-									h("span", {}, t(`end.course.${key}`, { house })),
-								),
+						courseOf(chronicle).map(({ tick, key }) =>
+							h(
+								"li",
+								{},
+								h("strong", {}, formatTicks(tick)),
+								h("span", {}, t(`end.course.${key}`, { house })),
 							),
+						),
 					),
+					chronicle.isPartial &&
+						h("p", { class: "caption azs-dim" }, t("end.fromFile")),
 					weaknesses.length > 0 && h("h2", { class: "title-sm" }, t("end.bad")),
 					weaknesses.map((text) => h("p", { class: "body" }, text)),
 				),
