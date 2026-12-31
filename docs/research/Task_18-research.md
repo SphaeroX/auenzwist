@@ -262,7 +262,7 @@ Ohne eigenen Befehl wirken F1, K1, K2, K3a, K3b, K5a, K5b und H3a. Befehle mit S
 - **`Memory.rests`** bleibt auf die ersten 22 Arten fest. Sonst sind alle alten Stände mit Computer unlesbar (27 von 27 [T]). Die Ruhezeit der Schreibstube steht im Forschungsblock (`desk_rests`, zwei Wörter am Ende, nur wenn eine Suche scheiterte). Weitere neue Arten baut er nicht über `BUILD`.
 - **`Kind::ALL` bleibt bei 22 Arten**, die neuen stehen nur in einer zweiten Liste (Name frei, etwa `EVERY`), die `from_id`, Laden und die Bedarfsliste des Computers (`count`) nutzen. Mit 24 Arten in `Kind::ALL` fallen drei bestehende Tests: `land_size` (`a_place_is_found_whenever_there_is_one`), `town` (`impossible_memories_are_refused`) und `trade_layout` (`definitions`). Mit zwei Listen, bedingter Marke und Block laufen `land_size`, `town`, `trade_layout`, `steward`, `save`, `save_prove`, `save_checks`, `layout` und `determinism` in der Kopie grün [T].
 - `setup_words` bleibt bei 6 Wörtern, die Marke bekommt einen eigenen Export.
-- `is_consistent` prüft den Block: keine zwei Alternativen, keine Stufe ohne Vorstufe, Rest von 1 bis Dauer x 2, Ids vorhanden, Ruhezeiten nicht länger als möglich.
+- `is_consistent` prüft den Block: keine zwei Alternativen, keine Stufe ohne Vorstufe, Rest von 1 bis Dauer x 2, keine Schmiede ohne Schmiedekunst, Ids vorhanden, Ruhezeiten nicht länger als möglich.
 
 ### 6.3 Exporte und TypeScript
 
@@ -306,6 +306,8 @@ Aufbau, Tastatur und Zustände wie `SCREENS.md` 3.3 und `CONTROLS.md` 2.2 und 2.
 - Läuft eine Forschung: "Läuft, noch 1:40". Mit einem Schreiber die doppelte Restzeit und "Es fehlt ein Schreiber.", ohne "Ruht: Niemand schreibt."
 
 **Taste N ohne Änderung an `KEY_IDS`:** Der Test verlangt 30 Aktionen und genau so viele Zeilen (`ui-settings.test.ts:131`). Deshalb eine zweite Liste `RESEARCH_KEY_IDS = ["research"]`, die `bindings.ts`, `keys.ts` und `settings-window.ts` nur bekommen, wenn `app.ts` sie anbietet. Hat der Spieler N schon vergeben, steht "Forschung" auf "Keine". Die Zeile steht unter "Karte" nach der Übersichtskarte: In "Partie" ragte sie bei 1280 x 720 und 1440 x 900 aus dem Fenster (`settings-tabs.spec.ts`).
+
+**Berichtigt nach der Gegenprüfung vom 31.12.2026** (vom Agenten entschieden, Auftrag vom 2026-12-25): Der Fehdebrief öffnet sich nicht über der Forschung, seine Lasche mit der Frist steht neben dem Titel, dazu eine Meldung. Gehaltene Eingabe zählt als ein Druck. Die Zeile „Forschung“ steht immer in den Einstellungen, weil diese für alle Partien gelten. Passen drei Gruppen und „Forschung“ nicht nebeneinander, bricht die untere Leiste um.
 
 **Noch nicht gebaute Stufen** (seit Schritt 4): `BUILT_ADVANCES` in `ui/research.ts`. Was dort fehlt, steht auf "Kommt noch" und lässt sich nicht beginnen. Jeder Schritt 5 bis 10 trägt seine Stufen ein.
 

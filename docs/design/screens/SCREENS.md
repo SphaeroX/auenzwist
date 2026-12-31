@@ -970,7 +970,7 @@ Manche Tafeln fassen zwei Stufen zusammen. `DeskCart`, `DeskStaple` und `DeskWar
 - **Abgelehnt:** Der Knopf bleibt sichtbar und gesperrt, darüber steht genau ein Grund. Reihenfolge: schon erforscht, ausgeschlossen, frühere Stufe fehlt, keine Schreibstube, Schreibstube arbeitet, Münzen fehlen.
 - **Ohne Schreibstube:** „Du hast noch keine Schreibstube.“ unter dem Titel, dazu „Du brauchst eine Schreibstube.“ und „Sie kostet 40 Holz und 30 Stein.“ Die ersten Stufen bleiben „Möglich“.
 
-- **Im Spiel anders** (vom Agenten entschieden, Auftrag vom 2026-12-25): Die Vorschau zeigt das Bild eines passenden Gebäudes statt eines Ausschnitts der Szene. Solange eine Stufe noch nicht gebaut ist, steht sie auf „Kommt noch“, ohne „So geht es“, der Knopf nennt „Diese Kunst ist noch nicht im Spiel.“ Steht die Schreibstube noch im Bau, ist das der Grund am Knopf. Meldungen bleiben über dem Fenster sichtbar.
+- **Im Spiel anders** (vom Agenten entschieden, Auftrag vom 2026-12-25): Die Vorschau zeigt das Bild eines passenden Gebäudes statt eines Ausschnitts der Szene. Solange eine Stufe noch nicht gebaut ist, steht sie auf „Kommt noch“, ohne „So geht es“, der Knopf nennt „Diese Kunst ist noch nicht im Spiel.“ Steht die Schreibstube noch im Bau, ist das der Grund am Knopf. Meldungen und die Lasche des Fehdebriefs bleiben über dem Fenster sichtbar, rechts neben Titel und Zeile darunter.
 
 ### 23.2 Bedienung der Stufen
 

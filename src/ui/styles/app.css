@@ -49,6 +49,7 @@ body,
 		.azs-game-tafel,
 		.azs-game-band,
 		.azs-game-mapp,
+		.azs-game-fo,
 		.azs-drest .az-btn,
 		.azs-veil
 	) {
@@ -259,6 +260,15 @@ body,
 .ui-rest-left {
 	display: grid;
 	gap: var(--space-2);
+	min-width: 0;
+}
+/* What has no room beside the buttons at the right goes above, the most used stay below. */
+.ui-rest-left > .azs-drow {
+	flex-wrap: wrap-reverse;
+}
+.ui-rest-left ~ .azs-drow {
+	flex: none;
+	margin-left: var(--space-2);
 }
 .ui-price {
 	display: inline-flex;

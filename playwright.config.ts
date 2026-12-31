@@ -25,6 +25,7 @@ const DEMO = [
 	"**/pages.spec.ts",
 	"**/prove.spec.ts",
 	"**/research-determinism.spec.ts",
+	"**/research-mouse.spec.ts",
 	"**/research.spec.ts",
 	"**/rights-determinism.spec.ts",
 	"**/rights.spec.ts",

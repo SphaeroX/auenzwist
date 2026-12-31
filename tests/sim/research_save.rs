@@ -287,6 +287,23 @@ fn contradictions_are_refused() {
 }
 
 #[test]
+fn a_smithy_without_its_research_is_refused() {
+    let mut sim = ready();
+    grant(&mut sim, 1, &[Advance::Smithcraft]);
+    put(&mut sim, 1, Kind::Smithy);
+    assert_eq!(problem(&sim.save()), None);
+    // What the other house knows does not help.
+    put(&mut sim, 0, Kind::Smithy);
+    assert_eq!(problem(&sim.save()), DAMAGED);
+    grant(&mut sim, 0, &[Advance::Smithcraft]);
+    assert_eq!(problem(&sim.save()), None);
+    // Without the mark everybody may have one.
+    let mut plain = Sim::with_lineup(Land::FIRST, SEED, Lineup::default());
+    put(&mut plain, 0, Kind::Smithy);
+    assert_eq!(problem(&plain.save()), None);
+}
+
+#[test]
 fn a_forged_block_is_refused_without_a_crash() {
     let sim = studying(Difficulty::Easy);
     let save = sim.save();

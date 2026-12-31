@@ -21,6 +21,8 @@ export interface ResearchSaves {
 	busy: number[];
 	/** Shortly before the castle of the opponent falls. */
 	storm: number[];
+	/** Three squads at the castle, two seconds before the first letter. */
+	muster: number[];
 }
 
 export function researchMatchesNatively(): ResearchMatch[] {

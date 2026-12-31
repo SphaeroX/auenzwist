@@ -73,7 +73,7 @@ const RANK: Record<Tone, number> = {
 	error: 2,
 };
 
-/** `feudLetter` is no news at the edge: the letter itself is shown. */
+/** `feudLetter` is no news here: the letter itself is shown, or `Match` tells of it. */
 function describe(
 	event: GameEvent,
 	frontAt: FrontAt,

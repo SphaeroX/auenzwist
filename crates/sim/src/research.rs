@@ -464,7 +464,12 @@ impl Sim {
                     let latest = i64::from(self.tick) + i64::from(REST);
                     until == 0 || (computer.is_some() && until > 0 && i64::from(until) <= latest)
                 };
-                research.houses.iter().all(Study::is_sound) && rests.all(is_rest_sound)
+                let is_allowed = |building: &Building| {
+                    building.kind != Kind::Smithy || self.has(building.owner, Advance::Smithcraft)
+                };
+                research.houses.iter().all(Study::is_sound)
+                    && rests.all(is_rest_sound)
+                    && self.buildings.iter().all(is_allowed)
             }
             None => {
                 let computers = [&self.opponent, &self.rival].into_iter().flatten();

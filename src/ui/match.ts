@@ -959,6 +959,10 @@ export class Match {
 			this.explanation?.stays ||
 			this.state === "Z2" ||
 			this.state === "Z3";
+		// Its tab alone could be missed there, and the time for an answer runs.
+		if (hasArrived && feud && this.research?.isOpen) {
+			this.news.warn(t("feud.come", { house: this.foeName }), this.now());
+		}
 		if (!hasArrived || !feud || isBusy) return;
 		this.overlay = "letter";
 		this.hasLetterCome = true;

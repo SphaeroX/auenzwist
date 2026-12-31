@@ -1,4 +1,5 @@
 import { t } from "../../i18n";
+import type { KeySign } from "../../input/key-names";
 import { CEDE_COINS, TICKS_PER_SECOND } from "../../sim/protocol";
 import type { WorldView } from "../../world/view";
 import { daysOf, type Feud, GRACE_DAYS } from "../feud";
@@ -50,12 +51,15 @@ export function newsBar(match: Match, _world: WorldView, now: number): VNode {
 	);
 }
 
-/** Only the news, for a window that covers everything else. */
+/** Only news and the letter, for a window that covers everything else. */
 export function messageBar(match: Match, now: number): VNode {
 	const message = match.news.current(now);
+	const { feud } = match;
 	return h(
 		"div",
 		{ class: "azs-dnews ui-beside-research" },
+		// Its key does nothing in the window, so the tab does not name it.
+		feud && letterTab(match, feud, null),
 		message && !message.saying && messageBox(match, message),
 	);
 }
@@ -82,8 +86,11 @@ function tabText(match: Match, feud: Feud): string {
 	}
 }
 
-function letterTab(match: Match, feud: Feud): VNode {
-	const sign = match.keys.sign("toggleLetter");
+function letterTab(
+	match: Match,
+	feud: Feud,
+	sign: KeySign | null | undefined = match.keys.sign("toggleLetter"),
+): VNode {
 	return h(
 		"button",
 		{

@@ -140,6 +140,11 @@ Der Task gilt erst als fertig, wenn alle Punkte erfüllt und durch Tests oder ei
   - **Offen für Schritt 12:** Die Einführung rät nach dem ersten Trupp zur Schreibstube, wie im Bauplan. Schritt 3 empfiehlt sie erst nach der Eisengrube; der Rat nennt die Eisengrube nicht. Prüfen, ob das Anfänger zurückwirft. Bildzeit mit Schreibstube auf der Intel UHD nicht gemessen.
   - **Vom Agenten entschieden (Auftrag vom 2026-12-25):** "Kommt noch" für fehlende Stufen; Rat zur Forschung zählt nicht als Schritt; eine andere Auflage aus der Kopfzeile schließt die Forschung; Meldungen bleiben über dem Fenster sichtbar; Bilder der Vorschau sind Gebäudebilder statt Szenen; Taste N steht unter "Karte".
 
+- **Aus der Gegenprüfung nach Schritt 4 (2026-12-31):**
+  - **Behoben:** Forschungsfenster nahm keine Mausklicks an; gehaltene Eingabe gab Münzen aus; Fehdebrief kam unter dem Fenster unbemerkt an; "Burg" ragte mit drei Gruppen bei 1280 x 720 aus dem Bild; Meldungen verdeckten den Titel; schnelles Drücken meldete eine Ablehnung; `load` nahm eine Schmiede ohne Schmiedekunst an.
+  - **Neue Fenster immer mit echten Mausklicks auf Koordinaten prüfen** (`research-mouse.spec.ts`). Tasten und `focus()` merken fehlende `pointer-events` nicht.
+  - **Bewusst gelassen:** Die Simulation nimmt den Befehl auch für noch nicht gebaute Stufen an, bis Schritt 5 bis 10 sie bauen (Tests und Messungen brauchen das, die Oberfläche sperrt). Die Taste "Forschung" steht auch in Partien ohne Forschung in den Einstellungen, weil diese für alle Partien gelten.
+
 Taskspezifische Informationen während der Arbeit hier festhalten. Taskübergreifendes gehört in `Roadmap/README.md`.
 
 ## Abschluss-Checkliste

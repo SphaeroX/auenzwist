@@ -322,9 +322,23 @@
 	display: grid;
 	gap: 6px;
 }
-/* News stay above the window, in the free part of its head. */
 .azs-desk .azs-dnews.ui-beside-research {
 	z-index: 7;
+}
+/* News stay above the window, between the longest line below its title and the cross. */
+@media (min-width: 1000px) {
+	.azs-desk .azs-dnews.ui-beside-research {
+		left: 530px;
+		right: 90px;
+	}
+	.azs-desk .azs-dnews.ui-beside-research > .az-message {
+		flex-basis: 300px;
+	}
+}
+@media (min-width: 1361px) {
+	.azs-desk .azs-dnews.ui-beside-research {
+		left: 548px;
+	}
 }
 /* Scriptorium. */
 .azs-research-work .azs-lines {

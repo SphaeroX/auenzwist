@@ -72,7 +72,10 @@ export const KEY_IDS = [
 	"group2",
 	"group3",
 ] as const;
-/** Only in matches with research. */
+/**
+ * Works only in matches with research. The settings hold for every match and always show it:
+ * else nobody could tell why its key is taken.
+ */
 export const RESEARCH_KEY_IDS = ["research"] as const;
 const ALL_IDS = [...KEY_IDS, ...RESEARCH_KEY_IDS];
 export type KeyId = (typeof ALL_IDS)[number];

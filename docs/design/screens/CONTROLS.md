@@ -236,10 +236,11 @@ Esc und Rücktaste folgen dieser Reihenfolge, je Druck ein Schritt: 1. Erklärun
 
 - N, der Knopf „Forschung“ oder der gleichnamige Knopf der Schreibstube öffnet sie. Der Fokus steht auf der Stufe, die als Nächstes ansteht.
 - Die drei Wege sind zusammen ein einzelner Tab-Halt. Links und rechts gehen eine Stufe weiter, auf und ab zum nächsten Eintrag in derselben Stufe, also erst zur Alternative, dann zum nächsten Weg. Der Fokus zeigt sofort die Vorschau.
-- Eingabe auf einer Stufe beginnt nichts, sie springt nur zum Knopf der Vorschau. Erst Eingabe auf diesem Knopf gibt Münzen aus. So kostet kein einzelner Tastendruck etwas.
+- Eingabe auf einer Stufe beginnt nichts, sie springt nur zum Knopf der Vorschau. Erst Eingabe auf diesem Knopf gibt Münzen aus. So kostet kein einzelner Tastendruck etwas. Eine gehaltene Eingabetaste zählt als ein Druck.
 - Tab-Reihenfolge am Desktop: Wege, Knopf der Vorschau, Kreuz, danach die Kopfzeile mit Vorräten, „Pause“ und „Menü“, dann wieder die Wege. Auf dem Handy: Reiter der Wege (ein Halt), Stufen (ein Halt), Erklärung (scrollt), Knopf, „Pause“, Kreuz. Gesperrte Stufen bleiben erreichbar und nennen den Grund.
 - P, M, Komma und Punkt wirken weiter, damit du beim Lesen anhalten kannst. Auf dem Handy steht dafür „Pause“ im Kopf des Fensters. N, Esc, Rücktaste oder das Kreuz schließen.
 - **Seit Task_18, vom Agenten entschieden (Auftrag vom 2026-12-25):** Läuft eine Forschung, hat die Vorschau keinen Knopf; Eingabe auf einer Stufe lässt den Fokus dann dort. Gesperrte Knöpfe bleiben mit Tab erreichbar (`aria-disabled`) und nennen den Grund. Sind Partieende (Z9) oder ein Fenster (Z7) offen, öffnet N nichts. Tafeln `DeskResearch*`.
+- **Fehdebrief über der Forschung, vom Agenten entschieden (Auftrag vom 2026-12-25):** Er öffnet sich nicht von selbst. Rechts neben dem Titel erscheint seine Lasche mit der Frist, dazu einmal die Meldung „Ein Fehdebrief von Sturmhut ist da.“ Klick oder Eingabe auf der Lasche schließt die Forschung und öffnet den Brief. L wirkt in Z8 nicht, darum nennt die Lasche hier keine Taste. In der Tab-Reihenfolge stehen Lasche und Meldung vor den Wegen.
 
 **Partieende (Z9):**
 
@@ -521,7 +522,7 @@ Gleiche Zustände, gleiche Texte, andere Verteilung. Maße für 1440 x 900.
 
 - **Kopfzeile, 57 px:** Vorräte, „Sommer, 16:20“, „Pause“ P, „Menü“ M, alles in einem Band.
 - **Darunter links:** Lasche oder Brief (L), daneben höchstens eine Meldung, offen statt gefaltet. Ist der Brief offen, entfällt die Meldung. Ausnahme: die Ablehnung eines Befehls, etwa eines Angriffs im Frieden (vom Agenten entschieden (Auftrag vom 2026-12-25)).
-- **In Ruhe unten links:** „Bauen“ B, „Forschung“ N, Gruppen mit Namen und Ziffer. **Unten rechts:** „Mehrere“ V, „Karte“ K, „Burg“ C.
+- **In Ruhe unten links:** „Bauen“ B, „Forschung“ N, Gruppen mit Namen und Ziffer. Was neben den rechten Knöpfen keinen Platz hat, bei 1280 x 720 meist die dritte Gruppe, steht in einer zweiten Reihe darüber (vom Agenten entschieden (Auftrag vom 2026-12-25)). **Unten rechts:** „Mehrere“ V, „Karte“ K, „Burg“ C.
 - **Tastenzeichen** stehen klein im Knopf und verschwinden auf Geräten, die nur Touch haben.
 - Auf dem Handy steht „Forschung“ im Menü und an der Schreibstube, nicht in der Knopfreihe.
 

@@ -213,6 +213,25 @@ fn storm() -> Sim {
     sim
 }
 
+/// Sturmhut writes at the first possible step: half a minute before its feud at 5:30.
+const FIRST_LETTER: i32 = 3000;
+
+/// The letter comes two seconds after the page has appeared, and three squads stand at the castle.
+fn muster() -> Sim {
+    let mut sim = town();
+    let home = sim.castle(0).expect("castle").center();
+    let foe = sim.castle(1).expect("castle").center();
+    let place = home.towards(foe, 8 * UNIT);
+    for at in -1..=1 {
+        let place = Point::new(place.x + at * 3 * UNIT, place.y);
+        sim.spawn_squad(0, Troop::ShieldBearer, place);
+    }
+    // What belongs to the later time comes in a step of its own.
+    sim.tick = FIRST_LETTER - 21;
+    sim.tick();
+    sim
+}
+
 #[test]
 fn the_prepared_matches_go_on_after_loading() {
     let mut calm = Sim::load(&town().save()).expect("save");
@@ -235,9 +254,10 @@ fn the_prepared_matches_go_on_after_loading() {
 #[ignore = "prints saves"]
 fn print_saves() {
     println!(
-        "saves {{\"town\":{:?},\"busy\":{:?},\"storm\":{:?}}}",
+        "saves {{\"town\":{:?},\"busy\":{:?},\"storm\":{:?},\"muster\":{:?}}}",
         town().save(),
         busy().save(),
-        storm().save()
+        storm().save(),
+        muster().save()
     );
 }

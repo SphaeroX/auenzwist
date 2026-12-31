@@ -58,6 +58,7 @@ export function researchWindow(match: Match, research: ResearchWork): VNode {
 			class: "azs-game-fo azs-research-win",
 			role: "dialog",
 			"aria-labelledby": "fo-title",
+			onKeydown: (event) => stopRepeated(event as KeyboardEvent),
 		},
 		h(
 			"div",
@@ -99,6 +100,11 @@ function deskLine(research: ResearchWork): string {
 		return t(research.desk ? "research.desk.site" : "research.desk.none");
 	}
 	return t(research.isComplete ? "research.desk.done" : "research.desk.free");
+}
+
+/** A held Enter would run from the button below over the step to the one that spends the coins. */
+function stopRepeated(event: KeyboardEvent): void {
+	if (event.repeat && event.key === "Enter") event.preventDefault();
 }
 
 /** The ways are a single stop for Tab; inside the arrows lead on and show what they reach. */

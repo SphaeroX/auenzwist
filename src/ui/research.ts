@@ -78,6 +78,8 @@ export class ResearchWork {
 	isOpen = false;
 	/** The step in the preview. */
 	chosen: Advance = ADVANCES[0];
+	/** The simulation has not answered yet. */
+	private isAsking = false;
 
 	constructor(private readonly parts: ResearchParts) {}
 
@@ -225,8 +227,13 @@ export class ResearchWork {
 	/** Begins the step in the preview. What is in the way stands above the button. */
 	begin(): void {
 		const { chosen } = this;
-		if (this.blockOf(chosen) !== null) return;
-		void this.parts.send({ kind: "research", a: ADVANCES.indexOf(chosen) });
+		if (this.isAsking || this.blockOf(chosen) !== null) return;
+		this.isAsking = true;
+		void this.parts
+			.send({ kind: "research", a: ADVANCES.indexOf(chosen) })
+			.finally(() => {
+				this.isAsking = false;
+			});
 	}
 }
 
