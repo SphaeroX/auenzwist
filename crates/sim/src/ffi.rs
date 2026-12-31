@@ -46,7 +46,9 @@ struct Session {
     siege: Vec<i32>,
     letter: Vec<i32>,
     houses: Vec<i32>,
+    rights: Vec<i32>,
     town_plan: Vec<i32>,
+    setup: Vec<i32>,
 }
 
 impl Session {
@@ -344,6 +346,22 @@ pub extern "C" fn sim_feud_letter_len() -> u32 {
     with(|session| session.letter.len() as u32)
 }
 
+/// Layout: `Sim::rights_words`.
+#[unsafe(no_mangle)]
+pub extern "C" fn sim_market_rights() -> *const i32 {
+    with(|session| {
+        let sim = session.sim.as_ref();
+        session.rights = sim.map_or_else(Vec::new, |sim| sim.rights_words().to_vec());
+        session.rights.as_ptr()
+    })
+}
+
+/// Length of the last market rights, 0 before the first match.
+#[unsafe(no_mangle)]
+pub extern "C" fn sim_market_rights_len() -> u32 {
+    with(|session| session.rights.len() as u32)
+}
+
 /// The houses of the running match, as they were given or loaded: `Sim::house_words`.
 #[unsafe(no_mangle)]
 pub extern "C" fn sim_houses() -> *const i32 {
@@ -358,6 +376,22 @@ pub extern "C" fn sim_houses() -> *const i32 {
 #[unsafe(no_mangle)]
 pub extern "C" fn sim_houses_len() -> u32 {
     with(|session| session.houses.len() as u32)
+}
+
+/// How the running match was set up: `Sim::setup_words`.
+#[unsafe(no_mangle)]
+pub extern "C" fn sim_match_setup() -> *const i32 {
+    with(|session| {
+        let sim = session.sim.as_ref();
+        session.setup = sim.map_or_else(Vec::new, |sim| sim.setup_words().to_vec());
+        session.setup.as_ptr()
+    })
+}
+
+/// Length of the last setup, 0 before the first match.
+#[unsafe(no_mangle)]
+pub extern "C" fn sim_match_setup_len() -> u32 {
+    with(|session| session.setup.len() as u32)
 }
 
 #[unsafe(no_mangle)]
@@ -601,9 +635,19 @@ pub extern "C" fn sim_load_buffer(len: u32) -> *mut i32 {
 /// match goes on unchanged.
 #[unsafe(no_mangle)]
 pub extern "C" fn sim_load() -> i32 {
+    take_up(Sim::load)
+}
+
+/// Like `sim_load`, but plays the match in the buffer again: `Sim::prove`.
+#[unsafe(no_mangle)]
+pub extern "C" fn sim_prove() -> i32 {
+    take_up(Sim::prove)
+}
+
+fn take_up(read: fn(&[i32]) -> Result<Sim, SaveProblem>) -> i32 {
     with(|session| {
         let words = std::mem::take(&mut session.load);
-        match Sim::load(&words) {
+        match read(&words) {
             Ok(sim) => {
                 session.begin(sim);
                 0

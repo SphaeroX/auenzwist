@@ -18,7 +18,14 @@ use std::fmt::Debug;
 
 /// The bytes "AUEN".
 const MAGIC: i32 = 1_313_166_657;
+/// `Sim::prove` reads saves of other rules. Whoever changes the header, `Setup`, the place of the
+/// step in `Core` or the list of commands counts this up.
 const FORMAT: i32 = 1;
+
+/// Nobody plays that much: matches of an hour had at most 10 088 words. 1 MiB.
+const LARGEST_PROVED: usize = 1 << 18;
+/// Almost three hours.
+const LATEST_PROVED: i32 = 100_000;
 
 /// Why a save cannot be loaded. 0 stands for loaded.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -154,6 +161,16 @@ stored!(Setup {
     map_sum,
 });
 
+impl Setup {
+    fn lineup(&self) -> Lineup {
+        Lineup {
+            difficulty: self.difficulty,
+            rival: self.rival,
+            houses: self.houses,
+        }
+    }
+}
+
 #[derive(Debug)]
 struct Core {
     tick: i32,
@@ -266,21 +283,6 @@ impl Sim {
     /// without taking much memory. Only a forged file with correct sums may still end a match
     /// later on.
     pub fn load(words: &[i32]) -> Result<Self, SaveProblem> {
-        let [MAGIC, words @ ..] = words else {
-            return Err(SaveProblem::NotASave);
-        };
-        let (&format, words) = words.split_first().ok_or(Damaged)?;
-        if format != FORMAT {
-            return Err(SaveProblem::OtherFormat);
-        }
-        let mut input = Reader::new(words);
-        let mut sections: [&[i32]; 9] = [&[]; 9];
-        for section in &mut sections {
-            *section = read_section(&mut input)?;
-        }
-        if !input.is_empty() {
-            return Err(SaveProblem::Damaged);
-        }
         let [
             setup,
             core,
@@ -291,19 +293,17 @@ impl Sim {
             projectiles,
             opponent,
             orders,
-        ] = sections;
+        ] = sections_of(words)?;
 
         // Other rules may have another idea of everything that follows.
-        if setup.first() != Some(&FINGERPRINT.cast_signed()) {
+        if !has_todays_rules(setup) {
             return Err(SaveProblem::OtherRules);
         }
         let setup = Setup::from_words(setup)?;
         if !setup.land.is_possible() {
             return Err(SaveProblem::Damaged);
         }
-        let map = Map::try_draw(setup.seed, setup.land)
-            .filter(|map| map_sum(map) == setup.map_sum)
-            .ok_or(SaveProblem::OtherMap)?;
+        let map = drawn(&setup)?;
 
         let core = Core::from_words(core)?;
         let (players, rights) = Stored::from_words(players)?;
@@ -317,11 +317,7 @@ impl Sim {
         let mut sim = Self {
             seed: setup.seed,
             land: setup.land,
-            lineup: Lineup {
-                difficulty: setup.difficulty,
-                rival: setup.rival,
-                houses: setup.houses,
-            },
+            lineup: setup.lineup(),
             map_sum: setup.map_sum,
             tick: core.tick,
             winner: core.winner,
@@ -356,6 +352,57 @@ impl Sim {
         }
         sim.ways_changed();
         Ok(sim)
+    }
+
+    /// Plays a saved match again from its commands and accepts it only if exactly the saved state
+    /// comes out, also under other rules. The state from the save itself is never played, so a
+    /// forged one does no harm. Takes seconds after a long match.
+    pub fn prove(words: &[i32]) -> Result<Self, SaveProblem> {
+        if words.len() > LARGEST_PROVED {
+            return Err(SaveProblem::NotASave);
+        }
+        let saved = sections_of(words)?;
+        let [setup_words, core, .., orders] = saved;
+        let setup = Setup::from_words(setup_words)?;
+        let lineup = setup.lineup();
+        // Everything else of `Core` may look different under other rules.
+        let &until = core.first().ok_or(Damaged)?;
+        let (waiting, log): (Vec<Waiting>, Vec<TimedCommand>) = Stored::from_words(orders)?;
+        let is_offered = lineup.is_offered() && setup.land.is_new();
+        let is_possible = (0..=LATEST_PROVED).contains(&until) && waiting.is_empty();
+        // Commands of the computer are not recorded.
+        if !is_offered || !is_possible || log.iter().any(|command| command.player != 0) {
+            return Err(SaveProblem::Damaged);
+        }
+        let map = drawn(&setup)?;
+
+        let mut sim = Self::on_map(map, setup.land, setup.seed, lineup);
+        sim.play_again(&log, until);
+        let again = sim.save();
+        let mut again = sections_of(&again)?;
+        // All but the sum of the rules.
+        let mut saved = saved;
+        saved[0] = &saved[0][1..];
+        again[0] = &again[0][1..];
+        if again != saved {
+            return Err(if has_todays_rules(setup_words) {
+                SaveProblem::Damaged
+            } else {
+                SaveProblem::OtherRules
+            });
+        }
+        // `load` tells no events either.
+        sim.events.clear();
+        Ok(sim)
+    }
+
+    /// How the match was set up: seed, level, size and seats of the land, houses of player 0 and
+    /// player 1. -1 for a level or houses that the match does without.
+    pub fn setup_words(&self) -> [i32; 6] {
+        let level = self.lineup.difficulty.map_or(-1, |level| level as i32);
+        let [own, foe] = self.house_words();
+        let seed = self.seed.cast_signed();
+        [seed, level, self.land.size(), self.land.seats(), own, foe]
     }
 
     /// Do numbers and references make sense? Foes, goals, targets of arrows and the workplaces
@@ -451,6 +498,37 @@ impl Sim {
             && self.is_rights_sound()
             && are_orders_sound
     }
+}
+
+/// The setup, the parts of the state but the map, and the commands. Checks form and sums only.
+fn sections_of(words: &[i32]) -> Result<[&[i32]; 9], SaveProblem> {
+    let [MAGIC, words @ ..] = words else {
+        return Err(SaveProblem::NotASave);
+    };
+    let (&format, words) = words.split_first().ok_or(Damaged)?;
+    if format != FORMAT {
+        return Err(SaveProblem::OtherFormat);
+    }
+    let mut input = Reader::new(words);
+    let mut sections: [&[i32]; 9] = [&[]; 9];
+    for section in &mut sections {
+        *section = read_section(&mut input)?;
+    }
+    if !input.is_empty() {
+        return Err(SaveProblem::Damaged);
+    }
+    Ok(sections)
+}
+
+fn has_todays_rules(setup: &[i32]) -> bool {
+    setup.first() == Some(&FINGERPRINT.cast_signed())
+}
+
+/// Maps are not saved. Has the seed still the same one?
+fn drawn(setup: &Setup) -> Result<Map, SaveProblem> {
+    Map::try_draw(setup.seed, setup.land)
+        .filter(|map| map_sum(map) == setup.map_sum)
+        .ok_or(SaveProblem::OtherMap)
 }
 
 /// Length, sum and content.

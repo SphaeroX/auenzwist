@@ -184,6 +184,11 @@ impl Lineup {
         [self.rival, self.difficulty][player]
     }
 
+    /// One human against the computer, both with a house. The start page offers nothing else.
+    pub fn is_offered(self) -> bool {
+        self.difficulty.is_some() && self.rival.is_none() && self.houses.is_some()
+    }
+
     pub fn weights(self, player: usize) -> &'static Weights {
         let house = self.houses.map(|houses| houses.of(player));
         match (house, self.level(player)) {

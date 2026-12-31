@@ -147,6 +147,29 @@ impl Sim {
         is_there
     }
 
+    /// For the display, `MARKET_RIGHTS` in `src/sim/protocol.ts`: 1 as soon as rights can be won;
+    /// per market owner and claimant or -1, steps of taking, and 1 while both houses are there;
+    /// then `held` of both houses.
+    pub fn rights_words(&self) -> [i32; 15] {
+        let is_open = self.are_rights_open();
+        let id = |house: Option<usize>| house.map_or(-1, |house| house as i32);
+        let mut words = [0; 15];
+        words[0] = i32::from(is_open);
+        for (at, right) in self.rights.rights.iter().enumerate() {
+            let middle = self.map.markets.get(at).filter(|_| is_open);
+            let is_contested =
+                middle.is_some_and(|&(x, y)| self.houses_at(Point::tile_center(x, y)) == [true; 2]);
+            words[1 + at * 4..5 + at * 4].copy_from_slice(&[
+                id(right.owner),
+                id(right.claimant),
+                right.progress,
+                i32::from(is_contested),
+            ]);
+        }
+        words[13..].copy_from_slice(&self.rights.held);
+        words
+    }
+
     /// Whether a plot touches a market where nobody may build. Without houses anybody may.
     pub(crate) fn is_on_market(&self, x: i32, y: i32, size: i32) -> bool {
         let touches =

@@ -189,13 +189,18 @@ impl Sim {
         until: i32,
     ) -> Sim {
         let mut sim = Sim::with_lineup(land, seed, lineup);
-        for command in log.iter().take_while(|command| command.tick <= until) {
-            sim.run_until(command.tick);
-            let [a, b, c, d] = command.operands;
-            sim.command(command.player, command.kind, a, b, c, d);
-        }
-        sim.run_until(until);
+        sim.play_again(log, until);
         sim
+    }
+
+    /// From the beginning of the match.
+    pub(crate) fn play_again(&mut self, log: &[TimedCommand], until: i32) {
+        for command in log.iter().take_while(|command| command.tick <= until) {
+            self.run_until(command.tick);
+            let [a, b, c, d] = command.operands;
+            self.command(command.player, command.kind, a, b, c, d);
+        }
+        self.run_until(until);
     }
 
     fn run_until(&mut self, tick: i32) {

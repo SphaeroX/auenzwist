@@ -91,8 +91,12 @@ impl Land {
 
     /// A stored land may be anything.
     pub(crate) fn is_possible(self) -> bool {
-        let is_new = matches!(self.size, Self::SMALL | Self::LARGE);
-        self == Self::FIRST || (is_new && (2..=4).contains(&self.seats))
+        self == Self::FIRST || self.is_new()
+    }
+
+    /// Drawn by `land.rs`. Only these are open to matches with houses.
+    pub(crate) fn is_new(self) -> bool {
+        matches!(self.size, Self::SMALL | Self::LARGE) && (2..=4).contains(&self.seats)
     }
 
     /// Tiles per side.

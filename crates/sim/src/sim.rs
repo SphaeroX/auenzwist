@@ -560,7 +560,11 @@ impl Sim {
     }
 
     pub fn with_lineup(land: Land, seed: u32, lineup: Lineup) -> Self {
-        let map = Map::draw(seed, land);
+        Self::on_map(Map::draw(seed, land), land, seed, lineup)
+    }
+
+    /// On the map that this seed and land give.
+    pub(crate) fn on_map(map: Map, land: Land, seed: u32, lineup: Lineup) -> Self {
         let walk = map.walk();
         let trails = trails::draw(&map);
         let castles = map.castles;
