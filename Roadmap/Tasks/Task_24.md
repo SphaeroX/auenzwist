@@ -67,6 +67,10 @@ Der Task gilt erst als fertig, wenn alle Punkte erfüllt und durch Tests oder ei
 
 - **Aus Task_16 (2026-12-30):** `Houses` kennt genau zwei Häuser (`crates/sim/src/houses.rs`), der Gegner ist überall `1 - self.player`, und Brief und Friede gelten zwischen zwei Seiten (`truce.rs`).
 
+- **Aus Task_17 (2026-12-31):**
+  - **Marktrechte zählen für genau zwei Seiten** (`held` in `crates/sim/src/rights.rs`, `RIGHT` in `protocol.ts`, Anzeige in `src/ui/rights.ts`). Für Teams und 3 oder 4 Häuser Regel, Schnittstelle, Lasche und Karte erweitern.
+  - **Wiedereinstieg:** Nachrechnen dauert in Chrome für 40 Spielminuten 3,3 s (128 Felder) und 7,3 s (256), auf langsamen Rechnern bis zu einer halben Minute, und der Worker antwortet so lange nicht. Der Stand eines Mitspielers samt Prüfsumme ist schneller; `load` allein schützt aber nicht vor gefälschten Daten.
+
 Taskspezifische Informationen während der Arbeit hier festhalten. Taskübergreifendes gehört in `Roadmap/README.md`.
 
 ## Abschluss-Checkliste

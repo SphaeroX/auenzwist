@@ -930,7 +930,7 @@ Meldungen, je einmal beim Wechsel:
 ### 22.7 Einführung
 
 - Tafel oben rechts wie im Spiel, mit „Überspringen“. Erster Schritt: „Erste Schritte, 1 von 6“, „Baue einen Holzfäller“, „Öffne „Bauen“ (B) und setze ihn nahe an den Wald. Arbeiter kommen von selbst.“
-- Neu ist der Rat beim Beginn der Marktrechte: „Rat für die Fehde“, „Halte die drei Märkte“, „Es gibt noch einen Weg zum Sieg: Halte alle drei Märkte. Wo sie liegen, zeigt die Karte (K).“ Die Überschrift ergänzt den Bauplan.
+- Neu ist der Rat beim Beginn der Marktrechte: „Rat für die Fehde“, „Halte die drei Märkte“, „Es gibt noch einen Weg zum Sieg: Halte alle drei Märkte. Wo sie liegen, zeigt die Karte (K).“ Die Überschrift ergänzt den Bauplan. Hungert das Volk oder fehlt nach dem ersten Trupp noch ein Heer, geht der Rat dazu vor, und dieser wartet (vom Agenten entschieden, Auftrag vom 2026-12-25).
 
 ### 22.8 Einstellungen
 

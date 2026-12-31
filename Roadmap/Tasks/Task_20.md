@@ -63,6 +63,8 @@ Der Task gilt erst als fertig, wenn alle Punkte erfüllt und durch Tests oder ei
 
 - **Aus Task_16 (2026-12-30):** Häuser unterscheiden sich über Gewichte in `crates/sim/src/houses.rs`. Garbenaus Markt bringt dem Haus bisher keinen Vorteil, eine Ausgabe für Münzen fehlt. Quendelsteins Kundschafter gehören hierher. Nach neuen Fähigkeiten mit `house_balance.rs` neu ausgleichen.
 
+- **Aus Task_17 (2026-12-31):** Im Stimmungsfenster stehen "Wasser für dein Volk +5" und "Wasser fehlt" zugleich, wenn nur manche Häuser trocken sind. Zwei Tests legen "Wasser fehlt" fest, Änderung nur mit Freigabe des Nutzers. Neue Gründe wie Gerüchte so benennen, dass sie den Bewertungen darunter nicht widersprechen. Meldungen konkurrieren jetzt mit denen der Marktrechte (`src/ui/rights.ts`).
+
 Taskspezifische Informationen während der Arbeit hier festhalten. Taskübergreifendes gehört in `Roadmap/README.md`.
 
 ## Abschluss-Checkliste

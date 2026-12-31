@@ -62,6 +62,13 @@ Der Task gilt erst als fertig, wenn alle Punkte erfüllt und durch Tests oder ei
 
 ## Notizen zu diesem Task
 
+- **Aus Task_17 (2026-12-31):**
+  - **Abschaltbare Ereignisse** gehören in `Setup` (`crates/sim/src/save.rs`), sonst lassen sich Spielstände nicht nachrechnen; dann `FORMAT` erhöhen. Gleiches gilt für jede neue Einstellung einer Partie.
+  - **Startseite:** Bei 1280 x 720 ist mit Kartenwahl und "Partie fortsetzen" kaum Platz für einen weiteren Schalter.
+  - **Tage:** Ein Tag dauert 30 s, das steht nur klein im Fehdebrief und war im Probespiel nicht zu verstehen. Mit den Jahreszeiten sichtbar machen.
+  - **Grafik:** Auf der Intel UHD bleibt in großen Siedlungen nichts übrig (fern 18 bis 20 ms statt 16,7). Licht und Wetter dort nachmessen (`docs/demo.md`, "Bildrate und Speicher einer gewachsenen Partie").
+  - **Musik:** Die Stimmung kommt aus `moodOf` (`src/sound/music-mood.ts`), nur "ruhig" und "angespannt".
+
 Taskspezifische Informationen während der Arbeit hier festhalten. Taskübergreifendes gehört in `Roadmap/README.md`.
 
 ## Abschluss-Checkliste

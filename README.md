@@ -22,13 +22,15 @@ Two noble houses share one river valley. You start with a castle, a handful of p
 - **Meet an opponent who plays by your rules.** The computer gets no free goods and sees only what you could see. It has three levels of difficulty.
 - **Choose your house and your rival.** Garbenau trades, Sturmhut trains more knights, Binsenfurt raids with archers, Quendelstein builds more towers. Your own house gives no advantage, only its name, arms and colours.
 - **Answer the feud letter.** Before the first feud there is a short peace. Accept the feud, or give up your pastures for more time to prepare.
-- **Never play the same valley twice.** Every map grows from a seed that you can share.
+- **Win in one of two ways.** Storm the rival castle, or hold the rights to all three markets for ten minutes in total. The computer fights for them too.
+- **Stop whenever you like.** The match saves itself in your browser, and you can keep any match as a file.
+- **Never play the same valley twice.** Every map grows from a seed that you can share, on a small or a large map.
 
 ## Status
 
 Auenzwist (a working title) is in active development. A complete match against the computer is playable in the [demo](https://sphaerox.github.io/auenzwist/), which always shows the latest tested version. The game is currently in **German only**.
 
-Still to come: saving and loading matches from the menu, research, seasons, rumours, floods, online matches for up to four players and a conquest map. The [roadmap](Roadmap/README.md) (in German) shows where things stand.
+Still to come: research, seasons, rumours, floods, online matches for up to four players and a conquest map. The [roadmap](Roadmap/README.md) (in German) shows where things stand.
 
 It is and stays free: no purchases, no ads, no account.
 
@@ -56,7 +58,7 @@ Add `?seed=7` to the address to play a certain valley, or `?steward=1` to watch 
 | Interface  | TypeScript and Vite                                           |
 | Tests      | cargo test, Vitest and Playwright (Chromium, Firefox, WebKit) |
 
-The simulation uses whole numbers only and is deterministic: the same seed and the same commands lead to the same match in every browser. That is the groundwork for saved games and for online play.
+The simulation uses whole numbers only and is deterministic: the same seed and the same commands lead to the same match in every browser. Saved files are checked by playing the match again, and online play will build on the same idea.
 
 ```bash
 npm test             # TypeScript tests

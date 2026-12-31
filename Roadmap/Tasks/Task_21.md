@@ -69,6 +69,8 @@ Der Task gilt erst als fertig, wenn alle Punkte erfüllt und durch Tests oder ei
 
 - **Aus Task_16 (2026-12-30):** Binsenfurt ist bisher nur an Schützen und Überfällen zu erkennen; Fluten und Flöße sollen es ergänzen. Danach mit `house_balance.rs` neu ausgleichen.
 
+- **Aus Task_17 (2026-12-31):** Ein Marktrecht gewinnt, wer weniger als 5 Felder entfernt steht (`NEAR` in `crates/sim/src/rights.rs`). Überflutete Märkte oder geschlossene Furten dürfen keinen Markt für eine Seite unerreichbar machen, sonst ist der Sieg durch Marktrecht sicher. Der Computer hält einen Markt nur für erreichbar, wenn sein Platz innerhalb dieser Grenze liegt (`claims.rs`); mit `rights_fence.rs` und `rights_balance.rs` nachprüfen. Wasserdarstellung auf der Intel UHD nachmessen, dort ist kaum Luft.
+
 Taskspezifische Informationen während der Arbeit hier festhalten. Taskübergreifendes gehört in `Roadmap/README.md`.
 
 ## Abschluss-Checkliste

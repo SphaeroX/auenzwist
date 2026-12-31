@@ -49,6 +49,8 @@ export class Guide {
 	private isHungry = false;
 	/** The markets were not free yet when this was last looked at. */
 	private awaitsRights = false;
+	/** The markets became free, but the defence of the castle came first. */
+	private owesRights = false;
 	/** Step until which the markets are explained. */
 	private rightsUntil = 0;
 	private explainsRights = false;
@@ -103,22 +105,29 @@ export class Guide {
 		this.hasWeakSquad = own.some(needsMen);
 		this.hasArmy =
 			this.squads >= ARMY || (this.hasArmy && this.squads > BEATEN);
-		this.followRights(snapshot);
 		for (const goal of GOALS) {
 			if (this.isReached(goal, snapshot)) this.reached.add(goal);
 		}
+		this.followRights(snapshot);
 	}
 
-	/** The other way to win is told once, when the markets become free. */
+	/** Hunger or too few squads: the first attack comes when the markets become free. */
+	private get isInDanger(): boolean {
+		return this.current === "enemy" && (this.isHungry || !this.hasArmy);
+	}
+
+	/** The other way to win is told once, when the markets are free and the castle is safe. */
 	private followRights({ rights, tick }: Snapshot): void {
-		if (rights?.isOpen && this.awaitsRights) {
+		if (rights?.isOpen && this.awaitsRights) this.owesRights = true;
+		this.awaitsRights = rights?.isOpen === false;
+		const isWanted = rights !== undefined && countOf(rights, HUMAN) === 0;
+		if (!isWanted) this.owesRights = false;
+		if (this.owesRights && !this.isInDanger) {
+			this.owesRights = false;
 			this.rightsUntil = tick + RIGHTS_ADVICE_TICKS;
 		}
-		this.awaitsRights = rights?.isOpen === false;
 		this.explainsRights =
-			rights !== undefined &&
-			tick < this.rightsUntil &&
-			countOf(rights, HUMAN) === 0;
+			isWanted && tick < this.rightsUntil && !this.isInDanger;
 	}
 
 	private isReached(goal: Goal, { buildings, squads }: Snapshot): boolean {

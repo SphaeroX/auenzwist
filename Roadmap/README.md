@@ -14,7 +14,7 @@ Auenzwist ist ein eigenständiges, kostenloses 3D-Aufbau- und Strategiespiel im 
 
 ## Aktueller Status
 
-Stand: 2026-12-30 – Task_01 bis Task_16 erledigt ("Ja alle Tasks weiter abarbeiten am Stück"). Der Quelltext liegt öffentlich unter https://github.com/SphaeroX/auenzwist. Die Spielseite hat der Nutzer am 2026-12-30 als Demo freigegeben ("nach Part 16 erstmal spielbare demo auf github bauen"); Impressum und Datenschutz folgen später von ihm (`docs/deployment.md`). Design-System und Kern-Screens sind abgenommen, die Engine ist Babylon.js. Eine vollständige kleine Partie gegen den Computer läuft lokal (`npm run dev`, Regeln in `docs/demo.md`). Task_04 wurde auf Wunsch des Nutzers ("und 4 abschließen") ohne Veröffentlichung abgeschlossen: Sie ist vorbereitet (`docs/deployment.md`) und liegt jetzt in Task_17, die Abnahme der vorläufigen Ansichten in Task_08, 09, 12 und 17.
+Stand: 2026-12-31 – Task_01 bis Task_16 erledigt ("Ja alle Tasks weiter abarbeiten am Stück"), Task_17 läuft: Bauabschnitte 1 bis 8 sind fertig und gemessen, es fehlen Hochladen, Prüfung der Adresse und das Probespiel des Nutzers. Der Quelltext liegt öffentlich unter https://github.com/SphaeroX/auenzwist. Die Spielseite hat der Nutzer am 2026-12-30 als Demo freigegeben ("nach Part 16 erstmal spielbare demo auf github bauen"); Impressum und Datenschutz folgen später von ihm (`docs/deployment.md`). Design-System und Kern-Screens sind abgenommen, die Engine ist Babylon.js. Eine vollständige kleine Partie gegen den Computer läuft lokal (`npm run dev`, Regeln in `docs/demo.md`). Task_04 wurde auf Wunsch des Nutzers ("und 4 abschließen") ohne Veröffentlichung abgeschlossen: Sie ist vorbereitet (`docs/deployment.md`) und liegt jetzt in Task_17, die Abnahme der vorläufigen Ansichten in Task_08, 09, 12 und 17.
 
 **Auftrag des Nutzers vom 2026-12-24, im Wortlaut:** "Fahre selbständig immer weiter fort bis ich stop sage oder die erste brauche Demo zum spielen gibt" (mit "brauche" ist vermutlich "brauchbare" gemeint). Die Grenzen aus der Root-`AGENTS.md` gelten weiter, auch für Veröffentlichung und neue Laufzeit-Abhängigkeiten.
 
@@ -80,7 +80,7 @@ Globale Informationen, Architekturentscheidungen und Wissen, das für das gesamt
   - Handy und Tablet laufen mit, wenn es ohne Extraaufwand geht. Prüfungen am echten Gerät, Zielwerte und eigene Ansichten dafür sind keine Akzeptanzkriterien.
   - Neue Ansichten sind nur für den Computer Pflicht. Die abgenommenen Handytafeln bleiben als Vorlage gültig.
   - WebGL2 bleibt Pflicht-Rückfall.
-- **Zielwerte (Interview, Geräte geändert am 2026-12-23):** 60 Bilder pro Sekunde auf einem normalen Laptop, für Handy und Tablet kein Zielwert; etwa 800 Einheiten insgesamt (in Task_03 mit reduzierter Grafik bestätigt, gemessen als GPU-Zeit je Bild; gezeigt wurden rund 51 Bilder pro Sekunde); erster Download unter 25 MB; Partie 30 bis 45 Minuten.
+- **Zielwerte (Interview, Geräte geändert am 2026-12-23):** 60 Bilder pro Sekunde auf einem normalen Laptop, für Handy und Tablet kein Zielwert; etwa 800 Einheiten insgesamt (in Task_03 mit reduzierter Grafik bestätigt, gemessen als GPU-Zeit je Bild; gezeigt wurden rund 51 Bilder pro Sekunde; in Task_17 im echten Spiel gemessen: eine gewachsene Partie hält 16,7 ms im Mittel auch auf der Intel UHD, eine sehr große Siedlung aus der Ferne nicht, 18 bis 20 ms); erster Download unter 25 MB; Partie 30 bis 45 Minuten.
 - **Komplexitätsgrenze (Interview):** Höchstens zwölf Waren, drei Stufen je Warenkette, drei Forschungswege. Neue Mechaniken ersetzen eher etwas, als dass sie nur dazukommen.
 - **Daten statt Code:** Gebäude, Truppen, Waren, Forschung und Ereignisse stehen in Datendateien, damit Balance und Ausbau einfach bleiben.
 - **Sprachen:** Das Spiel ist von Anfang an mehrsprachig vorbereitet; vorerst gibt es nur deutsche Sprachdateien. Kein sichtbarer Text steht fest im Code. Dokumentation auf Deutsch, Code und Dateinamen auf Englisch.
@@ -98,6 +98,9 @@ Globale Informationen, Architekturentscheidungen und Wissen, das für das gesamt
 - **Länder (Task_07):** Die Kartengröße ist veränderlich (96, 128, 256). Nie eine feste Breite einsetzen, immer die der Karte lesen; neue Regeln auf 128 und 256 Feldern prüfen. Aufbau: `docs/architecture.md`, "Simulation: Länder". Balance zählt auf dem kleinen Land mit 128 Feldern.
 - **Ältere Browser (Task_05):** V8 13.6 (um Chrome 136, auch Node 24) stürzte beim Optimieren von `sim.wasm` ab, weil Rust aus `zelle / breite` in einer Schleife ein Rückwärtszählen machte. Zeilen und Spalten daher mit zwei Schleifen durchlaufen. `build-wasm-optimizer.test.ts` fängt das ab, aber nur mit Node 24 auf GitHub; deshalb dort nicht hochsetzen und nach Rust-Änderungen den Lauf ansehen.
 - **Veröffentlichen (Task_04, freigegeben am 2026-12-30):** Jeder grüne Push auf `main` aktualisiert die öffentliche Demo. Nur Spielbares nach `main` hochladen (`docs/deployment.md`).
+- **Marktrechte (Task_17):** Zweiter Siegweg, Regel in `crates/sim/src/rights.rs`, Computer in `claims.rs`. Neue Regeln dürfen keinen Markt für eine Seite unerreichbar machen. Wer Heer oder Märkte ändert, misst auch mit `rights_balance.rs`.
+- **Spielstände (Task_17):** Dateien und Stände älterer Fassungen gelten nur, wenn das Nachrechnen genau denselben Zustand ergibt (`Sim::prove`). Was eine Partie beeinflusst, ist deshalb immer ein Befehl oder steht in `Setup`. Jede Regeländerung kann laufende Partien der Spieler unladbar machen, also auch jeder Push auf `main`.
+- **Platz bei 1280 x 720 (Task_17):** Startseite und Auswertung sind dort voll. Wer etwas ergänzt, prüft die Höhe zuerst.
 - **Krieg und Häuser (Task_16):** Das Spiel startet immer mit zwei Häusern; ohne Häuser laufen nur alte Tests und Messungen. Neue Angriffsarten müssen den Frieden achten (`crates/sim/src/truce.rs`). Wer Kampf, Wirtschaft oder Häuser ändert, misst mit `house_balance.rs` nach.
 - **Freie Modelle:** CC0-Pakete, z. B. https://www.kenney.nl/assets/castle-kit, höchstens als Platzhalter. Jede fremde Datei mit Quelle und Lizenz in `docs/assets.md` eintragen; Lizenz auf der Seite des Urhebers prüfen.
 
@@ -106,7 +109,8 @@ Globale Informationen, Architekturentscheidungen und Wissen, das für das gesamt
 Dinge, die global noch zu beachten sind: Besonderheiten, bekannte Einschränkungen, kleinere Details. Wird laufend ergänzt.
 
 - Recherchestand ist der 23.12.2026 und beruht auf Suchergebnissen, nicht auf vollständig gelesenen Quellen. Versionsabhängige Angaben vor der Nutzung prüfen.
-- Alle Balancewerte sind Startwerte ohne Praxistest.
+- Alle Balancewerte sind Startwerte. Geprüft sind sie nur mit Spielprogrammen und zwei Partien eines Agenten (Task_17), noch nicht mit Menschen. Auf 256 Feldern ist das Spiel leichter als angestrebt.
+- Selten rot, ohne dass sich etwas geändert hat (Task_17): `walls.spec.ts:55` (liest zu früh), `saves-page-end.test.ts:101` (feste Wartezeit, nur unter Last) und `ways.spec.ts:119` (Ursache unbekannt). Einzeln wiederholen; Änderung nur mit Freigabe des Nutzers.
 - Echtzeitprobe der Burgszene (Task_01, 1600 x 900): 2,7 ms je Bild auf RTX 4080 Laptop, 148 ms auf Intel UHD. Andere Geräte sind nicht gemessen.
 - Die Engine-Messung (Task_03) lief für die Intel UHD über den externen Monitor an der RTX 4080. Viele WebGPU-Läufe wurden verworfen, die Wahl ist knapp und weicht vom Messplan ab: `docs/research/Task_03-engine-measurement.md`, Abschnitt 11. Am eingebauten Display ist nichts gemessen.
 - GitHub Pages erlaubt 100 GB Datenverkehr pro Monat; bei 25 MB sind das rund 4.000 Erstbesuche.

@@ -72,6 +72,11 @@ Der Task gilt erst als fertig, wenn alle Punkte erfüllt und durch Tests oder ei
 
 - **Aus Task_16 (2026-12-30):** `paintLand` wurde entfernt, weil es niemand benutzte; das Kartenbild braucht jetzt immer die Häuser (`src/ui/land-paint.ts`). Wappen und Farben aller vier Häuser sind im Spiel, jedes Haus gibt es nur einmal je Partie (`src/ui/houses.ts`).
 
+- **Aus Task_17 (2026-12-31):**
+  - **Karte wählen** gibt es auf der Startseite schon ("kleine Karte", "große Karte", immer zwei Sitze, `src/ui/start-settings.ts`). Die Lobby kann das Muster übernehmen.
+  - **"Online spielen"** braucht auf der Startseite Platz; mit "Partie fortsetzen" ist sie bei 1280 x 720 voll. Vorher die Höhe prüfen (`settings-tabs.spec.ts`).
+  - **Selbsttätiges Sichern** (`SaveKeeper` in `src/saves/keeper.ts`) darf online nicht laufen, es würde sonst den Stand der Einzelpartie überschreiben.
+
 Taskspezifische Informationen während der Arbeit hier festhalten. Taskübergreifendes gehört in `Roadmap/README.md`.
 
 ## Abschluss-Checkliste

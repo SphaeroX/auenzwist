@@ -95,6 +95,11 @@ Der Task gilt erst als fertig, wenn alle Punkte erfüllt und durch Tests oder ei
 
 - **Aus Task_14 (2026-12-28):** Steine, Werfen und Löschen wirken sofort beim Befehl; im Bild fliegt der Krug noch. Gegen Menschen prüfen, ob das unfair wirkt.
 
+- **Aus Task_17 (2026-12-31):**
+  - **Kein `SaveKeeper` in Online-Partien** (`app.ts`, `begin`): kein Sichern je Minute, beim Verbergen und beim Verlassen. Auch "Speichern", "Als Datei sichern" und "Partie fortsetzen" fehlen dort.
+  - **`Sim::prove` ist nur für Einzelpartien:** Es lehnt wartende Befehle, Partien ohne Computer und Befehle des Computers ab.
+  - **Marktrechte brauchen den Fehdebrief,** den der Computer schreibt (`are_rights_open`). Zwischen zwei Menschen gäbe es sie heute nie; festlegen, wann sie dort beginnen.
+
 Taskspezifische Informationen während der Arbeit hier festhalten. Taskübergreifendes gehört in `Roadmap/README.md`.
 
 ## Abschluss-Checkliste

@@ -71,6 +71,12 @@ Der Task gilt erst als fertig, wenn alle Punkte erfüllt und durch Tests oder ei
 
 ## Notizen zu diesem Task
 
+- **Aus Task_17 (2026-12-31):**
+  - **Ablage:** IndexedDB `auenzwist`, Version 1, nur die Ablage `saves` (`src/saves/store.ts`). Der Fortschritt der Eroberung braucht eine eigene Ablage, also Version 2, und `onupgradeneeded` muss dann vorhandene Stände behalten.
+  - **Es gibt nur einen selbsttätigen Stand** (`auto`). Eine Partie der Eroberung und eine freie Partie würden sich darin gegenseitig ersetzen.
+  - **Regeln der Gebiete und Boni** gehören in `Setup` (`crates/sim/src/save.rs`), sonst scheitert das Nachrechnen von Dateien; dann `FORMAT` erhöhen.
+  - **Siege** gibt es auf zwei Wegen, `Match.isWonByRights` unterscheidet sie. Auf 256 Feldern ist das Spiel leichter als auf 128 (`docs/demo.md`), das ist bei der Größe der Gebiete zu bedenken.
+
 Taskspezifische Informationen während der Arbeit hier festhalten. Taskübergreifendes gehört in `Roadmap/README.md`.
 
 ## Abschluss-Checkliste

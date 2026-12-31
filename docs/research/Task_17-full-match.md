@@ -545,7 +545,7 @@ Vom Agenten entschieden (Auftrag vom 2026-12-25).
 - **Zweite Stimme des ruhigen Stücks neu gesetzt,** wo sie unter der Laute, auf demselben Ton oder einen Halbton daneben lag oder in Quinten mitging (Abschnitte 1, 2 und 4). Verzierungen der Laute dürfen sie kurz berühren.
 - **Ein Stück setzt auch nach einem kurzen Wechsel** und nach einer Bildlücke mitten im Wechsel mit dem nächsten Abschnitt fort. Vorher begann es dann von vorn.
 - **Das angespannte Stück wiederholt sich alle 40 s.** So geplant (2 Abschnitte), deshalb unverändert. Bei langer Belagerung könnte es eintönig werden; das muss ein Mensch hören.
-- **Entschieden:** Einträge aus der Zeit vor der Musik übernehmen `on` auch für sie (7.4). Der eine Fall in `sound-music-settings.test.ts`, der in diesem Task entstanden war, wurde dafür umgestellt. **Offen:** Zwei Fälle in `sound-music.spec.ts` (Zeilen 109 und 146) speichern `on: false` ohne `music` und erwarten trotzdem Musik. Sie sind seitdem rot und brauchen `music: true`.
+- **Entschieden:** Einträge aus der Zeit vor der Musik übernehmen `on` auch für sie (7.4). Der eine Fall in `sound-music-settings.test.ts`, der in diesem Task entstanden war, wurde dafür umgestellt. Zwei Fälle in `sound-music.spec.ts` schalten die Musik seitdem ausdrücklich ein (`music: true`), ihre Erwartungen sind gleich geblieben. Der Nutzer hat die Entscheidung über alle drei Fälle am 31.12.2026 dem Agenten überlassen ("Entscheide du").
 
 **Zu 6.1, 6.3, 6.4 und 8, Karte, Einführung, Einstellungen, Grafik:**
 
@@ -570,3 +570,39 @@ Vom Agenten entschieden (Auftrag vom 2026-12-25).
 - **"Die ersten Schritte sind getan."** wartet, bis eine Warnung gelesen ist, höchstens 60 s.
 - **Karte über der Bauleiste unter 800 px Höhe:** Ohne Frist entfällt auch die Überschrift "Marktrechte", weil nichts darunter stünde.
 - **Bleibt so:** "Weiterspielen" in "Partie verlassen?" führt ins Menü zurück, wie bei "Partie aufgeben".
+
+**Nach dem Durchspielen (31.12.2026):**
+
+- **Fertige Trupps verdeckten das Waffenhaus.** Sie sammeln sich davor, und Zeichen und Männer fingen jeden Klick ab. Steht der gewählte Trupp allein in der Auswahl vor einem eigenen Gebäude, wählt der nächste Klick (oder Fingertipp) das Gebäude, der übernächste wieder den Trupp (`Match.pickNext`, `ui-behind-squad.test.ts`). Der Sammelplatz blieb, weil er zu den Spielregeln gehört. Mit Umschalt oder "Mehrere" ändert sich nichts.
+- **Der Rat zu den Märkten verdrängte "Sammle ein Heer"** genau dann, wenn nach dem Frieden der erste Angriff kommt. Beim letzten Schritt wartet er jetzt, bis ein Heer steht und niemand hungert, und hat dann seine zwei Minuten (`Guide.isInDanger`, `ui-guide-rights.test.ts`). In den Schritten davor kommt er wie bisher sofort. Wer lädt, während er noch wartet, bekommt ihn nicht mehr.
+- **Nicht geändert, weil so entworfen:** Ziffer 1 bis 3 zeigt die Gruppe auch, ein Klick in die Karte springt nur, das Tempo steht nicht im Spielstand, eine Datei enthält die Einführung nicht.
+- **Nicht geändert, weil Tests den Text festlegen:** "Wasser fehlt" neben "Wasser für dein Volk +5", wenn nur manche Häuser trocken sind (`ui-folk.test.ts`, `ui-mood-panel.test.ts`).
+
+**Zu 11, Bildrate und Speicher:**
+
+- **Zahlen** in `docs/demo.md`, "Bildrate und Speicher einer gewachsenen Partie".
+- **Keine Stufe ohne Schatten gebaut.** Die gewachsene Partie hält 16,7 ms im Mittel auch auf der Intel UHD; nur eine von Hand vergrößerte Siedlung liegt fern 10 bis 22 % darüber. Die Stufe würde das beheben, `world-governor.test.ts` hält aber "Einfach" als niedrigste fest.
+- **Gemessen ohne sichtbares Fenster,** um den Bildschirm des Nutzers nicht zu belegen. Ein Bildschirm mit 60 Hz ist deshalb nicht geprüft.
+
+**Zu 11, Partielängen und Wackler:**
+
+- **Partielängen** in `docs/demo.md`, "Partielängen mit Marktrechten auf beiden Landgrößen". Statt 10 Partien auf 256 Feldern je Stufe 120 Duelle und 480 Partien mit Spielprogrammen. Alle enden.
+- **`walls.spec.ts:55` wackelt wegen des Tests, nicht wegen des Spiels.** Nach der Wahl von "Mauerturm" sitzt die Vorschau auf einem fertigen Stück, das Band lobt es. Der Test bewegt die Maus und liest sofort. Das Band wird aber nur alle 50 ms gezeichnet (`REDRAW_MS` in `hud.ts`), er liest also manchmal noch das alte Lob und klickt auf ein Stück im Bau. Das Spiel lehnt richtig ab ("Dieses Stück ist noch im Bau."), und der Stein sinkt nie.
+- **Belegt am 31.12.2026** mit Abschriften des Tests in Chrome: unverändert 7 von 7 grün; wartet die Abschrift vor der Mausbewegung auf das Lob der Startstelle, 3 von 3 rot; dieselbe Abschrift mit der Wartezeile unten 3 von 3 grün, der Test mit nur dieser Zeile ebenso.
+- **Vorschlag, braucht Freigabe:** nach `await page.mouse.move(x + right, y);` die Zeile `await redrawn(page);` und vor dem Test:
+
+```ts
+/** Waits for a band that knows of the last move: it is drawn at most every 50 ms. */
+const redrawn = (page: Page) =>
+	page.evaluate(
+		() =>
+			new Promise<void>((done) => {
+				const start = performance.now();
+				const wait = () =>
+					requestAnimationFrame(
+						performance.now() - start > 50 ? () => done() : wait,
+					);
+				wait();
+			}),
+	);
+```

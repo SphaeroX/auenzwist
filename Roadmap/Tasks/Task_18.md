@@ -73,6 +73,12 @@ Der Task gilt erst als fertig, wenn alle Punkte erfüllt und durch Tests oder ei
 
 - **Aus Task_15 (2026-12-29):** Der Bedarf des Computers steht als Stufenliste in `crates/sim/src/steward.rs` (`needs`). Forschung dort als eigene Stufe einordnen und danach Siegquoten und frühen Überfall neu messen.
 
+- **Aus Task_17 (2026-12-31):**
+  - **Spielstand:** Dateien und Stände älterer Fassungen werden nachgerechnet (`Sim::prove`). Alles, was den Verlauf ändert, muss deshalb als Befehl laufen oder in `Setup` stehen (`crates/sim/src/save.rs`). `FORMAT` nur erhöhen, wenn sich Kopf, `Setup` oder Befehlsliste ändern (`docs/architecture.md`).
+  - **Auswertung:** Die Zeile "Marktrechte am Ende" ist die letzte der Tabelle, bei 1280 x 720 ist kein Platz mehr übrig. "Erforschte Stufen" braucht also Platz; `end-panel.spec.ts` verlangt, dass alles ohne Rollen passt.
+  - **Computer:** Er kämpft jetzt auch um Märkte und behält dafür 4 bereite Trupps daheim (`claims.rs`). Stufen, die Heer oder Mauern stärken, auch mit `rights_balance.rs` messen.
+  - **Freie Bewohner sind im Probespiel der Engpass,** nicht Waren. Eine Schreibstube, die Leute bindet, verschärft das.
+
 Taskspezifische Informationen während der Arbeit hier festhalten. Taskübergreifendes gehört in `Roadmap/README.md`.
 
 ## Abschluss-Checkliste

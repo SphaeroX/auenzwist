@@ -23,7 +23,7 @@ Tasten sind so genannt, wie sie auf der deutschen Tastatur beschriftet sind. „
 | Karte verschieben | Mittlere Taste ziehen, oder in die Übersichtskarte klicken | W A S D halten | Ein Finger zieht |
 | Zoomen | Mausrad, oder Karte > „Näher“ / „Weiter weg“ | T näher, G weiter weg | Zwei Finger spreizen oder zusammenziehen, oder Karte > „Näher“ / „Weiter weg“ |
 | Drehen | Umschalt + mittlere Taste ziehen, oder Karte > „Links drehen“ / „Rechts drehen“ | Q links, E rechts | Zwei Finger drehen, oder Karte > „Links drehen“ / „Rechts drehen“ |
-| Einzelauswahl | Linksklick | Die Pfeiltasten bewegen ein Zielkreuz über die Karte. Eingabe wählt, was darunter liegt | Antippen |
+| Einzelauswahl (steht der gewählte Trupp vor einem eigenen Gebäude, wählt der nächste Klick an derselben Stelle das Gebäude; vom Agenten entschieden, Auftrag vom 2026-12-25) | Linksklick | Die Pfeiltasten bewegen ein Zielkreuz über die Karte. Eingabe wählt, was darunter liegt | Antippen |
 | Rahmenauswahl | Links ziehen | Umschalt + Pfeiltasten, Loslassen wählt | Knopf „Mehrere“, dann ein Finger zieht |
 | Zur Auswahl hinzufügen oder entfernen | Umschalt + Linksklick auf den Trupp | Umschalt + Eingabe auf dem Trupp, oder V („Mehrere“) und Eingabe | Knopf „Mehrere“, dann Trupps antippen |
 | Gruppe merken | Knopf „Gruppe“, Platz 1 bis 3 | Umschalt + 1, 2 oder 3 | Knopf „Gruppe“, Platz 1 bis 3 |

@@ -45,6 +45,33 @@ Auftrag des Nutzers vom 24.12.2026: selbständig weiterarbeiten, bis es eine ers
 
   Auf 256 Feldern endeten alle 30 Duelle, 10 je Stufe (Median leicht 53, mittel 50, schwer 41 Minuten, vorher 53, 44, 42). Bei 10 Partien sagen Unterschiede von einigen Minuten nichts. Keines endete durch Marktrecht.
 
+  **Partielängen mit Marktrechten auf beiden Landgrößen** (31.12.2026, neue Startwerte ab 1 800 000, Stand 83ec096, nativ gerechnet, 4 daheim). 128 Felder: 36 Partien je Zelle, nur zur Absicherung der Zahlen oben. 256 Felder: 120 Partien je Zelle; Duelle auf 10 Ländern mit allen zwölf Paarungen, Spielprogramme auf 30 Ländern gegen jedes Haus. Zuerst die Siege des Spielers, dann in Minuten Median (unteres bis oberes Viertel):
+
+  | Partie | Stufe | 128 Felder | 256 Felder | 256: vor Minute 40 |
+  |---|---|---|---|---|
+  | Computer gegen Computer | leicht | 50 (42 bis 55) | 57 (49 bis 60) | 13 |
+  | | mittel | 31 (26 bis 36) | 42 (37 bis 50) | 42 |
+  | | schwer | 35 (32 bis 40) | 46 (41 bis 56) | 26 |
+  | Aufbauer | leicht | 36 von 36; 18 (17 bis 23) | 120 von 120; 20 (18 bis 23) | 116 |
+  | | mittel | 27; 27 (21 bis 34) | 110; 28 (23 bis 36) | 94 |
+  | | schwer | 20; 35 (26 bis 43) | 85; 38 (29 bis 47) | 63 |
+  | Wer auffüllt | leicht | 36; 18 (17 bis 22) | 120; 19 (18 bis 23) | 119 |
+  | | mittel | 29; 29 (21 bis 42) | 116; 30 (23 bis 40) | 88 |
+  | | schwer | 18; 32 (21 bis 45) | 81; 41 (31 bis 48) | 53 |
+  | Anfänger | leicht | 34; 27 (17 bis 42) | 118; 24 (19 bis 30) | 105 |
+  | | mittel | 15; 34 (29 bis 45) | 88; 40 (28 bis 49) | 60 |
+  | | schwer | 7; 33 (28 bis 47) | 34; 42 (34 bis 52) | 50 |
+  | Spieler besetzt nur Märkte, stürmt nie | leicht | 25; 44 (41 bis 60) | 68; 57 (48 bis 60) | 12 |
+  | | mittel | 7; 51 (45 bis 57) | 25; 59 (55 bis 60) | 4 |
+  | | schwer | 5; 49 (40 bis 56) | 12; 59 (52 bis 60) | 8 |
+
+  - Jede der 540 kleinen und 1800 großen Partien endete, spätestens in Minute 60.
+  - Das kleine Land bestätigt die Zahlen oben: Abweichungen bis 5 Minuten und einige Siege sind bei 36 Partien Zufall.
+  - Auf dem großen Land dauern Duelle im Median 7 bis 11 Minuten länger. Der Aufbauer braucht 1 bis 3 Minuten mehr, auf "schwer" liegen alle drei Spielweisen, die stürmen, mit 38 bis 42 Minuten über der Ziel-Länge von 20 bis 35.
+  - **Siegweg:** Kein Duell endete durch Marktrecht, auf keiner Größe. Auf 256 Feldern gewann der Computer so 11 von 360 Partien gegen Aufbauer, Auffüller und Anfänger auf "schwer" (3, 5, 3), auf "leicht" und "mittel" keine. Wer nur Märkte besetzt, gewann dort alle seine 105 Siege durch Marktrecht, den frühesten in Minute 34.
+  - Wechsel eines Markts je Duell auf 256 Feldern: leicht 0, mittel 1,5, schwer 4,5. Alle drei Rechte hatte ein Computer dort in höchstens 11 von 120 Duellen auf "mittel" und 54 auf "schwer", aber nie zehn Minuten lang.
+  - **Das große Land ist für den Spieler leichter.** Siege auf 256 Feldern gegen die je 800 Partien auf 128 Feldern weiter unten ("Vier Häuser"): "mittel" Aufbauer 92 statt 86 %, wer auffüllt 97 statt 83 %, Anfänger 73 statt 54 %; "schwer" 71 statt 57, 68 statt 54 und 28 statt 16 %. Im Mittel der drei also 87 % auf "mittel" (Ziel 70 bis 85) und 56 % auf "schwer" (Ziel 33 bis 50). Keine Werte geändert.
+
   Rechenzeit je Schritt, zwei Computer auf "schwer", nativ auf einem Kern, je zwei Läufe: auf 128 Feldern im Mittel 94 bis 95 µs (vorher 94 bis 98), auf 256 Feldern 186 bis 192 µs (186 bis 190), schlechtester Schritt 10,4 und 27,5 ms (10,8 und 26,8).
 - Ziel-Länge: 12 bis 25 Minuten auf "leicht", 18 bis 30 auf "mittel", 20 bis 35 auf "schwer". Gemessen mit einfachen Spielprogrammen. Eine Fehde-Ankündigung geht jedem Angriff 60 Sekunden voraus.
 
@@ -399,6 +426,55 @@ Auftrag des Nutzers vom 24.12.2026: selbständig weiterarbeiten, bis es eine ers
 - **Steiler Boden:** Beim Platzieren sind Felder im Umkreis, die zu steil sind, rötlich getönt. Fluss, Furt und Brücke bleiben ohne Tönung, dort baut ohnehin niemand.
 - **Abriss** erstattet 50 %, eine Baustelle 100 %, auch bei Wegen (abgerundet). An der eigenen Burg erholen sich auch die Trefferpunkte der Trupps.
 - **Computergegner:** handelt nur über dieselben Befehle, ohne geschenkte Waren. Von dir sieht er nur, was du auch von ihm siehst: fertige Gebäude, Truppen, Mauern und das am Markt gekaufte Eisen, das der Markt beiden Seiten nennt. Was er baut, folgt aus dem, was seiner Siedlung gerade fehlt: zuerst Nahrung, dann Holz, Betten und Stein, danach Heer und Eisen. Verliert er Betriebe, ersetzt er sie, Holzfäller und Nahrung noch vor neuen Trupps. Schwierigkeit ändert Reaktionszeit, Angriffszeitpunkt, Truppstärke und Anteil der Ritter (`knights`, auf "schwer" höchstens zwei von vier neuen Trupps), nicht die Regeln. Ab dem fünften Trupp antwortet er auf das Heer, das er sieht (vom Agenten entschieden, Auftrag vom 2026-12-25): auf "mittel" ist jeder vierte, auf "schwer" jeder dritte Trupp der Konter der stärksten oder zweitstärksten Art. Schmiede und Kornfeld baut er nur, wenn der Konter sie braucht, dann aber auch vor weiteren Trupps, sonst blieb das Eisen liegen. Auf "leicht" bleibt er bei den ersten drei Arten. Ein Angriff ist nie größer als `first_wave` plus bisherige Angriffe, höchstens `largest_wave`. Nach `patience` ohne Angriff zieht er auch mit einem kleineren Heer los. Einen laufenden Sturm bricht er nicht ab, um neu zu sammeln. Ob ein Kampf lohnt, schätzt er aus Zahl, Trefferpunkten und Art der Trupps beider Seiten (vom Agenten entschieden, Auftrag vom 2026-12-25). Sind Eindringlinge stärker als seine Trupps daheim, ruft er das Heer aus dem Feld zurück und sammelt alle an der Burg, statt einzeln hinauszulaufen. Mauern greift er auf "mittel" und "schwer" dort an, wo es ihn am wenigsten kostet, statt an der nächsten Stelle, und wehrt sich dabei gegen Ausfälle. Auf "schwer" überfällt er ein anderes Gebäude, wenn ein Sturm auf die Burg aussichtslos ist.
+
+## Bildrate und Speicher einer gewachsenen Partie
+
+Gemessen am 31.12.2026 (Task_17, Bauplan Abschnitt 11) am fertigen Bau mit laufender Simulation: Laptop mit i9-13900HX, Netzbetrieb, Energieplan "Ausbalanciert", Chrome ohne sichtbares Fenster, 1920 x 1080, je 60 s, Ton nicht geprüft. Welche Karte zeichnet, belegen Name im Browser und Last je Grafikkarte in Windows: Intel UHD über WebGL2 auf "Einfach" (1200 x 675), RTX 4080 über WebGPU auf "Hoch".
+
+Drei Spielstände, in denen zwei Computer auf "schwer" weiterspielen:
+
+- **gewachsen:** 128 Felder, Minute 25, wie von selbst entstanden: 51 Gebäude, 69 Mauerteile, 57 Soldaten, 99 Bewohner.
+- **sehr groß, klein und groß:** 128 Felder ab Minute 25 und 256 Felder ab Minute 30, von Hand vergrößert: rund 80 Gebäude, 370 Mauerteile, 250 Soldaten, 400 Bewohner. Größer als alles, was die Computer selbst bauen.
+
+Ohne Bildratengrenze, also was ein Bild wirklich kostet, in ms (Ziel 16,7). Zwei Werte sind zwei Läufe:
+
+| Karte, Spielstand | Blick | Mittel | Median | 95 % unter | 99 % unter | schlechtestes |
+| --- | --- | --- | --- | --- | --- | --- |
+| Intel, gewachsen | nah | 12,6 | 12,3 | 22,2 | 31,9 | 136 |
+| | fern | 15,1 | 14,8 | 20,9 | 34,3 | 61 |
+| Intel, sehr groß, 128 Felder | nah | 16,3 / 16,3 | 15,7 / 15,7 | 32,7 / 32,9 | 46,3 / 42,2 | 89 / 92 |
+| | fern | **18,5 / 18,3** | 17,9 / 17,8 | 35,3 / 35,2 | 45,9 / 46,9 | 82 / 72 |
+| Intel, sehr groß, 256 Felder | nah | 16,4 / 16,2 | 15,6 / 15,6 | 32,4 / 32,1 | 49,4 / 48,7 | 123 / 123 |
+| | fern | **20,2 / 20,4** | 20,0 / 20,2 | 37,1 / 37,4 | 43,4 / 49,5 | 99 / 99 |
+| RTX, sehr groß, 128 Felder | nah / fern | 7,2 / 7,1 | 6,9 / 6,8 | 9,2 / 9,1 | 11,5 / 11,0 | 79 / 95 |
+| RTX, sehr groß, 256 Felder | nah / fern | 6,8 / 7,0 | 6,5 / 6,8 | 9,0 / 9,2 | 11,1 / 10,9 | 110 / 25 |
+
+Mit Bildratengrenze. Der Browser zeigte hier alle 10,8 ms ein Bild, deshalb springen die Werte zwischen 10,8 und 21,6. Auf einem Bildschirm mit 60 Hz ist nicht gemessen:
+
+| Karte, Spielstand | Blick | Mittel | Median | 95 % unter | 99 % unter | schlechtestes |
+| --- | --- | --- | --- | --- | --- | --- |
+| Intel, gewachsen | nah / fern | 15,3 / 17,9 | 11,2 / 21,2 | 22,3 / 22,5 | 23,3 / 24,5 | 133 / 34 |
+| Intel, sehr groß, 128 Felder | nah / fern | 18,8 / 21,0 | 21,4 / 21,6 | 22,6 / 32,1 | 33,0 / 33,2 | 87 / 65 |
+| Intel, sehr groß, 256 Felder | nah / fern | 19,0 / 23,1 | 21,4 / 21,8 | 22,9 / 32,8 | 33,0 / 33,6 | 141 / 67 |
+| RTX, sehr groß, 128 Felder | nah / fern | 10,8 / 10,8 | 10,8 / 10,8 | 11,4 / 11,3 | 11,9 / 11,9 | 66 / 87 |
+| RTX, sehr groß, 256 Felder | nah / fern | 10,8 / 10,8 | 10,8 / 10,8 | 11,4 / 11,4 | 12,0 / 11,9 | 119 / 23 |
+
+- **Ergebnis:** Die RTX hält das Ziel weit. Die Intel UHD hält es in einer gewachsenen Partie im Mittel; in der sehr großen Siedlung nah gerade noch, fern liegt sie 10 bis 22 % darüber. Einzelne Bilder sind auf der Intel UHD überall länger als 16,7 ms.
+- **Was hülfe:** Dieselbe Szene (256 Felder, je 15 s, zwei Durchgänge, Mittel nah / fern): wie jetzt 16,1 / 21,0; Schattenkarte nur jedes vierte Bild 15,6 / 19,9; 1008 x 567 Bildpunkte 13,9 / 18,8 (ein Durchgang ausgewertet); ganz ohne Schatten 13,0 / 16,5. Nur ohne Schatten hält also auch der weiteste Blick das Ziel.
+- **Offen:** Das wäre eine Stufe unter "Einfach" (Bauplan, Abschnitt 8). Sie ist nicht gebaut, denn sie berührt Einstellungen und Automatik, und `world-governor.test.ts` hält "Einfach" als niedrigste Stufe fest.
+- **Automatik:** Intel blieb auf "Einfach", RTX auf "Hoch", beides richtig. Gegenprobe: Der Intel UHD wurde der Name einer schnellen Karte vorgetäuscht. Die Partie begann auf "Hoch" und war in zwei Läufen 21 s nach dem Start auf "Einfach". Der Wechsel kostete ein Bild von 0,12 s. In derselben Partie blieb sie trotzdem langsam (Median 26 bis 31 ms), weil Kantenglättung und Schattenkarte seit dem Laden feststehen; erst die nächste Partie wird schnell.
+
+**Speicher über 20 echte Minuten,** ein Skript baut, klickt, öffnet Fenster und bewegt Trupps, 1280 x 720, Tempo 1. Alle Prozesse des Browsers zusammen, eigener Speicher in MB, dahinter nur der Prozess der Seite:
+
+| Partie | Minute 1 | Minute 5 | Minute 10 | Minute 15 | Minute 20 |
+| --- | --- | --- | --- | --- | --- |
+| neu, Startwert 7, Intel UHD, 37 Gebäude gesetzt | 814 / 280 | 902 / 329 | 868 / 355 | 909 / 386 | 950 / 414 |
+| sehr groß, 256 Felder, RTX, 25 Gebäude gesetzt | 1523 / 435 | 1578 / 478 | 1599 / 499 | 1612 / 526 | 1628 / 532 |
+
+- Kein Absturz, keine Fehler in der Konsole. "Target crashed" trat wieder nicht auf.
+- Die Seite wächst langsam. Der Speicher von JavaScript wächst nicht mit: nach dem Aufräumen 25 MB am Anfang und 31 am Ende (neu), 38 und 44 (sehr groß). In der neuen Partie gab der Browser unter vorgetäuschter Speichernot 97 MB wieder her, davon 71 bei der Seite. Ob der Rest nach Stunden zum Problem wird, ist nicht gemessen.
+- **Selbsttätiges Sichern** lief in jeder Spielminute, der Stand war nie älter als rund eine Minute. Nach dem Neuladen ging die neue Partie bei 19:00 statt 19:01 weiter, nach 8 s Laden. Beim Sichern stockte nichts Auffälliges.
+- **Offen:** Auf der Intel UHD stand das Bild in 40 Minuten viermal für rund 0,5 s, das erste Mal beide Male um Spielminute 8. In 19 Spielminuten ohne Eingabe und in 9 Minuten mit Skript und Messfühlern kam es nicht wieder, Ursache unbekannt. Auf der RTX waren in der sehr großen Partie einzelne Bilder 110 bis 185 ms lang, etwa zwei je Minute.
 
 ## Bilder
 

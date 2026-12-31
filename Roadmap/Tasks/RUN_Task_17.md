@@ -82,9 +82,10 @@ Der Task gilt erst als fertig, wenn alle Punkte erfüllt und durch Tests oder ei
 **Offen, durch Messung zu klären:**
 
 - Wie viele Trupps der Computer daheim behält, bevor er nach Märkten greift: geklärt, 4 Trupps, nach Messung vom Agenten entschieden (Auftrag vom 2026-12-25; Plan, Abschnitt 13).
-- Partielänge: Die Marktrechte verkürzen nur festgefahrene Partien. Das Ziel von 30 bis 45 Minuten ist damit nicht gesichert.
-- Marktrechte auf 256 Feldern sind nicht in ganzen Partien gemessen.
-- Bildrate einer gewachsenen Partie auf der Intel UHD.
+- Partielänge: gemessen am 31.12.2026 auf 128 und 256 Feldern (`docs/demo.md`, "Partielängen mit Marktrechten auf beiden Landgrößen"). Jede Partie endet spätestens in Minute 60. Im Median liegen auf "leicht" stürmende Spieler unter 30 Minuten, Duelle auf 256 Feldern auf "schwer" bei 46.
+- **Zu entscheiden:** Auf 256 Feldern gewinnt der Spieler auf "mittel" und "schwer" öfter als angestrebt (87 und 56 % im Mittel der drei Spielweisen). Nichts geändert.
+- **Zu entscheiden:** Freigabe, `walls.spec.ts:55` um eine Wartezeile zu ergänzen (Plan, Abschnitt 13, "Zu 11, Partielängen und Wackler").
+- Bildrate einer gewachsenen Partie auf der Intel UHD: gemessen am 31.12.2026 (`docs/demo.md`, "Bildrate und Speicher einer gewachsenen Partie"). Im Mittel 12,6 ms nah und 15,1 ms fern. Eine sehr große, von Hand vergrößerte Siedlung braucht fern 18 bis 20 ms. **Zu entscheiden:** Stufe ohne Schatten unter "Einfach" (fern 16,5 ms); dafür wäre ein bestehender Test zu ändern.
 
 **Beim Nutzer:** Probespiel und Rückmeldung (Werte der Marktrechte danach anpassen), Kampfgeräusche und Musik anhören, Impressum, Datenschutz, Lizenz.
 
@@ -143,8 +144,19 @@ Reihenfolge und Details stehen in `AGENTS.md`, Abschnitt "Abschluss- und Archivi
 
 Vor der Archivierung vom Agenten auszufüllen. Schreibe so, dass ein Agent, der diesen Task nie gesehen hat, davon bei späteren Tasks profitiert:
 
-- **Umgesetzt (und Abweichungen vom Plan):**
+- **Umgesetzt (und Abweichungen vom Plan):** Bauabschnitte 0 bis 8. Zweiter Siegweg über drei Marktrechte (`crates/sim/src/rights.rs`), Computer greift ein und strebt selbst danach (`claims.rs`), Lasche, Karte, Meldungen und Auswertung (`src/ui/rights.ts`). Spielstände in IndexedDB und als Datei (`src/saves/`), geprüft durch Nachrechnen (`Sim::prove`). Kartenwahl, Einstellungen mit Reitern, Musik in zwei Stimmungen, Töne aus eigenen Workern, Grafikstufen mit Automatik. Abweichungen je Abschnitt: Plan, Abschnitt 13. Zum Beispiel bleiben 4 statt 3 Trupps des Computers daheim, und er schlägt Zäune um Märkte ein.
+- **Belege (31.12.2026):** Zahlen und Bedingungen in `docs/demo.md`. Bildrate und Speicher auf Intel UHD und RTX, Partielängen auf beiden Landgrößen, zwei ganze Partien durchgespielt und gewonnen, eine je Siegweg, ohne Konsolenfehler.
 - **Learnings & Stolpersteine:**
+  - Ganze Partien zu spielen fand Fehler, die über 2.000 Tests nicht zeigten: Fertige Trupps verdeckten das Waffenhaus für jeden Klick, und der Rat zu den Märkten verdrängte beim ersten Angriff den zum Heer. Beides ist behoben (Plan, Abschnitt 13, "Nach dem Durchspielen").
+  - Beim Verlassen der Seite antwortet der Worker nicht mehr. Was dann gesichert werden soll, muss vorher bereitliegen (`SaveKeeper.prepare`).
+  - `MOVE` meldet auch Erfolg, wenn es nur bis vor einen Zaun führt. Wer wissen will, ob ein Ziel erreichbar ist, prüft den vergebenen Platz.
+  - `is_truce()` ist schon vor dem Fehdebrief falsch. Regeln "nach dem Frieden" müssen auch den Brief verlangen.
+  - Die Oberfläche zeichnet nur alle 50 ms. Browser-Tests, die nach einer Mausbewegung sofort lesen, sehen manchmal den alten Text.
 - **Wichtige Entscheidungen und ihre Gründe:**
-- **Auswirkungen auf Folge-Tasks:**
-- **Hinweise zu Tests und Befehlen:**
+  - Nachrechnen statt Prüfen von Wertebereichen: So kann eine gefälschte Datei die Partie nie abbrechen, und Stände überleben neue Fassungen, solange die Regeln die Partie nicht berührt haben.
+  - "leicht" strebt nicht nach Marktrechten, damit Anfänger nicht daran verlieren.
+  - Keine Spielwerte geändert, obwohl das große Land leichter ist als angestrebt. Keine Grafikstufe ohne Schatten.
+- **Offen:** Hochladen und Prüfung der Adresse (Schritt 9), Probespiel des Nutzers (Schritt 10), die Punkte "Zu entscheiden" oben. Kurze Ruckler auf der Intel UHD (viermal rund 0,5 s in 20 Minuten) sind nicht geklärt.
+- **Wünsche aus dem Durchspielen, nicht gebaut:** Zahl der freien Bewohner oben zeigen und in der Einführung erklären; sagen, wie man alle Trupps wählt und zur fremden Burg kommt; Hinweis, wenn eine Datei keine Einführung enthält; "Als Datei sichern" auch im Menü bei funktionierendem Speicher; "Partie fortsetzen" als Hauptknopf; 45 Sekunden, zehn Minuten und mindestens 4 Mann schon im Rat nennen; Tage als Minuten; bei "Hier steht schon etwas im Weg." den Grund nennen (Soldaten, Markt); "Wasser fehlt" genauer.
+- **Auswirkungen auf Folge-Tasks:** In Task_18 bis Task_25 unter "Aus Task_17" eingetragen, Übergreifendes in `Roadmap/README.md`.
+- **Hinweise zu Tests und Befehlen:** Zuordnung in `docs/testing.md`. Lokal `E2E_CHANNEL=chrome` mit `--project=chromium`, nichts daneben laufen lassen. Verbrauchte Startwerte: 1 700 000 bis 1 700 029 und 1 800 000 bis 1 800 029.

@@ -1169,7 +1169,8 @@ export class Match {
 			this.line.click(x, y);
 			return;
 		}
-		const pick = this.world.pick(x, y);
+		const pick =
+			add || this.several ? this.world.pick(x, y) : this.pickNext(x, y);
 		const wall = pick?.type === "wall" ? this.wallPiece(pick.id) : undefined;
 		const stretch =
 			pick?.type === "ground" ? this.ownStretchAt(pick.x, pick.y) : undefined;
@@ -1195,6 +1196,19 @@ export class Match {
 		} else if (this.zoneNow.type !== "build") {
 			this.setZone({ type: "rest" });
 		}
+	}
+
+	/** The chosen squad does not hide the own house behind it: fresh squads gather before the barracks. */
+	private pickNext(x: number, y: number): Pick | null {
+		const pick = this.world.pick(x, y);
+		const [only, ...others] = this.squads;
+		if (pick?.type !== "squad" || pick.id !== only || others.length > 0) {
+			return pick;
+		}
+		const behind = this.world.pick(x, y, true);
+		const isHouse =
+			behind?.type === "building" && this.ownerOf(behind) === HUMAN;
+		return isHouse ? behind : pick;
 	}
 
 	/** Gear belongs to whoever serves it, so his squad is chosen with it. */
@@ -2065,7 +2079,9 @@ export class Match {
 	/** What a click at this point would choose. */
 	private targetAt(x: number, y: number): HoverTarget | null {
 		const isChoosing = ["Z0", "Z1", "Z4", "Z5"].includes(this.state);
-		const pick = isChoosing ? this.world.pick(x, y) : null;
+		const next = () =>
+			this.several ? this.world.pick(x, y) : this.pickNext(x, y);
+		const pick = isChoosing ? next() : null;
 		if (!pick || pick.type === "squad") return null;
 		if (pick.type === "building") {
 			return this.ownerOf(pick) === HUMAN
