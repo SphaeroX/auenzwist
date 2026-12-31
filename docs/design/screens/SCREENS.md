@@ -949,7 +949,7 @@ Meldungen, je einmal beim Wechsel:
 
 ## 23. Forschung im Spiel (Task_18)
 
-**Vom Agenten entschieden (Auftrag vom 2026-12-25), nicht vom Nutzer abgenommen.** 21 Tafeln, nur Computer, geprüft bei 1280 x 720 und 1440 x 900 (`ResearchMarks` nur in 1440 breit). Gezeichnet, noch nicht umgesetzt. Regeln und Zahlen stammen aus `docs/research/Task_18-research.md`; ändert die Balance sie, gilt der Bauplan. Vorräte und Uhrzeiten auf den Tafeln sind Beispiele.
+**Vom Agenten entschieden (Auftrag vom 2026-12-25), nicht vom Nutzer abgenommen.** 21 Tafeln, nur Computer, geprüft bei 1280 x 720 und 1440 x 900 (`ResearchMarks` nur in 1440 breit). Umgesetzt sind Forschungsfenster (`DeskResearch*`), Schreibstube (`DeskScribe`), Bauleiste (`DeskScribeBuild`) und Auswertung (`DeskEndResearch`); Bedienung und Bauten der Stufen sind gezeichnet. Regeln und Zahlen stammen aus `docs/research/Task_18-research.md`; ändert die Balance sie, gilt der Bauplan. Vorräte und Uhrzeiten auf den Tafeln sind Beispiele.
 
 | Bereich | Tafeln |
 |---|---|
@@ -969,6 +969,8 @@ Manche Tafeln fassen zwei Stufen zusammen. `DeskCart`, `DeskStaple` und `DeskWar
 - **Läuft:** Das Feld ist blau hinterlegt und trägt „Läuft, noch 1:40“ mit Balken. Die Alternative ist sofort „Ausgeschlossen“. In der Vorschau stehen Balken und Schreiber statt des Knopfs. Abbrechen gibt es nicht. Zeile unter dem Titel: „Die Schreibstube arbeitet am Zollrecht, noch 1:40.“
 - **Abgelehnt:** Der Knopf bleibt sichtbar und gesperrt, darüber steht genau ein Grund. Reihenfolge: schon erforscht, ausgeschlossen, frühere Stufe fehlt, keine Schreibstube, Schreibstube arbeitet, Münzen fehlen.
 - **Ohne Schreibstube:** „Du hast noch keine Schreibstube.“ unter dem Titel, dazu „Du brauchst eine Schreibstube.“ und „Sie kostet 40 Holz und 30 Stein.“ Die ersten Stufen bleiben „Möglich“.
+
+- **Im Spiel anders** (vom Agenten entschieden, Auftrag vom 2026-12-25): Die Vorschau zeigt das Bild eines passenden Gebäudes statt eines Ausschnitts der Szene. Solange eine Stufe noch nicht gebaut ist, steht sie auf „Kommt noch“, ohne „So geht es“, der Knopf nennt „Diese Kunst ist noch nicht im Spiel.“ Steht die Schreibstube noch im Bau, ist das der Grund am Knopf. Meldungen bleiben über dem Fenster sichtbar.
 
 ### 23.2 Bedienung der Stufen
 

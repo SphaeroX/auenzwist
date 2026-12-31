@@ -2,7 +2,7 @@
  * Houses near a well. The simulation counts those of a finished well itself; this is for a
  * well that is only planned, and for the signs over the houses.
  */
-import type { BuildingKind, BuildingState, Snapshot } from "../sim/protocol";
+import type { KindSize, Snapshot, StandingBuilding } from "../sim/protocol";
 
 type Point = { x: number; y: number };
 
@@ -11,12 +11,12 @@ const PIECE = 0.6;
 
 /** Finished houses of `owner` whose middle is at most `tiles` away from `middle`. */
 export function housesWithin(
-	buildings: readonly BuildingState[],
+	buildings: readonly StandingBuilding[],
 	owner: number,
-	sizeOf: (kind: BuildingKind) => number,
+	sizeOf: KindSize,
 	middle: Point,
 	tiles: number,
-): BuildingState[] {
+): StandingBuilding[] {
 	const half = sizeOf("house") / 2;
 	return buildings.filter((building) => {
 		const { kind, progress, x, y } = building;
@@ -35,10 +35,10 @@ export function housesWithin(
 export function housesToServe(
 	{ buildings, folk }: Pick<Snapshot, "buildings" | "folk">,
 	owner: number,
-	sizeOf: (kind: BuildingKind) => number,
+	sizeOf: KindSize,
 	middle: Point,
 	tiles: number,
-): { near: BuildingState[]; dry: BuildingState[] } {
+): { near: StandingBuilding[]; dry: StandingBuilding[] } {
 	const around = (place: Point) =>
 		housesWithin(buildings, owner, sizeOf, place, tiles);
 	const half = sizeOf("well") / 2;

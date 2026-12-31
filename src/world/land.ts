@@ -11,7 +11,7 @@ import { RawTexture } from "@babylonjs/core/Materials/Textures/rawTexture";
 import type { RawTexture2DArray } from "@babylonjs/core/Materials/Textures/rawTexture2DArray";
 import type { Mesh } from "@babylonjs/core/Meshes/mesh";
 import type { Scene } from "@babylonjs/core/scene";
-import type { BuildingState, Snapshot, Tile, Ways } from "../sim/protocol";
+import type { Snapshot, StandingBuilding, Tile, Ways } from "../sim/protocol";
 import { Batch, createMesh } from "./batch";
 import { bridgeModel } from "./bridge-model";
 import {
@@ -85,7 +85,7 @@ type PartialUpload = Pick<ThinEngine, "updateTextureData">;
 
 export interface Land {
 	/** Clears plots and treads paths. Call when buildings were added or removed. */
-	settle(buildings: readonly BuildingState[]): void;
+	settle(buildings: readonly StandingBuilding[]): void;
 	/** Tiles under walls: nothing grows there. */
 	setWalls(tiles: readonly Tile[]): void;
 	/** Lays the earth of built ways. `changed` are the tiles where it is new or gone. */
@@ -272,7 +272,7 @@ export function createLand(
 			: []),
 	];
 
-	let houses: readonly BuildingState[] = [];
+	let houses: readonly StandingBuilding[] = [];
 	const flock = new Flock(
 		nature.sheep,
 		(x, y) => {

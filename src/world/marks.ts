@@ -3,13 +3,13 @@
 import type { StandardMaterial } from "@babylonjs/core/Materials/standardMaterial";
 import type { Scene } from "@babylonjs/core/scene";
 import {
-	type BuildingKind,
-	type BuildingState,
 	HUMAN,
 	METERS_PER_TILE,
 	PROJECTILE,
 	type Snapshot,
 	type SquadState,
+	type StandingBuilding,
+	type StandingKind,
 	UNITS_PER_TILE,
 	type WarSquadState,
 } from "../sim/protocol";
@@ -87,7 +87,7 @@ export function createMarks(
 	scene: Scene,
 	ground: Ground,
 	material: StandardMaterial,
-	shapeOf: (kind: BuildingKind) => Shape,
+	shapeOf: (kind: StandingKind) => Shape,
 	baseOf: (x: number, y: number, size: number) => number,
 	/** How far a well reaches, in tiles from middle to middle. */
 	wellReach: number,
@@ -224,7 +224,7 @@ export function createMarks(
 
 	const buildingBar = (
 		input: MarkInput,
-		{ x, y, kind, hp, maxHp }: BuildingState,
+		{ x, y, kind, hp, maxHp }: StandingBuilding,
 	): void => {
 		const { size, height } = shapeOf(kind);
 		const base = baseOf(x, y, size);
@@ -248,7 +248,7 @@ export function createMarks(
 	 */
 	const waterReach = (
 		input: MarkInput,
-		{ x, y, owner }: Pick<BuildingState, "x" | "y" | "owner">,
+		{ x, y, owner }: Pick<StandingBuilding, "x" | "y" | "owner">,
 		isPlanned = false,
 	): void => {
 		const half = shapeOf("well").size / 2;

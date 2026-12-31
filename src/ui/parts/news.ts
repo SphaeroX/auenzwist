@@ -50,6 +50,16 @@ export function newsBar(match: Match, _world: WorldView, now: number): VNode {
 	);
 }
 
+/** Only the news, for a window that covers everything else. */
+export function messageBar(match: Match, now: number): VNode {
+	const message = match.news.current(now);
+	return h(
+		"div",
+		{ class: "azs-dnews ui-beside-research" },
+		message && !message.saying && messageBox(match, message),
+	);
+}
+
 const timeOf = (ticks: number) => formatSeconds(ticks / TICKS_PER_SECOND);
 
 function tabText(match: Match, feud: Feud): string {

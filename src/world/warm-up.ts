@@ -1,15 +1,16 @@
 /** Draws hidden models once while loading: the graphics card prepares each on its first drawing. */
 
-import { type BuildingKind, WORKS } from "../sim/protocol";
+import { RESEARCH_BUILDINGS, type StandingKind, WORKS } from "../sim/protocol";
 import { SIEGE_MODELS, type SiegeModelName } from "./siege-models";
 import { WALL_MODELS, type WallModelName } from "./wall-models";
 
 /** Buildings that no match begins with; their models are made and drawn while loading. */
-export const WARM_BUILDINGS: readonly BuildingKind[] = [
+export const WARM_BUILDINGS: readonly StandingKind[] = [
 	"dairy",
 	"well",
 	"green",
 	...WORKS,
+	...RESEARCH_BUILDINGS,
 ];
 
 /** No match begins with walls. */

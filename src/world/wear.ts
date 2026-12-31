@@ -4,10 +4,10 @@
  */
 
 import {
-	type BuildingKind,
-	type BuildingState,
 	type GameMap,
 	METERS_PER_TILE,
+	type StandingBuilding,
+	type StandingKind,
 } from "../sim/protocol";
 import { MARGIN } from "./ground";
 import { fractalNoise, smoothstep } from "./noise";
@@ -40,17 +40,17 @@ interface Plot {
 	x: number;
 	y: number;
 	size: number;
-	kind: BuildingKind;
+	kind: StandingKind;
 }
 
 /** Edge length of a building in tiles. */
-export type SizeOf = (building: BuildingState) => number;
+export type SizeOf = { of(building: StandingBuilding): number }["of"];
 
 /** Writes the red channel of a square picture: 255 is bare earth. */
 export function paintWear(
 	pixels: Uint8Array,
 	map: GameMap,
-	buildings: readonly BuildingState[],
+	buildings: readonly StandingBuilding[],
 	sizeOf: SizeOf = () => 2,
 ): void {
 	pixels.fill(0);

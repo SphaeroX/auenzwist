@@ -309,7 +309,7 @@ Vom Agenten entschieden (Auftrag vom 2026-12-25). Regel, Zahlen und Begründung:
 
 ## Simulation: Forschung
 
-Regeln, Zahlen und Texte: [research/Task_18-research.md](research/Task_18-research.md). Gebaut sind der Kern (`research.rs`) und die Grundform des Computers (`scholar.rs`); die Wirkungen der Stufen folgen, bis dahin schaltet nur die Schmiedekunst etwas frei. Die Startseite bietet Forschung noch nicht an.
+Regeln, Zahlen und Texte: [research/Task_18-research.md](research/Task_18-research.md). Gebaut sind der Kern (`research.rs`), die Grundform des Computers (`scholar.rs`) und die Oberfläche; die Wirkungen der Stufen folgen, bis dahin schaltet nur die Schmiedekunst etwas frei. Jede neue Partie der Startseite beginnt mit Forschung.
 
 - **Nur mit Marke:** `Sim::with_research` und `sim_new_research` beginnen eine Partie mit Forschung, dann ist `Sim::research` belegt. Ohne Marke läuft alles wortgleich wie früher: Schmiede frei, keine Schreibstube, `RESEARCH` und die Befehle 36 bis 48 antworten `UnknownTarget`.
 - **Tabelle:** `Advance` hat 21 Einträge, Kennung = Weg x 7 + Platz (Stufe 1, 2, 3a, 3b, 4, 5a, 5b). Die Vorstufe folgt daraus: irgendeine Möglichkeit der Stufe davor im selben Weg.
@@ -323,6 +323,15 @@ Regeln, Zahlen und Texte: [research/Task_18-research.md](research/Task_18-resear
 - **Nie für Verbotenes sparen:** `Opponent::answer` gibt keine Truppe zurück, für die ein noch gesperrtes Gebäude fehlt (`allows_kind`). Damit entfallen zugleich das Ziel Schmiede, das Vorziehen im Heeresmangel und das Zurückhalten von Eisen (`saves_iron`).
 - **Ruhezeit und Leute:** Findet er keinen Platz für die Schreibstube, ruht sie 30 s in `Research::desk_rests`, nicht in `Memory::rests`. Die zwei Wörter stehen hinter dem Block und nur, wenn schon einmal eine Suche scheiterte. Eine Schreibstube ohne Forschung zählt in seiner Planung keine Arbeitsplätze (`places` in `town.rs`).
 - **Exporte:** `sim_new_research` (Werte und Antworten wie `sim_new_houses`), `sim_has_research`, `sim_research_definitions` (Tabelle und Festwerte der neuen Gebäude, Aufbau an `research_definition_words`), `sim_research` (Stand des Spielers und je Möglichkeit die Antwort auf einen Befehl, Aufbau an `research_words`). Was der Gegner weiß, steht dort erst nach dem Ende. `sim_match_setup` behält 6 Wörter.
+
+## Oberfläche: Forschung
+
+- **Start:** `play()` in `app.ts` startet mit `research: true`. Geladene Stände und "Noch eine Partie" behalten, was ihre Partie hatte; Stände ohne Marke zeigen weder Knopf noch Schreibstube, die Schmiede ist frei.
+- **Zustand:** `ResearchWork` (`ui/research.ts`) hängt als `Match.research` an der Partie und ist ohne Forschung `null`. Offen ergibt es Z8, kein `dialog`, darum läuft die Zeit weiter. Rang: Z9, Z7, Z8, übrige. Pause, Tempo und Menü wirken in Z8, die Welt nicht (`isBlocked`, Zeichenfläche `inert`).
+- **Fenster:** `parts/research-window.ts` zeichnet, `styles/research.css` gestaltet. Der Zustand jeder Stufe kommt aus `stateOf`, der Grund am Knopf aus `blockOf`, beide aus den Antworten der Simulation.
+- **Noch nicht gebaute Stufen:** `BUILT_ADVANCES` (`ui/research.ts`) nennt, was schon wirkt. Alle anderen stehen auf "Kommt noch" und lassen sich nicht beginnen. Wer eine Stufe baut, trägt sie dort ein. Die Simulation selbst nimmt den Befehl weiter an.
+- **Fokus:** `followResearch` in `hud.ts` setzt ihn beim Öffnen auf die nächste Stufe, nach dem Beginnen auf die laufende, nach dem Schließen auf den Knopf, der geöffnet hat. Was dieser Knopf war, muss vor dem Neuzeichnen gelesen werden: `patch` kann dasselbe Element zu etwas anderem machen.
+- **Taste N:** `RESEARCH_KEY_IDS` neben `KEY_IDS`; `KeyBindings` bekommt die Liste nur von `app.ts`.
 
 ## Simulation: Weg in die Burg
 

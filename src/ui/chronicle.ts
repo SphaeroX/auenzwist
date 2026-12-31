@@ -162,22 +162,28 @@ export class Chronicle {
 
 	/** Numbers of both houses, human first. */
 	totals() {
-		const { players = [], buildings = [], rights } = this.last ?? {};
+		const { players = [], buildings = [], rights, research } = this.last ?? {};
 		const markets = rights && {
 			key: "end.rights" as const,
 			values: [HUMAN, COMPUTER].map((owner) => countOf(rights, owner)),
 		};
+		const last = research
+			? {
+					key: "end.research" as const,
+					values: [research.known.size, research.foe?.size ?? 0],
+				}
+			: {
+					key: "end.buildings" as const,
+					values: players.map(
+						(_, owner) => buildings.filter((b) => b.owner === owner).length,
+					),
+				};
 		return [
 			{ key: "end.residents", values: players.map((p) => p.residents) },
 			{ key: "end.soldiers", values: players.map((p) => p.soldiers) },
 			{ key: "end.fallen", values: players.map((p) => p.fallen) },
 			{ key: "end.coins", values: players.map((p) => p.coinsEarned) },
-			{
-				key: "end.buildings",
-				values: players.map(
-					(_, owner) => buildings.filter((b) => b.owner === owner).length,
-				),
-			},
+			last,
 			...(markets ? [markets] : []),
 		] as const;
 	}

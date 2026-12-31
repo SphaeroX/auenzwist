@@ -17,7 +17,14 @@ export interface Engine {
 	 * Without a land on the first one, which knows no houses. Throws if there is no such land or
 	 * if a house is unknown or taken twice; then the running match goes on.
 	 */
-	create(seed: number, difficulty: number, land?: Land, houses?: Houses): void;
+	create(
+		seed: number,
+		difficulty: number,
+		land?: Land,
+		houses?: Houses,
+		/** Only with houses. */
+		research?: boolean,
+	): void;
 	map(): Int32Array;
 	/**
 	 * DEFINITIONS, FOLK_DEFINITIONS, WORKS_DEFINITIONS, WAR_DEFINITIONS and SIEGE_DEFINITIONS in
@@ -108,6 +115,12 @@ export interface RightsAccess {
 	rights(): Int32Array | undefined;
 }
 
+/** What the display has to know about research. Nothing in a match without. */
+export interface ResearchAccess {
+	research(): Int32Array | undefined;
+	researchDefinitions(): Int32Array | undefined;
+}
+
 /** What the display has to know about the people. */
 export interface FolkAccess {
 	folk(): Int32Array;
@@ -155,6 +168,13 @@ interface SimExports {
 		house: number,
 		foe: number,
 	): number;
+	/** Operands and result as for `sim_new_houses`. */
+	sim_new_research: SimExports["sim_new_houses"];
+	sim_has_research(): number;
+	sim_research_definitions(): number;
+	sim_research_definitions_len(): number;
+	sim_research(): number;
+	sim_research_len(): number;
 	sim_places(): number;
 	sim_places_len(): number;
 	sim_preview(seed: number, size: number, seats: number): number;
@@ -242,6 +262,7 @@ export async function loadEngine(
 		SiegeAccess &
 		FeudAccess &
 		RightsAccess &
+		ResearchAccess &
 		FolkAccess &
 		TradeAccess &
 		WarAccess &
@@ -264,6 +285,7 @@ export async function loadEngine(
 		const foe = HOUSES[ids[1] ?? -1];
 		return own && foe && { own, foe };
 	};
+	const hasResearch = () => sim.sim_has_research() === 1;
 	const setup = (): MatchSetup | undefined => {
 		const pointer = sim.sim_match_setup();
 		const words = copy(pointer, sim.sim_match_setup_len());
@@ -275,7 +297,13 @@ export async function loadEngine(
 		const pair = houses();
 		if (!difficulty || !pair || !isLand(land)) return undefined;
 		const seed = (words[MATCH_SETUP.seed] ?? 0) >>> 0;
-		return { seed, difficulty, land, houses: pair };
+		return {
+			seed,
+			difficulty,
+			land,
+			houses: pair,
+			...(hasResearch() && { research: true }),
+		};
 	};
 	const takeUp = (data: Int32Array, read: () => number) => {
 		const pointer = sim.sim_load_buffer(data.length) >>> 0;
@@ -285,7 +313,8 @@ export async function loadEngine(
 		return read();
 	};
 	return {
-		create: (seed, difficulty, land, houses) => {
+		create: (seed, difficulty, land, houses, research) => {
+			if (research && !houses) throw new Error("research needs houses");
 			if (!land) {
 				if (houses) throw new Error("houses need a new land");
 				return sim.sim_new(seed, difficulty);
@@ -296,7 +325,8 @@ export async function loadEngine(
 			}
 			const { own, foe } = houses;
 			const ids = [HOUSES.indexOf(own), HOUSES.indexOf(foe)] as const;
-			const problem = sim.sim_new_houses(seed, difficulty, size, seats, ...ids);
+			const begin = research ? sim.sim_new_research : sim.sim_new_houses;
+			const problem = begin(seed, difficulty, size, seats, ...ids);
 			if (problem === 2) throw new Error(`no match of ${own} against ${foe}`);
 			check(problem, land);
 		},
@@ -349,6 +379,16 @@ export async function loadEngine(
 			if (!houses()) return undefined;
 			const pointer = sim.sim_market_rights();
 			return copy(pointer, sim.sim_market_rights_len());
+		},
+		research: () => {
+			if (!hasResearch()) return undefined;
+			const pointer = sim.sim_research();
+			return copy(pointer, sim.sim_research_len());
+		},
+		researchDefinitions: () => {
+			if (!hasResearch()) return undefined;
+			const pointer = sim.sim_research_definitions();
+			return copy(pointer, sim.sim_research_definitions_len());
 		},
 		folk: () => {
 			const pointer = sim.sim_folk();

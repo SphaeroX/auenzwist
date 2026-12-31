@@ -1,6 +1,6 @@
 /** How the state of a building shows. */
 
-import type { BuildingKind } from "../sim/protocol";
+import type { StandingKind } from "../sim/protocol";
 import type { Ground } from "./ground";
 
 export interface Damage {
@@ -24,14 +24,14 @@ export function damageOf(hp: number, maxHp: number): Damage {
 }
 
 /** Flat beds: on the mean height they would sink into the upper side of a slope. */
-const BEDS: ReadonlySet<BuildingKind | null> = new Set([
+const BEDS: ReadonlySet<StandingKind | null> = new Set([
 	"garden",
 	"grainField",
 	"flaxField",
 ]);
 
 /** Their jetty, wheel or pier has to reach the water, whatever the order said. */
-const TO_WATER: ReadonlySet<BuildingKind> = new Set([
+const TO_WATER: ReadonlySet<StandingKind> = new Set([
 	"fisher",
 	"mill",
 	"landing",
@@ -40,7 +40,7 @@ const TO_WATER: ReadonlySet<BuildingKind> = new Set([
 /** Metres at which a building stands on uneven ground. */
 export function baseHeight(
 	ground: Ground,
-	kind: BuildingKind | null,
+	kind: StandingKind | null,
 	x: number,
 	y: number,
 	size: number,
@@ -72,7 +72,7 @@ const REACH = 3;
 /** Angle of the front in radians, 0 is south, a quarter turn is east. */
 export function facing(
 	ground: Ground,
-	kind: BuildingKind,
+	kind: StandingKind,
 	x: number,
 	y: number,
 	size: number,

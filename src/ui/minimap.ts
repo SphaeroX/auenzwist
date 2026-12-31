@@ -1,14 +1,14 @@
 /** Draws the overview map and translates between its picture and tiles. */
 import { t } from "../i18n";
 import {
-	type BuildingKind,
-	type BuildingState,
 	type GameMap,
 	type Houses,
 	HUMAN,
 	MARKETS,
 	type Snapshot,
 	STANDARD_HOUSES,
+	type StandingBuilding,
+	type StandingKind,
 	type WallPiece,
 } from "../sim/protocol";
 import { coursesOf } from "../world/course";
@@ -68,7 +68,7 @@ export function footprint(
 export interface MapMarks {
 	snapshot: Snapshot;
 	/** Edge length of a building in tiles. */
-	sizeOf(kind: BuildingKind): number;
+	sizeOf(kind: StandingKind): number;
 	selectedSquads: ReadonlySet<number>;
 	/** Middle of every noted group of own squads, in tiles. */
 	groups: readonly (Point & { number: number })[];
@@ -252,7 +252,7 @@ function drawBuildings(
 	color: Color,
 ): void {
 	context.lineWidth = 1;
-	const isCastle = ({ kind }: BuildingState) => kind === "castle";
+	const isCastle = ({ kind }: StandingBuilding) => kind === "castle";
 	// The castles last: nothing covers their crests.
 	const inOrder = [
 		...snapshot.buildings.filter((building) => !isCastle(building)),

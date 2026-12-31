@@ -1,9 +1,9 @@
 import { t } from "../../i18n";
 import {
-	type BuildingState,
 	type FolkState,
 	type HomeState,
 	HUMAN,
+	type StandingBuilding,
 } from "../../sim/protocol";
 import { formatSeconds, formatTicks } from "../format";
 import type { Match } from "../match";
@@ -27,7 +27,7 @@ import { workLine } from "./work-panel";
 
 export { warning } from "./common";
 
-export function buildingPanel(match: Match, building: BuildingState): VNode {
+export function buildingPanel(match: Match, building: StandingBuilding): VNode {
 	const { kind } = building;
 	const isFinished = building.progress >= 1;
 	const label = t(`building.${kind}.name`);
@@ -113,7 +113,7 @@ export function demolishButton(match: Match, isKept = false): VNode {
 /** Two men build as fast as planned; without anybody no time can be told. */
 const BUILDERS = 2;
 
-function construction(match: Match, building: BuildingState): VNode {
+function construction(match: Match, building: StandingBuilding): VNode {
 	const { progress, workers, kind } = building;
 	const { buildSeconds } = match.definition(kind);
 	const text =
@@ -137,7 +137,7 @@ function construction(match: Match, building: BuildingState): VNode {
 	);
 }
 
-function output(match: Match, building: BuildingState): VNode | null {
+function output(match: Match, building: StandingBuilding): VNode | null {
 	const { produces, perMinute, dish } = match.definition(building.kind);
 	if (!produces) return null;
 	const good = dish ? t(`dish.${dish}`) : t(`good.${produces}`);
@@ -165,7 +165,7 @@ function output(match: Match, building: BuildingState): VNode | null {
 }
 
 /** What house, well and green mean for the people. Boards: `DeskHouse`, `DeskWell`, `DeskGreen`. */
-function folkFacts(match: Match, building: BuildingState): VNode[] {
+function folkFacts(match: Match, building: StandingBuilding): VNode[] {
 	const all = match.snapshot?.folk;
 	const folk = all?.players[HUMAN];
 	if (!all || !folk) return [];
@@ -260,8 +260,8 @@ function feastFacts({ feast, parts, wanted, hasFoes }: FolkState): VNode[] {
 /** Why nobody works although people are there; workshops name the ware. */
 function stallText(
 	match: Match,
-	{ id, kind }: BuildingState,
-	stall: Exclude<BuildingState["stall"], "none">,
+	{ id, kind }: StandingBuilding,
+	stall: Exclude<StandingBuilding["stall"], "none">,
 ): string {
 	const { input, produces } = match.definition(kind);
 	if (stall === "noMaterial" && input) {
@@ -275,7 +275,7 @@ function stallText(
 	return t(`building.stall.${stall}`);
 }
 
-function crew(match: Match, building: BuildingState): VNode {
+function crew(match: Match, building: StandingBuilding): VNode {
 	const { maxWorkers, stall } = building;
 	// Right after the topping-out the builders still count for a moment.
 	const workers = Math.min(building.workers, maxWorkers);

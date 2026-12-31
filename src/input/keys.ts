@@ -1,8 +1,8 @@
 /** Keys by state of the match. Table: `docs/design/screens/CONTROLS.md`, section 2.2. */
 
-/** Z0 rest, Z1 choosing a building, Z2 preview, Z3 laying a line, Z4 building, Z5 squad, Z6 several, Z7 dialog, Z9 end. */
+/** Z0 rest, Z1 choosing a building, Z2 preview, Z3 laying a line, Z4 building, Z5 squad, Z6 several, Z7 dialog, Z8 research, Z9 end. */
 export type MatchState =
-	"Z0" | "Z1" | "Z2" | "Z3" | "Z4" | "Z5" | "Z6" | "Z7" | "Z9";
+	"Z0" | "Z1" | "Z2" | "Z3" | "Z4" | "Z5" | "Z6" | "Z7" | "Z8" | "Z9";
 
 type GroupNumber = 1 | 2 | 3;
 export type MatchAction =
@@ -22,6 +22,7 @@ export type MatchAction =
 	| "showCastle"
 	| "toggleMap"
 	| "toggleLetter"
+	| "toggleResearch"
 	| "openMenu"
 	| "togglePause"
 	| "slower"
@@ -34,6 +35,8 @@ export type MatchAction =
 
 const WORLD: readonly MatchState[] = ["Z0", "Z1", "Z2", "Z3", "Z4", "Z5", "Z6"];
 const NOT_PLACING: readonly MatchState[] = ["Z0", "Z1", "Z4", "Z5", "Z6"];
+/** The match goes on under the window of the research, so clock and menu stay in reach. */
+const RUNNING: readonly MatchState[] = [...WORLD, "Z8"];
 const SQUADS: readonly MatchState[] = ["Z5", "Z6"];
 
 /** Actions whose key the player can change, in the order of the settings. */
@@ -69,7 +72,10 @@ export const KEY_IDS = [
 	"group2",
 	"group3",
 ] as const;
-export type KeyId = (typeof KEY_IDS)[number];
+/** Only in matches with research. */
+export const RESEARCH_KEY_IDS = ["research"] as const;
+const ALL_IDS = [...KEY_IDS, ...RESEARCH_KEY_IDS];
+export type KeyId = (typeof ALL_IDS)[number];
 /** `KeyboardEvent.code` of every action, `null` without a key. */
 export type KeyCodes = Readonly<Record<KeyId, string | null>>;
 
@@ -104,6 +110,7 @@ export const DEFAULT_CODES: Readonly<Record<KeyId, string>> = {
 	group1: "Digit1",
 	group2: "Digit2",
 	group3: "Digit3",
+	research: "KeyN",
 };
 
 type StateActions = readonly (readonly [readonly MatchState[], MatchAction])[];
@@ -137,13 +144,14 @@ const ACTIONS: Record<Exclude<KeyId, HeldId>, StateActions> = {
 	showCastle: [[WORLD, "showCastle"]],
 	toggleMap: [[WORLD, "toggleMap"]],
 	toggleLetter: [[WORLD, "toggleLetter"]],
-	openMenu: [[WORLD, "openMenu"]],
-	togglePause: [[WORLD, "togglePause"]],
-	slower: [[WORLD, "slower"]],
-	faster: [[WORLD, "faster"]],
+	openMenu: [[RUNNING, "openMenu"]],
+	togglePause: [[RUNNING, "togglePause"]],
+	slower: [[RUNNING, "slower"]],
+	faster: [[RUNNING, "faster"]],
 	group1: [[NOT_PLACING, "group1"]],
 	group2: [[NOT_PLACING, "group2"]],
 	group3: [[NOT_PLACING, "group3"]],
+	research: [[[...NOT_PLACING, "Z8"], "toggleResearch"]],
 };
 
 /** With Shift the keys of the groups save, all others do the same as without. */
@@ -199,7 +207,7 @@ export function keyAction(
 		if (!shift) return WORLD.includes(state) ? "confirm" : null;
 		return SQUADS.includes(state) ? "confirmAdd" : null;
 	}
-	for (const id of KEY_IDS) {
+	for (const id of ALL_IDS) {
 		if (codes[id] !== code || isHeld(id)) continue;
 		const saving = shift ? SHIFTED[id] : undefined;
 		if (saving) return SQUADS.includes(state) ? saving : null;

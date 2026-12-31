@@ -1,10 +1,10 @@
 import { t } from "../../i18n";
 import { enterSign, escapeSign } from "../../input/key-names";
 import {
-	type BuildingKind,
 	GOODS,
 	type Goods,
 	METERS_PER_TILE,
+	type StandingKind,
 	WORKS,
 } from "../../sim/protocol";
 import { GOOD_CURRENT } from "../../world/raft-course";
@@ -38,7 +38,7 @@ const CATEGORIES: Record<
 	| "gate"
 	| "postern"
 	| "wallTower"
-	| Exclude<BuildingKind, "castle">,
+	| Exclude<StandingKind, "castle">,
 	Exclude<Category, "all">
 > = {
 	way: "supply",
@@ -56,6 +56,7 @@ const CATEGORIES: Record<
 	flaxField: "craft",
 	weaver: "craft",
 	smithy: "craft",
+	scriptorium: "craft",
 	storehouse: "trade",
 	market: "trade",
 	landing: "trade",
@@ -81,8 +82,10 @@ export function buildBand(match: Match): VNode {
 			? match.walls && match.siege
 			: WALL_TILES.includes(kind)
 				? match.walls
-				: match.definitions.works ||
-					!(WORKS as readonly string[]).includes(kind),
+				: kind === "scriptorium"
+					? match.research !== null
+					: match.definitions.works ||
+						!(WORKS as readonly string[]).includes(kind),
 	);
 	const isShown = (kind: Tile) =>
 		category === "all" || category === CATEGORIES[kind];
@@ -208,6 +211,7 @@ export function markTurners(root: Element): void {
 function tile(match: Match, building: Plan): VNode {
 	const { kind, cost } = building;
 	const { player, zone } = match;
+	if (match.studyBlock(kind)) return lockedTile(match, building);
 	const block = player && buildBlock(building, player);
 	const name = t(`building.${kind}.name`);
 	const words = [
@@ -238,6 +242,43 @@ function tile(match: Match, building: Plan): VNode {
 			{ class: "az-build-cost caption" },
 			price(cost, 16, player?.goods),
 		),
+	);
+}
+
+/** Stays in sight, so that everybody learns what the research is good for. */
+function lockedTile(match: Match, { kind, cost }: Plan): VNode {
+	const name = t(`building.${kind}.name`);
+	const words = t("build.tile", { name, cost: costText(cost) });
+	const why = match.studyBlock(kind)?.replace(/\.$/, "") ?? "";
+	return h(
+		"button",
+		{
+			type: "button",
+			class: "az-build-tile",
+			"data-kind": kind,
+			title: why,
+			"aria-label": `${words}, ${why.charAt(0).toLowerCase()}${why.slice(1)}`,
+			"aria-pressed": "false",
+			"aria-disabled": "true",
+			"data-state": "locked",
+			onClick: () => match.chooseBuilding(kind),
+		},
+		h("span", { class: "az-build-art" }, picture(`buildings/${kind}.jpg`)),
+		h(
+			"svg",
+			{
+				class: "az-build-lock",
+				viewBox: "0 0 24 24",
+				"aria-hidden": "true",
+			},
+			h("path", { d: "M7.500 11V7.500a4.500 4.500 0 0 1 9 0V11" }),
+			h("path", {
+				d: "M4.500 10.500H19.500V17Q19.500 21.500 12 22Q4.500 21.500 4.500 17Z",
+			}),
+			h("path", { d: "M12 14v4" }),
+		),
+		h("span", { class: "az-build-name name" }, name),
+		h("span", { class: "az-build-cost caption" }, why),
 	);
 }
 
@@ -497,7 +538,7 @@ function confirm(match: Match, name: string, blocked: boolean): VNode {
 }
 
 /** What a good place is good for. That a way is lost there only comes second. */
-function praiseOf(match: Match, kind: BuildingKind): [string, Verdict] {
+function praiseOf(match: Match, kind: StandingKind): [string, Verdict] {
 	const isOnWay = match.isPreviewOnWay;
 	const houses = match.housesInReach;
 	if (kind === "well" && houses) {
@@ -530,7 +571,7 @@ function praiseOfLanding(run: number | null): [string, Verdict] {
 		: [t("build.noCurrent"), "warning"];
 }
 
-function placing(match: Match, kind: BuildingKind): VNode {
+function placing(match: Match, kind: StandingKind): VNode {
 	const name = t(`building.${kind}.name`);
 	const block = match.previewBlock;
 	const isKnown = match.zone.type === "preview" && match.zone.reason !== null;

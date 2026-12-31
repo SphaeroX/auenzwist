@@ -1,0 +1,443 @@
+/* The research over the running match. Boards: `DeskResearch*`, `DeskScribe*`, SCREENS.md 23. */
+.azs-game-fo {
+	position: absolute;
+	z-index: 6;
+	inset: calc(var(--azs-head) + 20px) 32px 24px;
+	display: flex;
+	color: var(--ink);
+	background: var(--parchment-100);
+	border: 1px solid var(--ink);
+	border-radius: var(--radius-md);
+	box-shadow:
+		inset 0 0 0 3px var(--parchment-100),
+		inset 0 0 0 4px var(--limestone-400),
+		var(--shadow-panel);
+}
+.azs-game-fo__main {
+	flex: 1;
+	min-width: 0;
+	display: flex;
+	flex-direction: column;
+	padding: 18px 16px 20px 20px;
+}
+.azs-game-fo__head {
+	display: flex;
+	align-items: center;
+	gap: var(--space-3);
+}
+.azs-game-tree {
+	display: flex;
+	flex: 1;
+	flex-direction: column;
+	gap: 14px;
+	margin-top: 10px;
+}
+.azs-game-stufen {
+	display: grid;
+	grid-template-columns: 106px repeat(5, minmax(0, 1fr));
+	padding: 0 8px 0 0;
+	column-gap: 12px;
+}
+.azs-game-stufen > div {
+	display: flex;
+	flex-direction: column;
+	gap: 5px;
+}
+.azs-game-kost {
+	display: flex;
+	align-items: center;
+	gap: 5px;
+}
+.azs-game-kost .value {
+	font-size: 17px;
+}
+.azs-game-kost__z {
+	display: flex;
+	align-items: center;
+	gap: 3px;
+	margin-left: 6px;
+	font: 500 16px / 1 var(--font-sans);
+	font-variant-numeric: lining-nums;
+}
+.azs-game-weg {
+	display: flex;
+	flex: 1;
+	align-items: center;
+	background: var(--parchment-300);
+	border: solid var(--limestone-400);
+	border-width: 1px 0;
+	padding-right: 8px;
+}
+.azs-game-weg__h {
+	flex: none;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 2px;
+	width: 106px;
+	text-align: center;
+}
+.azs-game-weg__s {
+	position: relative;
+	flex: 1;
+	min-width: 0;
+	display: grid;
+	grid-template-columns: repeat(5, minmax(0, 1fr));
+	column-gap: 12px;
+	margin-left: 12px;
+}
+.azs-game-fluss.az-river {
+	position: absolute;
+	left: 20px;
+	right: 20px;
+	top: calc(50% - 10px);
+}
+.azs-game-cell {
+	position: relative;
+	display: flex;
+	flex-direction: column;
+	align-items: stretch;
+	justify-content: center;
+	gap: 5px;
+}
+.azs-game-oder {
+	align-self: center;
+	padding: 1px 10px 2px;
+	background: var(--parchment-300);
+	border-radius: var(--radius-pill);
+	font-weight: 700;
+}
+.azs-game-verzicht img {
+	flex: none;
+}
+.azs-research-pic img {
+	display: block;
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
+}
+.azs-research-why .caption {
+	margin: 4px 0 0 34px;
+}
+.azs-research-crew .caption {
+	line-height: 1.3;
+}
+:is(.azs-research-run, .azs-research-work) .ui-bar {
+	width: 100%;
+}
+.azs-game-step {
+	appearance: none;
+	position: relative;
+	display: flex;
+	align-items: center;
+	gap: 7px;
+	min-width: 0;
+	min-height: 74px;
+	margin: 0;
+	padding: 6px 8px 8px 6px;
+	color: var(--ink);
+	background: var(--parchment-100);
+	border: 1px solid var(--edge);
+	border-radius: var(--radius-md);
+	text-align: left;
+	font-variant-numeric: inherit;
+	cursor: pointer;
+	transition: background-color var(--duration-state);
+}
+.azs-game-step > img {
+	flex: none;
+}
+.azs-game-step__t {
+	display: flex;
+	flex-direction: column;
+	gap: 4px;
+	min-width: 0;
+}
+.azs-game-step .name {
+	font-size: 16.5px;
+	line-height: 1.1;
+}
+.azs-game-step .caption {
+	display: flex;
+	align-items: center;
+	gap: 4px;
+}
+.azs-game-step .caption img {
+	width: 16px;
+	height: 16px;
+}
+.azs-game-step[data-state="done"] .caption {
+	color: var(--green-600);
+	font-weight: 700;
+}
+.azs-game-step[data-state="open"] {
+	border: 2px solid var(--woad-600);
+}
+.azs-game-step[data-state="open"] .caption {
+	color: var(--woad-600);
+	font-weight: 700;
+}
+/* "later": not in the game yet. */
+.azs-game-step:is([data-state="locked"], [data-state="later"]) {
+	color: var(--disabled-text);
+	background: var(--disabled-surface);
+	border-style: dashed;
+}
+.azs-game-step:is([data-state="locked"], [data-state="later"]) > img {
+	filter: grayscale(1);
+	opacity: 0.55;
+}
+.azs-game-step[aria-pressed="true"] {
+	background: var(--woad-100);
+	box-shadow: var(--shadow-selected);
+}
+@media (hover: hover) {
+	.azs-game-step:not([aria-pressed="true"], [aria-disabled="true"]):hover {
+		background: var(--woad-100);
+	}
+}
+.azs-game-step:focus-visible {
+	outline: var(--focus-width) solid var(--focus-color);
+	outline-offset: 1px;
+	z-index: 2;
+}
+.azs-game-vor {
+	position: relative;
+	flex: none;
+	display: flex;
+	flex-direction: column;
+	width: 308px;
+	margin: 4px 4px 4px 0;
+	border-left: 1px solid var(--limestone-400);
+}
+.azs-game-vor__bild {
+	position: relative;
+	overflow: hidden;
+	flex: none;
+	height: 200px;
+	border-bottom: 1px solid var(--ink);
+}
+.azs-game-vor > .az-close {
+	position: absolute;
+	top: 8px;
+	right: 8px;
+	background: var(--parchment-100);
+	border-color: var(--ink);
+}
+.azs-game-vor__in {
+	flex: 1;
+	display: flex;
+	flex-direction: column;
+	padding: 16px 20px 16px;
+}
+.azs-game-kick {
+	color: var(--iron-600);
+}
+.azs-game-vor__in h2 {
+	margin: 2px 0 8px;
+}
+.azs-game-preisliste {
+	display: flex;
+	gap: 20px;
+	padding: 14px 0 0;
+	list-style: none;
+	border-top: 1px solid var(--limestone-400);
+}
+.azs-game-preisliste li {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+}
+.azs-game-verzicht {
+	display: flex;
+	align-items: flex-start;
+	gap: 10px;
+	line-height: 1.35;
+}
+.azs-game-vor__in > .az-btn {
+	margin-top: auto;
+	min-height: 56px;
+}
+.azs-game-step[data-state="run"] {
+	background: var(--woad-100);
+	border: 2px solid var(--woad-600);
+}
+.azs-game-step .ui-bar {
+	width: 100%;
+	height: 7px;
+}
+.azs-game-step[data-state="run"] .azs-game-step__t {
+	flex: 1;
+}
+.azs-game-step[data-state="run"] .caption {
+	color: var(--woad-600);
+	font-weight: 700;
+	white-space: nowrap;
+}
+.azs-game-step[data-state="shut"] {
+	color: var(--disabled-text);
+	background: var(--parchment-300);
+}
+.azs-game-step[data-state="shut"] > img {
+	filter: grayscale(1);
+	opacity: 0.45;
+}
+.azs-game-step[data-state="shut"] .name {
+	text-decoration: line-through;
+	text-decoration-thickness: 2px;
+}
+.azs-game-step[aria-disabled="true"][aria-pressed="true"] {
+	color: var(--ink);
+	background: var(--woad-100);
+}
+.azs-research-vor .azs-game-preisliste {
+	margin: 14px 0 8px;
+}
+.azs-research-vor .azs-game-verzicht {
+	margin-top: 10px;
+}
+.azs-research-vor .azs-research-how {
+	margin-top: 8px;
+	line-height: 1.3;
+}
+.azs-research-why {
+	margin-top: 10px;
+}
+.azs-research-why .azs-game-ok {
+	margin: 0;
+	align-items: flex-start;
+	line-height: 1.25;
+}
+.azs-research-run {
+	display: grid;
+	gap: 10px;
+	margin-top: 16px;
+	padding-top: 14px;
+	border-top: 1px solid var(--limestone-400);
+}
+.azs-research-run p {
+	margin: 0;
+}
+.azs-research-crew {
+	display: grid;
+	gap: 6px;
+}
+/* News stay above the window, in the free part of its head. */
+.azs-desk .azs-dnews.ui-beside-research {
+	z-index: 7;
+}
+/* Scriptorium. */
+.azs-research-work .azs-lines {
+	min-width: 230px;
+}
+.azs-research-go {
+	min-width: 190px;
+	justify-content: center;
+}
+.ui-work-line > .azs-end {
+	margin-left: auto;
+}
+/* Smithy before its research. */
+.az-build-lock {
+	position: absolute;
+	right: 6px;
+	top: 6px;
+	width: 26px;
+	height: 26px;
+}
+.az-build-lock path:nth-child(1) {
+	fill: none;
+	stroke: var(--ink);
+	stroke-width: 2;
+}
+.az-build-lock path:nth-child(2) {
+	fill: var(--iron-600);
+	stroke: var(--ink);
+	stroke-width: 1.2;
+}
+.az-build-lock path:nth-child(3) {
+	stroke: var(--parchment-100);
+	stroke-width: 2.2;
+	stroke-linecap: round;
+}
+@media (max-width: 1360px) {
+	.azs-game-fo {
+		inset-inline: 20px;
+	}
+	.azs-game-vor {
+		width: 286px;
+	}
+	.azs-game-fo__main {
+		padding: 10px 10px 12px 14px;
+	}
+	.azs-game-stufen {
+		grid-template-columns: 104px repeat(5, minmax(0, 1fr));
+		column-gap: 8px;
+	}
+	.azs-game-weg__h {
+		width: 104px;
+	}
+	.azs-game-weg__h h2 {
+		font-size: 20px;
+	}
+	.azs-game-preisliste {
+		gap: 12px;
+		white-space: nowrap;
+	}
+	.azs-game-preisliste li {
+		gap: 4px;
+		font-size: 16px;
+	}
+	.azs-game-preisliste img {
+		width: 22px;
+		height: 22px;
+	}
+	.azs-game-weg__h img {
+		width: 32px;
+		height: 32px;
+	}
+	.azs-game-weg__s {
+		column-gap: 8px;
+		margin-left: 8px;
+	}
+	.azs-game-step {
+		gap: 5px;
+		padding-inline: 5px 3px;
+	}
+	.azs-game-step > img {
+		width: 28px;
+		height: 28px;
+	}
+	.azs-game-step .name {
+		font-size: 16px;
+	}
+}
+@media (max-height: 800px) {
+	.azs-game-step {
+		min-height: 60px;
+		padding-block: 3px 6px;
+	}
+	.azs-game-step__t {
+		gap: 1px;
+	}
+	.azs-game-tree {
+		gap: 8px;
+		margin-top: 4px;
+	}
+	.azs-game-vor__bild {
+		height: 96px;
+	}
+	.azs-research-vor .azs-game-vor__in {
+		padding-block: 10px 12px;
+	}
+	.azs-research-vor .azs-game-vor__in h2 {
+		margin-block: 0 4px;
+	}
+	.azs-research-vor .azs-game-preisliste {
+		margin: 8px 0 6px;
+		padding-top: 8px;
+	}
+	.azs-research-vor .azs-research-how {
+		margin-top: 5px;
+	}
+}

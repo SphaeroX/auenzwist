@@ -4,13 +4,13 @@ import type { ShadowGenerator } from "@babylonjs/core/Lights/Shadows/shadowGener
 import type { StandardMaterial } from "@babylonjs/core/Materials/standardMaterial";
 import type { Scene } from "@babylonjs/core/scene";
 import {
-	type BuildingKind,
-	type BuildingState,
 	type GameMap,
 	type Houses,
+	type KindSize,
 	METERS_PER_TILE,
 	type RaftState,
 	type Snapshot,
+	type StandingBuilding,
 	WARES,
 	type Ware,
 } from "../sim/protocol";
@@ -53,7 +53,7 @@ function offPier(
 	x: number,
 	y: number,
 	buildings: Snapshot["buildings"],
-	sizeOf: (kind: BuildingKind) => number,
+	sizeOf: KindSize,
 ): { x: number; y: number } {
 	for (const pier of buildings) {
 		if (pier.kind !== "landing" || pier.owner !== owner) continue;
@@ -72,7 +72,7 @@ function offPier(
 /** True if rafts from one of the landings would run into the vessel. */
 export function isInFairway(
 	{ x, y, sin, cos, halfLength, halfWidth }: Vessel,
-	buildings: readonly BuildingState[],
+	buildings: readonly StandingBuilding[],
 	map: GameMap,
 	sizeOf: SizeOf,
 ): boolean {
@@ -93,7 +93,7 @@ export function raftPlaces(
 	snapshot: Pick<Snapshot, "trade" | "buildings"> | null,
 	previous: Pick<Snapshot, "trade"> | null,
 	share: number,
-	sizeOf: (kind: BuildingKind) => number,
+	sizeOf: KindSize,
 ): RaftPlace[] {
 	return (snapshot?.trade?.rafts ?? []).map((raft) => {
 		const before =

@@ -5,13 +5,13 @@
  */
 import { t } from "../i18n";
 import {
-	type BuildingKind,
-	type BuildingState,
 	type GameMap,
 	type LineKind,
 	type LinePlan,
 	METERS_PER_TILE,
 	type PlayerState,
+	type StandingBuilding,
+	type StandingKind,
 	TERRAINS,
 	type Tile,
 	type WaySimClient,
@@ -37,8 +37,8 @@ export interface LineWorld {
 	sim: Pick<WaySimClient, "planLine">;
 	world: WorldView;
 	map: GameMap;
-	sizeOf(kind: BuildingKind): number;
-	buildings(): readonly BuildingState[];
+	sizeOf(kind: StandingKind): number;
+	buildings(): readonly StandingBuilding[];
 	player(): PlayerState | null;
 	/** An end lies elsewhere, so the numbers on the page belong to the line before. */
 	moved(): void;

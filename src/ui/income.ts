@@ -1,10 +1,10 @@
 import {
-	type BuildingKind,
 	type Definitions,
 	type Good,
 	type Goods,
 	HUMAN,
 	type Snapshot,
+	type StandingKind,
 	TICKS_PER_SECOND,
 	WARES,
 	type Ware,
@@ -22,9 +22,9 @@ export class Income {
 	perMinute: Goods = { wood: 0, stone: 0, iron: 0, food: 0, coins: 0 };
 	/** The same for everything that lies in a store. */
 	ofWares = nothing();
-	private readonly works: Map<BuildingKind, WorkDefinition>;
+	private readonly works: Map<StandingKind, WorkDefinition>;
 	private bread: { tick: number; stock: number }[] = [];
-	private readonly products: Map<BuildingKind, Good | null>;
+	private readonly products: Map<StandingKind, Good | null>;
 	private coins: { tick: number; earned: number }[] = [];
 
 	constructor(definitions: Definitions) {

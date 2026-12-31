@@ -243,7 +243,7 @@ export class WorldInput {
 	}
 
 	private get isBlocked(): boolean {
-		return this.match.state === "Z7" || this.match.state === "Z9";
+		return ["Z7", "Z8", "Z9"].includes(this.match.state);
 	}
 
 	private gesture(gesture: WorldGesture): void {

@@ -6,6 +6,7 @@ import type {
 	LandAccess,
 	MarketAccess,
 	ProofAccess,
+	ResearchAccess,
 	RightsAccess,
 	SiegeAccess,
 	StateAccess,
@@ -17,10 +18,10 @@ import type {
 	WayFieldAccess,
 } from "./engine";
 import {
-	ALL_BUILDINGS,
 	COMMANDS,
 	DIFFICULTIES,
-	EVERY_ANSWER,
+	EVERY_BUILDING,
+	EVERY_REASON,
 	type FromWorker,
 	HUMAN,
 	type Land,
@@ -62,6 +63,7 @@ export class SimHost {
 					SiegeAccess &
 					FeudAccess &
 					RightsAccess &
+					ResearchAccess &
 					FolkAccess &
 					TradeAccess &
 					WarAccess &
@@ -95,6 +97,7 @@ export class SimHost {
 					DIFFICULTIES.indexOf(message.difficulty),
 					message.land,
 					message.houses,
+					message.research,
 				);
 				this.begin(message.tempo);
 				break;
@@ -129,7 +132,7 @@ export class SimHost {
 			case "command": {
 				const { kind, a = 0, b = 0, c = 0, d = 0 } = message.command;
 				const id = this.engine.command(HUMAN, COMMANDS[kind], a, b, c, d);
-				const isDone = EVERY_ANSWER[id] === "ok";
+				const isDone = EVERY_REASON[id] === "ok";
 				// Whoever reacts to the answer shall already see the new numbers.
 				if (isDone) this.sendSnapshot();
 				this.answer(message.request, id);
@@ -149,7 +152,7 @@ export class SimHost {
 					message.request,
 					this.engine.canPlace(
 						HUMAN,
-						ALL_BUILDINGS.indexOf(message.building),
+						EVERY_BUILDING.indexOf(message.building),
 						message.x,
 						message.y,
 						message.rotation,
@@ -202,6 +205,7 @@ export class SimHost {
 		this.hasMatch = true;
 		const houses = this.state?.houses?.();
 		const setup = this.state?.setup?.();
+		const research = this.state?.researchDefinitions?.();
 		this.send({
 			type: "started",
 			map: this.engine.map(),
@@ -209,6 +213,7 @@ export class SimHost {
 			places: this.state?.places?.(),
 			...(houses && { houses }),
 			...(setup && { setup }),
+			...(research && { research }),
 		});
 		this.knownWays = undefined;
 		this.knownWalls = undefined;
@@ -233,7 +238,7 @@ export class SimHost {
 	}
 
 	private answer(request: number, id: number): void {
-		const reason: Reason | undefined = EVERY_ANSWER[id];
+		const reason: Reason | undefined = EVERY_REASON[id];
 		if (!reason) throw new Error(`unknown reason ${id}`);
 		this.send({ type: "answer", request, reason });
 	}
@@ -271,6 +276,7 @@ export class SimHost {
 		const war = this.state?.war?.();
 		const letter = this.state?.letter?.();
 		const rights = this.state?.rights?.();
+		const research = this.state?.research?.();
 		const { watched } = this;
 		const wayField =
 			watched === null ? undefined : this.state?.wayField?.(watched);
@@ -290,6 +296,7 @@ export class SimHost {
 			...(war && { war }),
 			...(letter && { letter }),
 			...(rights && { rights }),
+			...(research && { research }),
 			...(wayField && { wayField }),
 			...(boughtIron && { boughtIron }),
 			...(townPlan && { townPlan }),

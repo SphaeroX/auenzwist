@@ -1,12 +1,18 @@
 import { t } from "../../i18n";
 import { escapeSign } from "../../input/key-names";
-import { DEFAULT_CODES, KEY_IDS, type KeyId } from "../../input/keys";
+import {
+	DEFAULT_CODES,
+	KEY_IDS,
+	type KeyId,
+	RESEARCH_KEY_IDS,
+} from "../../input/keys";
 import { GRAPHICS_CHOICES, type GraphicsSettings } from "../graphics-settings";
 import { type KeySettings, nameOfAction, TABS, type Tab } from "../settings";
 import { h, type VNode } from "../vdom";
 import { button, icon } from "./common";
 
-const until = (first: KeyId, after?: KeyId) =>
+type FixedId = (typeof KEY_IDS)[number];
+const until = (first: FixedId, after?: FixedId): readonly KeyId[] =>
 	KEY_IDS.slice(
 		KEY_IDS.indexOf(first),
 		after === undefined ? undefined : KEY_IDS.indexOf(after),
@@ -22,6 +28,18 @@ const COLUMNS = [
 		{ name: "groups", ids: until("group1") },
 	],
 ] as const;
+/**
+ * The rows of a group. The key of the research, where there is one, stands below the overview map:
+ * no other column has room for another row at 1280 x 720.
+ */
+const rowsOf = (
+	name: string,
+	ids: readonly KeyId[],
+	offered: readonly KeyId[],
+): readonly KeyId[] =>
+	name === "map"
+		? [...ids, ...RESEARCH_KEY_IDS.filter((id) => offered.includes(id))]
+		: ids;
 /** The words of the lowest rows open upwards, or the end of the list would cut them. */
 const LOWEST = 2;
 
@@ -234,11 +252,11 @@ function keyFields(settings: KeySettings): VNode[] {
 							h(
 								"ul",
 								{},
-								ids.map((id, row) =>
+								rowsOf(name, ids, keys.ids).map((id, row, rows) =>
 									action(
 										settings,
 										id,
-										i === groups.length - 1 && row >= ids.length - LOWEST,
+										i === groups.length - 1 && row >= rows.length - LOWEST,
 									),
 								),
 							),

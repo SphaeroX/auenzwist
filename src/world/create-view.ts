@@ -6,9 +6,9 @@ import { Matrix, Vector3 } from "@babylonjs/core/Maths/math.vector";
 import { Mesh } from "@babylonjs/core/Meshes/mesh";
 import { Scene } from "@babylonjs/core/scene";
 import type {
-	BuildingKind,
 	Siege,
 	Snapshot,
+	StandingKind,
 	Tile,
 	Walls,
 } from "../sim/protocol";
@@ -131,12 +131,14 @@ export const createWorldView: CreateWorldView = async ({
 	const camera = new PoseCamera("camera", Vector3.Zero(), scene);
 	camera.fov = FIELD_OF_VIEW;
 
-	const sizes = new Map(
-		[...definitions.buildings, ...(definitions.works?.buildings ?? [])].map(
-			({ kind, size }) => [kind, size],
-		),
+	const sizes = new Map<StandingKind, number>(
+		[
+			...definitions.buildings,
+			...(definitions.works?.buildings ?? []),
+			...(definitions.research?.buildings ?? []),
+		].map(({ kind, size }) => [kind, size]),
 	);
-	const sizeOf = (kind: BuildingKind): number => sizes.get(kind) ?? 2;
+	const sizeOf = (kind: StandingKind): number => sizes.get(kind) ?? 2;
 	const ground = groundOf(map, sizeOf("castle"));
 	if (trails) adoptTrails(ground, sizeOf("castle"), trails);
 	const rig = new CameraRig(ground, map);
@@ -203,7 +205,7 @@ export const createWorldView: CreateWorldView = async ({
 	);
 	await breathe();
 	const sprites = await createSprites(scene, houses);
-	const shapeOf = (kind: BuildingKind) => ({
+	const shapeOf = (kind: StandingKind) => ({
 		size: sizeOf(kind),
 		height: structures.heightOf(kind),
 	});

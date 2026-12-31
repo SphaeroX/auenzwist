@@ -19,7 +19,11 @@ export function guidePanel(match: Match): VNode | null {
 			"p",
 			{ class: "caption azs-dim" },
 			guide.isAdvice
-				? t("guide.advice")
+				? t(
+						topic === "scriptorium" || topic === "smithcraft"
+							? "guide.research"
+							: "guide.advice",
+					)
 				: t("guide.title", { step: guide.step, total: guide.total }),
 		),
 		h(
@@ -36,6 +40,7 @@ export function guidePanel(match: Match): VNode | null {
 				army: ARMY,
 				build: key("openBuild"),
 				map: key("toggleMap"),
+				research: key("research"),
 				dismiss: key("askDismiss"),
 				refill: key("toggleRefill"),
 				merge: key("merge"),

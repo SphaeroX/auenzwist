@@ -5,7 +5,6 @@
  */
 
 import type {
-	BuildingKind,
 	Definitions,
 	GameMap,
 	GearKind,
@@ -13,6 +12,7 @@ import type {
 	LineKind,
 	Siege,
 	Snapshot,
+	StandingKind,
 	ThrownKind,
 	Tile,
 	TileSpot,
@@ -51,7 +51,7 @@ export type Pick =
 	| { type: "ground"; x: number; y: number };
 
 export interface Preview {
-	building: BuildingKind;
+	building: StandingKind;
 	/** Tile of the north-west corner. */
 	x: number;
 	y: number;

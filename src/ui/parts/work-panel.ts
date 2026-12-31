@@ -1,8 +1,9 @@
 /** Second line of the panels of workshops and landing. Boards: `DeskMill`, `DeskSmithy`, `DeskLanding`. */
 import { t } from "../../i18n";
-import type { BuildingState, SiteState } from "../../sim/protocol";
+import type { SiteState, StandingBuilding } from "../../sim/protocol";
 import { formatNumber } from "../format";
 import type { Match } from "../match";
+import type { ResearchWork } from "../research";
 import {
 	causeText,
 	FORGE_GOAL,
@@ -12,13 +13,18 @@ import {
 	TURNS_IN_STORE,
 } from "../trade";
 import { h, type VNode } from "../vdom";
-import { button, fact, icon, value, WARE_ICONS } from "./common";
+import { bar } from "./bar";
+import { button, fact, icon, value, WARE_ICONS, warning } from "./common";
 
 const FORGED = ["tools", "arms"] as const;
 const STEP = 10;
 
 /** What goes in and what comes out, `null` for everything that needs no second line. */
-export function workLine(match: Match, building: BuildingState): VNode | null {
+export function workLine(
+	match: Match,
+	building: StandingBuilding,
+): VNode | null {
+	if (building.kind === "scriptorium") return studyLine(match);
 	const site = match.snapshot?.trade?.sites.get(building.id);
 	if (!site) return null;
 	if (building.kind === "landing") return raftLine(match, building, site);
@@ -26,9 +32,67 @@ export function workLine(match: Match, building: BuildingState): VNode | null {
 	return input ? turnLine(match, building, site) : null;
 }
 
+/** What the scribes work on. Board: `DeskScribe`. */
+function studyLine(match: Match): VNode | null {
+	const { research } = match;
+	if (!research) return null;
+	return h(
+		"div",
+		{ class: "ui-work-line" },
+		h("div", { class: "azs-game-fact azs-research-work" }, studyFact(research)),
+		h(
+			"div",
+			{ class: "azs-row azs-end" },
+			button({
+				label: t("research.title"),
+				icon: icon("research"),
+				key: match.keys.sign("research"),
+				kind: "main",
+				className: "azs-research-go",
+				onClick: () => match.act("toggleResearch"),
+				extra: { "data-opens": "research" },
+			}),
+		),
+	);
+}
+
+function studyFact(research: ResearchWork): VNode {
+	const { running, isComplete } = research;
+	if (!running) {
+		const [label, note] = isComplete
+			? (["research.work.allDone", "research.work.free"] as const)
+			: (["research.work.none", "research.work.choose"] as const);
+		return h(
+			"span",
+			{ class: "azs-lines" },
+			h("span", { class: "label" }, t(label)),
+			h("span", { class: "caption azs-dim" }, t(note)),
+		);
+	}
+	const { advance, time, share, scribes, places } = running;
+	const name = t(`research.${advance}.name`);
+	const text =
+		time === null
+			? t("research.work.rests", { name })
+			: t("research.work.running", { name, time });
+	return h(
+		"span",
+		{ class: "azs-lines" },
+		h("span", { class: "label" }, text),
+		bar(share, text),
+		scribes >= places
+			? h(
+					"span",
+					{ class: "caption azs-dim" },
+					t("research.work.full", { amount: scribes }),
+				)
+			: warning(t(scribes > 0 ? "research.work.one" : "research.crewNone")),
+	);
+}
+
 function turnLine(
 	match: Match,
-	building: BuildingState,
+	building: StandingBuilding,
 	{ supply, ready, makes }: SiteState,
 ): VNode | null {
 	const { input, load = 0, produces } = match.definition(building.kind);
@@ -61,7 +125,7 @@ function turnLine(
 
 function pace(
 	match: Match,
-	{ kind, output, workers, maxWorkers, stall }: BuildingState,
+	{ kind, output, workers, maxWorkers, stall }: StandingBuilding,
 	ware: string,
 ): string {
 	const { perMinute } = match.definition(kind);
@@ -78,7 +142,7 @@ function pace(
 
 function forgeChoice(
 	match: Match,
-	building: BuildingState,
+	building: StandingBuilding,
 	made: string,
 ): VNode {
 	return h(
@@ -112,7 +176,7 @@ function emphasized(text: string) {
 
 function raftLine(
 	match: Match,
-	building: BuildingState,
+	building: StandingBuilding,
 	site: SiteState,
 ): VNode | null {
 	const { snapshot, definitions } = match;

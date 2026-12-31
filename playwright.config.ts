@@ -24,6 +24,8 @@ const DEMO = [
 	"**/mood-window.spec.ts",
 	"**/pages.spec.ts",
 	"**/prove.spec.ts",
+	"**/research-determinism.spec.ts",
+	"**/research.spec.ts",
 	"**/rights-determinism.spec.ts",
 	"**/rights.spec.ts",
 	"**/saves-page-end.spec.ts",

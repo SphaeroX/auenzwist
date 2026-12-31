@@ -1,7 +1,7 @@
 /** Arming squads in the barracks. Boards: `DeskTraining`, `DeskTrainingLocked`. */
 import { t } from "../../i18n";
 import type {
-	BuildingState,
+	StandingBuilding,
 	TroopDefinition,
 	TroopKind,
 } from "../../sim/protocol";
@@ -33,7 +33,7 @@ const LOCK = "welt-schloss";
 
 const nameOf = (kind: TroopKind) => t(`troop.${kind}.name`);
 
-export function training(match: Match, barracks: BuildingState): VNode {
+export function training(match: Match, barracks: StandingBuilding): VNode {
 	const troops = TRAINING_ORDER.flatMap(
 		(kind) => match.troops.find((troop) => troop.kind === kind) ?? [],
 	);
@@ -61,7 +61,7 @@ export function training(match: Match, barracks: BuildingState): VNode {
 
 function troopButton(
 	match: Match,
-	barracks: BuildingState,
+	barracks: StandingBuilding,
 	troop: TroopDefinition,
 ): VNode {
 	const { kind, cost, figures } = troop;
@@ -181,7 +181,7 @@ function about(match: Match, troop: TroopDefinition): VNode {
 }
 
 /** Fields 2 and 3 of the panel of the barracks: the running order and the free people. */
-export function orders(match: Match, barracks: BuildingState): VNode[] {
+export function orders(match: Match, barracks: StandingBuilding): VNode[] {
 	const { queue, training: kind, trainingProgress } = barracks;
 	const running =
 		kind &&

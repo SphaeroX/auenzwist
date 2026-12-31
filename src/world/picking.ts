@@ -1,13 +1,13 @@
 /** What lies under the pointer. */
 
 import {
-	type BuildingKind,
-	type BuildingState,
 	type GearState,
 	HUMAN,
 	METERS_PER_TILE,
 	type Siege,
 	type Snapshot,
+	type StandingBuilding,
+	type StandingKind,
 	type WallPiece,
 	type Walls,
 } from "../sim/protocol";
@@ -24,7 +24,7 @@ export interface PickWorld {
 	snapshot: Snapshot;
 	ground: HeightSource;
 	/** Edge length in tiles and height in metres. */
-	shapeOf(kind: BuildingKind): { size: number; height: number };
+	shapeOf(kind: StandingKind): { size: number; height: number };
 	/** Without them nobody stands on a wall. */
 	crown?: Crown;
 	walls?: Walls | null;
@@ -96,7 +96,7 @@ function signAt(
 /** Distance along the ray to a building, or `null`. */
 function hitBuilding(
 	{ rig, ground, shapeOf }: PickWorld,
-	{ kind, x, y, rotation }: BuildingState,
+	{ kind, x, y, rotation }: StandingBuilding,
 	ray: ArrayLike<number>,
 ): number | null {
 	const { size, height } = shapeOf(kind);

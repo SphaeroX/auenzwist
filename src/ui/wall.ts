@@ -1,8 +1,8 @@
-import type { BuildingState } from "../sim/protocol";
+import type { StandingBuilding } from "../sim/protocol";
 
 /** Tiles from a point to the wall of a building, 0 inside. The simulation measures alike. */
 export function wallDistance(
-	corner: Pick<BuildingState, "x" | "y">,
+	corner: Pick<StandingBuilding, "x" | "y">,
 	size: number,
 	x: number,
 	y: number,

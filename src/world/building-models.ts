@@ -1,6 +1,6 @@
 /** The buildings. Each stands on a square plot, its front looks to +z (south). */
 
-import { type BuildingKind, METERS_PER_TILE } from "../sim/protocol";
+import { METERS_PER_TILE, type StandingKind } from "../sim/protocol";
 import * as part from "./building-parts";
 import { buildCastle } from "./castle-model";
 import { archedDoor, type Crest, woodenStair } from "./castle-parts";
@@ -13,6 +13,7 @@ import {
 	type Vec3,
 } from "./model-builder";
 import { createRandom } from "./noise";
+import { scriptorium } from "./scriptorium-model";
 import { WORK_ARCHITECTS } from "./work-models";
 
 const {
@@ -1288,7 +1289,7 @@ const green: Architect = (b, s, extras) => {
 	flagPole(b, 5.7 * k, -0.4, -4 * k, 5.4, extras);
 };
 
-const ARCHITECTS: Record<BuildingKind, Architect> = {
+const ARCHITECTS: Record<StandingKind, Architect> = {
 	castle,
 	house,
 	woodcutter,
@@ -1304,15 +1305,16 @@ const ARCHITECTS: Record<BuildingKind, Architect> = {
 	well,
 	green,
 	...WORK_ARCHITECTS,
+	scriptorium,
 };
 
 /** Kinds whose buildings differ by `variant`. */
-export const VARIANTS: Partial<Record<BuildingKind, number>> = {
+export const VARIANTS: Partial<Record<StandingKind, number>> = {
 	house: HOUSES.length,
 };
 
 export function buildingModel(
-	kind: BuildingKind,
+	kind: StandingKind,
 	size: number,
 	variant: number,
 ): BuildingModel {

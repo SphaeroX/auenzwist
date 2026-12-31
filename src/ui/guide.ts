@@ -1,10 +1,10 @@
 import {
-	type BuildingKind,
 	COMPUTER,
 	type GameMap,
 	HUMAN,
 	type Snapshot,
 	type SquadState,
+	type StandingKind,
 	TICKS_PER_SECOND,
 } from "../sim/protocol";
 import { countOf } from "./rights";
@@ -20,7 +20,7 @@ export const GOALS = [
 ] as const;
 export type Goal = (typeof GOALS)[number];
 
-const BUILDINGS: Partial<Record<Goal, readonly BuildingKind[]>> = {
+const BUILDINGS: Partial<Record<Goal, readonly StandingKind[]>> = {
 	woodcutter: ["woodcutter"],
 	food: ["fisher", "garden"],
 	house: ["house"],
@@ -47,6 +47,8 @@ export class Guide {
 	private hasArmy = false;
 	private hasWeakSquad = false;
 	private isHungry = false;
+	/** The way to the smithy, in a match with research. */
+	private toStudy: "scriptorium" | "smithcraft" | null = null;
 	/** The markets were not free yet when this was last looked at. */
 	private awaitsRights = false;
 	/** The markets became free, but the defence of the castle came first. */
@@ -73,16 +75,26 @@ export class Guide {
 		return GOALS.find((goal) => !this.reached.has(goal)) ?? null;
 	}
 
-	/** Buildings that reach the current goal. */
-	get buildings(): readonly BuildingKind[] {
+	/** Buildings that reach the current goal, or that the advice asks for. */
+	get buildings(): readonly StandingKind[] {
+		if (this.topic === "scriptorium") return ["scriptorium"];
 		return BUILDINGS[this.current ?? "enemy"] ?? [];
 	}
 
 	/** What to tell: before the attack on the opponent stand food and the defence. */
-	get topic(): Goal | "army" | "refill" | "hunger" | "rights" | null {
+	get topic():
+		| Goal
+		| "army"
+		| "refill"
+		| "hunger"
+		| "rights"
+		| "scriptorium"
+		| "smithcraft"
+		| null {
 		if (this.explainsRights) return "rights";
 		if (this.current !== "enemy") return this.current;
 		if (this.isHungry) return "hunger";
+		if (this.toStudy) return this.toStudy;
 		if (this.hasArmy) return this.current;
 		return this.hasWeakSquad ? "refill" : "army";
 	}
@@ -108,6 +120,7 @@ export class Guide {
 		for (const goal of GOALS) {
 			if (this.isReached(goal, snapshot)) this.reached.add(goal);
 		}
+		this.toStudy = studyOf(snapshot);
 		this.followRights(snapshot);
 	}
 
@@ -131,7 +144,7 @@ export class Guide {
 	}
 
 	private isReached(goal: Goal, { buildings, squads }: Snapshot): boolean {
-		const has = (...kinds: BuildingKind[]) =>
+		const has = (...kinds: StandingKind[]) =>
 			buildings.some(
 				(b) => b.owner === HUMAN && b.progress >= 1 && kinds.includes(b.kind),
 			);
@@ -153,6 +166,16 @@ export class Guide {
 				return has(goal);
 		}
 	}
+}
+
+/** First the house for the scribes, then the art that opens the smithy, once there are coins. */
+function studyOf({ research, buildings }: Snapshot) {
+	if (!research || research.known.has("smithcraft")) return null;
+	const hasSite = buildings.some(
+		({ kind, owner }) => kind === "scriptorium" && owner === HUMAN,
+	);
+	if (!hasSite) return "scriptorium";
+	return research.answers.smithcraft === "ok" ? "smithcraft" : null;
 }
 
 function needsMen({ figures, maxFigures, refill }: SquadState): boolean {

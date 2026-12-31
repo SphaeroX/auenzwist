@@ -1,7 +1,8 @@
 import { t } from "../i18n";
 import {
-	ALL_BUILDINGS,
+	ADVANCES,
 	ALL_TROOPS,
+	EVERY_BUILDING,
 	type EventKind,
 	type GameEvent,
 	GEAR,
@@ -79,7 +80,7 @@ function describe(
 	isAtGate: IsAtGate,
 	house: string,
 ): { tone: Tone; text: string } | null {
-	const building = ALL_BUILDINGS[event.a];
+	const building = EVERY_BUILDING[event.a];
 	const troop = ALL_TROOPS[event.a];
 	const own = event.owner === HUMAN;
 	switch (event.kind) {
@@ -151,6 +152,14 @@ function describe(
 		}
 		case "wallAttacked":
 			return own ? { tone: "warning", text: t("news.wallAttacked") } : null;
+		case "researchDone": {
+			const advance = ADVANCES[event.a];
+			return own && advance
+				? { tone: "success", text: t(`research.${advance}.done`) }
+				: null;
+		}
+		case "researchHalted":
+			return own ? { tone: "warning", text: t("news.scribesMissing") } : null;
 		case "wallMended":
 			return own ? { tone: "success", text: t("news.wallMended") } : null;
 		case "sappersWait":

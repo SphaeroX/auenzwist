@@ -156,6 +156,18 @@ export type WorkKind = (typeof WORKS)[number];
 export const ALL_BUILDINGS = [...BUILDINGS, ...WORKS] as const;
 export type BuildingKind = (typeof ALL_BUILDINGS)[number];
 
+/** Only in matches with research. Their ids go on behind `ALL_BUILDINGS`. */
+export const RESEARCH_BUILDINGS = ["scriptorium"] as const;
+export type ResearchBuildingKind = (typeof RESEARCH_BUILDINGS)[number];
+/** Everything that can stand on the land. Index = id. */
+export const EVERY_BUILDING = [
+	...ALL_BUILDINGS,
+	...RESEARCH_BUILDINGS,
+] as const;
+export type StandingKind = (typeof EVERY_BUILDING)[number];
+/** Tiles per side. A function that knows only `BuildingKind` is good enough without research. */
+export type KindSize = { of(kind: StandingKind): number }["of"];
+
 /** Index = id. */
 export const ALL_TROOPS = [
 	"spearman",
@@ -342,9 +354,22 @@ export const TRUCE_REASONS = [
 	/** Until the grace of the letter is over nobody attacks. */
 	"truce",
 ] as const;
-/** Everything an order can be answered with. Index = id. */
+/** Everything an order can be answered with in a match without research. Index = id. */
 export const EVERY_ANSWER = [...ANSWERS, ...TRUCE_REASONS] as const;
-export type Reason = (typeof EVERY_ANSWER)[number];
+/** Only in matches with research. Their ids go on behind `EVERY_ANSWER`. */
+export const RESEARCH_REASONS = [
+	"notResearched",
+	"needsScriptorium",
+	"researchRunning",
+	/** Nothing of the step before is known. */
+	"earlierStep",
+	/** The alternative is known or being studied. */
+	"excluded",
+	"alreadyKnown",
+] as const;
+/** Everything an order can be answered with. Index = id. */
+export const EVERY_REASON = [...EVERY_ANSWER, ...RESEARCH_REASONS] as const;
+export type Reason = (typeof EVERY_REASON)[number];
 
 /** Command id and the meaning of a, b, c, d. */
 export const COMMANDS = {
@@ -422,6 +447,8 @@ export const COMMANDS = {
 	buildPostern: 33,
 	/** a id of `FEUD_ANSWERS`. Once, by the receiver of the letter and only in peace. */
 	answerFeud: 34,
+	/** a id of `ADVANCES`. Takes the coins at once, nobody can call it off. */
+	research: 35,
 } as const;
 export type CommandKind = keyof typeof COMMANDS;
 
@@ -611,7 +638,107 @@ export const TRUCE_EVENTS = [
 	"feudLetter",
 ] as const;
 export const EVERY_EVENT = [...ALL_EVENTS, ...TRUCE_EVENTS] as const;
-export type EventKind = (typeof EVERY_EVENT)[number];
+/** Only in matches with research. Their ids go on behind `EVERY_EVENT`; a = id of `ADVANCES`. */
+export const RESEARCH_EVENTS = [
+	"researchDone",
+	/** Nobody has written for half a minute. */
+	"researchHalted",
+] as const;
+export const EVENT_KINDS = [...EVERY_EVENT, ...RESEARCH_EVENTS] as const;
+export type EventKind = (typeof EVENT_KINDS)[number];
+
+/** Index = id. */
+export const RESEARCH_WAYS = ["trade", "fortress", "war"] as const;
+export type ResearchWay = (typeof RESEARCH_WAYS)[number];
+/** Steps of each way. */
+export const RESEARCH_STEPS = 5;
+/** Seven of each way: step 1 and 2, both choices of 3, step 4, both choices of 5. Index = id. */
+export const ADVANCES = [
+	"marketOrder",
+	"staple",
+	"tollRight",
+	"escortRight",
+	"exchange",
+	"hiredTroops",
+	"marketDay",
+	"masonsLodge",
+	"portcullis",
+	"moat",
+	"outwall",
+	"hoardings",
+	"keep",
+	"outwork",
+	"smithcraft",
+	"marchOrder",
+	"lanceCharge",
+	"spearWall",
+	"fieldCamp",
+	"masterArmourer",
+	"encirclement",
+] as const;
+export type Advance = (typeof ADVANCES)[number];
+
+/** `sim_research_definitions`: for each advance way, step, alternative or -1, coins, ticks. */
+export const RESEARCH_DEFINITIONS = {
+	version: 0,
+	advances: 1,
+	/** Words of each. */
+	stride: 2,
+	/** Id of the first of `RESEARCH_BUILDINGS`. */
+	first: 3,
+	buildings: 4,
+	/** Words of each, laid out as for all others. */
+	buildingStride: 5,
+	scribes: 6,
+	length: 7,
+} as const;
+
+/** `sim_research` of the player. Empty in a match without research. */
+export const RESEARCH = {
+	/** One bit for each of `ADVANCES`. */
+	known: 0,
+	/** Id or -1. */
+	running: 1,
+	/** Steps of a single scribe that are still missing. */
+	left: 2,
+	/** Who writes right now. */
+	scribes: 3,
+	/** 1 with a finished scriptorium. */
+	hasDesk: 4,
+	/** As `known` for the other house, -1 until the match is over. */
+	foe: 5,
+	/** For each of `ADVANCES` what an order would be answered with. */
+	answers: 6,
+} as const;
+
+export interface AdvanceRules {
+	way: ResearchWay;
+	/** 1 to `RESEARCH_STEPS`. */
+	step: number;
+	/** Shuts this one out in the same match. */
+	alternative: Advance | null;
+	coins: number;
+	/** With all scribes. */
+	ticks: number;
+}
+
+export interface ResearchRules {
+	advances: Readonly<Record<Advance, AdvanceRules>>;
+	/** Index = place in `RESEARCH_BUILDINGS`. */
+	buildings: readonly ResearchBuildingDefinition[];
+	/** How many write at the same time. */
+	scribes: number;
+}
+
+export interface ResearchState {
+	known: ReadonlySet<Advance>;
+	running: { advance: Advance; left: number } | null;
+	scribes: number;
+	hasDesk: boolean;
+	/** `null` until the match is over. */
+	foe: ReadonlySet<Advance> | null;
+	answers: Readonly<Record<Advance, Reason>>;
+}
 
 /** What can be answered to the letter. Index = id. */
 export const FEUD_ANSWERS = [
@@ -666,6 +793,8 @@ export interface MatchSetup {
 	difficulty: Difficulty;
 	land: Land;
 	houses: Houses;
+	/** Missing in a match without. */
+	research?: boolean;
 }
 
 /** The rights of the markets in the order of MARKETS. */
@@ -1411,6 +1540,11 @@ export interface BuildingDefinition {
 	dish?: Dish;
 }
 
+export interface ResearchBuildingDefinition
+	extends Omit<BuildingDefinition, "kind"> {
+	kind: ResearchBuildingKind;
+}
+
 export interface WorkDefinition
 	extends Omit<BuildingDefinition, "kind" | "produces" | "dish"> {
 	kind: WorkKind;
@@ -1529,6 +1663,8 @@ export interface Definitions {
 	war?: WarDefinition;
 	/** From the real simulation always. */
 	siege?: SiegeRules;
+	/** Only in a match with research. */
+	research?: ResearchRules;
 }
 
 export interface WarSquadState {
@@ -1695,6 +1831,11 @@ export interface BuildingState {
 	output: number;
 }
 
+/** A building as it can stand on the land, also in a match with research. */
+export interface StandingBuilding extends Omit<BuildingState, "kind"> {
+	kind: StandingKind;
+}
+
 export interface RefillState {
 	/** 0..1 until the next man comes. */
 	progress: number;
@@ -1772,7 +1913,7 @@ export interface Snapshot {
 	winner: number | null;
 	feudTick: number | null;
 	players: readonly PlayerState[];
-	buildings: readonly BuildingState[];
+	buildings: readonly StandingBuilding[];
 	squads: readonly SquadState[];
 	/** `FIGURE` layout, `figureCount * FIGURE.stride` long. */
 	figures: Int32Array;
@@ -1791,6 +1932,8 @@ export interface Snapshot {
 	letter?: FeudLetter | null;
 	/** Only in a match with houses, there from the real simulation always. */
 	rights?: MarketRights;
+	/** Only in a match with research. */
+	research?: ResearchState;
 	/** Only after `watchWay`. */
 	wayField?: WayField;
 	/** Pieces of iron that each player bought at the market. From the real simulation always. */
@@ -1800,7 +1943,7 @@ export interface Snapshot {
 }
 
 export interface TownNeed {
-	kind: BuildingKind;
+	kind: StandingKind;
 	why: TownReason;
 	/** The lower, the more urgent. */
 	stage: number;
@@ -1819,7 +1962,7 @@ export interface TownPlan {
 	needsArmy: boolean;
 	/** `since` is the tick in which it chose this goal. */
 	goal: (TownNeed & { since: number }) | null;
-	site: { kind: BuildingKind; x: number; y: number } | null;
+	site: { kind: StandingKind; x: number; y: number } | null;
 	/** What the goal still costs beyond the stock. */
 	missing: Goods;
 	/** Most urgent first. `rest`: ticks until it is tried again. */
@@ -1955,6 +2098,7 @@ export type ToWorker =
 			tempo?: number;
 			land?: Land;
 			houses?: Houses;
+			research?: boolean;
 	  }
 	/** Answer: `previewed` or `notPreviewed`. */
 	| { type: "preview"; request: number; seed: number; land: Land }
@@ -1963,7 +2107,7 @@ export type ToWorker =
 	| {
 			type: "canPlace";
 			request: number;
-			building: BuildingKind;
+			building: StandingKind;
 			x: number;
 			y: number;
 			rotation: number;
@@ -1997,6 +2141,8 @@ export type FromWorker =
 			houses?: Houses;
 			/** As `houses`. */
 			setup?: MatchSetup;
+			/** Layout: RESEARCH_DEFINITIONS. Only in a match with research. */
+			research?: Int32Array;
 	  }
 	| {
 			type: "previewed";
@@ -2026,6 +2172,8 @@ export type FromWorker =
 			letter?: Int32Array;
 			/** Layout: MARKET_RIGHTS. Only in a match with houses. */
 			rights?: Int32Array;
+			/** Layout: RESEARCH. Only in a match with research. */
+			research?: Int32Array;
 			/** Layout: WAY_FIELD. Only after `watchWay`. */
 			wayField?: Int32Array;
 			/** Index = player. */
@@ -2058,6 +2206,8 @@ export interface SimClient {
 		land?: Land;
 		/** Only on a new land. */
 		houses?: Houses;
+		/** Research has to be earned, and the smithy with it. Only with houses. Default: without. */
+		research?: boolean;
 	}): Promise<{
 		map: GameMap;
 		definitions: Definitions;
@@ -2068,7 +2218,7 @@ export interface SimClient {
 	setSpeed(speed: Speed): void;
 	command(command: Command): Promise<Reason>;
 	canPlace(
-		building: BuildingKind,
+		building: StandingKind,
 		x: number,
 		y: number,
 		rotation: number,

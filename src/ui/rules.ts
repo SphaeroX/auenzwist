@@ -2,13 +2,13 @@
 import { t } from "../i18n";
 import {
 	type BuildingDefinition,
-	type BuildingState,
 	type Formation,
 	GOODS,
 	type Good,
 	type Goods,
 	MOOD_FLAGS,
 	type PlayerState,
+	type StandingBuilding,
 	type TroopDefinition,
 	type TroopKind,
 } from "../sim/protocol";
@@ -85,7 +85,7 @@ export function buildBlock(
 export function trainBlock(
 	troop: TroopDefinition,
 	player: PlayerState,
-	barracks: BuildingState,
+	barracks: StandingBuilding,
 ): string | null {
 	if (barracks.progress < 1) return t("reason.notFinished");
 	return recruitBlock(troop.cost, troop.figures, player);

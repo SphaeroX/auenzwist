@@ -1,13 +1,13 @@
 /** Heaps of fallen buildings: which ones lie there, and for how long. */
 
-import type { BuildingKind, BuildingState } from "../sim/protocol";
+import type { KindSize, StandingBuilding } from "../sim/protocol";
 
 /** A heap of a house sinks into the ground after this time. */
 export const RUIN_MS = 60_000;
 
 export interface Ruin {
 	/** The building as it was last seen. */
-	state: BuildingState;
+	state: StandingBuilding;
 	/** Edge length in tiles. */
 	size: number;
 	since: number;
@@ -18,13 +18,13 @@ export interface Ruin {
 export class Ruins {
 	private list: Ruin[] = [];
 
-	constructor(private readonly sizeOf: (kind: BuildingKind) => number) {}
+	constructor(private readonly sizeOf: KindSize) {}
 
 	get all(): readonly Ruin[] {
 		return this.list;
 	}
 
-	fall(state: BuildingState, now: number): void {
+	fall(state: StandingBuilding, now: number): void {
 		const isCastle = state.kind === "castle";
 		// What was pulled down in good order leaves no ruin.
 		if (state.hp >= state.maxHp && !isCastle) return;
@@ -35,7 +35,7 @@ export class Ruins {
 	}
 
 	/** Removes what sank or was built over. Returns true if there was any. */
-	settle(buildings: readonly BuildingState[], now: number): boolean {
+	settle(buildings: readonly StandingBuilding[], now: number): boolean {
 		const before = this.list.length;
 		this.list = this.list.filter(({ state: { x, y }, size, since, stays }) => {
 			if (!stays && now - since >= RUIN_MS) return false;

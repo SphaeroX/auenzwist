@@ -40,7 +40,7 @@ Spieler prägen jede Partie durch wenige, spürbare Entscheidungen.
 - [x] 1. Fehlende Tafeln für den Computer ergänzen (Bedienung der Stufen, neue Bauten), `SCREENS.md` 3 und `CONTROLS.md` anpassen. Freigabe durch den Agenten, so gekennzeichnet.
 - [x] 2. Kern: Marke in `Setup`, Forschungsblock im Spielstand, Datentabelle, Schreibstube, Befehl `RESEARCH`, Sperre der Schmiede.
 - [x] 3. Computer, Grundform: Schreibstube und Schmiedekunst; Partiedauer und Siegquoten messen.
-- [ ] 4. Oberfläche: Start mit Forschung, Fenster (Z8), Taste N, Bauleiste, Einführung, "Erforschte Stufen", Modell der Schreibstube.
+- [x] 4. Oberfläche: Start mit Forschung, Fenster (Z8), Taste N, Bauleiste, Einführung, "Erforschte Stufen", Modell der Schreibstube.
 - [ ] 5. Handel I: Marktordnung, Wechselstube, Stapelplatz.
 - [ ] 6. Krieg I: Marschordnung, Lanzenangriff und Spießwall.
 - [ ] 7. Festung I: Bauhütte, Fallgatter, Wassergraben.
@@ -131,6 +131,14 @@ Der Task gilt erst als fertig, wenn alle Punkte erfüllt und durch Tests oder ei
   - **Offen für Schritt 12:** Der Schmied unter den Spielprogrammen gewinnt auf "schwer" mit Forschung 61 statt 72 % (Fehler 6 Punkte, auf anderen Ländern 3 Punkte besser). Mit mehr Ländern nachmessen.
   - **Offen für Schritt 4:** Der Plan des Computers (`?steward=1`) nennt den Grund `study` schon, Art 22 kennt `decode.ts` noch nicht. Der dauerhafte Vergleich nativ gegen WebAssembly mit Forschung (`research-determinism.spec.ts`) fehlt noch.
   - **Vom Agenten entschieden (Auftrag vom 2026-12-25):** Schreibstube nach der ersten Eisenmine (Stufe 43 statt 41); "leicht" forscht bis Schritt 11 nichts; vor der Schmiedekunst gilt eine Antwort, die eine Schmiede braucht, als keine; Ruhezeit der Schreibstube im Forschungsblock.
+
+- **Aus Schritt 4, Oberfläche (2026-12-31):**
+  - **Nicht hochladen.** Partien der Startseite beginnen mit Forschung, aber nur die Schmiedekunst wirkt. Die übrigen 20 Möglichkeiten stehen auf "Kommt noch" und lassen sich nicht beginnen. Es fehlen Schritt 5 bis 12.
+  - **Einstieg:** `docs/architecture.md`, "Oberfläche: Forschung". Wer eine Stufe baut, trägt sie in `BUILT_ADVANCES` (`src/ui/research.ts`) ein, sonst bleibt sie gesperrt.
+  - **Einstellungen sind voll:** Die Zeile "Forschung" passt bei 1280 x 720 nur noch unter "Karte". Eine weitere Taste braucht ein neues Layout.
+  - **Fokus:** Beim Neuzeichnen kann aus dem Knopf mit Fokus ein anderer werden. Merkmale vorher lesen (`hud.ts`).
+  - **Offen für Schritt 12:** Die Einführung rät nach dem ersten Trupp zur Schreibstube, wie im Bauplan. Schritt 3 empfiehlt sie erst nach der Eisengrube; der Rat nennt die Eisengrube nicht. Prüfen, ob das Anfänger zurückwirft. Bildzeit mit Schreibstube auf der Intel UHD nicht gemessen.
+  - **Vom Agenten entschieden (Auftrag vom 2026-12-25):** "Kommt noch" für fehlende Stufen; Rat zur Forschung zählt nicht als Schritt; eine andere Auflage aus der Kopfzeile schließt die Forschung; Meldungen bleiben über dem Fenster sichtbar; Bilder der Vorschau sind Gebäudebilder statt Szenen; Taste N steht unter "Karte".
 
 Taskspezifische Informationen während der Arbeit hier festhalten. Taskübergreifendes gehört in `Roadmap/README.md`.
 

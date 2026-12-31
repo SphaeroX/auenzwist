@@ -4,8 +4,6 @@
  */
 import { t } from "../i18n";
 import {
-	type BuildingKind,
-	type BuildingState,
 	CAUSES,
 	type Cause,
 	type Definitions,
@@ -15,6 +13,8 @@ import {
 	type Need,
 	type PlayerState,
 	type Snapshot,
+	type StandingBuilding,
+	type StandingKind,
 } from "../sim/protocol";
 import { moodLevel } from "./rules";
 
@@ -49,7 +49,7 @@ interface Settlement {
 	folk: FolkState;
 	player: PlayerState;
 	/** Own buildings, also those under construction. */
-	buildings: readonly BuildingState[];
+	buildings: readonly StandingBuilding[];
 	definitions: Definitions;
 	homeless: number;
 	/** Everything on the table, by name. */
@@ -229,13 +229,13 @@ function helpHungry({ buildings, player }: Settlement): string {
 /** The first thing that is missing. What is being built already is not asked for again. */
 function help(place: Settlement): string {
 	const { folk, player, buildings, definitions, homeless } = place;
-	const all = (kind: BuildingKind) =>
+	const all = (kind: StandingKind) =>
 		buildings.filter((building) => building.kind === kind);
-	const has = (kind: BuildingKind) => all(kind).length > 0;
-	const isIdle = (kind: BuildingKind) =>
+	const has = (kind: StandingKind) => all(kind).length > 0;
+	const isIdle = (kind: StandingKind) =>
 		has(kind) &&
 		all(kind).every(({ workers, progress }) => progress >= 1 && workers === 0);
-	const isShort = (kind: BuildingKind) =>
+	const isShort = (kind: StandingKind) =>
 		all(kind).some(
 			({ workers, maxWorkers, progress }) =>
 				progress >= 1 && workers < maxWorkers,

@@ -5,9 +5,9 @@
  */
 
 import {
-	type BuildingState,
 	FIGURE,
 	type Snapshot,
+	type StandingBuilding,
 	UNITS_PER_TILE,
 } from "../sim/protocol";
 import type { Ground } from "./ground";
@@ -236,7 +236,7 @@ function longestRun<T>(items: readonly T[], fits: (item: T) => boolean): T[] {
 /** True if a building stands so near that the vessel has to leave. */
 export function isBuiltUp(
 	{ x, y, sin, cos, halfLength, halfWidth }: Vessel,
-	buildings: readonly BuildingState[],
+	buildings: readonly StandingBuilding[],
 	sizeOf: SizeOf,
 ): boolean {
 	return buildings.some((building) =>
@@ -254,7 +254,7 @@ export function isBuiltUp(
 }
 
 function distanceTo(
-	building: BuildingState,
+	building: StandingBuilding,
 	size: number,
 	x: number,
 	y: number,
@@ -369,7 +369,7 @@ const LONGEST = 34;
 export function cartRoute(
 	ground: Ground,
 	ways: readonly Way[],
-	buildings: readonly BuildingState[],
+	buildings: readonly StandingBuilding[],
 	sizeOf: SizeOf,
 	owner: number,
 ): Loop | null {

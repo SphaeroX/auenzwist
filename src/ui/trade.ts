@@ -1,14 +1,14 @@
 /** Chains, prices and rafts in words. The simulation gives the causes; here they become sentences. */
 import { t } from "../i18n";
 import {
-	type BuildingKind,
-	type BuildingState,
 	type Definitions,
 	HUMAN,
 	type LackState,
 	type Shortage,
 	type SiteState,
 	type Snapshot,
+	type StandingBuilding,
+	type StandingKind,
 	TICKS_PER_SECOND,
 	WARES,
 	type Ware,
@@ -56,7 +56,7 @@ export interface ChainView {
 	/** What is wrong or still missing, as a whole sentence. */
 	sentence: string | null;
 	/** The building that stands still. */
-	stalled: BuildingState | null;
+	stalled: StandingBuilding | null;
 	cause: Shortage;
 }
 
@@ -80,10 +80,11 @@ const WITH_PURPOSE = [
 	"smithy",
 	"market",
 	"landing",
+	"scriptorium",
 ] as const;
 
 /** What a building of the chains is good for, `null` for all others. */
-export function purposeOf(kind: BuildingKind): string | null {
+export function purposeOf(kind: StandingKind): string | null {
 	const one = WITH_PURPOSE.find((known) => known === kind);
 	return one ? t(`building.${one}.pays`) : null;
 }
@@ -110,7 +111,7 @@ export function causeText({ cause, kind, ware }: Omit<Cause, "stalled">) {
 /** What the player can do about it, `null` where the cause says it already. */
 export function remedyFor(
 	{ ware, kind, cause, building: id, need, supply }: LackState,
-	own: readonly BuildingState[],
+	own: readonly StandingBuilding[],
 ): string | null {
 	if (cause === "noWorkers") return t("lack.help.noWorkers");
 	if (cause === "storeFull") return t("lack.help.storeFull");
@@ -127,11 +128,11 @@ export function remedyFor(
 }
 
 interface Cause extends Pick<LackState, "ware" | "cause" | "kind"> {
-	stalled: BuildingState;
+	stalled: StandingBuilding;
 }
 
 /** Stalls that the simulation does not trace, because nothing is missing there. */
-const STALL_CAUSES: Partial<Record<BuildingState["stall"], Shortage>> = {
+const STALL_CAUSES: Partial<Record<StandingBuilding["stall"], Shortage>> = {
 	noWorkers: "noWorkers",
 	noPath: "noWay",
 	storageFull: "storeFull",
@@ -139,7 +140,7 @@ const STALL_CAUSES: Partial<Record<BuildingState["stall"], Shortage>> = {
 
 function causeOf(
 	{ id, kinds, wares }: Chain,
-	own: readonly BuildingState[],
+	own: readonly StandingBuilding[],
 	lacks: readonly LackState[],
 ): Cause | null {
 	for (const lack of lacks) {
@@ -163,7 +164,7 @@ function causeOf(
 
 function viewOf(
 	chain: Chain,
-	buildings: readonly BuildingState[],
+	buildings: readonly StandingBuilding[],
 	lacks: readonly LackState[],
 ): ChainView {
 	const { id, kinds, wares } = chain;
@@ -365,8 +366,8 @@ export function raftView(
 }
 
 export function finishedMarket(
-	buildings: readonly BuildingState[],
-): BuildingState | undefined {
+	buildings: readonly StandingBuilding[],
+): StandingBuilding | undefined {
 	return buildings.find(isOpenMarket);
 }
 
@@ -374,6 +375,6 @@ export const isOpenMarket = ({
 	kind,
 	progress,
 }: {
-	kind: BuildingKind;
+	kind: StandingKind;
 	progress: number;
 }): boolean => kind === "market" && progress >= 1;

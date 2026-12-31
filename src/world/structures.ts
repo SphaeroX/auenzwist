@@ -6,10 +6,11 @@ import type { StandardMaterial } from "@babylonjs/core/Materials/standardMateria
 import type { RawTexture2DArray } from "@babylonjs/core/Materials/Textures/rawTexture2DArray";
 import type { Scene } from "@babylonjs/core/scene";
 import {
-	type BuildingKind,
-	type BuildingState,
 	type Houses,
+	type KindSize,
 	METERS_PER_TILE,
+	type StandingBuilding,
+	type StandingKind,
 } from "../sim/protocol";
 import { Batch, createMesh } from "./batch";
 import { baseHeight, type Damage, damageOf, facing } from "./building-look";
@@ -54,7 +55,7 @@ const CREST_VISIBLE_TO = 190;
 
 /** One building between two snapshots; only what changes is written anew. */
 interface Site {
-	state: BuildingState;
+	state: StandingBuilding;
 	model: BuildingModel;
 	key: string;
 	size: number;
@@ -71,11 +72,11 @@ interface Site {
 
 export interface Structures {
 	/** Makes the models of these kinds in every state, so that none is made during play. */
-	prepare(kinds: readonly BuildingKind[]): void;
+	prepare(kinds: readonly StandingKind[]): void;
 	/** Returns true when buildings or ruins were added or removed. */
-	setBuildings(buildings: readonly BuildingState[], now: number): boolean;
+	setBuildings(buildings: readonly StandingBuilding[], now: number): boolean;
 	/** Fallen buildings whose ruins still lie there. */
-	fallen(): BuildingState[];
+	fallen(): StandingBuilding[];
 	/** What the eye must not enter. */
 	obstacles(): Obstacle[];
 	setPreview(preview: Preview | null): void;
@@ -87,7 +88,7 @@ export interface Structures {
 		sprites: SpriteLayers,
 		isStill: boolean,
 	): void;
-	heightOf(kind: BuildingKind): number;
+	heightOf(kind: StandingKind): number;
 	/** Ground under a building in metres. */
 	baseOf(x: number, y: number, size: number): number;
 }
@@ -97,7 +98,7 @@ export function createStructures(
 	ground: Ground,
 	surfaces: RawTexture2DArray,
 	shadows: ShadowGenerator,
-	sizeOf: (kind: BuildingKind) => number,
+	sizeOf: KindSize,
 	houses: Houses,
 ): Structures {
 	const materialOf = (mode: "damage" | "rising" | "ghost") =>
@@ -112,7 +113,7 @@ export function createStructures(
 	ghost.needDepthPrePass = true;
 
 	const models = new Map<string, BuildingModel>();
-	const modelOf = (kind: BuildingKind, variant: number): BuildingModel => {
+	const modelOf = (kind: StandingKind, variant: number): BuildingModel => {
 		const key = `${kind} ${variant}`;
 		const known = models.get(key);
 		if (known) return known;
@@ -120,7 +121,7 @@ export function createStructures(
 		models.set(key, model);
 		return model;
 	};
-	const variantOf = (kind: BuildingKind, id: number): number =>
+	const variantOf = (kind: StandingKind, id: number): number =>
 		id % (VARIANTS[kind] ?? 1);
 
 	// Every kind gets its draw call when it first appears.
@@ -331,7 +332,7 @@ export function createStructures(
 		}
 	};
 
-	const siteOf = (state: BuildingState): Site => {
+	const siteOf = (state: StandingBuilding): Site => {
 		const { id, kind, x, y, rotation } = state;
 		const size = sizeOf(kind);
 		const variant = variantOf(kind, id);

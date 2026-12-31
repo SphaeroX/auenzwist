@@ -1,10 +1,10 @@
 /** What the interface tells about kinds of troops and formations. Board: `WarMarks`. */
 import { type TextKey, t } from "../i18n";
 import type {
-	BuildingKind,
-	BuildingState,
 	Formation,
 	FormationDefinition,
+	StandingBuilding,
+	StandingKind,
 	TroopDefinition,
 	TroopKind,
 	WarTroopDefinition,
@@ -35,7 +35,7 @@ export const STRONG_AGAINST: Readonly<Record<TroopKind, readonly TroopKind[]>> =
 		mountedKnight: ["archer", "shieldBearer", "sapper"],
 	};
 
-const NEEDS: Partial<Record<BuildingKind, TextKey>> = {
+const NEEDS: Partial<Record<StandingKind, TextKey>> = {
 	smithy: "reason.needsSmithy",
 	grainField: "reason.needsGrainField",
 };
@@ -55,9 +55,9 @@ export function weakAgainst(troop: TroopDefinition): TroopKind[] {
 /** Finished buildings that this kind still lacks. */
 export function missingBuildings(
 	troop: TroopDefinition,
-	buildings: readonly BuildingState[],
-): BuildingKind[] {
-	const has = (wanted: BuildingKind) =>
+	buildings: readonly StandingBuilding[],
+): StandingKind[] {
+	const has = (wanted: StandingKind) =>
 		buildings.some(
 			({ kind, owner, progress }) =>
 				kind === wanted && owner === HUMAN && progress >= 1,
@@ -66,7 +66,7 @@ export function missingBuildings(
 }
 
 /** Whole sentences about the buildings that are missing. */
-export function needSentences(missing: readonly BuildingKind[]): string[] {
+export function needSentences(missing: readonly StandingKind[]): string[] {
 	return missing.flatMap((kind) => {
 		const key = NEEDS[kind];
 		return key ? [t(key)] : [];
@@ -76,7 +76,7 @@ export function needSentences(missing: readonly BuildingKind[]): string[] {
 /** The missing buildings in a few words, or `null`. */
 export function needBlock(
 	troop: TroopDefinition,
-	buildings: readonly BuildingState[],
+	buildings: readonly StandingBuilding[],
 ): string | null {
 	const missing = missingBuildings(troop, buildings);
 	const [first, second] = missing.map((kind) => t(`building.${kind}.name`));

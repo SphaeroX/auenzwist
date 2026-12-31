@@ -27,6 +27,14 @@ export function restBar(match: Match): VNode {
 					kind: "main",
 					onClick: () => match.act("openBuild"),
 				}),
+				match.research &&
+					button({
+						label: t("research.title"),
+						icon: icon("research"),
+						key: match.keys.sign("research"),
+						onClick: () => match.act("toggleResearch"),
+						extra: { "data-opens": "research" },
+					}),
 				([1, 2, 3] as const).map((number) => groupButton(match, number)),
 			),
 		),

@@ -4,6 +4,8 @@ import {
 	decodeFolk,
 	decodeLinePlan,
 	decodeMap,
+	decodeResearch,
+	decodeResearchRules,
 	decodeRights,
 	decodeSiege,
 	decodeSnapshot,
@@ -116,7 +118,12 @@ export function createSimClient(worker = startWorker()): ProvingSimClient {
 				siege = null;
 				begins.shift()?.resolve({
 					map: decodeMap(data.map, data.places),
-					definitions: decodeDefinitions(data.definitions),
+					definitions: {
+						...decodeDefinitions(data.definitions),
+						...(data.research && {
+							research: decodeResearchRules(data.research),
+						}),
+					},
 					...(data.houses && { houses: data.houses }),
 					...(data.setup && { setup: data.setup }),
 				});
@@ -140,6 +147,7 @@ export function createSimClient(worker = startWorker()): ProvingSimClient {
 				if (data.war) latest.war = decodeWar(data.war);
 				if (data.letter) latest.letter = decodeFeudLetter(data.letter);
 				if (data.rights) latest.rights = decodeRights(data.rights);
+				if (data.research) latest.research = decodeResearch(data.research);
 				const wayField = data.wayField && decodeWayField(data.wayField);
 				if (wayField) latest.wayField = wayField;
 				if (data.boughtIron) latest.boughtIron = data.boughtIron;

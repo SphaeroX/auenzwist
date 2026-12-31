@@ -9,6 +9,7 @@ import {
 	FIGURE,
 	METERS_PER_TILE,
 	type Snapshot,
+	type StandingBuilding,
 } from "../sim/protocol";
 import { facing } from "./building-look";
 import type { Ground } from "./ground";
@@ -42,7 +43,7 @@ const DANGER = 14;
 
 export function bystanders(
 	ground: Ground,
-	buildings: readonly BuildingState[],
+	buildings: readonly StandingBuilding[],
 	sizeOf: SizeOf,
 ): Bystander[] {
 	const people: Bystander[] = [];
@@ -116,13 +117,16 @@ const MEETINGS: Partial<Record<BuildingKind, Meeting>> = {
 const FIRST_VISITOR = -100;
 const MOST_VISITORS = 8;
 
+const isMeeting = (building: StandingBuilding): building is BuildingState =>
+	building.kind in MEETINGS;
+
 /** People who fetch water or meet on the green, there as long as the building stands. */
 export function visitors(
 	ground: Ground,
 	{ buildings, folk }: Pick<Snapshot, "buildings" | "folk">,
-	sizeOf: SizeOf,
+	sizeOf: (building: BuildingState) => number,
 ): Bystander[] {
-	return buildings.flatMap((building) => {
+	return buildings.filter(isMeeting).flatMap((building) => {
 		const { id, kind, owner, progress, rotation } = building;
 		const meeting = MEETINGS[kind];
 		if (!meeting || progress < 1) return [];

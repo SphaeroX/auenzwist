@@ -1,9 +1,10 @@
 /** Which tiles of a building site are in the way, and why. The simulation only says yes or no. */
 import {
-	type BuildingKind,
-	type BuildingState,
 	type GameMap,
+	type KindSize,
 	MAX_SLOPE_PER_TILE_METERS,
+	type StandingBuilding,
+	type StandingKind,
 	TERRAINS,
 	type Terrain,
 } from "../sim/protocol";
@@ -41,9 +42,9 @@ function terrainAt(map: GameMap, x: number, y: number): Terrain {
 
 export function siteTrouble(
 	map: GameMap,
-	buildings: readonly BuildingState[],
-	sizeOf: (kind: BuildingKind) => number,
-	site: { kind: BuildingKind; x: number; y: number },
+	buildings: readonly StandingBuilding[],
+	sizeOf: KindSize,
+	site: { kind: StandingKind; x: number; y: number },
 ): SiteTrouble | null {
 	const isNear = (x: number, y: number, gap: number) =>
 		buildings.some((building) => {

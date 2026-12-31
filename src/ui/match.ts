@@ -5,17 +5,16 @@ import type { MatchAction, MatchState } from "../input/keys";
 import type { Frame } from "../input/pointer";
 import type { MatchView } from "../saves/view";
 import {
-	ALL_BUILDINGS,
+	type Advance,
 	ALL_TROOPS,
 	type BuildingDefinition,
-	type BuildingKind,
-	type BuildingState,
 	CEDE_COINS,
 	COMPUTER,
 	type Command,
 	DECAY_FROM_TICK,
 	DECAY_STEP_TICKS,
 	type Definitions,
+	EVERY_BUILDING,
 	FEUD_ANSWERS,
 	type FeudAnswer,
 	FORMATIONS,
@@ -38,6 +37,8 @@ import {
 	type Speed,
 	type SquadState,
 	STANDARD_HOUSES,
+	type StandingBuilding,
+	type StandingKind,
 	type Stretch,
 	TICKS_PER_SECOND,
 	type TroopDefinition,
@@ -69,6 +70,7 @@ import { LineWork, type ShownLine } from "./line-work";
 import { marketName } from "./market-name";
 import { type Front, News } from "./news";
 import { dismissBlock, isThin, mergeSteps, refillBlock } from "./reinforce";
+import { BUILT_ADVANCES, ResearchWork } from "./research";
 import { changedMarket, hasFullTerm, newsOf } from "./rights";
 import { buildBlock, formationBlock, goodsBlock, trainBlock } from "./rules";
 import { Sayings } from "./sayings";
@@ -121,7 +123,7 @@ export interface SettingPart {
 
 interface Placing {
 	type: "preview";
-	building: BuildingKind;
+	building: StandingKind;
 	x: number;
 	y: number;
 	rotation: number;
@@ -144,7 +146,8 @@ export type Dialog =
 export type Overlay = "map" | "letter" | "groups" | "mood" | "goods" | "market";
 
 /** Everything a building can do, with or without a trade of its own. */
-export interface Plan extends Omit<BuildingDefinition, "produces"> {
+export interface Plan extends Omit<BuildingDefinition, "kind" | "produces"> {
+	kind: StandingKind;
 	produces: Ware | null;
 	input?: WorkDefinition["input"];
 	load?: number;
@@ -206,6 +209,8 @@ export interface MatchOptions {
 	showsWayField?: boolean;
 	/** For finding mistakes: tells what the computer wants to build and why. */
 	showsTownPlan?: boolean;
+	/** Advances that can be begun. Default: those that have an effect. */
+	builtAdvances?: readonly Advance[];
 	/** Milliseconds of the page clock. */
 	now(): number;
 }
@@ -284,6 +289,8 @@ export class Match {
 	walls: Walls | null = null;
 	/** `null` for a simulation without sieges. */
 	readonly siege: SiegeWork | null;
+	/** `null` in a match without research. */
+	readonly research: ResearchWork | null;
 	/** Keys were used last, not the mouse: only then a ring shows what they steer. */
 	byKeys = false;
 	private isBuildingLine = false;
@@ -300,6 +307,8 @@ export class Match {
 	private readonly unsubscribeWalls: (() => void) | undefined;
 	private readonly unsubscribeSiege: (() => void) | undefined;
 	private partAllowed = false;
+	/** Told once: what the smithy is good for. */
+	private knewSmithcraft = false;
 
 	constructor(options: MatchOptions) {
 		this.houses = options.houses ?? STANDARD_HOUSES;
@@ -333,6 +342,7 @@ export class Match {
 		this.warNews = new WarNews(this.news, this.sizeOf);
 		this.sayings = this.newSayings();
 		this.siege = this.newSiege();
+		this.research = this.newResearch(options.builtAdvances ?? BUILT_ADVANCES);
 		this.unsubscribe = this.sim.onSnapshot((snapshot) =>
 			this.receive(snapshot),
 		);
@@ -386,6 +396,24 @@ export class Match {
 		});
 	}
 
+	private newResearch(built: readonly Advance[]): ResearchWork | null {
+		const { research: rules } = this.definitions;
+		if (!rules) return null;
+		return new ResearchWork({
+			rules,
+			built,
+			state: () => this.snapshot?.research,
+			player: () => this.player,
+			desk: () => {
+				const desks = this.ownBuildings.filter(
+					({ kind }) => kind === "scriptorium",
+				);
+				return desks.find(({ progress }) => progress >= 1) ?? desks[0];
+			},
+			send: (command) => this.sendAndClear(command),
+		});
+	}
+
 	dispose(): void {
 		this.unsubscribeSiege?.();
 		this.unsubscribeWays?.();
@@ -422,6 +450,7 @@ export class Match {
 	get state(): MatchState {
 		if (this.snapshot && this.snapshot.winner !== null) return "Z9";
 		if (this.dialog) return "Z7";
+		if (this.research?.isOpen) return "Z8";
 		if (this.siege?.aim) return "Z2";
 		if (this.several) return "Z6";
 		switch (this.zoneNow.type) {
@@ -459,7 +488,7 @@ export class Match {
 			.filter((squad) => squad !== undefined);
 	}
 
-	get selectedBuilding(): BuildingState | undefined {
+	get selectedBuilding(): StandingBuilding | undefined {
 		return this.zoneNow.type === "building"
 			? this.building(this.zoneNow.id)
 			: undefined;
@@ -578,7 +607,7 @@ export class Match {
 		return [...ways.trails, ...laid].some((tiles) => tiles.some(isHere));
 	}
 
-	get ownBuildings(): BuildingState[] {
+	get ownBuildings(): StandingBuilding[] {
 		return (
 			this.snapshot?.buildings.filter(({ owner }) => owner === HUMAN) ?? []
 		);
@@ -748,7 +777,7 @@ export class Match {
 	}
 
 	private frontAt(x: number, y: number): Front {
-		const distance = (building: BuildingState) =>
+		const distance = (building: StandingBuilding) =>
 			wallDistance(building, this.definition(building.kind).size, x, y);
 		const own = this.ownBuildings;
 		const castle = own.find(({ kind }) => kind === "castle");
@@ -804,15 +833,19 @@ export class Match {
 		return { own: percent(true), other: percent(false) };
 	}
 
-	definition(kind: BuildingKind): Plan {
-		const { buildings, works } = this.definitions;
-		const all: readonly Plan[] = [...buildings, ...(works?.buildings ?? [])];
-		const definition = all[ALL_BUILDINGS.indexOf(kind)];
+	definition(kind: StandingKind): Plan {
+		const { buildings, works, research } = this.definitions;
+		const plans: readonly Plan[] = [
+			...buildings,
+			...(works?.buildings ?? []),
+			...(research?.buildings ?? []),
+		];
+		const definition = plans.find((plan) => plan.kind === kind);
 		if (!definition) throw new Error(`no definition of ${kind}`);
 		return definition;
 	}
 
-	building(id: number): BuildingState | undefined {
+	building(id: number): StandingBuilding | undefined {
 		return this.snapshot?.buildings.find((building) => building.id === id);
 	}
 
@@ -922,6 +955,7 @@ export class Match {
 		const isBusy =
 			this.overlay !== null ||
 			this.dialog !== null ||
+			this.research?.isOpen ||
 			this.explanation?.stays ||
 			this.state === "Z2" ||
 			this.state === "Z3";
@@ -976,18 +1010,22 @@ export class Match {
 	}
 
 	/** What the introduction asks for, until it is ordered. */
-	get wantedBuildings(): readonly BuildingKind[] {
+	get wantedBuildings(): readonly StandingKind[] {
 		const wanted = this.guide?.buildings ?? [];
 		const has = this.ownBuildings.some(({ kind }) => wanted.includes(kind));
 		return has ? [] : wanted;
 	}
 
 	private updateGuide(snapshot: Snapshot): void {
+		const { research } = this;
 		const before = this.guide?.current;
 		this.guide?.update(snapshot);
-		const isArmed = before === "squad" && this.guide?.current !== "squad";
+		const isArmed = research
+			? !this.knewSmithcraft && research.knows("smithcraft")
+			: before === "squad" && this.guide?.current !== "squad";
+		if (research) this.knewSmithcraft = research.knows("smithcraft");
 		const hasSmithy = this.ownBuildings.some(({ kind }) => kind === "smithy");
-		if (isArmed && snapshot.trade && !hasSmithy) {
+		if (this.guide && isArmed && snapshot.trade && !hasSmithy) {
 			this.news.advise(t("guide.smithy"), this.now());
 		}
 		if (this.guide?.current !== null) return;
@@ -1027,6 +1065,7 @@ export class Match {
 
 	private finish(): void {
 		this.setZone({ type: "rest" });
+		this.research?.close();
 		this.overlay = null;
 		this.explanation = null;
 		this.several = false;
@@ -1326,7 +1365,7 @@ export class Match {
 	}
 
 	/** The words of a panel about its own building, beside a point of the screen. */
-	explainBuilding(kind: BuildingKind, x: number, y: number): void {
+	explainBuilding(kind: StandingKind, x: number, y: number): void {
 		if (this.explanation?.stays) {
 			this.explanation = null;
 			return;
@@ -1382,7 +1421,7 @@ export class Match {
 		return t(`wall.${part}.advice`, { men: menPerPiece, reach: reachMeters });
 	}
 
-	private adviceOn(kind: BuildingKind): string {
+	private adviceOn(kind: StandingKind): string {
 		const { workers, produces, perMinute, buildSeconds } =
 			this.definition(kind);
 		const words = [`${this.describeBuilding(kind)}.`];
@@ -1403,7 +1442,7 @@ export class Match {
 		this.explanation = null;
 	}
 
-	describeBuilding(kind: BuildingKind): string {
+	describeBuilding(kind: StandingKind): string {
 		const { housing, storage, input, load = 0 } = this.definition(kind);
 		const amounts = { housing, storage, load, input: input?.amount ?? 0 };
 		return t(`building.${kind}.does`, amounts);
@@ -1554,12 +1593,12 @@ export class Match {
 	}
 
 	/** The own building at which chosen sappers work, if any. */
-	get workplace(): BuildingState | null {
+	get workplace(): StandingBuilding | null {
 		const { workingSquad: squad } = this;
 		if (!squad || this.mendedWall) return null;
 		const told = this.building(this.works.get(squad.id) ?? -1);
 		if (told && this.needsHands(told.id)) return told;
-		const distance = (one: BuildingState) =>
+		const distance = (one: StandingBuilding) =>
 			wallDistance(one, this.sizeOf(one.kind), squad.x, squad.y);
 		const all = this.ownBuildings.filter(({ id }) => this.needsHands(id));
 		return all.sort((a, b) => distance(a) - distance(b))[0] ?? null;
@@ -1646,7 +1685,7 @@ export class Match {
 
 	// ---------- Strength of the squads ----------
 
-	private readonly sizeOf = (kind: BuildingKind) => this.definition(kind).size;
+	private readonly sizeOf = (kind: StandingKind) => this.definition(kind).size;
 
 	/** All kinds that this simulation knows. */
 	get troops(): readonly TroopDefinition[] {
@@ -1818,12 +1857,21 @@ export class Match {
 
 	// ---------- Buildings ----------
 
-	chooseBuilding(kind: BuildingKind): void {
+	/** Why a building needs research first, or `null`. */
+	studyBlock(kind: StandingKind): string | null {
+		const isLocked =
+			kind === "smithy" && this.research?.knows("smithcraft") === false;
+		return isLocked ? t("reason.notResearched") : null;
+	}
+
+	chooseBuilding(kind: StandingKind): void {
 		if (this.zoneNow.type === "preview" && this.zoneNow.building === kind) {
 			this.setZone({ type: "build" });
 			return;
 		}
-		const block = this.player && buildBlock(this.definition(kind), this.player);
+		const block =
+			this.studyBlock(kind) ??
+			(this.player && buildBlock(this.definition(kind), this.player));
 		if (block) {
 			this.refuse(block);
 			return;
@@ -2027,7 +2075,7 @@ export class Match {
 		this.line?.useKeys(byKeys);
 	}
 
-	private corner(kind: BuildingKind, x: number, y: number) {
+	private corner(kind: StandingKind, x: number, y: number) {
 		const { size } = this.definition(kind);
 		const inside = (value: number, limit: number) =>
 			Math.min(limit - size, Math.max(0, Math.round(value - size / 2)));
@@ -2196,7 +2244,7 @@ export class Match {
 		}
 		const reason = await this.send({
 			kind: "build",
-			a: ALL_BUILDINGS.indexOf(zone.building),
+			a: EVERY_BUILDING.indexOf(zone.building),
 			b: zone.x,
 			c: zone.y,
 			d: zone.rotation,
@@ -2427,6 +2475,9 @@ export class Match {
 			case "toggleLetter":
 				if (this.feud) this.toggleOverlay("letter");
 				break;
+			case "toggleResearch":
+				this.toggleResearch();
+				break;
 			case "openMenu":
 				this.setDialog({ type: "menu" });
 				break;
@@ -2465,7 +2516,25 @@ export class Match {
 		this.siege?.toggle();
 	}
 
+	/** The chosen building or squad stays. */
+	private toggleResearch(): void {
+		const { research } = this;
+		if (!research) return;
+		if (research.isOpen) {
+			research.close();
+			return;
+		}
+		if (this.zoneNow.type === "build") this.setZone({ type: "rest" });
+		this.endAimedFrame(false);
+		this.marquee = null;
+		this.several = false;
+		this.overlay = null;
+		this.explanation = null;
+		research.open();
+	}
+
 	toggleOverlay(overlay: Overlay): void {
+		this.research?.close();
 		this.overlay = this.overlay === overlay ? null : overlay;
 		this.hasLetterCome = false;
 		this.explanation = null;
@@ -2477,6 +2546,10 @@ export class Match {
 			const fromMenu = ["keys", "settings", "surrender", "leave"];
 			const isBack = fromMenu.includes(this.dialog.type);
 			this.setDialog(isBack ? { type: "menu" } : null);
+			return;
+		}
+		if (this.research?.isOpen) {
+			this.research.close();
 			return;
 		}
 		const wasExplained = this.explanation?.stays;
@@ -2517,6 +2590,7 @@ export class Match {
 
 	/** Jumps there. The next arrow key begins in the middle of the new picture. */
 	look(x: number, y: number): void {
+		this.research?.close();
 		this.setCrosshair(null);
 		this.world.lookAt(x, y);
 	}

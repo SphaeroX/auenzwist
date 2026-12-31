@@ -18,7 +18,8 @@ import { header } from "./parts/header";
 import { type MapMarker, mapPanel } from "./parts/map-panel";
 import { marketPanel } from "./parts/market-panel";
 import { moodPanel } from "./parts/mood-panel";
-import { newsBar } from "./parts/news";
+import { messageBar, newsBar } from "./parts/news";
+import { researchWindow } from "./parts/research-window";
 import { restBar, viewBar } from "./parts/rest-bar";
 import { gearPanel } from "./parts/siege-panel";
 import { squadPanel } from "./parts/squad-panel";
@@ -102,6 +103,8 @@ export class Hud {
 	private shownOverlay: Overlay | null = null;
 	/** The open overlay was called with this focused button, which gets the focus back. */
 	private opener: string | null = null;
+	/** The same for the window of the research, `undefined` while it is closed. */
+	private researchOpener: string | null | undefined;
 	/** What is being placed, `null` for nothing. */
 	private placing: string | null = null;
 	private shownZone = "rest";
@@ -131,34 +134,57 @@ export class Hud {
 
 	private draw(now: number): void {
 		this.last = now;
-		const { match, world } = this;
+		const { match } = this;
+		const research = match.research?.isOpen === true;
 		const fixed = match.outcome
 			? endPanel(match, match.outcome, this.actions)
 			: dialog(match, this.settings);
 		const focused = document.activeElement;
+		// Asked now: the new image may make something else of the same element.
+		const opens = focused?.getAttribute("data-opens") ?? null;
 		patch(this.root, [
 			h(
 				"div",
 				{ class: "ui-play", inert: fixed !== null },
 				header(match),
-				!match.outcome && newsBar(match, world, now),
-				match.overlay === "map"
-					? mapPanel(match, world, this.keyboard)
-					: !match.outcome && this.side(),
-				...this.lower(),
-				this.marquee(),
-				!match.outcome && townPlanPanel(match),
-				!fixed && match.explanation && this.explanation(match.explanation),
+				...(research ? this.studying(now) : this.playing(now)),
 			),
 			fixed ?? "",
 		]);
 		// The world lies behind the window like everything else.
-		this.canvas.inert = fixed !== null;
+		this.canvas.inert = fixed !== null || research;
+		const isPlaced = this.followResearch(focused, opens);
 		this.followFocus(fixed);
 		this.followZone();
 		if (this.shownZone !== "rest") markTurners(this.root);
-		if (!fixed) this.followOverlay(focused);
+		if (!fixed && !research && !isPlaced) this.followOverlay(focused);
 		this.drawMap();
+	}
+
+	private playing(now: number): (VNode | null | false)[] {
+		const { match, world } = this;
+		return [
+			!match.outcome && newsBar(match, world, now),
+			match.overlay === "map"
+				? mapPanel(match, world, this.keyboard)
+				: !match.outcome && this.side(),
+			...this.lower(),
+			this.marquee(),
+			!match.outcome && townPlanPanel(match),
+			!match.dialog &&
+				!match.outcome &&
+				match.explanation &&
+				this.explanation(match.explanation),
+		];
+	}
+
+	/** The window covers the world, but not what happens there. */
+	private studying(now: number): (VNode | null)[] {
+		const { match } = this;
+		return [
+			messageBar(match, now),
+			match.research && researchWindow(match, match.research),
+		];
 	}
 
 	/** The window at the right edge, and the introduction while none is open. */
@@ -225,7 +251,10 @@ export class Hud {
 		if (line) return lineHint(line);
 		if (zone.type === "build") return t("wall.advice");
 		if (zone.type === "wallPart") return t(`wall.set.${zone.part}`);
-		return previewBlock ?? t("build.hint");
+		const isDesk = zone.type === "preview" && zone.building === "scriptorium";
+		return (
+			previewBlock ?? t(isDesk ? "building.scriptorium.pays" : "build.hint")
+		);
 	}
 
 	private marquee(): VNode | null {
@@ -249,9 +278,43 @@ export class Hud {
 		const opener =
 			key === "menu" &&
 			this.root.querySelector<HTMLElement>(`[data-opens="${before}"]`);
-		if (key === null) this.canvas.focus();
+		if (key === null && this.match.research?.isOpen) this.focusStep();
+		else if (key === null) this.canvas.focus();
 		else if (opener) opener.focus();
 		else this.root.querySelector<HTMLElement>("[data-autofocus]")?.focus();
+	}
+
+	private focusStep(): void {
+		this.root
+			.querySelector<HTMLElement>('.azs-game-step[aria-pressed="true"]')
+			?.focus();
+	}
+
+	/**
+	 * The step that is due gets the focus; afterwards the button that opened the window.
+	 * Returns whether it placed the focus.
+	 */
+	private followResearch(
+		focused: Element | null,
+		opens: string | null,
+	): boolean {
+		const isOpen = this.match.research?.isOpen === true;
+		const { researchOpener: opener } = this;
+		const wasOpen = opener !== undefined;
+		if (isOpen && !wasOpen) {
+			const button = '[data-opens="research"]';
+			this.researchOpener = opens === "research" ? button : null;
+			this.focusStep();
+		} else if (!isOpen && wasOpen) {
+			this.researchOpener = undefined;
+			if (this.match.overlay) return false;
+			const button = opener && this.root.querySelector<HTMLElement>(opener);
+			(button || this.canvas).focus();
+		} else if (isOpen && focused && !focused.isConnected) {
+			// The button of the preview goes away as soon as the work begins.
+			this.focusStep();
+		} else return false;
+		return true;
 	}
 
 	private followZone(): void {

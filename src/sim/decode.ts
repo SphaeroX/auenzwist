@@ -1,6 +1,9 @@
 /** Turns the integer buffers of the simulation into objects. Layouts: `protocol.ts`. */
 
 import {
+	ADVANCES,
+	type Advance,
+	type AdvanceRules,
 	ALL_BUILDINGS,
 	ALL_REASONS,
 	ALL_TROOPS,
@@ -9,13 +12,14 @@ import {
 	BUILDING_DEFINITION_STRIDE,
 	BUILDINGS,
 	type BuildingDefinition,
-	type BuildingState,
 	CAUSES,
 	DEFINITION_HEADER,
 	type Definitions,
 	DISHES,
 	EVENT,
-	EVERY_EVENT,
+	EVENT_KINDS,
+	EVERY_BUILDING,
+	EVERY_REASON,
 	FEUD_ANSWERS,
 	FEUD_LETTER,
 	type FeudLetter,
@@ -55,7 +59,14 @@ import {
 	RAFT,
 	type RaftState,
 	REFILL,
+	RESEARCH,
+	RESEARCH_BUILDINGS,
+	RESEARCH_DEFINITIONS,
+	RESEARCH_WAYS,
+	type Reason,
 	type RefillState,
+	type ResearchRules,
+	type ResearchState,
 	RIGHT,
 	SHORTAGES,
 	SIEGE,
@@ -73,6 +84,7 @@ import {
 	type SquadState,
 	STALLS,
 	STRETCH,
+	type StandingBuilding,
 	type Stretch,
 	TICKS_PER_SECOND,
 	type Tile,
@@ -452,10 +464,10 @@ function player(read: Read): PlayerState {
 	};
 }
 
-function building(read: Read): BuildingState {
+function building(read: Read): StandingBuilding {
 	return {
 		id: read(BUILDING.id),
-		kind: named(ALL_BUILDINGS, read(BUILDING.kind)),
+		kind: named(EVERY_BUILDING, read(BUILDING.kind)),
 		owner: read(BUILDING.owner),
 		x: read(BUILDING.x),
 		y: read(BUILDING.y),
@@ -502,7 +514,7 @@ function refill(read: Read): RefillState {
 
 function event(read: Read): GameEvent {
 	return {
-		kind: named(EVERY_EVENT, read(EVENT.kind)),
+		kind: named(EVENT_KINDS, read(EVENT.kind)),
 		owner: read(EVENT.owner),
 		x: read(EVENT.x) / UNITS_PER_TILE,
 		y: read(EVENT.y) / UNITS_PER_TILE,
@@ -988,6 +1000,60 @@ export function decodeRights(data: Int32Array): MarketRights {
 	};
 }
 
+export function decodeResearchRules(data: Int32Array): ResearchRules {
+	checkVersion(data, "research definitions");
+	const read = reader(data, 0);
+	const stride = read(RESEARCH_DEFINITIONS.stride);
+	const buildings =
+		RESEARCH_DEFINITIONS.length + read(RESEARCH_DEFINITIONS.advances) * stride;
+	const width = read(RESEARCH_DEFINITIONS.buildingStride);
+	const count = read(RESEARCH_DEFINITIONS.buildings);
+	check(data, buildings + count * width, "research definitions");
+	const rulesOf = (id: number): AdvanceRules => {
+		const of = reader(data, RESEARCH_DEFINITIONS.length + id * stride);
+		return {
+			way: named(RESEARCH_WAYS, of(0)),
+			step: of(1),
+			alternative: namedOrNull(ADVANCES, of(2)),
+			coins: of(3),
+			ticks: of(4),
+		};
+	};
+	return {
+		advances: byAdvance(rulesOf),
+		buildings: Array.from({ length: count }, (_, i) => ({
+			kind: named(RESEARCH_BUILDINGS, i),
+			...plainDefinition(reader(data, buildings + i * width)),
+			produces: null,
+		})),
+		scribes: read(RESEARCH_DEFINITIONS.scribes),
+	};
+}
+
+function byAdvance<T>(read: (id: number) => T): Record<Advance, T> {
+	const values = ADVANCES.map((advance, id) => [advance, read(id)] as const);
+	return Object.fromEntries(values) as Record<Advance, T>;
+}
+
+export function decodeResearch(data: Int32Array): ResearchState {
+	check(data, RESEARCH.answers + ADVANCES.length, "research");
+	const read = reader(data, 0);
+	const known = (bits: number) =>
+		new Set(ADVANCES.filter((_, id) => (bits >> id) & 1));
+	const running = namedOrNull(ADVANCES, read(RESEARCH.running));
+	const foe = read(RESEARCH.foe);
+	return {
+		known: known(read(RESEARCH.known)),
+		running: running && { advance: running, left: read(RESEARCH.left) },
+		scribes: read(RESEARCH.scribes),
+		hasDesk: read(RESEARCH.hasDesk) === 1,
+		foe: foe === -1 ? null : known(foe),
+		answers: byAdvance(
+			(id): Reason => named(EVERY_REASON, read(RESEARCH.answers + id)),
+		),
+	};
+}
+
 export function decodeWays(data: Int32Array): Ways {
 	const head = reader(data, 0);
 	const size = head(WAYS.size);
@@ -1044,11 +1110,11 @@ export function decodeTownPlan(data: Int32Array): TownPlan | undefined {
 	const count = read(TOWN_PLAN.needCount);
 	check(data, TOWN_PLAN.needs + count * TOWN_NEED.stride, "town plan");
 	const needAt = (start: number): TownNeed => ({
-		kind: named(ALL_BUILDINGS, read(start + TOWN_NEED.kind)),
+		kind: named(EVERY_BUILDING, read(start + TOWN_NEED.kind)),
 		why: named(TOWN_REASONS, read(start + TOWN_NEED.why)),
 		stage: read(start + TOWN_NEED.stage),
 	});
-	const siteKind = namedOrNull(ALL_BUILDINGS, read(TOWN_PLAN.siteKind));
+	const siteKind = namedOrNull(EVERY_BUILDING, read(TOWN_PLAN.siteKind));
 	return {
 		player: read(TOWN_PLAN.player),
 		residents: read(TOWN_PLAN.residents),

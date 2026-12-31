@@ -362,7 +362,7 @@
 		padding: 0;
 	}
 	.azs-set-cols {
-		padding-block: 4px;
+		padding-block: 2px;
 	}
 	.azs-set-group + .azs-set-group {
 		margin-top: 6px;
@@ -371,7 +371,8 @@
 		padding-top: 8px;
 	}
 	.azs-match-set {
-		height: calc(100% - 32px);
+		height: calc(100% - 20px);
+		max-height: none;
 	}
 	.azs-match-area {
 		padding-block: var(--space-4);

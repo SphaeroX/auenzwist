@@ -4,9 +4,9 @@ import type { ShadowGenerator } from "@babylonjs/core/Lights/Shadows/shadowGener
 import type { StandardMaterial } from "@babylonjs/core/Materials/standardMaterial";
 import type { Scene } from "@babylonjs/core/scene";
 import {
-	type BuildingState,
 	METERS_PER_TILE,
 	type Snapshot,
+	type StandingBuilding,
 } from "../sim/protocol";
 import { Batch, createMesh } from "./batch";
 import { type Eye, sphereInView } from "./camera-rig";
@@ -60,7 +60,7 @@ const CARTS_VISIBLE_WEAK = 170;
 
 export interface SceneryView {
 	/** Call when buildings were added or removed. */
-	settle(buildings: readonly BuildingState[]): void;
+	settle(buildings: readonly StandingBuilding[]): void;
 	/** Looks where people and soldiers are. */
 	watch(snapshot: Snapshot): void;
 	/** `isStill`: nothing moves by itself, for players who want less motion. */
@@ -192,7 +192,7 @@ export function createScenery(
 	};
 
 	/** The fisherman stays at home when rafts would meet him anywhere on his round. */
-	const crossesFairway = (buildings: readonly BuildingState[]): boolean => {
+	const crossesFairway = (buildings: readonly StandingBuilding[]): boolean => {
 		const { course } = boats;
 		if (!course) return false;
 		for (let at = 0; at < course.length; at++) {

@@ -1,6 +1,10 @@
 /** Where trees, rocks and reeds stand. Decoration only; the simulation knows tiles. */
 
-import { type BuildingState, METERS_PER_TILE, TERRAINS } from "../sim/protocol";
+import {
+	METERS_PER_TILE,
+	type StandingBuilding,
+	TERRAINS,
+} from "../sim/protocol";
 import { type CropSpot, cropAt, type Field, layOutFields } from "./fields";
 import {
 	fordShare,
@@ -409,7 +413,7 @@ export function clearWays(
 /** Hides what stands on or right beside a plot or on the tile of a wall. */
 export function clearPlots(
 	nature: Nature,
-	buildings: readonly BuildingState[],
+	buildings: readonly StandingBuilding[],
 	sizeOf: SizeOf = () => 2,
 	walls: readonly { x: number; y: number }[] = [],
 ): void {

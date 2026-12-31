@@ -19,6 +19,7 @@ function lists(message: FromWorker): Int32Array[] {
 				message.map,
 				message.definitions,
 				...(message.places ? [message.places] : []),
+				...(message.research ? [message.research] : []),
 			];
 		case "previewed":
 			return [message.map, message.places];
@@ -33,6 +34,7 @@ function lists(message: FromWorker): Int32Array[] {
 				...(message.war ? [message.war] : []),
 				...(message.letter ? [message.letter] : []),
 				...(message.rights ? [message.rights] : []),
+				...(message.research ? [message.research] : []),
 				...(message.wayField ? [message.wayField] : []),
 				...(message.townPlan ? [message.townPlan] : []),
 			];

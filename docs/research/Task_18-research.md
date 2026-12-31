@@ -305,7 +305,9 @@ Aufbau, Tastatur und Zustände wie `SCREENS.md` 3.3 und `CONTROLS.md` 2.2 und 2.
 - Die Vorschau zeigt den Text aus 3.1, darunter "So geht es" (8.3), Preis, Dauer, "Danach bleiben dir … Münzen", bei 3 und 5 die Warnung zum Verzicht.
 - Läuft eine Forschung: "Läuft, noch 1:40". Mit einem Schreiber die doppelte Restzeit und "Es fehlt ein Schreiber.", ohne "Ruht: Niemand schreibt."
 
-**Taste N ohne Änderung an `KEY_IDS`:** Der Test verlangt 30 Aktionen und genau so viele Zeilen (`ui-settings.test.ts:131`). Deshalb eine zweite Liste `RESEARCH_KEY_IDS = ["research"]`, die `bindings.ts`, `keys.ts` und `settings-window.ts` nur bekommen, wenn `app.ts` sie anbietet. Hat der Spieler N schon vergeben, steht "Forschung" auf "Keine".
+**Taste N ohne Änderung an `KEY_IDS`:** Der Test verlangt 30 Aktionen und genau so viele Zeilen (`ui-settings.test.ts:131`). Deshalb eine zweite Liste `RESEARCH_KEY_IDS = ["research"]`, die `bindings.ts`, `keys.ts` und `settings-window.ts` nur bekommen, wenn `app.ts` sie anbietet. Hat der Spieler N schon vergeben, steht "Forschung" auf "Keine". Die Zeile steht unter "Karte" nach der Übersichtskarte: In "Partie" ragte sie bei 1280 x 720 und 1440 x 900 aus dem Fenster (`settings-tabs.spec.ts`).
+
+**Noch nicht gebaute Stufen** (seit Schritt 4): `BUILT_ADVANCES` in `ui/research.ts`. Was dort fehlt, steht auf "Kommt noch" und lässt sich nicht beginnen. Jeder Schritt 5 bis 10 trägt seine Stufen ein.
 
 ### 8.2 Bedienung der Stufen
 
@@ -327,7 +329,7 @@ Aufbau, Tastatur und Zustände wie `SCREENS.md` 3.3 und `CONTROLS.md` 2.2 und 2.
 
 Gesperrt sichtbar ist nur die Schmiede, alle anderen Bedienteile erscheinen mit der Stufe. Die Schreibstube steht nur in Partien mit Forschung in der Bauleiste, weil `ui-works-bar.test.ts` 22 Kacheln verlangt. Keine neuen Tasten außer N.
 
-**Einführung:** Der Rat nach dem ersten Trupp führt in Partien mit Forschung zu "Baue eine Schreibstube" und dann zu "Erforsche die Schmiedekunst", statt gleich zur Schmiede.
+**Einführung:** Der Rat nach dem ersten Trupp führt in Partien mit Forschung zu "Baue eine Schreibstube" und dann zu "Erforsche die Schmiedekunst", statt gleich zur Schmiede. Beides ist Rat, kein gezählter Schritt; der Rat zur Schmiede kommt nach der Schmiedekunst.
 
 ### 8.3 Zeile "So geht es"
 
@@ -405,7 +407,7 @@ Jeder Abschnitt endet grün, mit aktueller Doku, und lässt sich in einem eigene
 | 1 | **Tafeln:** Bedienung aus 8.2 und Bauten aus 10, soweit Muster fehlen; `SCREENS.md` 3 (Kosten, "So geht es"), `CONTROLS.md` | `docs/design/screens/` | – |
 | 2 | **Kern:** Marke, Block, Tabelle, Schreibstube, `RESEARCH`, K1 | `research.rs`, `save.rs`, `sim.rs`, `rights.rs`, `steward.rs` (`rests`), `buildings.rs`, `data.rs`, `construction.rs`, `economy.rs`, `ffi.rs`, `rules.rs` | `research_rules.rs`, `research_save.rs`, `research_scribes.rs` |
 | 3 | **Computer, Grundform:** Schreibstube, K1, keine gesperrte Schmiede; Dauer und Siegquoten messen | `scholar.rs`, `steward.rs`, `town.rs`, `opponent.rs`, `research.rs` | `research_opponent.rs`, `research_balance.rs`, `sim-research-plan.test.ts` |
-| 4 | **Oberfläche:** Startweg, Zustand, Fenster Z8, N, Bauleiste, Schreibstube, Einführung, Auswertung, Modell | `protocol.ts`, `decode.ts`, `engine.ts`, `client.ts`, `match.ts`, `app.ts`, `world-input.ts`, `keys.ts`, `bindings.ts`, `build-bar.ts`, `end-panel.ts`, neu `ui/research.ts`, `ui/parts/research-window.ts`, `styles/research.css`, `de.json`, `work-models.ts` | `sim-research.test.ts`, `ui-research.test.ts`, `ui-research-keys.test.ts`, `ui-end-research.test.ts`, `research.spec.ts`, `research-determinism.spec.ts` |
+| 4 | **Oberfläche:** Startweg, Zustand, Fenster Z8, N, Bauleiste, Schreibstube, Einführung, Auswertung, Modell | `protocol.ts`, `decode.ts`, `engine.ts`, `client.ts`, `match.ts`, `app.ts`, `world-input.ts`, `keys.ts`, `bindings.ts`, `build-bar.ts`, `end-panel.ts`, neu `ui/research.ts`, `ui/parts/research-window.ts`, `styles/research.css`, `de.json`, `world/scriptorium-model.ts` | `sim-research-client.test.ts`, `world-scriptorium.test.ts`, `research_recording.rs`, `ui-research.test.ts`, `ui-research-keys.test.ts`, `ui-end-research.test.ts`, `research.spec.ts`, `research-determinism.spec.ts` |
 | 5 | **Handel I:** H1, H4, H2 | `trade_rights.rs`, `trade.rs`, `construction.rs`, `lines.rs`, `walls.rs`, `market-panel.ts`, `work-panel.ts` | `research_market.rs`, `research_exchange.rs`, `research_staple.rs` |
 | 6 | **Krieg I:** K2, dann K3a und K3b als Paar | `field_craft.rs`, `movement.rs`, `combat.rs` | `research_march.rs`, `research_riders.rs` |
 | 7 | **Festung I:** F1, F2, F3a | `strongholds.rs`, `walls.rs`, `siege.rs`, `lines.rs`, `wall-panel.ts`, `line-view.ts`, `wall-view.ts` | `research_mending.rs`, `research_portcullis.rs`, `research_moat.rs` |

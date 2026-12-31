@@ -2,9 +2,9 @@
 import { t } from "../i18n";
 import {
 	ALL_TROOPS,
-	type BuildingKind,
 	type GameEvent,
 	HUMAN,
+	type KindSize,
 	type Snapshot,
 	type SquadState,
 } from "../sim/protocol";
@@ -17,7 +17,7 @@ const AT_WORK = 3;
 export class WarNews {
 	constructor(
 		private readonly news: News,
-		private readonly sizeOf: (kind: BuildingKind) => number,
+		private readonly sizeOf: KindSize,
 	) {}
 
 	/** Tells its news and returns the events that are left for the others. */

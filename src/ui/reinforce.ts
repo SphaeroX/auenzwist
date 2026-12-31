@@ -2,24 +2,23 @@
 import { type TextKey, t } from "../i18n";
 import {
 	ACTIVITIES,
-	type BuildingKind,
-	type BuildingState,
 	FIGURE,
 	GOODS,
 	type Goods,
 	HOME_REACH_TILES,
 	HUMAN,
+	type KindSize,
 	MERGE_REACH_TILES,
 	type PlayerState,
 	type Snapshot,
 	type SquadState,
+	type StandingBuilding,
+	type StandingKind,
 	type TroopDefinition,
 } from "../sim/protocol";
 import { refillCost } from "../sim/refill";
 import { recruitBlock } from "./rules";
 import { wallDistance } from "./wall";
-
-type SizeOf = (kind: BuildingKind) => number;
 
 export const isThin = ({ figures, maxFigures }: SquadState): boolean =>
 	figures < maxFigures;
@@ -49,9 +48,9 @@ function nextManCost(troop: TroopDefinition, figures: number): Goods {
 
 function isNear(
 	squad: SquadState,
-	buildings: readonly BuildingState[],
-	sizeOf: SizeOf,
-	kinds: readonly BuildingKind[],
+	buildings: readonly StandingBuilding[],
+	sizeOf: KindSize,
+	kinds: readonly StandingKind[],
 ): boolean {
 	return buildings.some(
 		(building) =>
@@ -68,8 +67,8 @@ export function refillBlock(
 	squad: SquadState,
 	troop: TroopDefinition,
 	player: PlayerState,
-	buildings: readonly BuildingState[],
-	sizeOf: SizeOf,
+	buildings: readonly StandingBuilding[],
+	sizeOf: KindSize,
 ): string | null {
 	if (!isThin(squad)) return t("reason.squadFull");
 	if (squad.order !== "idle" && squad.order !== "hold") {
@@ -96,7 +95,7 @@ function isFighting(id: number, { figures, figureCount }: Snapshot): boolean {
 export function dismissBlock(
 	squad: SquadState,
 	snapshot: Snapshot,
-	sizeOf: SizeOf,
+	sizeOf: KindSize,
 ): string | null {
 	if (!isNear(squad, snapshot.buildings, sizeOf, ["castle"])) {
 		return t("reason.notNearCastle");

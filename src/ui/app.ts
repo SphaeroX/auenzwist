@@ -1,6 +1,7 @@
 /** Way through the pages: start, loading, match, end. */
 import { t } from "../i18n";
 import { KeyBindings } from "../input/bindings";
+import { KEY_IDS, RESEARCH_KEY_IDS } from "../input/keys";
 import { WorldInput } from "../input/world-input";
 import { download, fileName, pickFile, readFile } from "../saves/file";
 import { SaveKeeper } from "../saves/keeper";
@@ -96,7 +97,7 @@ export function startApp(root: HTMLElement): void {
 		showsSettings: false,
 	};
 	const settings = new KeySettings(
-		new KeyBindings(storage),
+		new KeyBindings(storage, [...KEY_IDS, ...RESEARCH_KEY_IDS]),
 		new SoundSettings(storage),
 		new GraphicsSettings(storage),
 	);
@@ -174,7 +175,8 @@ export function startApp(root: HTMLElement): void {
 			foe = STANDARD_HOUSES.foe,
 		} = state;
 		const houses = { own: house, foe: drawFoe(house, foe) };
-		void begin(startOf({ seed, difficulty, land, houses }), () => {
+		const setup = { seed, difficulty, land, houses, research: true };
+		void begin(startOf(setup), () => {
 			state.seed = randomSeed();
 			play();
 		});
@@ -518,7 +520,7 @@ async function runMatch(
 	layer.addEventListener(
 		"click",
 		(event) => {
-			const isWindow = match.state === "Z7" || match.state === "Z9";
+			const isWindow = ["Z7", "Z8", "Z9"].includes(match.state);
 			if (event.detail > 0 && !isWindow) canvas.focus();
 		},
 		{ signal },
