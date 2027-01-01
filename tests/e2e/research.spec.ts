@@ -105,7 +105,7 @@ test("a research begins with the keyboard alone while the match runs on", async 
 	await expect(stepOf(page, "Bauhütte")).toBeFocused();
 	await page.keyboard.press("ArrowRight");
 	await expect(stepOf(page, "Fallgatter")).toBeFocused();
-	await expect(panel).toContainText("Diese Kunst ist noch nicht im Spiel.");
+	await expect(panel).toContainText("Erforsche zuerst Stufe 1.");
 	await page.keyboard.press("ArrowLeft");
 	await page.keyboard.press("ArrowDown");
 	await expect(stepOf(page, "Schmiedekunst")).toBeFocused();

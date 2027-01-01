@@ -337,7 +337,7 @@ Aufbau, Tastatur und Zustände wie `SCREENS.md` 3.3 und `CONTROLS.md` 2.2 und 2.
 
 **Berichtigt nach der Gegenprüfung vom 31.12.2026** (vom Agenten entschieden, Auftrag vom 2026-12-25): Der Fehdebrief öffnet sich nicht über der Forschung, seine Lasche mit der Frist steht neben dem Titel, dazu eine Meldung. Gehaltene Eingabe zählt als ein Druck. Die Zeile „Forschung“ steht immer in den Einstellungen, weil diese für alle Partien gelten. Passen drei Gruppen und „Forschung“ nicht nebeneinander, bricht die untere Leiste um.
 
-**Noch nicht gebaute Stufen** (seit Schritt 4): `BUILT_ADVANCES` in `ui/research.ts`. Was dort fehlt, steht auf "Kommt noch" und lässt sich nicht beginnen. Jeder Schritt 5 bis 10 trägt seine Stufen ein.
+**Noch nicht gebaute Stufen** (seit Schritt 4): `BUILT_ADVANCES` in `ui/research.ts`. Was dort fehlt, steht auf "Kommt noch" und lässt sich nicht beginnen. Jeder Schritt 5 bis 10 trägt seine Stufen ein. Seit dem 2027-01-01 sind alle 21 eingetragen.
 
 ### 8.2 Bedienung der Stufen
 
@@ -486,8 +486,8 @@ Der Bau wartet nicht darauf (Auftrag vom 2026-12-25), im Abschlussbericht stehen
 | `Kind::ALL` (`land_size.rs`, `town.rs`, `trade_layout.rs`) | zweite Liste, Abschnitt 6.2 |
 | 22 Kacheln (`ui-works-bar.test.ts`) | Schreibstube nur mit Forschung |
 | `KEY_IDS` 30 (`ui-settings.test.ts`) | zweite Liste |
-| `research-trade.spec.ts` ("a landing takes two wares"), Zeile 185 | **offen seit Schritt 8, Freigabe nötig:** Die aufgezeichnete Partie erforscht das Zollrecht. Seit es wirkt, ist sie durch den Zoll 25 s früher am Speicherpunkt (Takt 14181 statt 14430) und hat Stein statt Holz geladen; der Test wählt Stein dann ab statt an |
-| `research-trade.spec.ts`, Zeile 255 ("Zollrecht … Kommt noch") | **offen seit Schritt 8, Freigabe nötig:** Zollrecht ist gebaut, fehlt aber deshalb in `BUILT_ADVANCES` |
+| `research-trade.spec.ts` ("a landing takes two wares"), Zeile 185 | **erledigt, Freigabe des Nutzers am 2027-01-01:** Der Test wählt den geladenen Stein jetzt zuerst ab. Die aufgezeichnete Partie erforscht das Zollrecht. Seit es wirkt, ist sie durch den Zoll 25 s früher am Speicherpunkt (Takt 14181 statt 14430) und hat Stein statt Holz geladen; der Test wählt Stein dann ab statt an |
+| `research-trade.spec.ts`, Zeile 255 ("Zollrecht … Kommt noch") | **erledigt, Freigabe des Nutzers am 2027-01-01:** Zollrecht und Fallgatter stehen in `BUILT_ADVANCES`, ebenso angepasst sind `research.spec.ts` Zeile 108 und `ui-commerce.test.ts` ("can be studied now") |
 | `FORMAT` 1, letztes Wort `map_sum` (`save.rs`, `save_prove.rs`, `sim-save.test.ts`) | bedingte Marke davor |
 | `a_gate_never_shuts_on_somebody` (`walls_gate.rs`) | eigener Befehl |
 | Marsch ohne Forschung (`tactics.rs`), freier Gerätebau (`siege_gear.rs`) | nichts weggenommen |

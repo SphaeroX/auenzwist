@@ -79,12 +79,11 @@ beforeEach(() => {
 	show();
 });
 
-it("can be studied now, toll not yet", () => {
+it("can be studied now", () => {
 	for (const id of ["escortRight", "hiredTroops", "marketDay"] as const) {
 		expect(BUILT_ADVANCES).toContain(id);
 	}
-	// `research-trade.spec.ts` still expects it to be missing.
-	expect(BUILT_ADVANCES).not.toContain("tollRight");
+	expect(BUILT_ADVANCES).toContain("tollRight");
 });
 
 describe("toll", () => {

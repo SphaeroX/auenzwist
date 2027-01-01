@@ -173,6 +173,10 @@ test("a landing takes two wares, and coins stand for missing stone", async ({
 
 	await test.step("two wares", async () => {
 		await expect(landing).toContainText("Im Stapel: ");
+		// The recorded match has stone loaded already. Without it there is room for iron.
+		await expect(ware("Stein")).toHaveAttribute("aria-pressed", "true");
+		await clickOn(page, ware("Stein"));
+		await expect(ware("Stein")).toHaveAttribute("aria-pressed", "false");
 		await clickOn(page, ware("Eisen"));
 		await expect(ware("Eisen")).toHaveAttribute("aria-pressed", "true");
 		await expect(landing).toContainText("Eisen bleibt");
@@ -239,18 +243,20 @@ test("a landing takes two wares, and coins stand for missing stone", async ({
 	});
 });
 
-test("the start page lets the player study all three", async ({ page }) => {
+test("the start page lets the player study all four", async ({ page }) => {
 	test.setTimeout(180_000);
 	await begin(page, researchSavesNatively().town);
 	await page.keyboard.press("n");
-	for (const name of ["Marktordnung", "Stapelplatz", "Wechselstube"]) {
+	for (const name of [
+		"Marktordnung",
+		"Stapelplatz",
+		"Zollrecht",
+		"Wechselstube",
+	]) {
 		const step = page.getByRole("button", {
 			name: new RegExp(`^${name} ?Möglich|^${name} ?Kommt|^${name} ?Gesperrt`),
 		});
 		await expect(step).toBeVisible();
 		await expect(step).not.toContainText("Kommt noch");
 	}
-	await expect(
-		page.getByRole("button", { name: /^Zollrecht ?Kommt/ }),
-	).toContainText("Kommt noch");
 });

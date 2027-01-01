@@ -80,10 +80,10 @@ Der Task gilt erst als fertig, wenn alle Punkte erfüllt und durch Tests oder ei
   - **Neue Arten, Gründe und Linien:** Die festen Listen für Partien ohne Forschung dürfen nicht wachsen. Vorbild sind `RESEARCH_REASONS` und `EVERY_LINE` (`docs/architecture.md`, "Simulation: Forschung"). Auch die Längen bestehender Puffer stehen in Tests: Neues bekommt einen eigenen Puffer.
   - **Spielstand:** Der nächste freie Teilblock der Forschung beginnt mit -8.
   - **Frühlingshochwasser:** Gräben ändern das Gelände nicht, sie stehen nur im Zustand der Forschung (`moats` in `strongholds.rs`). Anlegestellen tragen jetzt Stapel und Zoll. Wird eine Furt gesperrt, betrifft das auch die Wege der Kaufleute und Karren und die Viertel einer Einschließung. Nach jeder Änderung `ways_changed` aufrufen.
-  - **Missernte und Fieber** treffen den Kriegsweg am stärksten: Leute sind dort der Engpass, und er gewinnt auf "schwer" schon 58,6 ± 1,6 %. Nach dem Einbau die Siegquoten der Wege neu messen (`docs/demo.md`, "Forschungswege im Vergleich").
-  - **Messen:** nur mit neuen Startwerten ab 1814000, benutzte im Bauplan von Task_18, Abschnitt 18, nachtragen. 5 Prozentpunkte sicher zu erkennen braucht je Seite etwa 1600 Partien (Zufallsfehler der Differenz 1,8 Punkte).
+  - **Missernte und Fieber** treffen den Kriegsweg am stärksten: Leute sind dort der Engpass, und er gewinnt auf "schwer" schon 57,7 ± 1,1 %. Nach dem Einbau die Siegquoten der Wege neu messen (`docs/demo.md`, "Forschungswege im Vergleich").
+  - **Messen:** nur mit neuen Startwerten ab 1815000, benutzte im Bauplan von Task_18, Abschnitt 19, nachtragen. 5 Prozentpunkte sicher zu erkennen braucht je Seite etwa 1600 Partien (Zufallsfehler der Differenz 1,8 Punkte).
   - **Bildzeit:** Zahlen mit Gräben, Lagern, Karren und Stapeln stehen in `docs/demo.md`, "Bildrate einer großen Partie mit Forschung".
-  - **Freigaben des Nutzers:** Solange Fallgatter und Zollrecht auf "Kommt noch" stehen (`RUN_Task_18.md`), ist der Markttag im Spiel nur über das Geleitrecht zu erreichen.
+  - **Markttag:** Alle 21 Stufen sind im Spiel zu erforschen. Der Markttag ist über das Zollrecht und über das Geleitrecht zu erreichen.
 
 Taskspezifische Informationen während der Arbeit hier festhalten. Taskübergreifendes gehört in `Roadmap/README.md`.
 

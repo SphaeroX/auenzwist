@@ -43,12 +43,12 @@ Spieler prägen jede Partie durch wenige, spürbare Entscheidungen.
 - [x] 4. Oberfläche: Start mit Forschung, Fenster (Z8), Taste N, Bauleiste, Einführung, "Erforschte Stufen", Modell der Schreibstube.
 - [x] 5. Handel I: Marktordnung, Wechselstube, Stapelplatz.
 - [x] 6. Krieg I: Marschordnung, Lanzenangriff und Spießwall.
-- [x] 7. Festung I: Bauhütte, Fallgatter, Wassergraben. Das Fallgatter ist gebaut, im Spiel aber noch nicht zu erforschen: Freigabe offen, siehe Notizen.
-- [ ] 8. Handel II: Soldverträge, Zollrecht, Geleitrecht, Markttag. Gebaut, aber nicht abgeschlossen: Ein bestehender Browser-Test braucht Freigabe, siehe Notizen.
+- [x] 7. Festung I: Bauhütte, Fallgatter, Wassergraben.
+- [x] 8. Handel II: Soldverträge, Zollrecht, Geleitrecht, Markttag.
 - [x] 9. Krieg II: Einschließung, Rüstmeister, Feldlager.
 - [x] 10. Festung II: Hurden, Zwinger, Vorwerk, Bergfried. Im Spiel erst zu erforschen, wenn das Fallgatter freigegeben ist.
 - [x] 11. Computer wählt und nutzt die Wege seines Hauses und kommt mit allen fremden Stufen zurecht. "leicht" forscht noch nicht: Freigabe offen, siehe Notizen.
-- [x] 12. Balance nach Messplan (Abschnitt 11), Werte festlegen, Screenshots vergleichen, ganze Suite, Doku, Task_19 anpassen. Erledigt am 2027-01-01 in zwei Teilen, offene Freigaben und verfehlte Ziele stehen in den Notizen.
+- [x] 12. Balance nach Messplan (Abschnitt 11), Werte festlegen, Screenshots vergleichen, ganze Suite, Doku, Task_19 anpassen. Erledigt am 2027-01-01 in zwei Teilen, verfehlte Ziele stehen in den Notizen.
 
 ## Tests
 
@@ -263,3 +263,5 @@ Vor der Archivierung vom Agenten auszufüllen. Schreibe so, dass ein Agent, der 
   - **Wege neu gemessen**, weil sich das Verhalten des Computers änderte: Krieg auf "schwer" 57,7 ± 1,1 %, das Kriterium hält. Handel hat zwei ungleiche Zweige, mit Söldnern 56 und 52 %, mit Markttag 44 und 43 %. Zahlen in `docs/demo.md`, Bewertung im Bauplan, Abschnitt 19. Neue Startwerte ab 1815000.
   - **Weiter ungünstig:** Garbenau auf "mittel" 34 %, Binsenfurt 60 und 62 %, Quendelstein mit Forschung schwächer als ohne. Mehr ginge nur über die Reihenfolge je Haus, und die steht in `research_practice.rs`: Freigabe nötig.
   - **Freigaben:** unverändert offen (die vier Teststellen, Werte von Soldverträgen und Bergfried, Außenlager bei der Einschließung, eigener Schritt "Eisengrube").
+
+- **Freigaben des Nutzers (2027-01-01):** Auf die Frage nach drei Teststellen "Ja, anpassen und danach hochladen", auf die Frage nach `ui-commerce.test.ts` "Ja, anpassen". Damit erledigt: `research-trade.spec.ts` (geladenen Stein zuerst abwählen; Zollrecht wird wie die anderen Handelsstufen geprüft), `research.spec.ts` Zeile 108 (am Fallgatter jetzt "Erforsche zuerst Stufe 1.") und `ui-commerce.test.ts` (Zollrecht ist freigeschaltet). Alle 21 Möglichkeiten stehen in `BUILT_ADVANCES`. Ältere Notizen oben, die diese Freigaben noch als offen nennen, sind damit überholt. **Nicht** freigegeben und unverändert: "leicht" forscht nicht, Werte von Soldverträgen und Bergfried, Außenlager bei der Einschließung, Reihenfolge je Haus, eigener Schritt "Eisengrube".
