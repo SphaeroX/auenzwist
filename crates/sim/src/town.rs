@@ -42,12 +42,20 @@ impl Opponent {
         }
         view.idle = self.hands(sim) - view.jobs;
         view.wants_desk = self.wants_desk(sim);
+        view.wants_landing = self.wants_landing(sim);
         // Whoever trades and feasts would leave a town without either far behind.
         view.wants_green =
             view.wants_market && residents >= FEASTING_TOWN && sim.sees_hostile(me, Kind::Green);
+        // Only now: whoever wants it for research alone neither feasts nor buys iron.
+        view.wants_market |= self.studies_trade_next(sim);
         if let Some(troop) = self.answer(sim) {
             let lacks = |kind: &Kind| view.count[*kind as usize] < 1;
             view.for_answer = troop.data().needs.iter().copied().filter(lacks).collect();
+        }
+        for kind in self.missing_for_riders(sim) {
+            if !view.for_answer.contains(&kind) {
+                view.for_answer.push(kind);
+            }
         }
         view
     }
@@ -60,7 +68,9 @@ impl Opponent {
         }
         let view = self.town_view(sim);
         let next = self.town.choose(&needs(&view, &data), sim.tick)?;
-        if sim.can_pay(self.player(), &next.kind.data().cost) {
+        let cost = &next.kind.data().cost;
+        let is_lent = self.turn_to_exchange(sim, cost);
+        if is_lent || sim.can_pay(self.player(), cost) {
             if self.put_up(sim, next.kind) {
                 self.town.built();
             } else {
@@ -69,6 +79,9 @@ impl Opponent {
                     sim.rest_desk(self.player());
                 }
             }
+        }
+        if is_lent {
+            self.order(sim, command::EXCHANGE, 0, 0, 0);
         }
         Some(next.kind)
     }
@@ -83,13 +96,16 @@ impl Opponent {
 
     pub(crate) fn sites(&self, sim: &Sim) -> i32 {
         let own = sim.own_buildings(self.player());
-        own.filter(|building| !building.is_finished()).count() as i32
+        // The army pitches its camp itself.
+        own.filter(|building| !building.is_finished() && building.kind != Kind::Camp)
+            .count() as i32
     }
 
     /// Without a place next to the river a garden feeds as well.
     fn site_for(&self, sim: &mut Sim, kind: Kind) -> Option<(Kind, (i32, i32))> {
         let mut find = |kind| {
             sim.find_site(self.player(), kind)
+                .filter(|&(x, y)| kind != Kind::Landing || sim.mooring(x, y).is_some())
                 .map(|place| (kind, place))
         };
         find(kind).or_else(|| (kind == Kind::Fisher).then(|| find(Kind::Garden)).flatten())
@@ -97,7 +113,7 @@ impl Opponent {
 
     /// False if it cannot pay or nothing fits.
     pub(crate) fn put_up(&self, sim: &mut Sim, kind: Kind) -> bool {
-        sim.can_pay(self.player(), &kind.data().cost)
+        sim.bill(self.player(), &kind.data().cost).is_some()
             && self.site_for(sim, kind).is_some_and(|(kind, (x, y))| {
                 self.order(sim, command::BUILD, kind.id(), x, y) == Reason::Ok
             })

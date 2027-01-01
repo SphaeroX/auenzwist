@@ -435,7 +435,7 @@ impl Sim {
         )
     }
 
-    fn look_at_moat(&self, player: usize, x: i32, y: i32) -> Result<Spot, Reason> {
+    pub(crate) fn look_at_moat(&self, player: usize, x: i32, y: i32) -> Result<Spot, Reason> {
         let tile = (y * self.map.size + x) as usize;
         if self.has_building_on(x, y) || self.is_on_market(x, y, 1) {
             return Err(Reason::Blocked);
@@ -783,7 +783,8 @@ impl Sim {
     /// For the display, `STRONGHOLDS` in `src/sim/protocol.ts`. Rest of a portcullis, wood and
     /// steps for a tile of a moat. Then for player 0 his gates with the steps they still rest and
     /// the answer to an order, and his damaged pieces with what keeps the masons from them.
-    /// Then all moats. Empty without research.
+    /// Then all moats. Last the hostile gates that rest, each with its steps, but only if there
+    /// are any. Empty without research.
     pub fn stronghold_words(&self) -> Vec<i32> {
         if self.research.is_none() {
             return Vec::new();
@@ -826,6 +827,15 @@ impl Sim {
                 moat.tiles.len() as i32,
             ]);
             out.extend(moat.tiles.iter().map(|tile| tile.cast_signed()));
+        }
+        let is_hostile = |rest: &&GateRest| {
+            let mut pieces = self.walls.pieces.iter();
+            pieces.any(|piece| piece.id == rest.piece && piece.owner != 0)
+        };
+        let hostile: Vec<&GateRest> = self.rests().iter().filter(is_hostile).collect();
+        if !hostile.is_empty() {
+            out.push(hostile.len() as i32);
+            out.extend(hostile.iter().flat_map(|r| [r.piece, r.until - self.tick]));
         }
         out
     }

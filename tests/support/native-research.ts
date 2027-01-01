@@ -210,3 +210,15 @@ export async function researchMatchOn({
 	const mean = time / match.last;
 	return { started, loaded, given: next, half, sums, mean };
 }
+
+export interface FoeGateScene {
+	save: number[];
+	/** Tile of the gate of wood whose portcullis the computer has just dropped. */
+	gate: [number, number];
+	size: number;
+}
+
+/** A hostile gate at rest, from `research_practice.rs`. */
+export function foeGateScenesNatively(): FoeGateScene[] {
+	return JSON.parse(printedBy("research_practice", "print_scenes", "gates"));
+}

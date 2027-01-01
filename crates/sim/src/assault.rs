@@ -30,7 +30,7 @@ impl Host {
         self.add(Troop::Spearman, data.figures, data.figures * data.hp);
     }
 
-    fn total_health(&self) -> i64 {
+    pub(crate) fn total_health(&self) -> i64 {
         self.health.iter().sum()
     }
 

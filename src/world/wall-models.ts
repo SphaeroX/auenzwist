@@ -69,6 +69,7 @@ export const WALL_MODELS = [
 	"palisadeGateOpen",
 	"palisadeGateShut",
 	"palisadeGateScars",
+	"palisadeGrate",
 	"palisadeHeap",
 	"scaffold",
 	"outwall",
@@ -1040,6 +1041,19 @@ function palisadeGate(b: ModelBuilder, isFine: boolean, state: Leaves): void {
 		b.box([0, 1.25, -0.16], [2 * half, 0.2, 0.16], OAK_DARK);
 }
 
+/** Pointed stakes on two rails that fall before the leaves of a gate of wood. */
+function palisadeGrate(b: ModelBuilder, isFine: boolean): void {
+	const z = 0.22;
+	for (let i = -3; i <= 3; i++) {
+		const x = i * 0.37;
+		b.bar([x, 0.28, z], [x, 2.9, z], 0.07, isFine ? 6 : 4, BARK_DARK, FRESH);
+		b.round([x, 0.03, z], 0.25, 0.012, 0.07, 4, FRESH, null);
+	}
+	for (const y of [0.75, 1.65, 2.55]) {
+		b.box([0, y, z + 0.09], [2.5, 0.16, 0.08], OAK_DARK);
+	}
+}
+
 /** Broken wood in front of a gate that has suffered. */
 function palisadeGateScars(b: ModelBuilder): void {
 	b.bar([-2, 0.12, 0.7], [-0.7, 0.5, 0.25], 0.16, 5, BARK, FRESH);
@@ -1414,6 +1428,7 @@ const BUILDERS: Record<
 	palisadeGateOpen: (b, isFine) => palisadeGate(b, isFine, "open"),
 	palisadeGateShut: (b, isFine) => palisadeGate(b, isFine, "shut"),
 	palisadeGateScars,
+	palisadeGrate,
 	palisadeHeap,
 	scaffold,
 	outwall: (b, isFine) => outwall(b, isFine, "intact"),

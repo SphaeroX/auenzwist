@@ -30,6 +30,7 @@ mod opponent;
 mod orders;
 pub mod path;
 mod places;
+mod practice;
 mod reinforce;
 mod relief;
 pub mod research;

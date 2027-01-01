@@ -5,6 +5,7 @@ use crate::data::{CASTLE_SIZE, Kind, LineKind, Reason, SECOND, Spot, WOOD, comma
 use crate::lines::pack_tile;
 use crate::math::{Point, UNIT};
 use crate::opponent::Opponent;
+use crate::research::Advance;
 use crate::sim::Sim;
 use crate::walls::{Trust, WallPart};
 
@@ -20,6 +21,8 @@ const RUNS_TRIED: usize = 3;
 pub(crate) const SPARE_WOOD: i32 = 60;
 /// Squads come first.
 const LEAST_SQUADS: usize = 3;
+/// So many gaps in its ring may stay open.
+const MOST_GAPS: usize = 6;
 /// Nobody mends a gap under the eyes of the enemy.
 const DANGER: i32 = 14 * UNIT;
 
@@ -105,6 +108,20 @@ impl Sim {
             };
             has_way(&now) && !has_way(&then)
         })
+    }
+
+    /// Tiles of a square around a castle where a moat can still be dug.
+    fn dry_course(&self, player: usize, margin: i32) -> Vec<Tile> {
+        let (castle_x, castle_y) = self.map.castles[player];
+        let (left, top) = (castle_x - margin, castle_y - margin);
+        let edge = CASTLE_SIZE - 1 + 2 * margin;
+        let all = (top..=top + edge).flat_map(|y| (left..=left + edge).map(move |x| (x, y)));
+        all.filter(|&(x, y)| x == left || x == left + edge || y == top || y == top + edge)
+            .filter(|&(x, y)| {
+                let is_inside = self.map.index(x, y).is_some();
+                is_inside && matches!(self.look_at_moat(player, x, y), Ok(Spot::New))
+            })
+            .collect()
     }
 
     fn has_wall(&self, (x, y): Tile) -> bool {
@@ -212,6 +229,63 @@ impl Opponent {
                 matches!(answer, Reason::Ok | Reason::MatchOver),
                 "{answer:?}"
             );
+        }
+    }
+}
+
+impl Opponent {
+    /// Digs the next stretch of a moat one tile before its ring once that stands. The way to the
+    /// gate stays dry by itself.
+    pub(crate) fn dig(&self, sim: &mut Sim) {
+        let me = self.player();
+        // Between two thoughts of the ring.
+        if sim.tick % PAUSE != PAUSE / 2 || !sim.has(me, Advance::Moat) {
+            return;
+        }
+        let Some(margin) = sim
+            .begun_ring(me)
+            .filter(|_| sim.own_gates(me).next().is_some())
+        else {
+            return;
+        };
+        let Some(ring) = sim.ring(me, margin) else {
+            return;
+        };
+        let missing: Vec<Tile> = ring
+            .tiles
+            .into_iter()
+            .filter(|&t| !sim.has_wall(t))
+            .collect();
+        // Where a house stands between the ring and the river it stays open for good.
+        let is_done = missing.len() <= MOST_GAPS
+            && sim.coming_pieces(me).is_empty()
+            && missing.iter().all(|&tile| sim.shuts_out(me, &[tile]));
+        if !is_done {
+            return;
+        }
+        let mut waiting = sim.dry_course(me, margin + 1);
+        waiting.sort_by_key(|&(x, y)| ((x - ring.gate.0).abs() + (ring.gate.1 - y).abs(), x));
+        for _ in 0..RUNS_TRIED {
+            let Some(&first) = waiting.first() else {
+                return;
+            };
+            let (from, to) = run_of(first, &|tile| waiting.contains(&tile));
+            let is_in_run =
+                |&(x, y): &Tile| (from.0..=to.0).contains(&x) && (from.1..=to.1).contains(&y);
+            let run: Vec<Tile> = waiting.iter().copied().filter(is_in_run).collect();
+            let is_calm = run.iter().all(|&(x, y)| {
+                let place = Point::tile_center(x, y);
+                !sim.is_foe_near(me, place, DANGER)
+            });
+            if is_calm && !sim.shuts_out(me, &run) {
+                let ends = [pack_tile(from), pack_tile(to)];
+                let plan = sim.plan_moat(me, ends[0], ends[1]);
+                if sim.players[me].goods[WOOD] >= plan.cost[WOOD] + SPARE_WOOD {
+                    self.order(sim, command::BUILD_MOAT, ends[0], ends[1], 0);
+                }
+                return;
+            }
+            waiting.retain(|tile| !is_in_run(tile));
         }
     }
 }

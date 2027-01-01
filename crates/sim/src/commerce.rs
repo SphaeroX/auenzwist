@@ -310,7 +310,7 @@ impl Sim {
     }
 
     /// Steps until a barracks can provide mercenaries again.
-    fn hire_rest(&self, barracks: i32) -> i32 {
+    pub(crate) fn hire_rest(&self, barracks: i32) -> i32 {
         let mut rests = self.commerce().into_iter().flat_map(|all| &all.rests);
         let found = rests.find(|(id, _)| *id == barracks);
         found.map_or(0, |(_, until)| (until - self.tick).max(0))
@@ -353,7 +353,13 @@ impl Sim {
         Ok(())
     }
 
-    fn day_left(&self, player: usize) -> i32 {
+    /// Neither a market day nor the rest after one.
+    pub(crate) fn may_call_day(&self, player: usize) -> bool {
+        self.has(player, Advance::MarketDay)
+            && self.commerce().is_some_and(|all| all.days[player] == 0)
+    }
+
+    pub(crate) fn day_left(&self, player: usize) -> i32 {
         self.commerce()
             .map_or(0, |all| (all.days[player] - self.tick).max(0))
     }
@@ -430,6 +436,13 @@ impl Sim {
             routes.sort_unstable_by_key(|route| route.market);
         }
         Ok(())
+    }
+
+    /// What the carts of a market load and how much of it stays in the store.
+    pub(crate) fn cargo_of_carts(&self, market: i32) -> Option<(Ware, i32)> {
+        let mut routes = self.commerce()?.routes.iter();
+        let route = routes.find(|route| route.market == market)?;
+        route.ware.map(|ware| (ware, route.reserve))
     }
 
     /// Ways from every market of the land to a building, by length. The first one may be taken.

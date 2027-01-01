@@ -299,14 +299,18 @@ Ohne eigenen Befehl wirken F1, K1, K2, K3a, K3b, K5a, K5b und H3a. Befehle mit S
 
 **Regel:** Je Denkschritt höchstens ein Forschungsbefehl. Nur ohne Notlage und nur, wenn nach dem Kauf 40 Münzen bleiben. Die Reihenfolge steht fest je Haus und Stufe, ohne Zug aus dem Zufall. Er kennt die Forschung des Spielers nicht.
 
-| Haus | mittel und schwer | leicht |
+**Gebaut in Schritt 11** (vom Agenten entschieden, Auftrag vom 2026-12-25). Die Spalte "leicht" ist **nicht** gebaut: `the_easy_one_studies_nothing_and_builds_no_desk` in `research_opponent.rs` verlangt, dass "leicht" nichts erforscht. Sie braucht eine Freigabe; K3b entfällt bis dahin.
+
+| Haus | mittel und schwer | leicht (offen) |
 |---|---|---|
 | Garbenau | K1, H1, H2, H3b, H4, H5b | H1, H2, H3b |
 | Binsenfurt | K1, H1, H2, H3a, H4, H5a | H1, H2, H3a |
 | Quendelstein | K1, F1, F2, F3a, H1, H2, H3b | F1, F2, F3a |
 | Sturmhut | K1, K2, K3a, K4, H1, H2, H3a | K1, K2, K3b |
 
-- **Stand nach Schritt 3:** "mittel" und "schwer" erforschen nur K1, "leicht" nichts. Alles andere hätte noch keine Wirkung. Schritt 11 ergänzt die Tabelle in `studies` (`scholar.rs`).
+- **Nur Brauchbares:** Handelsstufen überspringt er ohne eigenen Markt, Festungsstufen ohne eigenes Tor, und nimmt so lange die nächste brauchbare. Ohne diese Regel zahlte er für Stufen, die bei ihm nichts bewirken. Ist als Nächstes eine Handelsstufe dran, baut er einen Markt. Ohne das erreichte Binsenfurt auf "mittel" in 0 von 8 Partien eine Handelsstufe, danach in 12 von 12.
+- **Berichtigt beim Bau:** Mit Markttag und einem Lager ab 260 Plätzen sind alle Reste 250 statt 150, sonst käme nie genug für einen Markttag zusammen. Söldner nur als Schützen oder Spießknechte und nur, wenn 40 Münzen bleiben. Der Graben entsteht in Stücken zu höchstens 5 Feldern. Sein Tor ist aus Holz, darum hat die Welt dafür ein eigenes Gatter. Das Fallgatter fällt bei ihm selten: Selbsttätige Tore lassen Feinde nicht ein, und er stellt seines nie auf "Offen". In den 48 Partien der Zählung unten fiel es nie.
+- **Gezählt** (1809000 bis 1809005, je Haus 12 Partien, mittel / schwer): Karren Garbenau 61 / 116, Quendelstein 38 / 60; Anlegestellen in allen Häusern; Söldnertrupps Binsenfurt 29 / 14; Lanzenangriffe Sturmhut 2 / 13; Feldlager Sturmhut 0 / 2; Grabenfelder Quendelstein 220 / 222; Markttage Garbenau 1 / 1. Lager und Markttag kommen also spät und selten. In Schritt 12 prüfen, ob ein früherer Platz in der Reihenfolge hilft.
 - **Schreibstube:** `needs` Stufe 43 (nach Schenke, Waffenhaus, Markt und erster Eisenmine), neuer Zweck `Why::Study`. Geplant war 41, Grund der Änderung: Abschnitt 17. Auf "mittel" soll K1 im Median vor Minute 11 fertig sein. Heute beginnt die Schmiede dort bei 14:15, auf "schwer" bei 12:48 [T].
 - **Gesperrte Schmiede:** `answer` nennt vor K1 keine Truppe, die eine Schmiede braucht; `for_answer` und `missing_for_answer` folgen daraus, ebenso das Zurückhalten von Eisen. Sonst spart er auf ein verbotenes Bauwerk und rüstet nicht.
 - **Was er mit den Stufen tut:**
@@ -532,6 +536,17 @@ Der Verlust kommt also vom Bau (70 Waren und die Zeit dafür), kaum von den Schr
 
 **Zeitpunkt.** Mit Stufe 43 statt 41 sinkt der Verlust bis Minute 12 auf denselben Ländern von 46 auf 28 ("mittel") und von 97 auf 57 ("schwer"). K1 kommt gut eine Minute später (8:06 → 9:00 und 7:32 → 8:49), die Schmiede 20 bis 30 Sekunden. Siegquoten und Dauer unterscheiden sich nicht gesichert. Deshalb 43. Auch der Spieler sollte erst nach der Eisenmine forschen; die Einführung (Schritt 4) kann das sagen.
 
-**Startwerte.** Zum Einstellen: 1800000 bis 1800039, 1802000 bis 1802039, 1803000 bis 1803029, 1804000 bis 1804019, 1805000 bis 1805029, 1807000 bis 1807029 (nur Schmied). Zur Abnahme: 1806000 bis 1806039, 1807000 bis 1807029 (Aufbauer, Anfänger), 1808000 bis 1808029 (Schmied). In festen Tests: 1800900 bis 1800950, 1801000 bis 1801009. Neue Messungen ab 1809000.
+**Startwerte.** Zum Einstellen: 1800000 bis 1800039, 1802000 bis 1802039, 1803000 bis 1803029, 1804000 bis 1804019, 1805000 bis 1805029, 1807000 bis 1807029 (nur Schmied). Zur Abnahme: 1806000 bis 1806039, 1807000 bis 1807029 (Aufbauer, Anfänger), 1808000 bis 1808029 (Schmied). In festen Tests: 1800900 bis 1800950, 1801000 bis 1801009, 1809900, 1809901, 1809910 bis 1809913. In Schritt 11 zum Einstellen und Zählen: 1809000 bis 1809007, zur Abnahme: 1809100 bis 1809119 (zwei Computer), 1809200 bis 1809209 (Spielprogramme). Neue Messungen ab 1810000.
 
 **Entschieden:** Eine Antwort, die eine gesperrte Schmiede braucht, gilt als keine Antwort. Eine Schreibstube ohne Forschung zählt keine Arbeitsplätze. Eine verlorene baut er nur neu, solange etwas zu erforschen ist.
+
+**Grobe Prüfung nach Schritt 11** (2027-01-01, Computer mit allen Stufen seines Hauses, 128 Felder, nicht die Abnahme der Balance). Zwei Computer, 240 Partien je Zelle auf 1809100 bis 1809119, dieselben Länder ohne und mit Forschung. Zufallsfehler der Quote je Haus 4,6 Punkte:
+
+| Stufe | Median ohne → mit | Unterschied je Land im Mittel | vor Minute 40 | Schmiedekunst, Median | Garbenau, Sturmhut, Binsenfurt, Quendelstein ohne → mit |
+|---|---|---|---|---|---|
+| mittel | 37:21 → 37:23 | -1,1 ± 0,7 min | 147 → 142 | 8:58 | 51, 44, 50, 55 → 33, 59, 69, 39 % |
+| schwer | 40:18 → 37:51 | -1,5 ± 1,3 min | 117 → 131 | 8:41 | 53, 54, 39, 53 → 47, 53, 59, 42 % |
+
+Die Dauer entgleist nicht, keine Partie überschreitet 60 Minuten, auch ohne Forschung nicht. **Ungünstig:** Auf "mittel" liegen die Häuser mit Forschung weit auseinander, Garbenau 33 und Binsenfurt 69 %. Das liegt außerhalb des Zufalls und ist die erste Aufgabe der Balance in Schritt 12.
+
+Spielprogramme, 40 Partien je Zelle auf 1809200 bis 1809209, Siege des Spielers ohne → mit (Zufallsfehler je Zelle bis 8 Punkte): mittel Aufbauer 32 → 38, Anfänger 22 → 27, Schmied 34 → 34; schwer 28 → 23, 9 → 9, 28 → 31. Der Schmied erforscht nur die Schmiedekunst, der Spieler nutzt die übrigen Stufen hier also nicht.

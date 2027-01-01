@@ -1156,7 +1156,8 @@ export function decodeFieldCraft(data: Int32Array): Map<number, FieldCraft> {
 
 export function decodeStrongholds(data: Int32Array): Strongholds {
 	const head = reader(data, 0);
-	const { lists, gateStride, damageStride, moatHead } = STRONGHOLDS;
+	const { lists, gateStride, damageStride, moatHead, hostileStride } =
+		STRONGHOLDS;
 	const size = head(STRONGHOLDS.size);
 	let at: number = lists;
 	/** Reads a number, then so many entries. */
@@ -1189,8 +1190,12 @@ export function decodeStrongholds(data: Int32Array): Strongholds {
 		};
 		return [moat, moatHead + count];
 	});
+	const hostile =
+		at < data.length &&
+		each((read) => [[read(0), read(1)] as const, hostileStride]);
 	check(data, at, "strongholds");
 	return {
+		...(hostile && { hostileRests: new Map(hostile) }),
 		gateRestTicks: head(STRONGHOLDS.gateRest),
 		moatPrice: {
 			wood: head(STRONGHOLDS.moatWood),

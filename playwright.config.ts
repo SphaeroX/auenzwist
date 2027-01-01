@@ -31,6 +31,7 @@ const DEMO = [
 	"**/research-commerce-determinism.spec.ts",
 	"**/research-commerce.spec.ts",
 	"**/research-determinism.spec.ts",
+	"**/research-foe-gate.spec.ts",
 	"**/research-fortress-determinism.spec.ts",
 	"**/research-fortress.spec.ts",
 	"**/research-mouse.spec.ts",

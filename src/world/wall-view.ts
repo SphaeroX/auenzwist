@@ -14,7 +14,6 @@ import {
 	HUMAN,
 	METERS_PER_TILE,
 	rulesOf,
-	type Strongholds,
 	type Tile,
 	type WallPiece,
 	type Walls,
@@ -23,6 +22,7 @@ import { hoardingPlan, turretPlaces } from "./bastions";
 import { Batch, createMesh } from "./batch";
 import { type Eye, sphereInView } from "./camera-rig";
 import { hoistFlag } from "./flags";
+import { type GrateLook, grateAt, justFallen, type Rests } from "./grates";
 import type { Ground } from "./ground";
 import { shieldOf } from "./houses";
 import { createRandom } from "./noise";
@@ -33,7 +33,6 @@ import type { SpriteLayers } from "./sprites";
 import { createSurfaceMaterial } from "./surface-material";
 import type { LinePreview, OutworkPreview, WallPreview } from "./view";
 import {
-	GRATE_FALL,
 	TOWER_FLAG,
 	TURRET_POLE,
 	TURRET_TOP,
@@ -130,8 +129,8 @@ export interface WallView {
 	/** Ids of gates that are posterns. */
 	setPosterns(ids: ReadonlySet<number>): void;
 	setWalls(walls: Walls, now: number): void;
-	/** Own gates with a portcullis: one that begins to rest has just fallen. */
-	setDrops(gates: Strongholds["gates"], now: number): void;
+	/** Portcullises of both sides: one that begins to rest has just fallen. */
+	setDrops(next: Rests, now: number): void;
 	/** Hoardings, and which blocks are outworks. */
 	setBastions(bastions: Bastions): void;
 	/** Tick of the last snapshot: sites grow. */
@@ -228,7 +227,9 @@ export function createWallView(
 	const gains = new Map<number, number>();
 	/** When the portcullis of a gate fell, by id. */
 	const drops = new Map<number, number>();
-	let rests: Strongholds["gates"] | null = null;
+	let rests: Rests | null = null;
+	/** Gates whose portcullis has fallen and that nobody has opened since. */
+	const down = new Set<number>();
 	let plans: Bit[] = [];
 	let planned: Pick<WallView, "line" | "part" | "outwork"> = {
 		line: null,
@@ -859,19 +860,27 @@ export function createWallView(
 		}
 	};
 
-	/** Stone gates whose portcullis is on its way down, with the share of its time. */
-	const fallingGates = (now: number, isStill: boolean): Map<Bit, number> => {
-		const falling = new Map<Bit, number>();
-		if (isStill || drops.size === 0) return falling;
+	/** Gates whose portcullis falls or has to be drawn on its own, see `grates.ts`. */
+	const grates = (now: number, isStill: boolean): Map<Bit, GrateLook> => {
+		const looks = new Map<Bit, GrateLook>();
+		if (down.size === 0) return looks;
 		for (const piece of walls?.pieces ?? []) {
+			if (!down.has(piece.id)) continue;
 			const at = drops.get(piece.id);
-			if (at === undefined || now - at >= GRATE_MS) continue;
-			const gate = bitsOf
-				.get(keyOf(piece))
-				?.find(({ model }) => /^gate(Half|Open|Shut)$/.test(model));
-			if (gate) falling.set(gate, Math.max(0, (now - at) / GRATE_MS));
+			const age = at === undefined || isStill ? 1 : (now - at) / GRATE_MS;
+			const share = age < 1 ? Math.max(0, age) : null;
+			const look = grateAt(piece, share, true);
+			if (share === null && piece.state !== "shut") down.delete(piece.id);
+			const gate =
+				look &&
+				bitsOf
+					.get(keyOf(piece))
+					?.find(({ model }) =>
+						/^(g|palisadeG)ate(Half|Open|Shut)$/.test(model),
+					);
+			if (gate) looks.set(gate, look);
 		}
-		return falling;
+		return looks;
 	};
 
 	/** Flames and smoke on a hoarding; its wall stands on unharmed. */
@@ -995,12 +1004,10 @@ export function createWallView(
 			}
 			settle();
 		},
-		setDrops(gates, now) {
-			for (const [id, { rest }] of gates) {
-				// After loading it rests already.
-				if (rests && rest > (rests.get(id)?.rest ?? 0)) drops.set(id, now);
-			}
-			rests = gates;
+		setDrops(next, now) {
+			for (const id of justFallen(rests, next)) drops.set(id, now);
+			for (const [id, rest] of next) if (rest > 0) down.add(id);
+			rests = next;
 		},
 		setBastions(next) {
 			bastions = next;
@@ -1025,13 +1032,12 @@ export function createWallView(
 			plan();
 			for (const batch of batches.values()) batch.list.begin();
 			const cloth = shieldOf(HUMAN, houses);
-			const falling = fallingGates(now, isStill);
+			const fallen = grates(now, isStill);
 			for (const bit of bits) {
-				const share = falling.get(bit);
-				if (share !== undefined) {
-					show({ ...bit, model: "gateBare" }, input, cloth);
-					const sunk = -GRATE_FALL * (1 - share * share);
-					show({ ...bit, model: "grate" }, input, cloth, sunk);
+				const look = fallen.get(bit);
+				if (look) {
+					show({ ...bit, model: look.gate }, input, cloth);
+					show({ ...bit, model: look.grate }, input, cloth, look.sunk);
 					continue;
 				}
 				const isOpen =

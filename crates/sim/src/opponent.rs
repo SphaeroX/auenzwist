@@ -12,6 +12,7 @@ use crate::houses::{Lineup, OwnMarket, Weights};
 use crate::lines::pack_tile;
 use crate::math::{Point, UNIT};
 use crate::path::{FAR, STEP};
+use crate::research::Advance;
 use crate::sim::{Building, Foe, Sim, Squad};
 use crate::steward::Memory;
 use crate::store::stored;
@@ -141,6 +142,7 @@ impl Opponent {
         });
         self.prefer_food(sim);
         self.trade(sim);
+        self.trade_by_right(sim);
         self.join_remnants(sim);
         let emergency = self.emergency(sim);
         self.fill_up(sim, emergency);
@@ -163,13 +165,17 @@ impl Opponent {
             self.train(sim, next);
             self.pave(sim, next);
         }
+        self.hire(sim);
         self.fortify(sim);
+        self.dig(sim);
+        self.mind_gates(sim);
         self.defend(sim);
         self.claim_markets(sim);
         self.return_home(sim);
         self.withdraw(sim);
         self.lead_campaign(sim);
         self.tend_breach(sim);
+        self.charge_archers(sim);
         self.choose_formations(sim);
         self.announce_feud(sim);
     }
@@ -202,8 +208,6 @@ impl Opponent {
 
     /// Turns what is left over into iron. Refused as long as its own market is not finished.
     fn trade(&self, sim: &mut Sim) {
-        const KEPT: i32 = 200;
-        const LOWEST_PRICE: i32 = -5;
         const ENOUGH_IRON: i32 = 80;
         /// Against somebody who only owns a market.
         const FIRST_IRON: i32 = 60;
@@ -213,7 +217,12 @@ impl Opponent {
         if !self.wants_trade(sim) {
             return;
         }
+        // Whoever has the order of the market notes it down there, see `practice.rs`.
+        let sells_by_hand = !sim.has(self.player, Advance::MarketOrder);
         for ware in [Ware::Wood, Ware::Stone] {
+            if !sells_by_hand {
+                break;
+            }
             let is_spare = sim.stock(self.player, ware) >= KEPT + LOT;
             if is_spare && sim.trade.prices[ware as usize] >= LOWEST_PRICE {
                 self.order(sim, command::SELL, ware.id(), 1, 0);
@@ -248,14 +257,15 @@ impl Opponent {
 
     /// The army lags behind its plan and there are people for it.
     pub(crate) fn needs_army(&self, sim: &Sim) -> bool {
-        const LARGEST_SQUAD: i32 = 12;
+        self.lacks_squads(sim) && sim.recruits(self.player) >= LARGEST_SQUAD
+    }
+
+    pub(crate) fn lacks_squads(&self, sim: &Sim) -> bool {
         let data = self.data(sim);
         let has_barracks = sim
             .finished(self.player)
             .any(|building| building.kind == Kind::Barracks);
-        has_barracks
-            && self.squad_count(sim) < (sim.tick / data.squad_pace).min(data.max_squads)
-            && sim.recruits(self.player) >= LARGEST_SQUAD
+        has_barracks && self.squad_count(sim) < (sim.tick / data.squad_pace).min(data.max_squads)
     }
 
     fn train(&mut self, sim: &mut Sim, saving_for: Option<Kind>) {
@@ -280,8 +290,13 @@ impl Opponent {
         if let Some(id) = barracks
             && self.order(sim, command::TRAIN, id, troop.id(), 0) == Reason::Ok
         {
-            self.trained += 1;
+            self.has_squad();
         }
+    }
+
+    /// One more, trained or hired.
+    pub(crate) fn has_squad(&mut self) {
+        self.trained += 1;
     }
 
     /// Replaces the fallen of squads at home, as soon as the goods suffice for several men.
@@ -358,7 +373,7 @@ impl Opponent {
         needs.find(|&kind| self.count(sim, kind) < 1)
     }
 
-    fn next_troop(&self, sim: &Sim) -> Troop {
+    pub(crate) fn next_troop(&self, sim: &Sim) -> Troop {
         if self.wants_sappers(sim) {
             return Troop::Sapper;
         }
@@ -389,6 +404,8 @@ impl Opponent {
         };
         let knights = own + answers;
         match self.trained % 4 {
+            // They take the place of spearmen or knights, never that of archers.
+            2 if self.can_mount(sim) => Troop::MountedKnight,
             1 => Troop::Archer,
             3 if house.archers > 1 => Troop::Archer,
             // The third, the fourth and the first squad, in this order.
@@ -402,6 +419,9 @@ impl Opponent {
     fn defend(&mut self, sim: &mut Sim) {
         self.answer_siege(sim);
         let guard = self.squads_at_home(sim);
+        if self.breaks_out(sim, &guard) {
+            return;
+        }
         let is_outnumbered = sim.tick < LAST_STAND && self.is_outnumbered(sim, &guard);
         if is_outnumbered && !self.is_taking_castle(sim) {
             self.call_army_back(sim);
@@ -500,7 +520,9 @@ impl Opponent {
                 continue;
             }
             let is_near = squad.anchor.within(castle, CLOSE_RANKS);
-            let is_on_its_way = squad.order == Order::Retreat
+            // The nearest refuge may be the camp, and nobody is needed there now.
+            let rests_in_camp = sim.camp_refuge(at).is_some();
+            let is_on_its_way = (squad.order == Order::Retreat && !rests_in_camp)
                 || (squad.order == Order::Move && is_near && squad.foe.is_none());
             let is_there = is_near && squad.order != Order::Move && sim.is_at_refuge(at);
             // Whoever has the enemy before him there may fight.
@@ -516,6 +538,8 @@ impl Opponent {
             }
             if is_there {
                 self.order(sim, command::HOLD, id, 1, 0);
+            } else if rests_in_camp {
+                self.come_home(sim, id);
             } else if !is_on_its_way {
                 self.order(sim, command::RETREAT, id, 0, 0);
             }
@@ -587,13 +611,21 @@ impl Opponent {
                     && squad.foe.is_none()
                     && !squad.anchor.within(castle, NEAR_CASTLE)
             });
-            if is_astray {
+            if !is_astray {
+                continue;
+            }
+            let is_resting = sim
+                .squad(id)
+                .is_some_and(|squad| sim.is_in_camp(self.player, squad.anchor));
+            if !is_resting {
                 self.order(sim, command::RETREAT, id, 0, 0);
+            } else if sim.squad(id).is_some_and(|s| s.morale >= READY_MORALE) {
+                self.come_home(sim, id);
             }
         }
     }
 
-    fn squads_at_home(&self, sim: &Sim) -> Vec<i32> {
+    pub(crate) fn squads_at_home(&self, sim: &Sim) -> Vec<i32> {
         sim.squads
             .iter()
             .filter(|squad| {
@@ -605,7 +637,6 @@ impl Opponent {
     }
 
     pub(crate) fn ready_squads(&self, sim: &Sim) -> Vec<i32> {
-        const READY_MORALE: i32 = 60;
         let mut ready = self.squads_at_home(sim);
         ready.retain(|&id| {
             sim.squad(id).is_some_and(|squad| {
@@ -746,7 +777,8 @@ impl Opponent {
             }
             let has_sent = next.is_some();
             self.unsent = unsent;
-            if (has_sent || !is_complete) && sim.tick < until {
+            let is_pitching = self.pitches_camp(sim);
+            if (has_sent || !is_complete || is_pitching) && sim.tick < until {
                 return;
             }
             self.rally = None;
@@ -855,6 +887,10 @@ impl Opponent {
             .iter()
             .filter(|squad| squad.owner == self.player && !squad.kind.data().shoots)
             .filter_map(|squad| {
+                if self.is_charging(sim, squad) {
+                    let is_ready = squad.formation == Formation::Wedge;
+                    return (!is_ready).then_some((squad.id, Formation::Wedge));
+                }
                 let wanted = match squad.foe {
                     Some(Foe::Squad(id)) => {
                         let foe = sim.squad(id)?;
@@ -885,6 +921,13 @@ fn with_building(mut men: Goods, building: Option<Kind>) -> Goods {
     }
     men
 }
+
+/// What is left over is sold down to this stock, and not at a worse price.
+pub(crate) const KEPT: i32 = 200;
+pub(crate) const LOWEST_PRICE: i32 = -5;
+
+pub(crate) const LARGEST_SQUAD: i32 = 12;
+const READY_MORALE: i32 = 60;
 
 /// How far around the meeting place a squad counts as present.
 const RALLY_ROOM: i32 = 5 * UNIT;

@@ -224,6 +224,10 @@ impl Sim {
         Ok(())
     }
 
+    pub(crate) fn preset(&self, player: usize, ware: Ware) -> Option<Preset> {
+        self.trade_rights()?.presets[player][ware as usize]
+    }
+
     /// Each second one lot of each ware. The houses take turns in coming first.
     pub(crate) fn trade_by_preset(&mut self, second: i32) {
         let Some(rights) = self.trade_rights() else {
@@ -267,22 +271,35 @@ impl Sim {
     /// How something that is built can be paid, or nothing. The only place that knows the
     /// exchange, for the preview as well as for the order.
     pub(crate) fn bill(&self, player: usize, cost: &Goods) -> Option<Bill> {
+        let is_on = |rights: &TradeRights| rights.exchange[player];
+        let bill = if self.trade_rights().is_some_and(is_on) {
+            self.exchanged(player, cost)
+        } else {
+            Bill {
+                goods: *cost,
+                missing: [0; 2],
+            }
+        };
+        self.can_pay(player, &bill.goods).then_some(bill)
+    }
+
+    fn exchanged(&self, player: usize, cost: &Goods) -> Bill {
         let mut bill = Bill {
             goods: *cost,
             missing: [0; 2],
         };
-        if self
-            .trade_rights()
-            .is_some_and(|rights| rights.exchange[player])
-        {
-            for (at, (good, rate)) in EXCHANGED.into_iter().enumerate() {
-                let missing = (cost[good] - self.players[player].goods[good].max(0)).max(0);
-                bill.goods[good] -= missing;
-                bill.goods[COINS] += exchange_price(rate, missing);
-                bill.missing[at] = missing;
-            }
+        for (at, (good, rate)) in EXCHANGED.into_iter().enumerate() {
+            let missing = (cost[good] - self.players[player].goods[good].max(0)).max(0);
+            bill.goods[good] -= missing;
+            bill.goods[COINS] += exchange_price(rate, missing);
+            bill.missing[at] = missing;
         }
-        self.can_pay(player, &bill.goods).then_some(bill)
+        bill
+    }
+
+    /// What a player would pay from his store if the exchange helped him.
+    pub(crate) fn price_by_exchange(&self, player: usize, cost: &Goods) -> Goods {
+        self.exchanged(player, cost).goods
     }
 
     /// Pays for what was just begun: the ids of its equal parts, and what one of them costs.
@@ -357,7 +374,7 @@ impl Sim {
 
     // ---- Staple ----
 
-    fn staple(&self, landing: i32) -> Staple {
+    pub(crate) fn staple(&self, landing: i32) -> Staple {
         let staples = self.trade_rights().map(|rights| &rights.staples);
         let found = staples.and_then(|staples| staples.iter().find(|s| s.landing == landing));
         found.copied().unwrap_or(Staple::new(landing))

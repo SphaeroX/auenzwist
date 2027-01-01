@@ -39,6 +39,8 @@ pub struct View {
     pub for_answer: Vec<Kind>,
     /// There is something to study and no scriptorium for it, see `scholar.rs`.
     pub wants_desk: bool,
+    /// It has the staple and no landing for it, see `practice.rs`.
+    pub wants_landing: bool,
 }
 
 /// The smallest stage comes first.
@@ -216,6 +218,7 @@ pub fn needs(view: &View, data: &OpponentData) -> Vec<Need> {
         Kind::IronMine,
         Why::Iron,
     );
+    add(view.wants_landing, 47, Kind::Landing, Why::Trade);
     add(
         view.wants_green && lacks(Kind::Green),
         48,

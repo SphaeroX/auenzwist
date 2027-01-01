@@ -87,15 +87,20 @@ impl Sim {
 
     /// The sides of this castle that the other house holds.
     pub(crate) fn held_sides(&self, player: usize) -> [bool; SIDES] {
+        self.holders(player).map(|squads| !squads.is_empty())
+    }
+
+    /// Who holds the sides of this castle, by their ids.
+    pub(crate) fn holders(&self, player: usize) -> [Vec<i32>; SIDES] {
         let castle = self.castle_center(player);
-        let mut held = [false; SIDES];
+        let mut held = [const { Vec::new() }; SIDES];
         for (at, squad) in self.squads.iter().enumerate() {
             if squad.owner == player || squad.flees || self.members(squad.id).len() < HOLDERS {
                 continue;
             }
             let middle = self.squad_center(at);
             if middle.within(castle, RING) {
-                held[side_of(castle, middle)] = true;
+                held[side_of(castle, middle)].push(squad.id);
             }
         }
         held

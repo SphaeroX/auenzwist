@@ -22,6 +22,7 @@ import { createCrown } from "./crown";
 import { isLate } from "./draw-order";
 import { FigureTracker } from "./figure-tracker";
 import { createGraphics } from "./graphics";
+import { restsOf } from "./grates";
 import { groundOf } from "./ground";
 import { groundPixelsFor, groundSteps } from "./ground-paint";
 import { createLand } from "./land";
@@ -421,11 +422,12 @@ export const createWorldView: CreateWorldView = async ({
 			crowd.craft = next.fieldCraft;
 			scenery.watch(next);
 			land.watch(next);
-			const { moats = [], gates } = next.strongholds ?? {};
+			const { strongholds } = next;
+			const moats = strongholds?.moats ?? [];
 			if (moatView.watch(moats, next.tick)) clearLand();
 			lines.watch(next.tick, moats);
 			wallView.watch(next.tick);
-			if (gates) wallView.setDrops(gates, at);
+			if (strongholds) wallView.setDrops(restsOf(strongholds), at);
 			if (next.bastions) {
 				wallView.setBastions(next.bastions);
 				structures.setLitKeeps(litKeeps(next.bastions.garrisons));

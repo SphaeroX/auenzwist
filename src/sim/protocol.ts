@@ -888,6 +888,8 @@ export const STRONGHOLDS = {
 	gateStride: 4,
 	damageStride: 2,
 	moatHead: 5,
+	/** Hostile gates that rest. This list is missing if there are none. */
+	hostileStride: 2,
 } as const;
 
 export interface GateDrop {
@@ -909,6 +911,8 @@ export interface Strongholds {
 	damaged: ReadonlyMap<number, Reason>;
 	/** Of both sides, by id. */
 	moats: readonly Stretch[];
+	/** Steps that fallen portcullises of the other side still rest, key = id of the piece. */
+	hostileRests?: ReadonlyMap<number, number>;
 }
 
 /**

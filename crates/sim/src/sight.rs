@@ -5,7 +5,7 @@
 //! `tests/sim/storm.rs` keep watch over that.
 
 use crate::assault::arrow_fire;
-use crate::data::{Kind, Stage, WallPart};
+use crate::data::{GateMode, Kind, Stage, WallPart};
 use crate::math::Point;
 use crate::siege::GearKind;
 use crate::sim::{Building, Sim};
@@ -23,6 +23,15 @@ pub(crate) struct SeenWall {
     pub part: WallPart,
     pub tile: usize,
     pub stage: Stage,
+}
+
+/// A gate of its own that stands.
+pub(crate) struct OwnGate {
+    pub id: i32,
+    pub center: Point,
+    pub is_shut: bool,
+    /// Somebody of the other side stands below it.
+    pub is_entered: bool,
 }
 
 /// A ram that an own squad builds or brings.
@@ -79,6 +88,30 @@ impl Sim {
                 tile: piece.tile as usize,
                 stage: piece.part.stage(piece.hp),
             })
+    }
+
+    /// Without posterns.
+    pub(crate) fn own_gates(&self, player: usize) -> impl Iterator<Item = OwnGate> {
+        let all = self.walls.pieces.iter();
+        let gates = all.filter(move |piece| {
+            let is_gate = piece.part.is_gate() && !self.is_postern(piece.id);
+            piece.owner == player && piece.is_up && is_gate
+        });
+        gates.map(move |piece| OwnGate {
+            id: piece.id,
+            center: self.walks[0].center(piece.tile as usize),
+            is_shut: piece.mode == GateMode::Shut,
+            is_entered: self.soldiers.iter().any(|man| {
+                let is_there = self.walks[0].tile_of(man.pos) == Some(piece.tile as usize);
+                man.owner != player && is_there && !self.walls.is_up(man.id)
+            }),
+        })
+    }
+
+    /// Whether somebody of the other side is so near to a place.
+    pub(crate) fn is_foe_near(&self, player: usize, place: Point, reach: i32) -> bool {
+        let mut men = self.soldiers.iter();
+        men.any(|man| man.owner != player && man.pos.within(place, reach))
     }
 
     /// Harm by towers and the castle to whoever stands at a place, in thousandths of a point of

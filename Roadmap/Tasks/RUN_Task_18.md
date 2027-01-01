@@ -45,9 +45,9 @@ Spieler prägen jede Partie durch wenige, spürbare Entscheidungen.
 - [x] 6. Krieg I: Marschordnung, Lanzenangriff und Spießwall.
 - [x] 7. Festung I: Bauhütte, Fallgatter, Wassergraben. Das Fallgatter ist gebaut, im Spiel aber noch nicht zu erforschen: Freigabe offen, siehe Notizen.
 - [ ] 8. Handel II: Soldverträge, Zollrecht, Geleitrecht, Markttag. Gebaut, aber nicht abgeschlossen: Ein bestehender Browser-Test braucht Freigabe, siehe Notizen.
-- [x] 9. Krieg II: Einschließung, Rüstmeister, Feldlager. Fertig im Arbeitsordner, aber nicht committet, solange die Freigabe aus Schritt 8 fehlt.
-- [x] 10. Festung II: Hurden, Zwinger, Vorwerk, Bergfried. Fertig im Arbeitsordner, aber nicht committet, solange die Freigabe aus Schritt 8 fehlt. Im Spiel erst zu erforschen, wenn das Fallgatter freigegeben ist.
-- [ ] 11. Computer wählt und nutzt die Wege seines Hauses und kommt mit allen fremden Stufen zurecht.
+- [x] 9. Krieg II: Einschließung, Rüstmeister, Feldlager.
+- [x] 10. Festung II: Hurden, Zwinger, Vorwerk, Bergfried. Im Spiel erst zu erforschen, wenn das Fallgatter freigegeben ist.
+- [x] 11. Computer wählt und nutzt die Wege seines Hauses und kommt mit allen fremden Stufen zurecht. "leicht" forscht noch nicht: Freigabe offen, siehe Notizen.
 - [ ] 12. Balance nach Messplan (Abschnitt 11), Werte festlegen, Screenshots vergleichen, ganze Suite, Doku, Task_19 anpassen.
 
 ## Tests
@@ -208,7 +208,7 @@ Vor der Archivierung vom Agenten auszufüllen. Schreibe so, dass ein Agent, der 
   - **Vom Agenten entschieden (Auftrag vom 2026-12-25):** Einzelheiten stehen im Bauplan, Abschnitt 5.1, und in `SCREENS.md` 23.2.
 
 - **Aus Schritt 9, Krieg II (2027-01-01):**
-  - **Nicht committet:** Schritt 8 und 9 liegen zusammen im Arbeitsordner. Der rote Test aus Schritt 8 (`research-trade.spec.ts`, Zeile 185) braucht weiter Freigabe.
+  - **Committet** zusammen mit Schritt 8 und 10 (`2b59db4`). Der rote Test aus Schritt 8 (`research-trade.spec.ts`, Zeile 185) braucht weiter Freigabe.
   - **Einstieg:** `blockade.rs`, `camp.rs`, `ui/camp.ts`, `ui/campaign.ts`, `docs/architecture.md`. Der nächste freie Teilblock im Spielstand beginnt mit -7.
   - **Vorwerk (Schritt 10):** kann Vorschau und Auftragsreihe des Lagers mitnutzen (`CampWork`, `.azs-research-orders`, `Match.placing`).
   - **Zuflucht:** Rückzug, Flucht, Heilung und Moral fragen `camp.rs`. Wer dort die Burg direkt abfragt, übergeht das Lager.
@@ -218,7 +218,7 @@ Vor der Archivierung vom Agenten auszufüllen. Schreibe so, dass ein Agent, der 
   - **Vom Agenten entschieden (Auftrag vom 2026-12-25):** Einzelheiten stehen im Bauplan, Abschnitt 5.3 und 6.3, und in `SCREENS.md` 23.2.
 
 - **Aus Schritt 10, Festung II (2027-01-01):**
-  - **Drei Freigaben offen, sonst stehen zwei Stufen weiter auf "Kommt noch":** `research-trade.spec.ts` Zeile 185 (rot: erwartet 2, erhalten 0) und Zeile 255 (Zollrecht), `research.spec.ts` Zeile 108 (Fallgatter). Danach `"portcullis"` und `"tollRight"` in `BUILT_ADVANCES` eintragen. Schritt 8, 9 und 10 liegen zusammen uncommittet im Arbeitsordner.
+  - **Drei Freigaben offen, sonst stehen zwei Stufen weiter auf "Kommt noch":** `research-trade.spec.ts` Zeile 185 (rot: erwartet 2, erhalten 0) und Zeile 255 (Zollrecht), `research.spec.ts` Zeile 108 (Fallgatter). Danach `"portcullis"` und `"tollRight"` in `BUILT_ADVANCES` eintragen.
   - **Folge im Spiel:** Zwinger, Hurden, Bergfried und Vorwerk setzen das Fallgatter voraus. Bis zur Freigabe sind sie nur in geladenen Partien zu sehen.
   - **Einstieg:** `bastions.rs`, `ui/bastions.ts`, `ui/squad-work.ts`, `world/bastions.ts`, `docs/architecture.md`. Der nächste freie Teilblock im Spielstand beginnt mit -8.
   - **Szenen für Browser-Tests** brauchen einen Computergegner (`difficulty`), sonst speichert die Seite nicht, ohne etwas zu melden.
@@ -229,6 +229,14 @@ Vor der Archivierung vom Agenten auszufüllen. Schreibe so, dass ein Agent, der 
 - **Aus der Gegenprüfung der Schritte 5 bis 10 (2027-01-01):**
   - **Behoben, je mit Test:** Laden und jede Änderung an Mauern konnten fertigen Graben neben einem Tor löschen (`research_driveways.rs`); ein abgewählter Karren machte Spielstände bis zu 0,9 s lang ungültig (`research_carts.rs`); ein Vorwerk mit einem blockierten Stück gab beim Abriss alles zurück (`research_outwork.rs`); die Tafel der umstellten Marktburg mit Besatzung ragte unter "Karte" und "Burg" (`research-bastions.spec.ts`).
   - **Ebenfalls behoben:** Ein neuer Vermerk, der gleich von Verkaufen auf Kaufen wechselt, rundet die Grenze neu (`ui-preset-turn.test.ts`). Eine selbst gewählte Grenze bleibt, das verlangt ein bestehender Test. Der Text zum Markttag verspricht keine Händler und Gäste mehr, Task_19 ergänzt sie.
-  - **Weiter offen:** die drei Freigaben aus Schritt 10. Ohne sie bleibt `research-trade.spec.ts` rot, darum kein Commit.
+  - **Weiter offen:** die drei Freigaben aus Schritt 10. Ohne sie bleibt `research-trade.spec.ts` rot.
   - **Wackelt:** `saves.spec.ts` ("goes on after the page was loaded anew") fällt manchmal um eine Münze um. Er liest die Waren sofort nach dem Anhalten, die Anzeige zieht binnen 100 ms nach. Der Spielstand stimmt. Auf `d93ceb6` 12 von 12 grün, mit Schritt 8 bis 10 rund jeder sechste Lauf rot; ob es vorher auch vorkam, ist offen.
   - **Offen, klein:** Wird ein Vorwerk oder eine Hurde mit Münzen statt Stein oder Holz bezahlt und im Bau abgerissen, nennt die Rückfrage Waren, zurück kommen richtig die Münzen. Der Anteil hängt an der Id des Baus, die `sim_bastions` nicht liefert.
+
+- **Aus Schritt 11, Computer (2027-01-01):**
+  - **Einstieg:** `scholar.rs` (was er erforscht), `practice.rs` (was er damit tut), `breaks_out` gegen einen Ring, `world/grates.ts`; `docs/architecture.md`, "Simulation: Forschung". Der nächste freie Teilblock im Spielstand beginnt weiter mit -8, Schritt 11 brauchte keinen.
+  - **Freigabe offen, vierte Stelle:** Die Spalte "leicht" im Bauplan widerspricht `the_easy_one_studies_nothing_and_builds_no_desk` (`research_opponent.rs`). Test unverändert, "leicht" forscht nicht.
+  - **Für die Balance (Schritt 12):** Auf "mittel" gewinnt mit Forschung Garbenau nur 33 und Binsenfurt 69 % (je 120 Partien, Zufallsfehler 4,6 Punkte). Feldlager, Markttag und Fallgatter nutzt der Computer fast nie. Zahlen im Bauplan, Abschnitt 7 und 17. Startwerte ab 1810000.
+  - **Zählen statt glauben:** `uses_report` in `research_practice.rs` zeigt je Haus, welche Stufen er erreicht und nutzt. Ohne ihn wäre nicht aufgefallen, dass Binsenfurt ohne Markt nie zum Handel kam.
+  - **Zwei Computer lassen sich nicht nachrechnen:** `Sim::prove` lehnt Partien mit `rival` ab. Tests dazu brauchen einen `Builder` als Spieler.
+  - **Vom Agenten entschieden (Auftrag vom 2026-12-25):** Regeln im Bauplan, Abschnitt 7. Im Holztor des Computers fällt ein eigenes Gatter aus Pfählen und bleibt unten, bis er wieder öffnet.
