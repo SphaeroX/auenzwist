@@ -10,6 +10,7 @@ use crate::map::Terrain;
 use crate::path::passable;
 use crate::sim::Sim;
 use crate::store::stored;
+use crate::strongholds::MOAT_LINE;
 
 type Tile = (i32, i32);
 
@@ -58,8 +59,13 @@ pub struct LinePlan {
     pub locks_in: bool,
 }
 
+/// What comes back for something that was in use.
+pub(crate) fn refund_of_finished(cost: &Goods) -> Goods {
+    cost.map(|amount| amount * DEMOLISH_REFUND_PERCENT / 100)
+}
+
 impl LinePlan {
-    fn refused(reason: Reason, size: i32) -> Self {
+    pub(crate) fn refused(reason: Reason, size: i32) -> Self {
         Self {
             reason,
             size,
@@ -115,19 +121,46 @@ impl Sim {
             return LinePlan::refused(Reason::MatchOver, self.map.size);
         }
         let owner = usize::try_from(player).ok().filter(|player| *player < 2);
+        if let (Some(player), MOAT_LINE) = (owner, line) {
+            return self.plan_moat(player, from, to);
+        }
         let (Some(player), Some(line)) = (owner, LineKind::from_id(line)) else {
             return LinePlan::refused(Reason::UnknownTarget, self.map.size);
         };
-        let (from, to) = (unpack_tile(from), unpack_tile(to));
+        let ends = (unpack_tile(from), unpack_tile(to));
+        let (is_wall, cost) = (line != LineKind::Way, &line.data().cost);
+        let mut plan = self.plan_course(player, ends, is_wall, cost, |x, y| {
+            self.look_at(player, line, x, y)
+        });
+        let is_new = |&(tile, spot): &(u32, Spot)| (spot == Spot::New).then_some(tile as usize);
+        plan.locks_in = is_wall
+            && matches!(plan.reason, Reason::Ok | Reason::NotEnoughGoods)
+            && self.cuts_off(
+                player,
+                &plan.tiles.iter().filter_map(is_new).collect::<Vec<_>>(),
+            );
+        plan
+    }
+
+    /// Any line, given what an order finds on a tile and what a new one costs. A `closed` one
+    /// leaves no gap at its corners.
+    pub(crate) fn plan_course(
+        &self,
+        player: usize,
+        (from, to): (Tile, Tile),
+        is_closed: bool,
+        price: &Goods,
+        look: impl Fn(i32, i32) -> Result<Spot, Reason>,
+    ) -> LinePlan {
         if self.map.at(from.0, from.1).is_none() || self.map.at(to.0, to.1).is_none() {
             return LinePlan::refused(Reason::OutsideMap, self.map.size);
         }
 
         let mut troubles = Vec::new();
         let mut tiles = Vec::new();
-        for (x, y) in self.course(line, from, to) {
+        for (x, y) in self.course(is_closed, from, to) {
             let tile = y * self.map.size + x;
-            let mut spot = self.look_at(player, line, x, y);
+            let mut spot = look(x, y);
             if tiles.len() as i32 >= LONGEST_LINE {
                 spot = spot.and(Err(Reason::LineTooLong));
             }
@@ -135,13 +168,14 @@ impl Sim {
             tiles.push((tile.cast_unsigned(), spot.unwrap_or(Spot::Blocked)));
         }
         let new = tiles.iter().filter(|(_, spot)| *spot == Spot::New).count() as i32;
-        let cost = line.data().cost.map(|amount| amount * new);
+        let cost = price.map(|amount| amount * new);
         // The ground first, then reach and length, missing goods last.
         let reason = [
             Reason::Blocked,
             Reason::NotOnWater,
             Reason::TooSteep,
             Reason::TooFarFromCastle,
+            Reason::NeedsOwnWall,
             Reason::LineTooLong,
         ]
         .into_iter()
@@ -153,22 +187,18 @@ impl Sim {
         } else {
             Reason::NotEnoughGoods
         });
-        let is_new = |&(tile, spot): &(u32, Spot)| (spot == Spot::New).then_some(tile as usize);
-        let locks_in = line != LineKind::Way
-            && matches!(reason, Reason::Ok | Reason::NotEnoughGoods)
-            && self.cuts_off(player, &tiles.iter().filter_map(is_new).collect::<Vec<_>>());
         LinePlan {
             reason,
             size: self.map.size,
             cost,
             tiles,
-            locks_in,
+            locks_in: false,
         }
     }
 
     /// The straight line. Nobody can walk past the corner of an obstacle, so there it takes one
     /// more tile. A wall takes one at every corner, or men would slip through.
-    fn course(&self, line: LineKind, from: Tile, to: Tile) -> Vec<Tile> {
+    fn course(&self, is_closed: bool, from: Tile, to: Tile) -> Vec<Tile> {
         let straight = straight(from, to);
         let mut course = vec![from];
         for pair in straight.windows(2) {
@@ -178,7 +208,7 @@ impl Sim {
             corners.sort_unstable();
             let is_open = |&(x, y): &Tile| passable(&self.walks[0], x, y);
             let is_corner = a.0 != b.0 && a.1 != b.1;
-            if is_corner && (line != LineKind::Way || !corners.iter().all(is_open)) {
+            if is_corner && (is_closed || !corners.iter().all(is_open)) {
                 course.push(corners.into_iter().find(is_open).unwrap_or(corners[0]));
             }
             course.push(b);
@@ -194,12 +224,7 @@ impl Sim {
         y: i32,
     ) -> Result<Spot, Reason> {
         let tile = (y * self.map.size + x) as usize;
-        let is_built_on = self.buildings.iter().any(|building| {
-            let size = building.kind.data().size;
-            (building.x..building.x + size).contains(&x)
-                && (building.y..building.y + size).contains(&y)
-        });
-        if is_built_on {
+        if self.has_building_on(x, y) || self.moat_on(tile).is_some() {
             return Err(Reason::Blocked);
         }
         let is_wall = line != LineKind::Way;
@@ -232,8 +257,16 @@ impl Sim {
         Ok(Spot::New)
     }
 
+    pub(crate) fn has_building_on(&self, x: i32, y: i32) -> bool {
+        self.buildings.iter().any(|building| {
+            let size = building.kind.data().size;
+            (building.x..building.x + size).contains(&x)
+                && (building.y..building.y + size).contains(&y)
+        })
+    }
+
     /// Trodden, laid out or being laid out, by whomever.
-    fn is_paved(&self, tile: u32) -> bool {
+    pub(crate) fn is_paved(&self, tile: u32) -> bool {
         let trodden = self.trails.iter();
         let laid = self.stretches.iter().map(|stretch| &stretch.tiles);
         trodden.chain(laid).any(|tiles| tiles.contains(&tile))
@@ -288,7 +321,7 @@ impl Sim {
         let count = stretch.tiles.len() as i32;
         let cost = stretch.line.data().cost.map(|amount| amount * count);
         let refund = if is_finished {
-            cost.map(|amount| amount * DEMOLISH_REFUND_PERCENT / 100)
+            refund_of_finished(&cost)
         } else {
             self.refund_of(id, &cost)
         };

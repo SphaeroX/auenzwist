@@ -10,6 +10,7 @@ import {
 	decodeRights,
 	decodeSiege,
 	decodeSnapshot,
+	decodeStrongholds,
 	decodeTownPlan,
 	decodeTrade,
 	decodeTradeRights,
@@ -155,6 +156,9 @@ export function createSimClient(worker = startWorker()): ProvingSimClient {
 				}
 				if (data.fieldCraft) {
 					latest.fieldCraft = decodeFieldCraft(data.fieldCraft);
+				}
+				if (data.strongholds) {
+					latest.strongholds = decodeStrongholds(data.strongholds);
 				}
 				const wayField = data.wayField && decodeWayField(data.wayField);
 				if (wayField) latest.wayField = wayField;

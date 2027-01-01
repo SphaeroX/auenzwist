@@ -121,7 +121,7 @@ impl Sim {
         });
         let mut plot = self.map.footprint(x, y, size);
         near_building
-            || plot.any(|tile| self.walls.on(tile).is_some())
+            || plot.any(|tile| self.walls.on(tile).is_some() || self.moat_on(tile).is_some())
             || self.soldiers.iter().any(|soldier| {
                 let (sx, sy) = soldier.pos.tile();
                 (x..x + size).contains(&sx) && (y..y + size).contains(&sy)
@@ -268,7 +268,9 @@ impl Sim {
     }
 
     pub(crate) fn demolish(&mut self, player: usize, id: i32) -> Result<(), Reason> {
-        let line = self.demolish_line(player, id);
+        let line = self
+            .demolish_line(player, id)
+            .or_else(|| self.demolish_moat(player, id));
         if let Some(done) = line.or_else(|| self.demolish_wall(player, id)) {
             return done;
         }

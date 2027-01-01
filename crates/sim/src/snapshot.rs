@@ -19,7 +19,7 @@ impl Sim {
     /// field. Looking changes neither the state nor the work of the next step.
     pub fn way_field_words(&self, squad: i32) -> Vec<i32> {
         let key = self.squad(squad).and_then(|squad| self.way_key(squad));
-        let side = self.side_of(self.squad(squad).map_or(0, |squad| squad.owner));
+        let side = self.squad_index(squad).map_or(0, |at| self.side_for(at));
         let Some(field) = key.and_then(|key| self.fields[side].peek(key)) else {
             return Vec::new();
         };

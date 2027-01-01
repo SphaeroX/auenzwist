@@ -12,6 +12,7 @@ use crate::sim::{Building, Sim, Task};
 use crate::snapshot::write_kind;
 use crate::steward::REST;
 use crate::store::{Damaged, Reader, Stored, stored};
+use crate::strongholds::Strongholds;
 use crate::trade_rights::TradeRights;
 
 ids!(Way {
@@ -251,6 +252,8 @@ pub struct Research {
     pub trade: TradeRights,
     /// Behind the trade, with a mark of its own as well.
     pub craft: FieldCraft,
+    /// Behind the art of war, with a mark of its own.
+    pub strongholds: Strongholds,
 }
 
 const BLOCK: i32 = -1;
@@ -262,6 +265,7 @@ impl Stored for Research {
             self.houses.write(out);
             self.trade.write_block(out);
             self.craft.write_block(out);
+            self.strongholds.write_block(out);
             if self.desk_rests != [0; 2] {
                 self.desk_rests.write(out);
             }
@@ -278,6 +282,7 @@ impl Stored for Research {
         let houses = Stored::read(input)?;
         let trade = TradeRights::read_block(input)?;
         let craft = FieldCraft::read_block(input)?;
+        let strongholds = Strongholds::read_block(input)?;
         let desk_rests = if input.is_empty() {
             None
         } else {
@@ -288,6 +293,7 @@ impl Stored for Research {
             desk_rests: desk_rests.unwrap_or_default(),
             trade,
             craft,
+            strongholds,
         };
         // Neither the beginning nor a computer that does not rest has two ways to be written.
         let is_beginning = research == Self::default() || desk_rests == Some([0; 2]);
@@ -483,6 +489,7 @@ impl Sim {
                     && rests.all(is_rest_sound)
                     && self.are_trade_rights_sound(&research.trade)
                     && self.is_field_craft_sound(&research.craft)
+                    && self.are_strongholds_sound(&research.strongholds)
                     && self.buildings.iter().all(is_allowed)
             }
             None => {

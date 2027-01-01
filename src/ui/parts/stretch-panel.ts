@@ -11,12 +11,13 @@ import { bar } from "./bar";
 import { demolishButton } from "./building-panel";
 import { closeButton, icon, nameField, prioritySwitch } from "./common";
 
-/** A chosen piece of a way. Board: `DeskWaySelected`. */
+/** A chosen piece of a way or of a moat. Board: `DeskWaySelected`. */
 export function stretchPanel(match: Match, stretch: Stretch): VNode {
 	const { line, tiles } = stretch;
 	const name = t(`line.${line}.name`);
 	const left = match.secondsLeft(stretch);
-	const state = match.isCut(stretch) ? "cut" : left > 0 ? "waits" : "does";
+	const isCut = line === "way" && match.isCut(stretch);
+	const state = left > 0 ? "waits" : "does";
 	return h(
 		"div",
 		{ class: "azs-game-stack" },
@@ -29,7 +30,11 @@ export function stretchPanel(match: Match, stretch: Stretch): VNode {
 				className: "azs-line-bild",
 				lines: [
 					h("span", { class: "title-sm" }, name),
-					h("span", { class: "body azs-dim" }, t(`line.${line}.${state}`)),
+					h(
+						"span",
+						{ class: "body azs-dim" },
+						t(isCut ? "line.way.cut" : `line.${line}.${state}`),
+					),
 				],
 				onExplain: (x, y) => match.explainLine(line, x, y),
 			}),

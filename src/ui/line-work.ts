@@ -7,7 +7,7 @@ import { t } from "../i18n";
 import {
 	type GameMap,
 	type Goods,
-	type LineKind,
+	type LaidLine,
 	type LinePlan,
 	METERS_PER_TILE,
 	type PlayerState,
@@ -24,7 +24,7 @@ import { goodsBlock } from "./rules";
 type End = 0 | 1;
 
 /** Lines that have a tile in the build bar. */
-export type ShownLine = LineKind;
+export type ShownLine = LaidLine;
 
 /** Tiles from one end of a new piece to the other: with both ends it is 20 m long. */
 const FIRST_STEPS = 4;

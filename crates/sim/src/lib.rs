@@ -44,6 +44,7 @@ mod snapshot;
 pub mod steward;
 mod store;
 mod storm;
+pub mod strongholds;
 mod town;
 pub mod trade;
 pub mod trade_rights;

@@ -20,6 +20,7 @@ use crate::rights::Rights;
 use crate::rng::Rng;
 use crate::save;
 use crate::store::{Damaged, Reader, Stored, stored, stored_choice};
+use crate::strongholds::MOAT_WALK;
 use crate::trade::Trade;
 use crate::trails;
 use crate::truce::Mail;
@@ -472,9 +473,10 @@ pub struct Sim {
     pub trails: Vec<Vec<u32>>,
     /// Another number whenever a stretch was added or removed.
     pub(crate) lines_revision: u32,
-    /// The land as each side sees it. Without walls only the first one is kept up to date.
-    pub(crate) walks: [Walk; 2],
-    pub(crate) fields: [Fields; 2],
+    /// The land as each side sees it. Without walls only the first one is kept up to date. With
+    /// a moat two more follow, see `strongholds.rs`.
+    pub(crate) walks: Vec<Walk>,
+    pub(crate) fields: Vec<Fields>,
     /// Whose view counts at the moment, see `look`. Not part of the state.
     pub(crate) side: usize,
     pub walls: Walls,
@@ -610,8 +612,8 @@ impl Sim {
             log: Vec::new(),
             trails,
             lines_revision: 0,
-            fields: [Fields::new(&walk), Fields::new(&walk)],
-            walks: [walk.clone(), walk],
+            fields: vec![Fields::new(&walk), Fields::new(&walk)],
+            walks: vec![walk.clone(), walk],
             side: 0,
             walls: Walls::default(),
             output: Vec::new(),
@@ -646,6 +648,7 @@ impl Sim {
         self.step_walls();
         self.step_siege();
         self.step_lines();
+        self.step_strongholds();
         // Always one after the other in the order of the players.
         if let Some(mut rival) = self.rival.take() {
             rival.think(self);
@@ -657,6 +660,7 @@ impl Sim {
         }
         self.step_economy();
         self.step_research();
+        self.step_masons();
         self.step_trade();
         self.step_training();
         self.step_refill();
@@ -733,6 +737,8 @@ impl Sim {
             command::PRESET => self.order_preset(player, [a, b, c, d]),
             command::STAPLE => self.order_staple(player, a, b, c),
             command::EXCHANGE => self.order_exchange(player, a),
+            command::DROP_GATE => self.drop_gate(player, a),
+            command::BUILD_MOAT => self.build_moat(player, a, b),
             command::SURRENDER => {
                 self.winner = Some(1 - player);
                 Ok(())
@@ -886,6 +892,7 @@ impl Sim {
 
     /// Ways have changed: buildings or lines were added, finished or removed.
     pub(crate) fn ways_changed(&mut self) {
+        self.tidy_strongholds();
         let mut walk = self.map.walk();
         let trodden = self.trails.iter().map(|trail| (LineKind::Way, trail));
         let laid = self.stretches.iter().filter(|s| s.is_finished(self.tick));
@@ -895,6 +902,11 @@ impl Sim {
                 if !self.map.terrain[tile as usize].is_wet() {
                     walk[tile as usize] = line.data().walk_cost;
                 }
+            }
+        }
+        for moat in self.moats().iter().filter(|m| m.is_finished(self.tick)) {
+            for &tile in &moat.tiles {
+                walk[tile as usize] = MOAT_WALK;
             }
         }
         for building in &self.buildings {

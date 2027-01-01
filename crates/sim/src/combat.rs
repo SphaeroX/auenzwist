@@ -91,6 +91,7 @@ impl Sim {
         meant: Option<Point>,
     ) -> Result<(), Reason> {
         let at = self.own_squad(player, id)?;
+        self.look_as(at);
         let is_outside = |point: Point| self.walk().tile_of(point).is_none();
         if is_outside(to) || meant.is_some_and(is_outside) {
             return Err(Reason::OutsideMap);
@@ -109,6 +110,9 @@ impl Sim {
             self.walk_away(id);
             self.give_order(at, Order::Move, None, target);
             return Ok(());
+        }
+        if self.is_beyond_water(at, meant.unwrap_or(to)) {
+            return Err(Reason::MoatStopsGear);
         }
         if meant.is_some_and(|meant| self.free_target(at, meant).is_none()) {
             return Err(Reason::Unreachable);
@@ -451,7 +455,7 @@ impl Sim {
             } else {
                 count - 1 - turn
             };
-            self.look(self.squads[at].owner);
+            self.look_as(at);
             if (self.tick + self.squads[at].id) % 5 == 0 || self.foe_is_gone(at) {
                 self.choose_foe(at, &centers);
             }

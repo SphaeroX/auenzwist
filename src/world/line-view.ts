@@ -7,8 +7,9 @@ import type { ShadowGenerator } from "@babylonjs/core/Lights/Shadows/shadowGener
 import type { StandardMaterial } from "@babylonjs/core/Materials/standardMaterial";
 import type { Scene } from "@babylonjs/core/scene";
 import {
-	type LineKind,
+	type LaidLine,
 	METERS_PER_TILE,
+	type Stretch,
 	type Tile,
 	type Ways,
 } from "../sim/protocol";
@@ -33,7 +34,12 @@ const SIGN = 54;
 /** From the ground to the middle of the sign. */
 const SIGN_UP = 39;
 /** What is planned stands so high, in metres: the sign floats above it. */
-const HEIGHTS: Record<LineKind, number> = { way: 0, palisade: 3, wall: 6.4 };
+const HEIGHTS: Record<LaidLine, number> = {
+	way: 0,
+	palisade: 3,
+	wall: 6.4,
+	moat: 0,
+};
 const WHITE: Tone = [1, 1, 1];
 const WOAD: Tone = [0.153, 0.286, 0.427];
 const MADDER: Tone = [0.557, 0.165, 0.137];
@@ -58,8 +64,8 @@ export interface LineView {
 	selected: number | null;
 	hovered: number | null;
 	setWays(ways: Ways): void;
-	/** Tick of the last snapshot: lays the earth and shows what is finished. */
-	watch(tick: number): void;
+	/** Moats and tick of the last snapshot: lays the earth and shows what is finished. */
+	watch(tick: number, moats?: readonly Stretch[]): void;
 	update(input: LineInput): void;
 }
 
@@ -79,13 +85,14 @@ export function createLineView(
 	const pegs = make("peg", pegModel());
 	const cords = make("cord", cordModel());
 	let ways: Ways["stretches"] = [];
+	let moats: readonly Stretch[] = [];
 	let shown: Shown[] = [];
 	let tick = 0;
 
 	const settle = (): void => {
 		const before = new Map(shown.map((way) => [way.id, way]));
 		const changed: Tile[] = [];
-		shown = ways.map((stretch) => {
+		shown = [...ways, ...moats].map((stretch) => {
 			const old = before.get(stretch.id);
 			before.delete(stretch.id);
 			const laid = laidTiles(stretch, tick);
@@ -267,8 +274,9 @@ export function createLineView(
 			ways = stretches;
 			settle();
 		},
-		watch(next) {
+		watch(next, dug = []) {
 			tick = next;
+			moats = dug;
 			settle();
 		},
 		update(input) {
@@ -278,7 +286,7 @@ export function createLineView(
 			const ruts = 0.9 * smoothstep(RUTS_TO, RUTS_TO * 0.45, eye.distance);
 			// Too thin to be seen from far away.
 			const thick = 1 + 1.2 * smoothstep(40, 170, eye.distance);
-			for (const { id, courses, isReady } of shown) {
+			for (const { id, line, courses, isReady } of shown) {
 				for (const course of courses) {
 					if (!isInView(eye, course)) continue;
 					if (!isReady) {
@@ -289,7 +297,7 @@ export function createLineView(
 								if (next) cord(point, next, thick);
 							}
 						}
-					} else if (ruts > 0) {
+					} else if (ruts > 0 && line === "way") {
 						for (let i = 0; i < course.points.length; i++) {
 							field(sprites.ground, "ruts", course, i, WHITE, ruts);
 						}

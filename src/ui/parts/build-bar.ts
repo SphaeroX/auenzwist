@@ -60,6 +60,7 @@ const CATEGORIES: Record<
 	wall: "defence",
 	gate: "defence",
 	postern: "defence",
+	moat: "defence",
 	wallTower: "defence",
 	barracks: "defence",
 	tower: "defence",
@@ -74,12 +75,14 @@ export function buildBand(match: Match): VNode {
 	const kinds = ORDER.filter((kind) =>
 		kind === "postern"
 			? match.walls && match.siege
-			: WALL_TILES.includes(kind)
-				? match.walls
-				: kind === "scriptorium"
-					? match.research !== null
-					: match.definitions.works ||
-						!(WORKS as readonly string[]).includes(kind),
+			: kind === "moat"
+				? match.research?.knows("moat")
+				: WALL_TILES.includes(kind)
+					? match.walls
+					: kind === "scriptorium"
+						? match.research !== null
+						: match.definitions.works ||
+							!(WORKS as readonly string[]).includes(kind),
 	);
 	const isShown = (kind: Tile) =>
 		category === "all" || category === CATEGORIES[kind];
@@ -182,6 +185,7 @@ function tileOf(match: Match, kind: Tile): VNode {
 		case "way":
 		case "palisade":
 		case "wall":
+		case "moat":
 			return lineTile(match, kind);
 		case "gate":
 			return partTile(match, "gate");

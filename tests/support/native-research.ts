@@ -62,6 +62,29 @@ export function warScenesNatively(): WarScene[] {
 	return JSON.parse(printedBy("research_field", "print_scenes", "scenes"));
 }
 
+/** Mending masons, a fallen portcullis and moats at work, from `research_fortress.rs`. */
+export function fortressMatchesNatively(): ResearchMatch[] {
+	return JSON.parse(
+		printedBy("research_fortress", "print_matches", "fortress"),
+	);
+}
+
+export interface FortressScene {
+	save: number[];
+	/** Tile of the open gate in the middle of a wall along x. */
+	gate: [number, number];
+	/** So many pieces stand to each side of it. */
+	half: number;
+	/** Farthest row before the wall where a moat still belongs. */
+	gap: number;
+	size: number;
+}
+
+/** A wall with an open gate and one damaged piece, all arts of the fortress known. */
+export function fortressScenesNatively(): FortressScene[] {
+	return JSON.parse(printedBy("research_fortress", "print_scenes", "forts"));
+}
+
 export function researchSavesNatively(): ResearchSaves {
 	return JSON.parse(printedBy("research_recording", "print_saves", "saves"));
 }

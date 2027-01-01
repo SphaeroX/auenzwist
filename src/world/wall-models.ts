@@ -17,6 +17,7 @@ import {
 	ASHLAR,
 	castlePole,
 	gateBlock,
+	grille,
 	plate,
 	shieldStone,
 	slit,
@@ -49,6 +50,8 @@ export const WALL_MODELS = [
 	"gateHalf",
 	"gateOpen",
 	"gateShut",
+	"gateBare",
+	"grate",
 	"gateScars",
 	"posternShut",
 	"posternOpen",
@@ -661,7 +664,17 @@ function leaves(
 	}
 }
 
-function gate(b: ModelBuilder, isFine: boolean, state: Leaves): void {
+/** Lower edge of the grate, in metres. */
+const GRATE: Record<Leaves, number> = { half: 2.35, open: 2.75, shut: 0.3 };
+/** So far the grate falls. */
+export const GRATE_FALL = GRATE.open - GRATE.shut;
+
+function gate(
+	b: ModelBuilder,
+	isFine: boolean,
+	state: Leaves,
+	hasGrate = true,
+): void {
 	const { width, depth, radius, spring } = GATE;
 	const z = depth / 2;
 	const y = WALL.walk;
@@ -671,7 +684,7 @@ function gate(b: ModelBuilder, isFine: boolean, state: Leaves): void {
 		depth,
 		radius,
 		spring,
-		grate: state === "shut" ? 0.3 : state === "half" ? 2.35 : 2.75,
+		grate: hasGrate ? GRATE[state] : null,
 	});
 	leaves(
 		b,
@@ -1093,6 +1106,8 @@ const BUILDERS: Record<
 	gateHalf: (b, isFine) => gate(b, isFine, "half"),
 	gateOpen: (b, isFine) => gate(b, isFine, "open"),
 	gateShut: (b, isFine) => gate(b, isFine, "shut"),
+	gateBare: (b, isFine) => gate(b, isFine, "open", false),
+	grate: (b) => grille(b, { ...GATE, height: WALL.walk, grate: GRATE.shut }),
 	gateScars,
 	posternShut: (b, isFine) => postern(b, isFine, false),
 	posternOpen: (b, isFine) => postern(b, isFine, true),

@@ -190,7 +190,7 @@ impl Piece {
             }
     }
 
-    fn is_damaged(&self) -> bool {
+    pub(crate) fn is_damaged(&self) -> bool {
         self.is_up && self.hp < self.part.data().hp
     }
 }
@@ -406,6 +406,7 @@ impl Sim {
             self.side = 0;
             self.fields[0].ways_changed(&base);
             self.walks[0] = base;
+            self.show_moats();
             return;
         }
         let mut bare = base;
@@ -439,6 +440,7 @@ impl Sim {
             self.fields[side].ways_changed(&walk);
             self.walks[side] = walk;
         }
+        self.show_moats();
         self.let_men_down();
     }
 
@@ -1122,15 +1124,19 @@ impl Sim {
     /// A free piece of an own wall near a point for a whole squad.
     pub(crate) fn place_on_top(&self, at: usize, tile: usize) -> Result<Point, Reason> {
         let squad = &self.squads[at];
-        let walk = self.view(squad.owner);
+        let side = self.side_for(at);
+        let (walk, ground) = (&self.walks[side], &self.fields[side].ground);
         if squad.kind.data().spacing > 100 {
             return Err(Reason::RidersStayBelow);
         }
         let from = walk.tile_of(squad.anchor).ok_or(Reason::Unreachable)?;
-        let ground = self.ground_of(squad.owner);
         let isle = ground.isle(ground.place(0, tile));
         if !ground.isles_from(ground.place(0, from)).contains(&isle) {
-            return Err(Reason::Unreachable);
+            return Err(if self.is_beyond_water(at, walk.center(tile)) {
+                Reason::MoatStopsGear
+            } else {
+                Reason::Unreachable
+            });
         }
         self.walls.forget_places();
         let taken: Vec<usize> = self
@@ -1555,10 +1561,8 @@ impl Sim {
             return;
         };
         let piece = &self.walls.pieces[at];
-        let (owner, whole) = (piece.owner, piece.part.data().hp);
+        let owner = piece.owner;
         let good = if piece.part.is_stone() { STONE } else { WOOD };
-        let mended = (piece.hp + MEND).min(whole);
-        let units = |hp: i32| (whole - hp + MEND_PER_GOOD - 1) / MEND_PER_GOOD;
         if self.players[owner].goods[good] < 1 {
             if self.tick - self.walls.told[owner] >= ALERT_TICKS {
                 self.walls.told[owner] = self.tick;
@@ -1567,6 +1571,19 @@ impl Sim {
             }
             return;
         }
+        self.mend_by(id, MEND);
+    }
+
+    /// Gives a damaged piece hit points and takes the material for them, which is there.
+    pub(crate) fn mend_by(&mut self, id: i32, points: i32) {
+        let Some(at) = self.walls.at(id) else {
+            return;
+        };
+        let piece = &self.walls.pieces[at];
+        let (owner, whole) = (piece.owner, piece.part.data().hp);
+        let good = if piece.part.is_stone() { STONE } else { WOOD };
+        let mended = (piece.hp + points).min(whole);
+        let units = |hp: i32| (whole - hp + MEND_PER_GOOD - 1) / MEND_PER_GOOD;
         let mut price = [0; 5];
         price[good] = units(piece.hp) - units(mended);
         let before = piece.part.stage(piece.hp);

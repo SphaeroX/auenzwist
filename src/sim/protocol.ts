@@ -366,6 +366,13 @@ export const RESEARCH_REASONS = [
 	/** The alternative is known or being studied. */
 	"excluded",
 	"alreadyKnown",
+	/** The portcullis is still being raised. */
+	"notReady",
+	/** The masons rest. */
+	"enemyNear",
+	"needsOwnWall",
+	/** Ladders and rams do not get across water. */
+	"moatStopsGear",
 ] as const;
 /** Everything an order can be answered with. Index = id. */
 export const EVERY_REASON = [...EVERY_ANSWER, ...RESEARCH_REASONS] as const;
@@ -455,12 +462,19 @@ export const COMMANDS = {
 	staple: 37,
 	/** a 0 or 1: missing wood and stone of a building site are paid with coins */
 	exchange: 39,
+	/** a an own gate. Falls at once, whoever stands below it. */
+	dropGate: 42,
+	/** a and b the ends of a moat as `tileOperand` */
+	buildMoat: 43,
 } as const;
 export type CommandKind = keyof typeof COMMANDS;
 
 /** What is laid out in a line. Index = id. */
 export const LINES = ["way", "palisade", "wall"] as const;
 export type LineKind = (typeof LINES)[number];
+/** The same with those that need research. Index = id for `planLine`. */
+export const EVERY_LINE = [...LINES, "moat"] as const;
+export type LaidLine = (typeof EVERY_LINE)[number];
 
 /** What stands on a tile of a wall. Index = id. The last three are built into a wall. */
 export const WALL_PARTS = [
@@ -814,6 +828,45 @@ export const FIELD_CRAFT_STATES = [
 
 /** Way of riders before their charge breaks through: `RUN_UP` in `field_craft.rs`. */
 export const RUN_UP_TILES = 4;
+
+/**
+ * `sim_strongholds`. Behind the head come the number of own gates with a portcullis and
+ * `gateStride` words for each, the number of damaged own pieces that masons look after and
+ * `damageStride` words for each, the number of moats, each as `moatHead` words and its tiles.
+ */
+export const STRONGHOLDS = {
+	gateRest: 0,
+	/** Wood for a tile of a moat. */
+	moatWood: 1,
+	moatTicks: 2,
+	/** Tiles per side of the land. */
+	size: 3,
+	lists: 4,
+	gateStride: 4,
+	damageStride: 2,
+	moatHead: 5,
+} as const;
+
+export interface GateDrop {
+	/** Steps until it can fall again. */
+	rest: number;
+	/** What the order would be answered with now. */
+	answer: Reason;
+	/** Enemies who stood below it when it fell last. Only while it rests. */
+	thrown: number;
+}
+
+export interface Strongholds {
+	gateRestTicks: number;
+	/** For each tile. */
+	moatPrice: Goods;
+	/** Own gates, key = id of the piece. */
+	gates: ReadonlyMap<number, GateDrop>;
+	/** Own damaged pieces and why the masons rest there, `ok` if they work. */
+	damaged: ReadonlyMap<number, Reason>;
+	/** Of both sides, by id. */
+	moats: readonly Stretch[];
+}
 
 export interface FieldCraft {
 	state: (typeof FIELD_CRAFT_STATES)[number];
@@ -2018,6 +2071,8 @@ export interface Snapshot {
 	tradeRights?: TradeRights;
 	/** As `research`. Key = id of the squad. */
 	fieldCraft?: ReadonlyMap<number, FieldCraft>;
+	/** As `research`. */
+	strongholds?: Strongholds;
 	/** Only after `watchWay`. */
 	wayField?: WayField;
 	/** Pieces of iron that each player bought at the market. From the real simulation always. */
@@ -2133,7 +2188,7 @@ export interface Stretch {
 	id: number;
 	owner: number;
 	/** Walls are laid out in lines as well, but stand in `Walls` piece by piece. */
-	line: "way";
+	line: "way" | "moat";
 	begunTick: number;
 	buildTicks: number;
 	tiles: readonly Tile[];
@@ -2197,7 +2252,7 @@ export type ToWorker =
 			rotation: number;
 	  }
 	/** Answer: `planned`. */
-	| { type: "planLine"; request: number; line: LineKind; from: Tile; to: Tile }
+	| { type: "planLine"; request: number; line: LaidLine; from: Tile; to: Tile }
 	/** Answer: `answer`. */
 	| { type: "planPart"; request: number; part: "gate" | "tower"; at: Tile }
 	/** Answer: `answer`, what the order would be answered with. */
@@ -2262,6 +2317,8 @@ export type FromWorker =
 			tradeRights?: Int32Array;
 			/** Layout: FIELD_CRAFT. As `research`. */
 			fieldCraft?: Int32Array;
+			/** Layout: STRONGHOLDS. As `research`. */
+			strongholds?: Int32Array;
 			/** Layout: WAY_FIELD. Only after `watchWay`. */
 			wayField?: Int32Array;
 			/** Index = player. */
@@ -2336,7 +2393,7 @@ export interface LandSimClient extends SavingSimClient {
 
 export interface WaySimClient extends LandSimClient {
 	/** What `buildLine` would do. Changes nothing. */
-	planLine(line: LineKind, from: Tile, to: Tile): Promise<LinePlan>;
+	planLine(line: LaidLine, from: Tile, to: Tile): Promise<LinePlan>;
 	/** Tells the present ways at once if a match has begun, then every change. */
 	onWays(listener: (ways: Ways) => void): () => void;
 	/** For finding mistakes: snapshots tell the field of this squad until it is `null`. */

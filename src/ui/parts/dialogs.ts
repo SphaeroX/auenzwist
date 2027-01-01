@@ -2,7 +2,7 @@ import { t } from "../../i18n";
 import type { KeyBindings } from "../../input/bindings";
 import { escapeSign } from "../../input/key-names";
 import type { KeyId } from "../../input/keys";
-import { GOODS, type Goods, type Ways } from "../../sim/protocol";
+import { GOODS, type Goods } from "../../sim/protocol";
 import type { Match } from "../match";
 import { goodsInWords, refundOf } from "../rules";
 import { KeySettings } from "../settings";
@@ -78,7 +78,9 @@ function demolition(match: Match, id: number): VNode | null {
 		paidWith = [id];
 	} else if (stretch) {
 		const isFinished = match.secondsLeft(stretch) === 0;
-		const cost = { ...(match.ways as Ways).pricePerTile };
+		const price = match.linePrice(stretch.line);
+		if (!price) return null;
+		const cost = { ...price };
 		for (const good of GOODS) cost[good] *= stretch.tiles.length;
 		name = t(`line.${stretch.line}.name`);
 		text = isFinished
@@ -102,7 +104,10 @@ function demolition(match: Match, id: number): VNode | null {
 		text: goods ? `${text} ${t("demolish.back", { goods })}` : text,
 		confirm: t("demolish.confirm", { name }),
 		keep: t("demolish.keep", { name }),
-		className: "azs-line-ask",
+		className:
+			stretch?.line === "moat"
+				? "azs-line-ask azs-line-ask--wide"
+				: "azs-line-ask",
 		onConfirm: () => match.demolish(),
 		onKeep: () => match.act("cancel"),
 	});

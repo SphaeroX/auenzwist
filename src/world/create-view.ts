@@ -27,6 +27,7 @@ import { createLand } from "./land";
 import { createLighting } from "./lighting";
 import { createLineView } from "./line-view";
 import { createMarks } from "./marks";
+import { createMoatView } from "./moat-view";
 import { pickAt, pickSquadsIn } from "./picking";
 import {
 	FrameClock,
@@ -239,6 +240,12 @@ export const createWorldView: CreateWorldView = async ({
 		settings(),
 		houses,
 	);
+	const moatView = createMoatView(scene, ground, surfaces, matt, settings());
+	/** Nothing grows on walls and in moats. */
+	const clearLand = (): void => {
+		const { pieces = [], rubble = [] } = walls ?? {};
+		land.setWalls([...pieces, ...rubble, ...moatView.tiles]);
+	};
 	let walls: Walls | null = null;
 	let siege: Siege | null = null;
 	await breathe();
@@ -330,6 +337,7 @@ export const createWorldView: CreateWorldView = async ({
 		wayField.update(eye, rig.pose(), snapshot?.wayField, sprites.ground);
 		// Lines lie below all other signs.
 		lines.update({ eye, viewHeight, sprites });
+		moatView.update(eye, seconds, lessMotion.matches);
 		wallView.update({
 			eye,
 			now,
@@ -398,8 +406,11 @@ export const createWorldView: CreateWorldView = async ({
 			crowd.craft = next.fieldCraft;
 			scenery.watch(next);
 			land.watch(next);
-			lines.watch(next.tick);
+			const { moats = [], gates } = next.strongholds ?? {};
+			if (moatView.watch(moats, next.tick)) clearLand();
+			lines.watch(next.tick, moats);
 			wallView.watch(next.tick);
+			if (gates) wallView.setDrops(gates, at);
 			siegeView.watch(next, at);
 		},
 		render(now) {
@@ -428,7 +439,7 @@ export const createWorldView: CreateWorldView = async ({
 		setWalls(next) {
 			const isMoved = tilesOf(next) !== (walls && tilesOf(walls));
 			walls = next;
-			if (isMoved) land.setWalls([...next.pieces, ...next.rubble]);
+			if (isMoved) clearLand();
 			wallView.setWalls(next, performance.now());
 			crown.setWalls(next, homes);
 			siegeView.setWalls(next);

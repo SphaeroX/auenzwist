@@ -315,6 +315,10 @@ body,
 	padding: 24px 28px 28px;
 	gap: var(--space-3);
 }
+/* "Wassergraben behalten" and its key need more than half of the row. */
+.azs-menuw.azs-line-ask--wide {
+	width: 500px;
+}
 .azs-line-ask .body {
 	line-height: 1.4;
 }

@@ -12,6 +12,7 @@ import {
 	type Houses,
 	HUMAN,
 	METERS_PER_TILE,
+	type Strongholds,
 	type Tile,
 	type WallPart,
 	type WallPiece,
@@ -29,7 +30,13 @@ import type { SpriteName } from "./sprite-atlas";
 import type { SpriteLayers } from "./sprites";
 import { createSurfaceMaterial } from "./surface-material";
 import type { LinePreview, WallPreview } from "./view";
-import { TOWER_FLAG, WALL, type WallModelName, wallModel } from "./wall-models";
+import {
+	GRATE_FALL,
+	TOWER_FLAG,
+	WALL,
+	type WallModelName,
+	wallModel,
+} from "./wall-models";
 import {
 	builtStairs,
 	type Run,
@@ -74,6 +81,9 @@ const DROP_MS = 750;
 const DUST_MS = 6_500;
 const FALL_SIGN_MS = 20_000;
 const HIT_MS = 1_100;
+/** How long a portcullis falls, and its dust hangs. */
+const GRATE_MS = 320;
+const GRATE_DUST_MS = 1_500;
 /** A piece counts as being mended for so long after its last gain. */
 const MEND_MS = 2_500;
 const SIGN = 54;
@@ -113,6 +123,8 @@ export interface WallView {
 	/** Ids of gates that are posterns. */
 	setPosterns(ids: ReadonlySet<number>): void;
 	setWalls(walls: Walls, now: number): void;
+	/** Own gates with a portcullis: one that begins to rest has just fallen. */
+	setDrops(gates: Strongholds["gates"], now: number): void;
 	/** Tick of the last snapshot: sites grow. */
 	watch(tick: number): void;
 	update(input: WallInput): void;
@@ -197,6 +209,9 @@ export function createWallView(
 	const parts = new Map<number, { part: WallPart; owner: number }>();
 	const hits = new Map<number, number>();
 	const gains = new Map<number, number>();
+	/** When the portcullis of a gate fell, by id. */
+	const drops = new Map<number, number>();
+	let rests: Strongholds["gates"] | null = null;
 	let plans: Bit[] = [];
 	let planned: { line: LinePreview | null; part: WallPreview | null } = {
 		line: null,
@@ -740,6 +755,21 @@ export function createWallView(
 		}
 	};
 
+	/** Stone gates whose portcullis is on its way down, with the share of its time. */
+	const fallingGates = (now: number, isStill: boolean): Map<Bit, number> => {
+		const falling = new Map<Bit, number>();
+		if (isStill || drops.size === 0) return falling;
+		for (const piece of walls?.pieces ?? []) {
+			const at = drops.get(piece.id);
+			if (at === undefined || now - at >= GRATE_MS) continue;
+			const gate = bitsOf
+				.get(keyOf(piece))
+				?.find(({ model }) => /^gate(Half|Open|Shut)$/.test(model));
+			if (gate) falling.set(gate, Math.max(0, (now - at) / GRATE_MS));
+		}
+		return falling;
+	};
+
 	const view: WallView = {
 		line: null,
 		part: null,
@@ -779,6 +809,13 @@ export function createWallView(
 			}
 			settle();
 		},
+		setDrops(gates, now) {
+			for (const [id, { rest }] of gates) {
+				// After loading it rests already.
+				if (rests && rest > (rests.get(id)?.rest ?? 0)) drops.set(id, now);
+			}
+			rests = gates;
+		},
 		watch(next) {
 			tick = next;
 		},
@@ -787,7 +824,15 @@ export function createWallView(
 			plan();
 			for (const batch of batches.values()) batch.list.begin();
 			const cloth = shieldOf(HUMAN, houses);
+			const falling = fallingGates(now, isStill);
 			for (const bit of bits) {
+				const share = falling.get(bit);
+				if (share !== undefined) {
+					show({ ...bit, model: "gateBare" }, input, cloth);
+					const sunk = -GRATE_FALL * (1 - share * share);
+					show({ ...bit, model: "grate" }, input, cloth, sunk);
+					continue;
+				}
 				const isOpen =
 					bit.model === "posternShut" &&
 					view.opens({
@@ -861,6 +906,12 @@ export function createWallView(
 					const age = (now - hit) / HIT_MS;
 					if (age >= 1) hits.delete(piece.id);
 					else dust(input, piece, age, 4, 0.34, 0.5);
+				}
+				const drop = drops.get(piece.id);
+				if (drop !== undefined) {
+					const age = (now - drop - GRATE_MS) / GRATE_DUST_MS;
+					if (age >= 1) drops.delete(piece.id);
+					else if (age >= 0) dust(input, piece, age, 6, 0.4, 0.55);
 				}
 				const gain = gains.get(piece.id);
 				if (gain !== undefined) {

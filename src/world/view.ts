@@ -9,7 +9,7 @@ import type {
 	GameMap,
 	GearKind,
 	Houses,
-	LineKind,
+	LaidLine,
 	Siege,
 	Snapshot,
 	StandingKind,
@@ -78,7 +78,7 @@ export interface LinePreview {
 	tiles: readonly TileSpot[];
 	isAllowed: boolean;
 	/** Without it a way. */
-	kind?: LineKind;
+	kind?: LaidLine;
 	/** It would lock somebody in, but may be built. */
 	isWarned?: boolean;
 	ends: readonly [LineEnd, LineEnd];

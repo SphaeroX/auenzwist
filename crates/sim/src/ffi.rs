@@ -52,6 +52,7 @@ struct Session {
     research: Vec<i32>,
     trade_rights: Vec<i32>,
     field_craft: Vec<i32>,
+    strongholds: Vec<i32>,
     town_plan: Vec<i32>,
     setup: Vec<i32>,
 }
@@ -466,6 +467,22 @@ pub extern "C" fn sim_field_craft() -> *const i32 {
 #[unsafe(no_mangle)]
 pub extern "C" fn sim_field_craft_len() -> u32 {
     with(|session| session.field_craft.len() as u32)
+}
+
+/// Layout: `Sim::stronghold_words`.
+#[unsafe(no_mangle)]
+pub extern "C" fn sim_strongholds() -> *const i32 {
+    with(|session| {
+        let sim = session.sim.as_ref();
+        session.strongholds = sim.map(Sim::stronghold_words).unwrap_or_default();
+        session.strongholds.as_ptr()
+    })
+}
+
+/// Length of the last state of the strongholds, 0 without research.
+#[unsafe(no_mangle)]
+pub extern "C" fn sim_strongholds_len() -> u32 {
+    with(|session| session.strongholds.len() as u32)
 }
 
 /// The houses of the running match, as they were given or loaded: `Sim::house_words`.

@@ -43,7 +43,7 @@ Spieler prägen jede Partie durch wenige, spürbare Entscheidungen.
 - [x] 4. Oberfläche: Start mit Forschung, Fenster (Z8), Taste N, Bauleiste, Einführung, "Erforschte Stufen", Modell der Schreibstube.
 - [x] 5. Handel I: Marktordnung, Wechselstube, Stapelplatz.
 - [x] 6. Krieg I: Marschordnung, Lanzenangriff und Spießwall.
-- [ ] 7. Festung I: Bauhütte, Fallgatter, Wassergraben.
+- [x] 7. Festung I: Bauhütte, Fallgatter, Wassergraben. Das Fallgatter ist gebaut, im Spiel aber noch nicht zu erforschen: Freigabe offen, siehe Notizen.
 - [ ] 8. Handel II: Soldverträge, Zollrecht, Geleitrecht, Markttag.
 - [ ] 9. Krieg II: Einschließung, Rüstmeister, Feldlager.
 - [ ] 10. Festung II: Hurden, Zwinger, Vorwerk, Bergfried.
@@ -180,9 +180,18 @@ Vor der Archivierung vom Agenten auszufüllen. Schreibe so, dass ein Agent, der 
 
 - **Aus Schritt 6, Krieg I (2027-01-01):**
   - **Einstieg:** `field_craft.rs`, `docs/architecture.md`, "Simulation: Forschung" und "Oberfläche: Forschung". Noch immer nicht hochladen: 14 Möglichkeiten stehen auf "Kommt noch".
-  - **Spielstand:** Der nächste freie Teilblock beginnt mit -4.
+  - **Spielstand:** Der nächste freie Teilblock beginnt mit -4 (seit Schritt 7 mit -5).
   - **Fallgatter (Schritt 7):** `research.spec.ts` erwartet dort "Diese Kunst ist noch nicht im Spiel." Sobald F2 in `BUILT_ADVANCES` steht, wird dieser bestehende Test rot. Vorher Freigabe einholen, ihn auf eine noch fehlende Stufe umzustellen.
   - **Trupps auflösen oder Plätze neu vergeben** (Schritt 8, 9): `forget_charges` aufrufen, sonst bleibt ein Lanzenangriff ohne Trupp stehen und `load` lehnt den Stand ab.
   - **Spießwall:** Hilft klar gegen Reiter in Linie, gegen den Keil nur, wenn die Schützen mindestens 5 Felder dahinter stehen. In Schritt 12 mit messen.
   - **Computer** nutzt die drei Stufen noch nicht (Schritt 11).
   - **Vom Agenten entschieden (Auftrag vom 2026-12-25):** Einzelheiten stehen im Bauplan, Abschnitt 5.3, unter K2, K3a und K3b. Anläufe zeigt das Spiel nur bei eigenen Trupps.
+
+- **Aus Schritt 7, Festung I (2027-01-01):**
+  - **Freigabe offen:** `tests/e2e/research.spec.ts` (Zeile 108) erwartet am Fallgatter "Diese Kunst ist noch nicht im Spiel." Ohne Freigabe blieb der Test unverändert und `portcullis` fehlt in `BUILT_ADVANCES`. Der Wassergraben setzt das Fallgatter voraus, im Spiel ist also nur die Bauhütte zu erforschen. Nach der Freigabe: den Test auf eine noch fehlende Stufe umstellen, `"portcullis"` eintragen, fertig.
+  - **Einstieg:** `strongholds.rs`, `ui/strongholds.ts`, `world/moat-view.ts`, `docs/architecture.md`. Der nächste freie Teilblock im Spielstand beginnt mit -5.
+  - **Weitere Linien (Zwinger, Schritt 10):** `LINES`, `LineKind::ALL`, `WALL_PARTS` und `ALL_REASONS` dürfen nicht wachsen, sonst ändern sich Partien ohne Forschung. Vorbild ist der Graben: eigene Nummer, `plan_course`, `EVERY_LINE`. Neue Gründe für Linien nimmt `lineReason` in `decode.ts` aus `RESEARCH_REASONS`.
+  - **Wege suchen:** Wer für Trupps oder Gerät Wege sucht, ruft vorher `look_as` oder `look_with`, sonst fahren Leitern durch das Wasser.
+  - **Computer (Schritt 11):** nutzt keine der drei Stufen. Sein Fallgatter hätte in der Welt noch keine Fallbewegung, `sim_strongholds` nennt nur eigene Tore.
+  - **Wackliger Test:** `saves-page-end.test.ts` wartet feste 40 ms und fällt in der vollen Suite unter Last gelegentlich um, auch auf dem Stand vor diesem Schritt (`17a2f32`). Mit `npx vitest run --maxWorkers=4` lief alles grün.
+  - **Vom Agenten entschieden (Auftrag vom 2026-12-25):** Einzelheiten stehen im Bauplan, Abschnitt 5.2, unter F1, F2 und F3a.

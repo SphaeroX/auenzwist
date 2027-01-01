@@ -202,6 +202,15 @@ impl Gear {
         self.kind == GearKind::Ladder && self.site == 0 && self.work >= RAISE
     }
 
+    pub(crate) fn is_ready(&self) -> bool {
+        self.site == 0 && !self.is_standing()
+    }
+
+    /// Whether a crew that stands there has it in its hands.
+    pub(crate) fn is_in_hand(&self, crew: Point) -> bool {
+        self.pos.within(crew, HANDS)
+    }
+
     fn is_untouched(&self) -> bool {
         self.site == self.kind.data().work
     }
@@ -535,22 +544,43 @@ impl Sim {
         self.ground_before(owner, piece, near)
     }
 
+    /// Ground beside a piece to which a device gets from a point without crossing water.
     fn ground_before(&self, owner: usize, piece: &Piece, near: Point) -> Option<(usize, Point)> {
+        self.places_before(owner, piece)
+            .filter(|&(_, tile, _)| self.is_dry_way(owner, near, tile))
+            .map(|(dir, _, place)| (dir, place))
+            .min_by_key(|(_, place)| place.dist2(near))
+    }
+
+    /// Why there is no such ground: the water, if there is any behind it, or another reason.
+    fn water_before(&self, owner: usize, piece: &Piece, other: Reason) -> Reason {
+        let has_moat = self.walks.len() > 2;
+        if has_moat && piece.is_up && self.places_before(owner, piece).next().is_some() {
+            Reason::MoatStopsGear
+        } else {
+            other
+        }
+    }
+
+    /// Free ground beside a piece: direction, tile and middle.
+    fn places_before(
+        &self,
+        owner: usize,
+        piece: &Piece,
+    ) -> impl Iterator<Item = (usize, usize, Point)> + '_ {
         let walk = self.view(owner);
         let (x, y) = walk.place_of(piece.tile as usize);
-        let is_taken = |place: Point| {
+        let is_taken = move |place: Point| {
             let mut gear = self.walls.craft.gear.iter();
             gear.any(|gear| gear.is_standing() && gear.pos == place)
         };
-        (0..4)
-            .filter_map(|dir| {
-                let (dx, dy) = NEIGHBOURS[dir];
-                let tile = walk.index(x + dx, y + dy)?;
-                let place = Point::tile_center(x + dx, y + dy);
-                let is_free = walk[tile] > 0 && !walk.is_crown_at(place) && !is_taken(place);
-                is_free.then_some((dir, place))
-            })
-            .min_by_key(|(_, place)| place.dist2(near))
+        (0..4).filter_map(move |dir| {
+            let (dx, dy) = NEIGHBOURS[dir];
+            let tile = walk.index(x + dx, y + dy)?;
+            let place = Point::tile_center(x + dx, y + dy);
+            let is_free = walk[tile] > 0 && !walk.is_crown_at(place) && !is_taken(place);
+            is_free.then_some((dir, tile, place))
+        })
     }
 
     /// Where something a sling can be aimed at is now.
@@ -612,6 +642,7 @@ impl Sim {
         let walk = self.view(player);
         let tile = walk.index(x, y).ok_or(Reason::OutsideMap)?;
         let place = Point::tile_center(x, y);
+        self.may_stand_dry(kind, tile)?;
         let is_own_crown = self
             .walls
             .on(tile)
@@ -677,13 +708,16 @@ impl Sim {
                     return Err(Reason::LadderNeedsStone);
                 }
                 let foot = self.foot_of(player, goal, from);
-                foot.map(|_| ()).ok_or(Reason::NoRoomForGear)
+                foot.map(|_| ())
+                    .ok_or_else(|| self.water_before(player, piece, Reason::NoRoomForGear))
             }
             GearKind::Ram => {
                 let piece = piece.filter(|piece| piece.is_up);
                 let piece = piece.ok_or(Reason::UnknownTarget)?;
                 let before = self.ground_before(player, piece, from);
-                before.map(|_| ()).ok_or(Reason::Unreachable)
+                before
+                    .map(|_| ())
+                    .ok_or_else(|| self.water_before(player, piece, Reason::Unreachable))
             }
             GearKind::Sling => {
                 let place = self.aim_at(player, goal).ok_or(Reason::UnknownTarget)?;
@@ -877,7 +911,7 @@ impl Sim {
         };
         let is_there = |place: &Point| place.within(self.squads[at].anchor, UNIT / 2);
         if let Some(place) = place.filter(|place| !is_there(place)) {
-            self.look(owner);
+            self.look_as(at);
             self.go_to(at, place);
         }
     }
@@ -1388,7 +1422,7 @@ impl Sim {
         for (id, back) in left {
             match back {
                 Some((at, place)) if !self.squads[at].anchor.within(place, HANDS / 2) => {
-                    self.look(self.squads[at].owner);
+                    self.look_as(at);
                     self.go_to(at, place);
                 }
                 Some(_) => {}
@@ -1477,7 +1511,7 @@ impl Sim {
         if gear.pos.within(center, LOOSE) {
             return;
         }
-        self.look(gear.owner);
+        self.look_with(gear);
         let goal = if path::walkable_line(self.walk(), gear.pos, center) {
             center
         } else {

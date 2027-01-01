@@ -276,6 +276,13 @@ ids!(Reason {
     /// The house has chosen the alternative.
     Excluded,
     AlreadyKnown,
+    /// It rests after it was used.
+    NotReady,
+    EnemyNear,
+    /// Only close before an own piece of a wall.
+    NeedsOwnWall,
+    /// Ladders and rams do not get across water.
+    MoatStopsGear,
 });
 
 ids!(

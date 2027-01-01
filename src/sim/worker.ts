@@ -37,6 +37,7 @@ function lists(message: FromWorker): Int32Array[] {
 				...(message.research ? [message.research] : []),
 				...(message.tradeRights ? [message.tradeRights] : []),
 				...(message.fieldCraft ? [message.fieldCraft] : []),
+				...(message.strongholds ? [message.strongholds] : []),
 				...(message.wayField ? [message.wayField] : []),
 				...(message.townPlan ? [message.townPlan] : []),
 			];

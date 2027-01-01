@@ -40,13 +40,13 @@ impl Crowd {
         (at(point.y) * self.cells + at(point.x)) as usize
     }
 
-    fn insert(&mut self, at: usize, pos: Point) {
+    pub(crate) fn insert(&mut self, at: usize, pos: Point) {
         let cell = self.cell(pos);
         self.next[at] = self.first[cell];
         self.first[cell] = at as u16;
     }
 
-    fn remove(&mut self, at: usize, pos: Point) {
+    pub(crate) fn remove(&mut self, at: usize, pos: Point) {
         let cell = self.cell(pos);
         if usize::from(self.first[cell]) == at {
             self.first[cell] = self.next[at];

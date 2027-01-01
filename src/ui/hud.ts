@@ -63,8 +63,9 @@ export function* landSteps(map: GameMap, houses: Houses): Steps<DrawnLand> {
 }
 
 function lineHint({ line, pieces }: LineWork): string {
-	return pieces > 0
-		? t(`line.${line}.begun`, { done: t("line.done") })
+	if (pieces > 0) return t(`line.${line}.begun`, { done: t("line.done") });
+	return line === "moat"
+		? `${t("line.hint")} ${t("line.moat.dry")}`
 		: t("line.hint");
 }
 

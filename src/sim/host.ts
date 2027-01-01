@@ -21,11 +21,11 @@ import {
 	COMMANDS,
 	DIFFICULTIES,
 	EVERY_BUILDING,
+	EVERY_LINE,
 	EVERY_REASON,
 	type FromWorker,
 	HUMAN,
 	type Land,
-	LINES,
 	type Reason,
 	SAVE_PROBLEMS,
 	SNAPSHOT_HEADER,
@@ -163,7 +163,7 @@ export class SimHost {
 				const { request, line, from, to } = message;
 				const data = this.state?.planLine?.(
 					HUMAN,
-					LINES.indexOf(line),
+					EVERY_LINE.indexOf(line),
 					tileOperand(from),
 					tileOperand(to),
 				);
@@ -279,6 +279,7 @@ export class SimHost {
 		const research = this.state?.research?.();
 		const tradeRights = this.state?.tradeRights?.();
 		const fieldCraft = this.state?.fieldCraft?.();
+		const strongholds = this.state?.strongholds?.();
 		const { watched } = this;
 		const wayField =
 			watched === null ? undefined : this.state?.wayField?.(watched);
@@ -301,6 +302,7 @@ export class SimHost {
 			...(research && { research }),
 			...(tradeRights && { tradeRights }),
 			...(fieldCraft && { fieldCraft }),
+			...(strongholds && { strongholds }),
 			...(wayField && { wayField }),
 			...(boughtIron && { boughtIron }),
 			...(townPlan && { townPlan }),

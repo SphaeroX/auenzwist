@@ -11,11 +11,13 @@ import {
 } from "../../sim/protocol";
 import { formatSeconds } from "../format";
 import type { Match } from "../match";
+import { masonsText, thrownText } from "../strongholds";
 import { h, type VNode } from "../vdom";
 import { isGate, isPlain, menOn } from "../walls";
 import { bar } from "./bar";
 import { demolishButton } from "./building-panel";
 import {
+	button,
 	closeButton,
 	fact,
 	icon,
@@ -54,13 +56,14 @@ export function wallPanel(match: Match, chosen: WallPiece): VNode | null {
 	const left = match.wallSecondsLeft(line);
 	const isLine = isPlain(part);
 	const { heightMeters: height } = walls.parts[part];
+	const portcullis = hasModes && left === 0 ? dropping(match, chosen) : null;
 	return h(
 		"div",
 		{ class: "azs-game-stack" },
-		hasModes && modeNote(chosen),
-		h(
-			"section",
-			{ class: "azs-game-tafel", "aria-label": name },
+		notes(match, chosen, line, hasModes),
+		tafel(
+			name,
+			portcullis,
 			nameField({
 				label: t("building.explain", { name }),
 				picture: `buildings/${WALL_PICTURES[shown]}.jpg`,
@@ -83,7 +86,7 @@ export function wallPanel(match: Match, chosen: WallPiece): VNode | null {
 						? t("wall.piecesOne")
 						: t("wall.pieces", { count: line.length }),
 				),
-			hasModes && left === 0 && modes(match, chosen),
+			hasModes && left === 0 && !portcullis && modes(match, chosen),
 			...(part === "tower" && left === 0 ? crew(match, walls, chosen) : []),
 			h(
 				"div",
@@ -99,6 +102,82 @@ export function wallPanel(match: Match, chosen: WallPiece): VNode | null {
 				closeButton(t("deselect"), () => match.act("cancel")),
 			),
 		),
+	);
+}
+
+/** With a portcullis the gate has a second row. Board: `DeskPortcullis`. */
+function tafel(
+	name: string,
+	below: VNode | null,
+	...parts: (VNode | false)[]
+): VNode {
+	return h(
+		"section",
+		{
+			class: below ? "azs-game-tafel ui-work" : "azs-game-tafel",
+			"aria-label": name,
+		},
+		...(below ? [h("div", { class: "ui-work-line" }, ...parts), below] : parts),
+	);
+}
+
+function dropping(match: Match, gate: WallPiece): VNode | null {
+	const { portcullis } = match;
+	if (!portcullis) return null;
+	const { block } = portcullis;
+	const name = t("wall.drop");
+	const text = block ?? t("wall.drop.ready");
+	return h(
+		"div",
+		{ class: "ui-work-line" },
+		modes(match, gate),
+		h(
+			"div",
+			{ class: "azs-research-act" },
+			button({
+				label: name,
+				icon: icon("game-fallgatter"),
+				blocked: block !== null,
+				onClick: () => match.dropGate(),
+				extra: { "aria-label": `${name}, ${text}` },
+			}),
+			h(
+				"span",
+				{ class: `caption ${block ? "azs-research-off" : "azs-dim"}` },
+				text,
+			),
+		),
+	);
+}
+
+/** Lines above the panel: whom the portcullis met, how the gate stands, what the masons do. */
+function notes(
+	match: Match,
+	chosen: WallPiece,
+	line: readonly WallPiece[],
+	hasModes: boolean,
+): VNode | null {
+	const { strongholds } = match.snapshot ?? {};
+	const thrown = hasModes ? thrownText(match.portcullis) : null;
+	const masons = strongholds ? masonsText(strongholds, line) : null;
+	const list = [
+		thrown && note("game-fallgatter", thrown, "good"),
+		hasModes && !thrown && modeNote(chosen),
+		masons && note("tools", masons),
+	].filter((one) => !!one);
+	return list.length > 0 ? h("div", { class: "azs-war-notes" }, ...list) : null;
+}
+
+function note(sign: string, text: string, tone?: string): VNode {
+	return h(
+		"p",
+		{
+			class: "azs-game-hint azs-war-note label",
+			role: "status",
+			"data-tone": tone,
+		},
+		icon(sign, 26),
+		h("span", {}, text),
 	);
 }
 
@@ -149,15 +228,9 @@ function construction(
 /** What the position means, and that a gate waits for people below it. */
 function modeNote({ mode, state }: WallPiece): VNode {
 	const waits = mode !== state && mode !== "open";
-	return h(
-		"div",
-		{ class: "azs-war-notes" },
-		h(
-			"p",
-			{ class: "azs-game-hint azs-war-note label", role: "status" },
-			icon(MODE_ICONS[mode], 26),
-			h("span", {}, t(waits ? "wall.mode.waits" : `wall.mode.${mode}.does`)),
-		),
+	return note(
+		MODE_ICONS[mode],
+		t(waits ? "wall.mode.waits" : `wall.mode.${mode}.does`),
 	);
 }
 

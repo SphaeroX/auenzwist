@@ -144,6 +144,7 @@ Je Eintrag: Weg, Stufe, Alternative (`Option<Advance>`), Münzen, Takte. Vorauss
 - Alle 10 s bessert ein Haus an **bis zu drei** Stücken je 40 Lebenspunkte für je 1 Holz oder Stein, über die vorhandene Rechnung von `mend_wall`. Zuerst die Stücke mit dem kleinsten Anteil, dann die kleinste Id. Mit nur einem Stück bräuchten fünf halb zerstörte Mauern rund 25 Minuten, die Stufe wäre kaum zu merken.
 - Nicht, wenn ein Feind höchstens 14 Felder vom Stück entfernt ist, danach weniger als 20 der Ware im Lager blieben oder das Stück gefallen ist. Keine Meldung bei Mangel. Freie Bewohner sind **keine** Bedingung, denn die gibt es ab Minute 15 kaum [T].
 - Pioniere sind rund viermal so schnell (1600 Punkte in 97 s [T]) und bleiben im Gefecht nötig.
+- **Gebaut, vom Agenten entschieden (Auftrag vom 2026-12-25):** Der Hinweis über der Mauertafel sagt, ob die Bauhütte an der gewählten Strecke arbeitet oder warum sie ruht (Feinde zu nahe, Vorrat zu knapp).
 - Orakel: Mauer mit 1600 fehlenden Punkten ist nach 40 Schritten (400 s) ganz und hat 40 Stein gekostet. Vier gleich beschädigte: Je Schritt steigen genau drei.
 
 **F2 Fallgatter.** *Das Tor als Falle: hereinlassen, abschneiden.*
@@ -151,6 +152,7 @@ Je Eintrag: Weg, Stufe, Alternative (`Option<Advance>`), Münzen, Takte. Vorauss
 - Das Tor steht im selben Takt auf "zu". Wer darunter steht: Eigene rücken auf das nächste freie Feld zur Burgseite, Feinde auf das nächste freie Feld nach außen (Abstand zur Burgmitte, höchstens 3 Felder). Feinde verlieren dabei 50 % ihrer vollen Lebenspunkte (`FALL_PERCENT`). Träger behalten ihre Last. Ist für jemanden kein Feld frei: `Blocked`, nichts geschieht.
 - Danach ruht es 20 s. Öffnen geht jederzeit mit dem gewöhnlichen Schalter.
 - **Burgfrieden:** Steht ein Feind darunter, gilt `needs_war`, der Befehl wird mit `Truce` abgelehnt. Ohne Feind darunter ist er erlaubt.
+- **Gebaut, vom Agenten entschieden (Auftrag vom 2026-12-25):** Ist das Tor schon zu, antwortet der Befehl `UnknownTarget`; in der Ruhezeit mit dem neuen Grund `NotReady`. Feindliche Arbeiter rücken unverletzt hinaus. Die Zahl der hinausgedrängten Feinde bleibt für die 20 s Ruhe im Stand und steht über der Tafel. Auch das Tor der Palisade schlägt sofort zu; ein sichtbares Gatter hat nur das Steintor.
 - **Falle:** In der Probe standen eigene Leute nach dem Schließen auf der Krone [T]. Erst versetzen, dann schließen.
 - Orakel: 36 Spießknechte ziehen durch ein offenes Tor, drei stehen darunter. Zu im selben Takt, die drei stehen draußen mit 30 von 60 Punkten, keiner ist auf der Krone. Heute dauert es 4,2 s und alle 36 sind drin [T].
 
@@ -158,7 +160,8 @@ Je Eintrag: Weg, Stufe, Alternative (`Option<Advance>`), Münzen, Takte. Vorauss
 - Linie bis 24 Felder, 4 Holz und 2 s je Feld. Höchstens 2 Felder vor einem eigenen Mauerstück jeder Art. Nicht auf Wegen, Wasser, Marktplätzen, bebautem Boden und nicht auf den drei Feldern vor einem Tor oder Burgtor.
 - Fußvolk und Reiter kommen hinüber, Laufkosten 22 (Trümmer 20, Krone 14, Tor 10; `BUCKETS` = 64 ließe bis etwa 38 zu [P]). Schirme dürfen hinüber.
 - **Leiter und Ramme:** Grabenfelder sind für sie weder Bauplatz noch Standplatz noch Weg. Neuer Grund `MoatStopsGear`. Da Gerät 3 Felder Abstand zu feindlichen Mauern hält (`WALL_GAP` [P]), lässt es sich auch nicht dahinter bauen. Gerät im Bau auf einem neuen Graben: Das Feld bleibt frei.
-- Abriss über `DEMOLISH` füllt ihn wieder.
+- Abriss über `DEMOLISH` füllt ihn wieder, die Hälfte des Holzes kommt zurück.
+- **Gebaut, vom Agenten entschieden (Auftrag vom 2026-12-25):** Trocken bleiben die drei Felder auf beiden Seiten eines Tors, beim Planen auch vor Toren im Bau; dort und auf Wegen läuft die Linie weiter und kostet nichts. Wird später ein Tor, ein Gebäude oder eine Mauer auf einen fertigen Graben gesetzt, weicht das Wasser dort. `TooFarFromCastle` gilt nicht, die Nähe zur Mauer genügt. Auch Schleuder und Schutzdach lassen sich nicht im Wasser bauen (`NoRoomForGear`). Wer ein Gerät erst holt, darf noch durch das Wasser, mit ihm nicht mehr.
 - Orakel: Geschlossener Mauerring mit Graben: Leiter und Ramme werden abgelehnt, ein Spießtrupp kommt an den Mauerfuß. Nur Laufkosten ohne Verbot halten kein Gerät auf [T]. Burg und Märkte bleiben für beide erreichbar.
 - Nur geschlossene Ringe prüfen, um offene Reihen fährt das Gerät herum [T].
 
@@ -382,8 +385,8 @@ Bei 1280 x 720 sind noch 12,8 px frei, eine Zeile braucht 28 [T]. In Partien mit
 | Zwei Flöße | zweites mit einer Floßlänge Abstand gezeichnet, Simulation bleibt gleich |
 | Stapel, Markttag | Kisten und Ballen am Steg; Tücher und Stände am Markt |
 | Bauhütte | vorhandenes Gerüst, es erscheint bei steigenden Punkten schon |
-| Fallgatter | vorhandenes Gatter, schnelle Fallbewegung und Staub |
-| Graben | flaches Wasserband wie eine Linie, Gelände bleibt; Schilf am Rand |
+| Fallgatter | vorhandenes Gatter, schnelle Fallbewegung (0,3 s) und Staub, nur am eigenen Tor; ein fremdes springt auf "zu" |
+| Graben | flaches Wasserband zwischen niedrigen Erdrändern, Gelände bleibt; Schilf am Rand; im Bau Pflöcke, Schnur und Erde wie beim Weg |
 | Zwingermauer, Hurden | aus Bausteinen in `wall-models.ts` (`course`, `battlement`; `railing`) |
 | Bergfried | Fahne und Licht oben, Burg mit 0 Punkten beschädigt mit stehendem Turm |
 | Vorwerk | Krone über 2 x 2 gibt es (`floor`), dazu Turmecken und Fahne |

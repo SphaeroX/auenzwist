@@ -18,12 +18,15 @@ import { goodsBlock, goodsInWords } from "./rules";
 
 /**
  * Advances that do something in the match. The others can be read but not begun: nobody shall
- * pay for what has no effect. Goes away with the last step of Task_18.
+ * pay for what has no effect. Goes away with the last step of Task_18. `portcullis` works as well,
+ * but a committed test still expects it to be missing: `Roadmap/Tasks/RUN_Task_18.md`, notes.
  */
 export const BUILT_ADVANCES: readonly Advance[] = [
 	"marketOrder",
 	"staple",
 	"exchange",
+	"masonsLodge",
+	"moat",
 	"smithcraft",
 	"marchOrder",
 	"lanceCharge",

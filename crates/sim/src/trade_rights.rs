@@ -324,6 +324,9 @@ impl Sim {
             let cost = stretch.line.data().cost.map(|amount| amount * count);
             return is_open.then_some(cost);
         }
+        if let Some(moat) = self.moats().iter().find(|moat| moat.id == id) {
+            return (!moat.is_finished(self.tick)).then(|| moat.cost());
+        }
         let &Piece {
             part,
             is_up,
@@ -569,6 +572,12 @@ impl Sim {
                 let mut stretches = self.stretches.iter();
                 let stretch = stretches.find(|stretch| stretch.id == share.id);
                 stretch.map(|stretch| stretch.owner)
+            })
+            .or_else(|| {
+                let mut moats = self.moats().iter();
+                moats
+                    .find(|moat| moat.id == share.id)
+                    .map(|moat| moat.owner)
             });
         let is_allowed = owner.is_some_and(|owner| self.has(owner, Advance::Exchange));
         let Some(cost) = self.unfinished_cost(share.id).filter(|_| is_allowed) else {

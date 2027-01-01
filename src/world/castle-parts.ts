@@ -308,9 +308,15 @@ export function gateBlock(b: ModelBuilder, shape: GateShape): void {
 		);
 		run = next;
 	}
-	if (grate === null) return;
-	// Raised grate, cut to the arch.
-	const back = z - 0.55;
+	if (grate !== null) grille(b, { ...shape, grate });
+}
+
+/** Grate of a gate, cut to the arch. */
+export function grille(
+	b: ModelBuilder,
+	{ depth, radius, spring, grate }: GateShape & { grate: number },
+): void {
+	const back = depth / 2 - 0.55;
 	const bars = 8;
 	for (let i = 1; i < bars; i++) {
 		const x = -radius + (2 * radius * i) / bars;

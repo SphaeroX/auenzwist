@@ -77,6 +77,7 @@ import { formationBlock, goodsBlock, trainBlock } from "./rules";
 import { Sayings } from "./sayings";
 import { SiegeWork } from "./siege";
 import { type SiteTrouble, siteTrouble, steepGround, steepTiles } from "./site";
+import { type Portcullis, portcullisOf } from "./strongholds";
 import { finishedMarket, isOpenMarket, offers, purposeOf } from "./trade";
 import { TradeNews } from "./trade-news";
 import {
@@ -586,12 +587,21 @@ export class Match {
 
 	/** Price of one tile of a line. */
 	linePrice(line: ShownLine): Goods | null {
+		if (line === "moat") {
+			return this.snapshot?.strongholds?.moatPrice ?? null;
+		}
 		if (line === "way") return this.ways?.pricePerTile ?? null;
 		return this.walls?.parts[line].cost ?? null;
 	}
 
+	/** Ways and moats, whomever they belong to. */
+	private get stretches(): readonly Stretch[] {
+		const moats = this.snapshot?.strongholds?.moats ?? [];
+		return [...moats, ...(this.ways?.stretches ?? [])];
+	}
+
 	stretch(id: number): Stretch | undefined {
-		return this.ways?.stretches.find((stretch) => stretch.id === id);
+		return this.stretches.find((stretch) => stretch.id === id);
 	}
 
 	/** Seconds until a stretch helps, 0 once it does. */
@@ -603,7 +613,7 @@ export class Match {
 	/** The stretch on a tile, by whomever. */
 	private stretchAt(x: number, y: number): Stretch | undefined {
 		const isHere = isOnTile(x, y);
-		return this.ways?.stretches.find(({ tiles }) => tiles.some(isHere));
+		return this.stretches.find(({ tiles }) => tiles.some(isHere));
 	}
 
 	/** Whether a building stands on the stretch, so that nobody can walk all of it. */
@@ -1358,15 +1368,16 @@ export class Match {
 			: { title: this.nameOfFoes(name), text };
 	}
 
-	/** Every way that can be seen tells whether it helps. */
+	/** Every way and moat that can be seen tells whether it helps. */
 	private describeWay(x: number, y: number) {
 		const stretch = this.stretchAt(x, y);
 		const isTrail = this.ways?.trails.some((way) => way.some(isOnTile(x, y)));
 		if (!stretch && !isTrail) return null;
-		const isReady = !stretch || this.secondsLeft(stretch) === 0;
+		const line = stretch?.line ?? "way";
+		const state = stretch && this.secondsLeft(stretch) > 0 ? "waits" : "does";
 		return {
-			title: t("line.way.name"),
-			text: t(isReady ? "line.way.does" : "line.way.waits"),
+			title: t(`line.${line}.name`),
+			text: t(`line.${line}.${state}`),
 		};
 	}
 
@@ -1958,12 +1969,17 @@ export class Match {
 		}
 		this.isBuildingLine = true;
 		const [from, to] = line.ends;
-		const reason = await this.send({
-			kind: "buildLine",
-			a: LINES.indexOf(line.line),
-			b: tileOperand(from),
-			c: tileOperand(to),
-		});
+		const [first, last] = [tileOperand(from), tileOperand(to)];
+		const reason = await this.send(
+			line.line === "moat"
+				? { kind: "buildMoat", a: first, b: last }
+				: {
+						kind: "buildLine",
+						a: LINES.indexOf(line.line),
+						b: first,
+						c: last,
+					},
+		);
 		this.isBuildingLine = false;
 		if (reason !== "ok") return;
 		this.news.succeed();
@@ -2080,6 +2096,21 @@ export class Match {
 			a: gate.id,
 			b: GATE_MODES.indexOf(mode),
 		});
+	}
+
+	/** The portcullis of the chosen gate, `null` without one. */
+	get portcullis(): Portcullis | null {
+		const { selectedWall: gate, snapshot } = this;
+		const drop = gate && snapshot?.strongholds?.gates.get(gate.id);
+		return drop ? portcullisOf(drop) : null;
+	}
+
+	/** Falls at once: whoever has to ask first comes too late. */
+	dropGate(): void {
+		const { selectedWall: gate, portcullis } = this;
+		if (!gate || !portcullis) return;
+		if (portcullis.block) this.refuse(portcullis.block);
+		else void this.sendAndClear({ kind: "dropGate", a: gate.id });
 	}
 
 	private nextGateMode(): void {

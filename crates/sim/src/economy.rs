@@ -481,7 +481,7 @@ impl Sim {
     }
 
     /// A building was put on the route.
-    fn find_new_route(&mut self, at: usize) {
+    pub(crate) fn find_new_route(&mut self, at: usize) {
         let worker = self.workers[at].clone();
         let Some(here) = self.walk().tile_of(worker.pos) else {
             return;

@@ -47,7 +47,7 @@ const LEAVES: readonly [Color, Color] = [
 	[0.37, 0.46, 0.21],
 	[0.6, 0.61, 0.29],
 ];
-const REED: readonly [Color, Color] = [
+export const REED: readonly [Color, Color] = [
 	[0.46, 0.57, 0.28],
 	[0.7, 0.71, 0.42],
 ];

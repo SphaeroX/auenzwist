@@ -209,7 +209,7 @@ impl Sim {
     /// Tiles at the nearest castle or barracks where new men come out, best first.
     /// Empty if the squad is not near one.
     fn places_to_join(&mut self, at: usize) -> Vec<usize> {
-        self.look(self.squads[at].owner);
+        self.look_as(at);
         let center = self.squad_center(at);
         let owner = self.squads[at].owner;
         let home = (0..self.buildings.len())

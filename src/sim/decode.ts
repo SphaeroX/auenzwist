@@ -36,6 +36,7 @@ import {
 	GATE_MODES,
 	type GameEvent,
 	type GameMap,
+	type GateDrop,
 	GEAR,
 	GEAR_STATE,
 	type GearState,
@@ -66,6 +67,7 @@ import {
 	RESEARCH,
 	RESEARCH_BUILDINGS,
 	RESEARCH_DEFINITIONS,
+	RESEARCH_REASONS,
 	RESEARCH_WAYS,
 	type Reason,
 	type RefillState,
@@ -88,8 +90,10 @@ import {
 	type SquadState,
 	STALLS,
 	STRETCH,
+	STRONGHOLDS,
 	type StandingBuilding,
 	type Stretch,
+	type Strongholds,
 	TICKS_PER_SECOND,
 	type Tile,
 	TOWN_NEED,
@@ -743,6 +747,14 @@ function tileAt(tile: number, size: number): Tile {
 	return { x: tile % size, y: Math.floor(tile / size) };
 }
 
+/** Lines are refused for what every match knows or for what research adds, never as a siege. */
+function lineReason(id: number): Reason {
+	const reason = named(EVERY_REASON, id);
+	const list: readonly Reason[] = [...ALL_REASONS, ...RESEARCH_REASONS];
+	if (!list.includes(reason)) throw new Error(`line plan: ${reason}`);
+	return reason;
+}
+
 export function decodeLinePlan(data: Int32Array): LinePlan {
 	const read = reader(data, 0);
 	const count = read(LINE_PLAN.count);
@@ -750,7 +762,7 @@ export function decodeLinePlan(data: Int32Array): LinePlan {
 	check(data, end + 1, "line plan");
 	return {
 		locksIn: read(end) !== 0,
-		reason: named(ALL_REASONS, read(LINE_PLAN.reason)),
+		reason: lineReason(read(LINE_PLAN.reason)),
 		cost: goodsAt(read, LINE_PLAN.cost),
 		tiles: Array.from({ length: count }, (_, i) => {
 			const at = LINE_PLAN.tiles + i * LINE_PLAN.stride;
@@ -1117,6 +1129,57 @@ export function decodeFieldCraft(data: Int32Array): Map<number, FieldCraft> {
 			return [read(squad), { state: name, value: read(value) }] as const;
 		}),
 	);
+}
+
+export function decodeStrongholds(data: Int32Array): Strongholds {
+	const head = reader(data, 0);
+	const { lists, gateStride, damageStride, moatHead } = STRONGHOLDS;
+	const size = head(STRONGHOLDS.size);
+	let at: number = lists;
+	/** Reads a number, then so many entries. */
+	const each = <T>(take: (read: Read) => [entry: T, words: number]): T[] =>
+		Array.from({ length: head(at++) }, () => {
+			const [entry, words] = take(reader(data, at));
+			at += words;
+			return entry;
+		});
+	const gates = each((read) => {
+		const answer = named(EVERY_REASON, read(2));
+		const drop: GateDrop = { rest: read(1), answer, thrown: read(3) };
+		return [[read(0), drop] as const, gateStride];
+	});
+	const damaged = each((read) => [
+		[read(0), named(EVERY_REASON, read(1))] as const,
+		damageStride,
+	]);
+	const moats = each((read): [Stretch, number] => {
+		const count = read(moatHead - 1);
+		const moat: Stretch = {
+			id: read(0),
+			owner: read(1),
+			line: "moat",
+			begunTick: read(2),
+			buildTicks: read(3),
+			tiles: Array.from({ length: count }, (_, i) =>
+				tileAt(read(moatHead + i), size),
+			),
+		};
+		return [moat, moatHead + count];
+	});
+	check(data, at, "strongholds");
+	return {
+		gateRestTicks: head(STRONGHOLDS.gateRest),
+		moatPrice: {
+			wood: head(STRONGHOLDS.moatWood),
+			stone: 0,
+			iron: 0,
+			food: 0,
+			coins: 0,
+		},
+		gates: new Map(gates),
+		damaged: new Map(damaged),
+		moats,
+	};
 }
 
 export function decodeWays(data: Int32Array): Ways {

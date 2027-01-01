@@ -418,6 +418,21 @@
 	display: flex;
 	margin: 0;
 }
+/* An order with its price or its reason below it. Board: `DeskPortcullis`. */
+.azs-research-act {
+	display: grid;
+	gap: 4px;
+	justify-items: center;
+	white-space: nowrap;
+}
+.azs-research-act > .az-btn {
+	height: 44px;
+	min-height: 44px;
+}
+.azs-research-off {
+	color: var(--ink);
+	font-weight: 700;
+}
 .azs-desk .azs-research-preset .azs-join .az-btn {
 	flex: 1 1 0;
 	justify-content: center;
