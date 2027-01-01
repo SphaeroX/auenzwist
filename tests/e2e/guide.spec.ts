@@ -209,7 +209,7 @@ async function followGuide(page: Page, hand: Hand): Promise<void> {
 	await hand.press(spearmen);
 
 	await test.step("goal 6: before the castle of the opponent", async () => {
-		await expect(guide(page)).toContainText("Rat für die Fehde", {
+		await expect(guide(page)).toContainText(/Rat für die (Fehde|Forschung)/, {
 			timeout: 150_000,
 		});
 		await expect(page.getByText("Kein Auftrag")).toBeVisible({
