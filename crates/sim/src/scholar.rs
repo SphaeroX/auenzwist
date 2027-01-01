@@ -10,6 +10,8 @@ use crate::sim::Sim;
 
 /// Coins that must be left once an advance is paid for: enough for the next squad.
 const COINS_LEFT: i32 = 40;
+/// Tiles without which a moat is not worth its price.
+const LEAST_MOAT: usize = 10;
 
 impl Opponent {
     /// What it studies, in this order.
@@ -60,12 +62,19 @@ impl Opponent {
         }
     }
 
+    /// Whether houses and rocks around its ring leave too little room for a moat. Lodge and
+    /// portcullis bring it nothing by themselves, so it learns them only for that.
+    fn lacks_room(&self, sim: &Sim) -> bool {
+        let room = sim.room_for_moat(self.player());
+        room.is_some_and(|tiles| tiles < LEAST_MOAT)
+    }
+
     /// Nobody pays for the art of trade without a market or for that of walls without a gate.
     fn is_of_use(&self, sim: &Sim, advance: Advance) -> bool {
         let me = self.player();
         match advance.data().way {
             Way::Trade => sim.finished(me).any(|b| b.kind == Kind::Market),
-            Way::Fortress => sim.own_gates(me).next().is_some(),
+            Way::Fortress => sim.own_gates(me).next().is_some() && !self.lacks_room(sim),
             Way::War => true,
         }
     }
@@ -79,9 +88,13 @@ impl Opponent {
 
     /// Whether its way leads on through trade, which begins with a market.
     pub(crate) fn studies_trade_next(&self, sim: &Sim) -> bool {
+        if sim.research.is_none() {
+            return false;
+        }
+        let skips = |advance: Advance| advance.data().way == Way::Fortress && self.lacks_room(sim);
         let mut studies = self.studies(sim).iter();
-        let next = studies.find(|&&advance| !sim.has(self.player(), advance));
-        sim.research.is_some() && next.is_some_and(|advance| advance.data().way == Way::Trade)
+        let next = studies.find(|&&advance| !sim.has(self.player(), advance) && !skips(advance));
+        next.is_some_and(|advance| advance.data().way == Way::Trade)
     }
 
     /// Whether it should look for a place for a scriptorium now.

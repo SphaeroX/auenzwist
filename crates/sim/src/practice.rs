@@ -7,7 +7,7 @@ use crate::commerce::HIRE_COINS;
 use crate::data::{COINS, GateMode, Goods, IRON, Kind, Order, Reason, Troop, Ware, command};
 use crate::lines::pack_tile;
 use crate::math::{Point, UNIT};
-use crate::opponent::{KEPT, LARGEST_SQUAD, LOWEST_PRICE, Opponent, host};
+use crate::opponent::{CLOSE_RANKS, HOME, KEPT, LARGEST_SQUAD, LOWEST_PRICE, Opponent, host};
 use crate::research::Advance;
 use crate::sim::{Foe, Sim, Squad};
 use crate::trade::LOT;
@@ -22,8 +22,9 @@ const LAST_SQUADS: i32 = 1;
 /// Coins that must be left: for the next squad, and after the exchange for knights.
 const COINS_LEFT: i32 = 40;
 const COINS_AFTER_EXCHANGE: i32 = 60;
-/// Nobody opens a gate that fell with an enemy so near.
-const GATE_CALM: i32 = 14 * UNIT;
+/// Nobody raises a portcullis with an enemy so near. Afterwards the gate lets in only its own
+/// people, so those farther off must not keep them in.
+const GATE_CALM: i32 = 9 * UNIT;
 /// Riders see archers so far away.
 const SIGHT: i32 = 12 * UNIT;
 /// Fewer archers are not worth a charge.
@@ -358,8 +359,43 @@ impl Opponent {
 
     // ---- Against an encirclement ----
 
+    /// In a match with research: whether somebody is at the castle or brings gear. Nobody falls
+    /// upon a ring then.
+    pub(crate) fn is_stormed(&self, sim: &Sim) -> bool {
+        let me = self.player();
+        let castle = sim.castle_center(me);
+        sim.research.is_some()
+            && (!sim.stormers(me, CLOSE_RANKS).is_empty()
+                || !sim.hostile_gear(me, castle, HOME).is_empty())
+    }
+
+    /// Whoever went out against the ring, or runs after somebody who flees, turns round for those
+    /// at the castle. From then on he is free for everything that the guard does.
+    pub(crate) fn call_guard_back(&self, sim: &mut Sim, guard: &[i32]) {
+        let me = self.player();
+        let is_encircled = sim.is_encircled(me);
+        let runs = |sim: &Sim, id: i32| sim.squad(id).is_none_or(|squad| squad.flees);
+        let mut needed = sim.stormers(me, CLOSE_RANKS);
+        // Whom the guard meets first anyway.
+        let mut intruders = sim.intruders(me).into_iter();
+        needed.extend(intruders.find(|&id| !runs(sim, id)));
+        for &id in guard {
+            let goal = match sim.squad(id) {
+                Some(squad) if squad.order == Order::Attack && !squad.flees => squad.goal,
+                _ => None,
+            };
+            if let Some(Foe::Squad(goal)) = goal
+                && !needed.contains(&goal)
+                && (is_encircled || runs(sim, goal))
+            {
+                self.come_home(sim, id);
+            }
+        }
+    }
+
     /// Nothing comes into an encircled castle, so waiting behind it only makes it weaker: all who
-    /// are at home fall upon the side that fewest hold.
+    /// are at home fall upon the side that fewest hold, of those they can get to. False if nobody
+    /// went, and then the guard does what it always does.
     pub(crate) fn breaks_out(&self, sim: &mut Sim, guard: &[i32]) -> bool {
         let me = self.player();
         if !sim.is_encircled(me) {
@@ -369,19 +405,26 @@ impl Opponent {
             let men = host(sim, |squad| squads.contains(&squad.id));
             men.total_health()
         };
-        let weakest = sim.holders(me).into_iter().min_by_key(strength);
-        let Some(foes) = weakest.filter(|squads| !squads.is_empty()) else {
-            return false;
-        };
+        let mut sides = sim.holders(me);
+        sides.sort_by_cached_key(strength);
+        let is_ready = |id: &&i32| sim.squad(**id).is_some_and(|squad| !squad.flees);
+        let guard: Vec<i32> = guard.iter().filter(is_ready).copied().collect();
+        sides.iter().any(|foes| self.falls_upon(sim, &guard, foes))
+    }
+
+    /// Whether at least one of these squads is on its way to them now.
+    fn falls_upon(&self, sim: &mut Sim, guard: &[i32], foes: &[i32]) -> bool {
+        let mut is_on_its_way = false;
         for &id in guard {
-            let Some(squad) = sim.squad(id) else {
+            let (Some(squad), Some(at)) = (sim.squad(id), sim.squad_index(id)) else {
                 continue;
             };
             let is_at_it = match squad.goal {
                 Some(Foe::Squad(goal)) => foes.contains(&goal),
                 _ => false,
             };
-            if squad.flees || (squad.order == Order::Attack && is_at_it) {
+            if squad.order == Order::Attack && is_at_it {
+                is_on_its_way = true;
                 continue;
             }
             let anchor = squad.anchor;
@@ -390,10 +433,12 @@ impl Opponent {
                 .filter_map(|&foe| sim.squad(foe))
                 .min_by_key(|foe| (foe.anchor.dist2(anchor), foe.id))
                 .map(|foe| foe.id);
-            if let Some(foe) = nearest {
-                self.order(sim, command::ATTACK_SQUAD, id, foe, 0);
+            if let Some(foe) = nearest
+                && sim.has_way_to(at, Foe::Squad(foe))
+            {
+                is_on_its_way |= self.order(sim, command::ATTACK_SQUAD, id, foe, 0) == Reason::Ok;
             }
         }
-        true
+        is_on_its_way
     }
 }

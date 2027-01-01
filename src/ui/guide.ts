@@ -50,6 +50,8 @@ export class Guide {
 	private isHungry = false;
 	/** The way to the smithy, in a match with research. */
 	private toStudy: "scriptorium" | "smithcraft" | null = null;
+	/** An own iron mine, if only as a site. The scriptorium should come after it. */
+	hasIronMine = false;
 	/** The peace is over, so squads come before studies. */
 	private isFeud = false;
 	/** The markets were not free yet when this was last looked at. */
@@ -126,6 +128,9 @@ export class Guide {
 			if (this.isReached(goal, snapshot)) this.reached.add(goal);
 		}
 		this.toStudy = studyOf(snapshot);
+		this.hasIronMine = snapshot.buildings.some(
+			({ kind, owner }) => kind === "ironMine" && owner === HUMAN,
+		);
 		this.isFeud = snapshot.rights?.isOpen === true;
 		this.followRights(snapshot);
 	}

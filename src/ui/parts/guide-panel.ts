@@ -8,6 +8,8 @@ export function guidePanel(match: Match): VNode | null {
 	const { guide } = match;
 	const topic = guide?.topic;
 	if (!guide || !topic) return null;
+	const words =
+		topic === "scriptorium" && guide.hasIronMine ? "scriptoriumNow" : topic;
 	const key = (id: KeyId) => {
 		const sign = match.keys.sign(id);
 		return sign ? ` (${sign.label})` : "";
@@ -29,12 +31,12 @@ export function guidePanel(match: Match): VNode | null {
 		h(
 			"h2",
 			{ class: "title-sm" },
-			t(`guide.${topic}.title`, { house: match.foeName }),
+			t(`guide.${words}.title`, { house: match.foeName }),
 		),
 		h(
 			"p",
 			{ class: "body" },
-			t(`guide.${topic}.text`, {
+			t(`guide.${words}.text`, {
 				house: match.foeName,
 				squads: guide.squads,
 				army: ARMY,

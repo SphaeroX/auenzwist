@@ -1628,6 +1628,8 @@
 	"guide.research": "Rat für die Forschung",
 	"guide.scriptorium.title": "Baue eine Schreibstube nach der Eisengrube",
 	"guide.scriptorium.text": "Baue zuerst eine Eisengrube, sonst fehlen dir früh die Leute. Öffne dann „Bauen“{build} und wähle „Handwerk“. Zwei Schreiber kommen von selbst.",
+	"guide.scriptoriumNow.title": "Baue eine Schreibstube",
+	"guide.scriptoriumNow.text": "Öffne „Bauen“{build} und wähle „Handwerk“. Zwei Schreiber kommen von selbst.",
 	"guide.smithcraft.title": "Erforsche die Schmiedekunst",
 	"guide.smithcraft.text": "Öffne „Forschung“{research}. Danach kannst du die Schmiede bauen.",
 

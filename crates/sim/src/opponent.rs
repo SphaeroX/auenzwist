@@ -420,9 +420,13 @@ impl Opponent {
     /// Meets intruders in the field only with enough men. Else the army comes home, and until then
     /// everybody stays together under the arrows of the castle.
     fn defend(&mut self, sim: &mut Sim) {
-        self.answer_siege(sim);
         let guard = self.squads_at_home(sim);
-        if self.breaks_out(sim, &guard) {
+        let is_stormed = self.is_stormed(sim);
+        if is_stormed {
+            self.call_guard_back(sim, &guard);
+        }
+        self.answer_siege(sim);
+        if !is_stormed && self.breaks_out(sim, &guard) {
             return;
         }
         let is_outnumbered = sim.tick < LAST_STAND && self.is_outnumbered(sim, &guard);
@@ -551,8 +555,6 @@ impl Opponent {
 
     /// Falls upon gear before the castle, puts out what burns and drops stones from the wall.
     fn answer_siege(&self, sim: &mut Sim) {
-        /// How far around the castle it looks after things.
-        const HOME: i32 = 24 * UNIT;
         if !sim.is_under_siege() {
             return;
         }
@@ -947,7 +949,10 @@ const LAST_STAND: i32 = 25 * MINUTE;
 const FEWEST_MEN: usize = 4;
 
 /// How far from the middle of its castle the weaker side still goes to meet an enemy.
-const CLOSE_RANKS: i32 = 9 * UNIT;
+pub(crate) const CLOSE_RANKS: i32 = 9 * UNIT;
+
+/// How far around the castle it looks after gear and fire.
+pub(crate) const HOME: i32 = 24 * UNIT;
 
 /// Whoever still waits for others after this time attacks all the same.
 const LONGEST_WAIT: i32 = 2 * MINUTE;

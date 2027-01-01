@@ -9,7 +9,7 @@ mod siege;
 #[path = "common/walls.rs"]
 mod walls;
 
-use auenzwist_sim::data::{DECAY_FROM, MINUTE, Order, Reason, SECOND, Troop, command};
+use auenzwist_sim::data::{DECAY_FROM, Formation, MINUTE, Order, Reason, SECOND, Troop, command};
 use auenzwist_sim::math::{Point, UNIT};
 use auenzwist_sim::research::Advance;
 use auenzwist_sim::siege::GearKind;
@@ -535,4 +535,66 @@ fn an_outwork_makes_archers_hold_out() {
 #[test]
 fn an_armourer_gets_a_ram_done_under_arrows() {
     assert_helps("armourer", &compare("armourer", 1..=4, armourer));
+}
+
+/// K3b: riders go for two squads of archers, before whom two squads of spearmen hold
+/// their place. Success is riders who are beaten before the archers are.
+fn spear_wall(seed: u32, size: u32, has: bool, formation: Formation) -> End {
+    const SPEARS_BEFORE: i32 = 6;
+    const RIDERS_BEFORE: i32 = 22;
+    let mut sim = grass(3);
+    sim.map.markets.clear();
+    siege::shuffle(&mut sim, seed);
+    let way = [Advance::Smithcraft, Advance::MarchOrder];
+    learn(&mut sim, 0, &way, Advance::SpearWall, has);
+    let (x, y) = (sim.map.size / 2, sim.map.size / 2);
+    let shift = (seed % 5) as i32 - 2;
+    let archers = [-3, 3].map(|dx| sim.spawn_squad(0, Troop::Archer, at(x + dx, y)));
+    for dx in [-3, 3] {
+        let id = sim.spawn_squad(0, Troop::Spearman, at(x + dx, y + SPEARS_BEFORE));
+        order(&mut sim, 0, command::HOLD, [id, 1, 0]);
+        // They look where the riders come from.
+        let men = sim.squads.iter_mut().find(|squad| squad.id == id);
+        men.expect("spearmen").facing = 0;
+    }
+    let riders: Vec<i32> = (0..size as i32)
+        .map(|turn| {
+            let place = at(x + shift + 5 * turn - 3, y + RIDERS_BEFORE);
+            sim.spawn_squad(1, Troop::MountedKnight, place)
+        })
+        .collect();
+    let start = sim.tick;
+    let men = |sim: &Sim, ids: &[i32]| {
+        let all = sim.soldiers.iter();
+        all.filter(|man| ids.contains(&man.squad)).count()
+    };
+    for &id in &riders {
+        order(&mut sim, 1, command::SET_FORMATION, [id, formation.id(), 0]);
+    }
+    while men(&sim, &riders) > 2 && men(&sim, &archers) > REMNANT && sim.tick < start + LIMIT {
+        for (turn, &id) in riders.iter().enumerate() {
+            let is_free = sim.squad(id).is_some_and(|s| s.order == Order::Idle);
+            let goals = [archers[turn % 2], archers[(turn + 1) % 2]];
+            let goal = goals.into_iter().find(|&goal| sim.squad(goal).is_some());
+            if let Some(goal) = goal.filter(|_| is_free) {
+                order(&mut sim, 1, command::ATTACK_SQUAD, [id, goal, 0]);
+            }
+        }
+        run(&mut sim, SECOND);
+    }
+    End {
+        success: men(&sim, &archers) > REMNANT,
+        ticks: sim.tick - start,
+    }
+}
+
+#[test]
+#[ignore = "only a report"]
+fn spear_wall_report() {
+    compare("K3b wedge", 1..=6, |seed, size, has| {
+        spear_wall(seed, size, has, Formation::Wedge)
+    });
+    compare("K3b line", 1..=6, |seed, size, has| {
+        spear_wall(seed, size, has, Formation::Line)
+    });
 }

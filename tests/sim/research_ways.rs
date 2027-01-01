@@ -379,3 +379,67 @@ fn gifts_report() {
         }
     }
 }
+
+// ---- Both ways of trade ----
+
+/// Trade parts at its third step, and both branches are open to every house. The trade of
+/// `ways_report` is the mean of two ways that are not equally strong.
+const ALL_WAYS: [(&str, &[Advance]); 4] = [
+    (
+        "Toll",
+        &[
+            Smithcraft,
+            MarketOrder,
+            Staple,
+            TollRight,
+            Exchange,
+            HiredTroops,
+        ],
+    ),
+    (
+        "Escort",
+        &[
+            Smithcraft,
+            MarketOrder,
+            Staple,
+            EscortRight,
+            Exchange,
+            MarketDay,
+        ],
+    ),
+    ("Fortress", &[Smithcraft, MasonsLodge, Portcullis, Moat]),
+    ("War", &[Smithcraft, MarchOrder, LanceCharge, FieldCamp]),
+];
+
+/// Every pair of the four with every pair of houses, both ways in both seats.
+#[test]
+#[ignore = "long balance report"]
+fn branches_report() {
+    let (seeds, levels) = chosen();
+    for level in levels {
+        let mut jobs = Vec::new();
+        for seed in seeds.clone() {
+            for houses in pairs() {
+                for own in 0..ALL_WAYS.len() {
+                    let others = (0..ALL_WAYS.len()).filter(|&foe| foe != own);
+                    jobs.extend(others.map(|foe| (seed, houses, [own, foe])));
+                }
+            }
+        }
+        let winners = on_all(&jobs, |&(seed, houses, ways)| {
+            let mut sim = begin(seed, level, houses);
+            sim.trials = ways.map(|way| Some(ALL_WAYS[way].1));
+            to_the_end(&mut sim);
+            (sim.winner.expect("the decay ends a match"), sim.tick)
+        });
+        for (&(seed, houses, [own, foe]), (winner, tick)) in jobs.iter().zip(winners) {
+            println!(
+                "branch;{level:?};{seed};{:?};{:?};{};{};{winner};{tick}",
+                houses.of(0),
+                houses.of(1),
+                ALL_WAYS[own].0,
+                ALL_WAYS[foe].0
+            );
+        }
+    }
+}

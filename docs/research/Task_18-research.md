@@ -318,9 +318,9 @@ Ohne eigenen Befehl wirken F1, K1, K2, K3a, K3b, K5a, K5b und H3a. Befehle mit S
   - H3b: Karren mit derselben Regel, Markt nötig. Auf "mittel" will er dann einen Rittertrupp mehr (Schritt 12, Abschnitt 18).
   - H4: schaltet nur ein, wenn genau das nächste Ziel bezahlt wird und 60 Münzen bleiben, danach wieder aus.
   - H5a: wirbt an, wenn er höchstens noch einen Trupp hat und kein Söldnertrupp steht (berichtigt in Schritt 12, vorher sobald ihm nach Plan Trupps, aber Leute fehlten). H5b: ruft aus, wenn 100 Holz **und** 100 Stein über dem Rest liegen oder 30 Tuch, und verkauft sie in dieser Minute. Mit 100 Holz allein bringt der Markttag 23, mit 100 Stein 40 Münzen mehr, er kostet aber 40 Münzen und 20 Nahrung [T, gerechnet].
-  - F1 wirkt von selbst. F2: lässt fallen, wenn ein Feind im offenen Tor steht. F3a: zieht den Graben ein Feld vor seinem Palisadenring, Tor frei, erst wenn der Ring steht, mit 60 Holz Rücklage.
-  - K2 wirkt über `gather_campaign`. K3a: Sturmhut bildet mit Schmiede und Kornfeld jeden achten Trupp zu Pferd (berichtigt in Schritt 12, vorher jeden vierten) und befiehlt sie im Keil auf Schützen. K3b: Spießknechte daheim halten, wenn Reiter näher als 8 Felder sind. K4: schlägt das Lager am Sammelpunkt auf.
-- **Nicht für ihn:** F3b, F4 (er baut nie Stein, 0 von 288 Partien [T]), F5a und F5b (setzen F4 voraus), K5a (baut kein Gerät), K5b (hat selten vier Trupps übrig). Sie bleiben dem Spieler. Als **Gegner** muss er mit allen zurechtkommen: Zwinger und Vorwerk (Bresche suchen, nicht stehen bleiben), Besatzung (weiter auf die Burg schlagen), Einschließung (schwächstes Viertel angreifen).
+  - F1 wirkt von selbst. F2: lässt fallen, wenn ein Feind im offenen Tor steht. F3a: zieht den Graben ein Feld vor seinem Palisadenring, Tor frei, erst wenn der Ring steht, mit 60 Holz Rücklage, keine einzelnen Felder. Ohne 10 freie Felder in Reihen ab 3 lernt er den ganzen Weg nicht (Abschnitt 19).
+  - K2 wirkt über `gather_campaign`. K3a: Sturmhut bildet mit Schmiede und Kornfeld jeden achten Trupp zu Pferd (berichtigt in Schritt 12, vorher jeden vierten) und befiehlt sie im Keil auf Schützen. K3b war nur für "leicht" geplant (Spießknechte daheim halten, wenn Reiter näher als 8 Felder sind) und ist **nicht gebaut**, siehe oben. K4: schlägt das Lager am Sammelpunkt auf.
+- **Nicht für ihn:** K3b (nur mit "leicht"), F3b, F4 (er baut nie Stein, 0 von 288 Partien [T]), F5a und F5b (setzen F4 voraus), K5a (baut kein Gerät), K5b (hat selten vier Trupps übrig). Sie bleiben dem Spieler. Als **Gegner** muss er mit allen zurechtkommen: Zwinger und Vorwerk (Bresche suchen, nicht stehen bleiben), Besatzung (weiter auf die Burg schlagen), Einschließung (schwächstes erreichbares Viertel angreifen, aber nur, solange niemand die Burg bestürmt, Abschnitt 19).
 - Fremde Gräben, Hurden und Lager liest er nur über `sight.rs`.
 
 ## 8. Bedienung und Texte
@@ -422,7 +422,7 @@ Kriterium: Kein Weg gewinnt im KI-Vergleich mehr als 60 %.
    - Zufallsfehler je Weg rund 2,3 Punkte. **Bestanden** bis 56 %. Von 56 bis 60 % mit neuen Ländern verdoppeln und gemeinsam auswerten, dann gilt 60 %. Darüber nachbessern: erst Kosten, dann Wirkung.
    - Einstellen und Abnehmen nie mit denselben Ländern.
 2. **Jede Möglichkeit für sich:** Partien mit geschenkter Stufe ab Minute 10 gegen dieselben ohne. Zeigt, ob eine Stufe nichts bewirkt oder alles entscheidet.
-3. **Was der Computer nicht nutzt** (F3b, F4, F5a, F5b, K5a, K5b): feste Szenen in der Art von `siege_balance.rs` mit und ohne Stufe, 24 Startwerte. Ziel: Wirkung klar, Ausgang nicht sicher. **Grenze:** Das 60-%-Ergebnis sagt über diese Stufen nichts, sie sind nur in Szenen geprüft. So auch berichten.
+3. **Was der Computer nicht nutzt** (K3b, F3b, F4, F5a, F5b, K5a, K5b): feste Szenen in der Art von `siege_balance.rs` mit und ohne Stufe, 24 Startwerte. Ziel: Wirkung klar, Ausgang nicht sicher. **Grenze:** Das 60-%-Ergebnis sagt über diese Stufen nichts, sie sind nur in Szenen geprüft. So auch berichten.
 4. **Spielprogramm mit Forschung:** `Builder` je Weg gegen den Computer, Siegquote und Minute jeder Stufe. Achtung: Er baut die Schmiede per Befehl und kann an der Sperre hängen bleiben; eigene Fassung mit Schreibstube schreiben, `common/builder.rs` nicht ändern.
 5. **Bestehendes mit Forschung:** Häuser (Grenze wie heute 45 von 60), Marktrechte, früher Überfall (`town_raid`), Dauer. Median "schwer" höchstens 40 Minuten; heute 37, ganz ohne Schmiede 49 [T].
 6. **Rechenzeit** je Takt mit Kaufleuten, Gräben und Einschließung gegen heute.
@@ -567,7 +567,7 @@ Alle Entscheidungen vom Agenten entschieden (Auftrag vom 2026-12-25). Tabellen: 
 
 | Ziel | Ergebnis |
 |---|---|
-| Kein Weg über 60 % | **Erreicht, knapp.** Krieg auf "schwer" 58,6 ± 1,6 %, nach der Verdopplungsregel. Der wahre Wert kann über 60 liegen |
+| Kein Weg über 60 % | **Erreicht, knapp.** Krieg auf "schwer" 58,6 ± 1,6 %, nach der Verdopplungsregel. Der wahre Wert kann über 60 liegen. Neu gemessen in Abschnitt 19: 57,7 ± 1,1 % |
 | Median "schwer" höchstens 40 min | Erreicht: 36,5 (Wege), 37,9 (Häuser) |
 | Partien 30 bis 45 min | Für die mittlere Hälfte erreicht (30 bis 45), rund die Hälfte liegt außerhalb, längste 60 |
 | Keine Stufe allein entscheidend | **Verfehlt bei H5a:** ab Minute 10 geschenkt 80 % auf beiden Stufen (vorher 96 und 94). Im Spiel kommt sie erst als sechste Forschung |
@@ -578,7 +578,7 @@ Alle Entscheidungen vom Agenten entschieden (Auftrag vom 2026-12-25). Tabellen: 
 - **F5a Bergfried** hilft im Wettlauf gegen den Verfall (bis 450 Punkte Rückstand 0 oder 1 → 24 von 24), schadet aber beim Warten auf Entsatz: gegen 3 und 4 Trupps 19 → 12 und 22 → 8 von 24. Der Trupp vor der Burg kämpft besser als in ihr, denn die Besatzung hält nur 720 Punkte. Nicht geändert, weil die Werte in Tests stehen.
 - **F5b Vorwerk** hält reines Fußvolk auf, gegen Gruppen mit Schützen hilft es nicht (0 → 0).
 - **K5b Einschließung** wirkt gegen Trupps auf "Halten" mit Außenlagern schwächer als das geforderte Drittel: Es kommen noch 70 % (ein Lager) und 78 % (zwei) an. Die vorgesehene Folge "auch Lager außerhalb zählen" widerspricht `carriers_go_to_a_store_outside_the_ring`; sie braucht eine Freigabe.
-- **Grenze:** F3b, F4, F5a, F5b, K5a und K5b nutzt der Computer nicht. Das 60-%-Ergebnis sagt über sie nichts, sie sind nur in Szenen geprüft.
+- **Grenze:** K3b, F3b, F4, F5a, F5b, K5a und K5b nutzt der Computer nicht. Das 60-%-Ergebnis sagt über sie nichts, sie sind nur in Szenen geprüft.
 - **Ein Außenring ohne Lücke**, auch aus Palisaden, lässt Schützen mit Angriffsbefehl stehen, weil kein Weg hinführt. Das war schon vor Task_18 so. Der Spieler muss sie heranführen.
 - **Spielprogramme** nutzen Lanzen, Spieße, Gräben und Ring nicht. Ihre Zahlen zeigen, was ein Weg kostet, nicht was er einem geübten Spieler bringt.
 
@@ -586,10 +586,32 @@ Alle Entscheidungen vom Agenten entschieden (Auftrag vom 2026-12-25). Tabellen: 
 
 **Einführung:** Die Schreibstube gleich nach dem ersten Trupp wirft Anfänger zurück (43 statt 56 % Siege auf "mittel"). Titel und Text nennen jetzt die Eisengrube zuerst. Ein eigener Schritt "Eisengrube" davor geht nicht, ohne `ui-research.test.ts` ("leads from the first squad to scriptorium and smithcraft") zu ändern.
 
-**Startwerte.** Einstellen: 1810000 bis 1810101. Abnahme: 1811000 bis 1811019 (Wege), 1811020 bis 1811023 (Geschenke), 1811030 bis 1811049 (Häuser), 1811050 bis 1811169 (Spielprogramme), 1811900 bis 1811923 (Ring), 1812000 bis 1812029 (Spielerwege, verworfen: Das Vergleichsprogramm ohne Schreibstube wartete ewig auf seine Schmiede), 1812040 bis 1812099 (Anfänger), 1812100 bis 1812109 (Schreiber), 1812110 bis 1812119 (Marktrechte), 1812120 bis 1812179 (früher Überfall), 1812180 bis 1812183 (Rechenzeit), 1812200 bis 1812229 (Spielerwege), 1813000 bis 1813005 (Zählung). In festen Tests: 1810900, 1810901, 1810910, 1810911, 1811990. Neue Messungen ab 1814000.
+**Startwerte.** Einstellen: 1810000 bis 1810101. Abnahme: 1811000 bis 1811019 (Wege), 1811020 bis 1811023 (Geschenke), 1811030 bis 1811049 (Häuser), 1811050 bis 1811169 (Spielprogramme), 1811900 bis 1811923 (Ring), 1812000 bis 1812029 (Spielerwege, verworfen: Das Vergleichsprogramm ohne Schreibstube wartete ewig auf seine Schmiede), 1812040 bis 1812099 (Anfänger), 1812100 bis 1812109 (Schreiber), 1812110 bis 1812119 (Marktrechte), 1812120 bis 1812179 (früher Überfall), 1812180 bis 1812183 (Rechenzeit), 1812200 bis 1812229 (Spielerwege), 1813000 bis 1813005 (Zählung). In festen Tests: 1810900, 1810901, 1810910, 1810911, 1811990. Spätere stehen in Abschnitt 19.
 
 **Teil Oberfläche (2027-01-01)**
 
 - **Bildzeit und Rechenzeit:** gemessen gegen den Bau vor Task_18, `docs/demo.md`, "Bildrate einer großen Partie mit Forschung". Intel UHD fern 15,3 → 15,9 ms, nah unverändert; je Takt 0,22 → 0,25 ms. Keine neuen Startwerte verbraucht, der Spielstand stammt aus Task_17.
 - **Texte:** gegen die Werte nach der Balance geprüft. Nur K5b war zu ergänzen: Lager außerhalb nehmen weiter Waren an.
 - **Münzen beim Abriss:** Die Rückfrage nennt bei Hurden und Vorwerk jetzt Münzen. Der Puffer der Handelsrechte nennt Anteile unter der Id eines Mauerstücks, `sim_bastions` bleibt unverändert, weil Tests seine Breite festhalten.
+
+## 19. Gegenprüfung nach Schritt 12 (2027-01-01)
+
+Zwei Gegenprüfungen von `0d671de`. Alle Entscheidungen vom Agenten entschieden (Auftrag vom 2026-12-25). Tabellen: `docs/demo.md`, "Forschungswege im Vergleich".
+
+**Behoben**
+
+- **Der eingeschlossene Computer ließ seine Burg einreißen** (schwer). `breaks_out` schickte alle Trupps an den Ring, auch wenn jemand die Burg bestürmte, und wertete eine abgelehnte Order als Erfolg. Jetzt geht die Burg vor, wer draußen ist, kehrt um, und gewählt wird die schwächste erreichbare Seite. Szenen mit und ohne K5b: `research_sally.rs`. Kommt der Sturm, während er schon am Ring kämpft, leidet die Burg weiter etwas mehr (schlechtester Fall 2842 statt 4785 von 5000 Lebenspunkten), fällt aber in keiner der 32 Szenen.
+- **Graben aus Einzelfeldern** (mittel). Nachgezählt in 16 Partien: 96 von 114 Stücken kürzer als 3 Felder. Jetzt nur noch Stücke ab 2 Feldern. Ab 3 wäre besser, ließe aber in `a_moat_comes_before_its_ring_once_that_stands` nur 16 statt der verlangten 20 Felder zu. Sind vor seinem Ring weniger als 10 Felder frei, lässt er den Festungsbau ganz und geht zum Handel über, statt 220 Münzen zu zahlen. So lernen auf "mittel" noch 6, auf "schwer" noch 3 von 12 den Graben.
+- **Fallgatter** (klein): Es hob sich nicht, solange ein Feind näher als 14 Felder war. Jetzt 9, denn ein selbsttätiges Tor lässt Feinde ohnehin nicht ein. Weniger ginge nicht, ohne `the_gate_of_the_page_rests_and_opens_again` zu brechen.
+- **Rat zur Schreibstube** (klein): Steht oder entsteht eine Eisengrube, verlangt er keine mehr.
+- **Doku:** Handel nach Zweigen getrennt ausgewiesen, K3b als siebte ungenutzte Stufe mit eigener Szene, geschenkte Stufen mit 240 statt 96 Partien.
+
+**Nicht geändert**
+
+- **Bezahlte, kaum genutzte Stufen.** Die Gegenprüfung zählte in 192 Partien zweier Computer, genutzt von erforscht, mittel / schwer: Markttag 7 von 18 / 2 von 28, Fallgatter 0 von 46 / 0 von 48, Wechselstube 7 von 74 / 30 von 87, Feldlager 1 von 3 / 12 von 27, Soldverträge 13 von 27 / 19 von 29. Die Reihenfolge je Haus steht in `every_house_goes_its_own_way_through_research`; sie zu ändern braucht eine Freigabe. Beim Fallgatter entfällt der Kauf jetzt, wenn kein Platz für einen Graben ist.
+- **Quendelstein mit Forschung schwächer als ohne:** bleibt (55 → 48 und 54 → 44 %). Die Grabenregel half nicht gesichert. Auch das hängt an der festen Reihenfolge.
+- **Soldverträge zu stark:** bestätigt (85 und 86 %, wenn geschenkt), Werte stehen in Tests.
+
+**Startwerte.** Gegenprüfungen: 1890000 bis 1890051, 1890060 bis 1890069, 1890080 bis 1890111, 1890200 bis 1890223; 1809300 bis 1809723 und 1809910 (nicht zur Balance). Hier: 1814000 bis 1814011 (Graben, zum Einstellen), 1814020 bis 1814059 (Wege), 1814060 bis 1814071 (Zweige), 1814080 bis 1814089 (Geschenke), 1814100 bis 1814131 (Häuser). In festen Tests: 1814900, 1814901, 1814910 bis 1814912. Neue Messungen ab 1815000.
+
+**Einschränkung:** Gemessen wurde mit 6 Feldern beim Fallgatter, eingecheckt sind 9. Nachgespielt mit dem Endstand: 1814020 bis 1814029, alle 1440 Partien der Wege gleich in Sieger und Dauer. Zweige, Geschenke und Häuser wurden nicht nachgespielt.

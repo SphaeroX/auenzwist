@@ -15,6 +15,10 @@ const MOST_MARGIN: i32 = 9;
 /// It thinks of its ring this often, and lays so many pieces each time.
 const PAUSE: i32 = 20 * SECOND;
 const PIECES_AT_ONCE: usize = 5;
+/// A single tile of a moat is only a puddle.
+const SHORTEST_DITCH: i32 = 2;
+/// Only rows like this count as room for one.
+const WORTHY_DITCH: i32 = 3;
 /// Each needs a search over the whole land.
 const RUNS_TRIED: usize = 3;
 /// Wood that has to be left for buildings and squads.
@@ -110,8 +114,34 @@ impl Sim {
         })
     }
 
-    /// Tiles of a square around a castle where a moat can still be dug.
+    /// Tiles of a square around a castle where a moat can still be dug, without those between
+    /// houses where it would only be a puddle.
     fn dry_course(&self, player: usize, margin: i32) -> Vec<Tile> {
+        let mut dry = self.ditch_course(player, margin, &[Ok(Spot::New)]);
+        let whole = self.ditch_course(player, margin, &[Ok(Spot::New), Ok(Spot::Paved)]);
+        dry.retain(|&tile| is_in_row(tile, &whole, SHORTEST_DITCH));
+        dry
+    }
+
+    /// Tiles for a moat before the ring that was begun, also where that still lacks its pieces.
+    /// None without a ring.
+    pub(crate) fn room_for_moat(&self, player: usize) -> Option<usize> {
+        let margin = self.begun_ring(player)? + 1;
+        let free = [Ok(Spot::New), Ok(Spot::Paved), Err(Reason::NeedsOwnWall)];
+        let course = self.ditch_course(player, margin, &free);
+        let in_rows = course
+            .iter()
+            .filter(|&&tile| is_in_row(tile, &course, WORTHY_DITCH));
+        Some(in_rows.count())
+    }
+
+    /// Tiles of a square around a castle that answer so to whoever wants to dig there.
+    fn ditch_course(
+        &self,
+        player: usize,
+        margin: i32,
+        answers: &[Result<Spot, Reason>],
+    ) -> Vec<Tile> {
         let (castle_x, castle_y) = self.map.castles[player];
         let (left, top) = (castle_x - margin, castle_y - margin);
         let edge = CASTLE_SIZE - 1 + 2 * margin;
@@ -119,7 +149,7 @@ impl Sim {
         all.filter(|&(x, y)| x == left || x == left + edge || y == top || y == top + edge)
             .filter(|&(x, y)| {
                 let is_inside = self.map.index(x, y).is_some();
-                is_inside && matches!(self.look_at_moat(player, x, y), Ok(Spot::New))
+                is_inside && answers.contains(&self.look_at_moat(player, x, y))
             })
             .collect()
     }
@@ -288,6 +318,17 @@ impl Opponent {
             waiting.retain(|tile| !is_in_run(tile));
         }
     }
+}
+
+/// Whether at least so many of these tiles lie in a row through this one.
+fn is_in_row(tile: Tile, tiles: &[Tile], least: i32) -> bool {
+    let along = |(dx, dy): Tile| {
+        let is_there = |&step: &i32| tiles.contains(&(tile.0 + step * dx, tile.1 + step * dy));
+        let after = (1..least).take_while(is_there).count() as i32;
+        let before = (1..least).take_while(|step| is_there(&-step)).count() as i32;
+        after + before + 1 >= least
+    };
+    along((1, 0)) || along((0, 1))
 }
 
 /// The longest row of missing tiles through one of them, at most `PIECES_AT_ONCE`.

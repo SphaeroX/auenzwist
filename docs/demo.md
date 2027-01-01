@@ -453,16 +453,34 @@ Auftrag des Nutzers vom 24.12.2026: selbständig weiterarbeiten, bis es eine ers
   | mittel | 47,7 % | 45,3 % | 57,0 % | 36,1 min | 30,1 bis 43,2 | 65 % |
   | schwer | 45,5 % | 45,8 % | **58,6 %** | 36,5 min | 29,9 bis 44,7 | 61 % |
 
-  Die Grenze von 60 % hält, auf "schwer" aber knapp. Die letzte Stufe seines Wegs erreicht der Computer im Handel in 61 und 56 % der Partien (Median 31:20 und 30:10), im Festungsbau (F3a) in 83 und 86 % (22:20 und 19:55), im Krieg (K4) in 49 und 65 % (27:40 und 24:40).
+  Die Grenze von 60 % hält, auf "schwer" aber knapp. Die Gegenprüfung maß denselben Stand auf 1 890 000 bis 1 890 039 (1920 je Weg, ± 1,1): mittel 50,3, 44,9, 54,8 %, schwer 46,1, 44,7, **59,2 %**.
 
-  **Jede Stufe geschenkt**, ab Minute 10 einer Seite, samt den Stufen davor, 96 Partien je Zelle, ± 6 Punkte, ohne Wirkung wären es 50 %:
+  **Nach der Gegenprüfung** baut und forscht der Computer anders (kein Graben ohne Platz, siehe Bauplan, Abschnitt 19). Neu gemessen auf 1 814 020 bis 1 814 059, 2880 Partien je Stufe, 1920 je Weg, ± 1,1 (nach Ländern gruppiert 1,1 bis 1,4). **Diese Werte gelten:**
+
+  | Stufe | Handel | Festungsbau | Kriegskunst | Median | mittlere Hälfte | vor Minute 40 |
+  |---|---|---|---|---|---|---|
+  | mittel | 48,8 % | 45,9 % | 55,3 % | 35,8 min | 29,9 bis 43,5 | 65 % |
+  | schwer | 46,6 % | 45,7 % | **57,7 %** | 37,4 min | 30,7 bis 46,4 | 58 % |
+
+  Die letzte Stufe seines Wegs erreicht er im Handel in 58 % der Partien (Median 31:25 und 30:25), im Festungsbau (F3a) in 53 und 49 % (22:25 und 20:20), im Krieg (K4) in 50 und 68 % (27:55 und 24:40).
+
+  **Der Handel ist kein einheitlicher Weg.** Oben spielen Garbenau und Quendelstein Geleitrecht mit Markttag, die beiden anderen Zollrecht mit Soldverträgen. Beide Fassungen für alle Häuser, 1 814 060 bis 1 814 071, 1728 Partien je Stufe, 864 je Weg, ± 1,7:
+
+  | Stufe | Zollrecht und Sold | Geleitrecht und Markttag | Festungsbau | Kriegskunst |
+  |---|---|---|---|---|
+  | mittel | **56,0 %** | 44,1 % | 44,4 % | 55,4 % |
+  | schwer | 51,9 % | 43,2 % | 47,2 % | **57,8 %** |
+
+  Auf "mittel" ist der Weg zu den Söldnern so stark wie der Krieg. Keiner gewinnt über 60 %. **Ungünstig:** Zählt nur Geleitrecht und Markttag als Handel, kommt der Krieg auf beiden Stufen auf 59,0 ± 2,1 % (576 Partien), gegen Geleitrecht allein auf "schwer" auf 62 ± 2,9 % (288).
+
+  **Jede Stufe geschenkt**, ab Minute 10 einer Seite, samt den Stufen davor, ohne Wirkung wären es 50 %. Nach der Gegenprüfung neu gemessen, 1 814 080 bis 1 814 089, 240 Partien je Zelle, ± 3,2 Punkte (die erste Messung mit 96 Partien trug Einzelwerte kaum):
 
   | | Markt | H1 | H2 | H3a | H3b | H4 | H5a | H5b | F1 | F2 | F3a | K2 | K3a | K4 |
   |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-  | mittel | 40 | 52 | 41 | 47 | 56 | 48 | **80** | 41 | 50 | 50 | 47 | 53 | 59 | 54 |
-  | schwer | 59 | 60 | 47 | 53 | 45 | 60 | **80** | 57 | 51 | 51 | 52 | 43 | 64 | 64 |
+  | mittel | 53 | 47 | 45 | 41 | 53 | 41 | **85** | 46 | 51 | 51 | 49 | 49 | 58 | 55 |
+  | schwer | 47 | 53 | 48 | 54 | 50 | 58 | **86** | 57 | 50 | 50 | 46 | 47 | 60 | 64 |
 
-  "Markt" schenkt nur den Markt, den die Handelsstufen brauchen. **Ziel verfehlt:** Die Soldverträge (H5a) sind auch nach dem Einstellen mit Abstand die stärkste Stufe (vorher 96 und 94 %). Bauhütte und Fallgatter bewirken beim Computer nichts.
+  "Markt" schenkt nur den Markt, den die Handelsstufen brauchen. **Ziel verfehlt:** Die Soldverträge (H5a) sind auch nach dem Einstellen mit Abstand die stärkste Stufe (vorher 96 und 94 %); für sich, gegen H4, bringen sie +44 ± 4 und +29 ± 3 Punkte. Bauhütte und Fallgatter bewirken beim Computer nichts: Das Fallgatter ändert gegenüber der Bauhütte kein einziges Ergebnis. Auch der Graben hilft ihm nicht messbar (-2 ± 3 und -4 ± 4).
 
   **Was der Computer nicht nutzt**, feste Szenen, 24 Startwerte je Größe, gehaltene Szenen ohne → mit:
 
@@ -473,9 +491,10 @@ Auftrag des Nutzers vom 24.12.2026: selbständig weiterarbeiten, bis es eine ers
   | F5a Bergfried | im Verfall bis 450 Punkte Rückstand 0 oder 1 → 24, bei 600 0 → 12. **Ungünstig:** beim Warten auf Entsatz gegen 3 und 4 Trupps 19 → 12 und 22 → 8 |
   | F5b Vorwerk | gegen einen Spießtrupp 0 → 24, mit Schützen dabei 0 → 0 |
   | K5a Rüstmeister | Ramme wird unter Pfeilen von 1 bis 3 Schützentrupps fertig 12 → 24, bei 4 Trupps 12 → 20; Bauzeit 57 → 35 s |
+  | K3b Spießwall | zwei Schützentrupps, davor zwei Trupps Spießknechte auf "Halten": gegen 2 Reitertrupps in Linie 16 → 24, im Keil 24 → 24; gegen 1 keine Hilfe nötig, ab 3 in beiden Formen 0 → 0, nur 3 bis 4 s Aufschub |
   | K5b Einschließung | Holz und Nahrung, die noch ankommen: ohne Außenlager 0 %, mit einem 18 % (Trupps frei) oder 70 % (auf "Halten"), mit zweien 28 oder 78 % |
 
-  Das Ergebnis der Wege sagt über diese sechs Stufen nichts.
+  Das Ergebnis der Wege sagt über diese sieben Stufen nichts. K3b fehlte hier bis zur Gegenprüfung. Der Rüstmeister gelang ohne die Stufe bei jeder Größe genau in der Hälfte der Fälle, auch auf anderen Startwerten: Das kommt vermutlich vom Aufbau der Szene und ist keine Wahrscheinlichkeit.
 
   **Spielprogramm mit eigener Forschung**, Schreibstube nach der Eisengrube, 120 Partien je Zelle, ± 4,6 Punkte. "Nebenbei" kauft weiter Eisen und Ritter, "zuerst" spart bis zur letzten Stufe:
 
@@ -508,7 +527,16 @@ Auftrag des Nutzers vom 24.12.2026: selbständig weiterarbeiten, bis es eine ers
   | mittel | 45 → 44 % | 38 → 52 % | 62 → 59 % | 55 → 45 % | 34,6 → 35,7 min |
   | schwer | 53 → 51 % | 56 → 54 % | 39 → 57 % | 53 → 38 % | 37,6 → 37,9 min |
 
-  Alle liegen unter der Grenze von 75 %. Die Spreizung vor dem Einstellen (33 bis 69 % auf "mittel") ist weg, Quendelstein ist auf "schwer" das schwächste Haus.
+  Alle liegen unter der Grenze von 75 %. Die Gegenprüfung maß Quendelstein auf "schwer" nach (1 890 080 bis 1 890 111): 49,5 → 34,9 %, die Forschung benachteiligte es also deutlich.
+
+  Nach der Gegenprüfung auf 1 814 100 bis 1 814 131, 384 Partien je Zelle, 192 je Haus, ± 3,6 Punkte, ohne → mit Forschung:
+
+  | Stufe | Garbenau | Sturmhut | Binsenfurt | Quendelstein | Median |
+  |---|---|---|---|---|---|
+  | mittel | 44 → 34 % | 47 → 57 % | 54 → 60 % | 55 → 48 % | 35,6 → 36,1 min |
+  | schwer | 52 → 49 % | 52 → 45 % | 43 → 62 % | 54 → 44 % | 38,3 → 37,8 min |
+
+  **Ungünstig:** Garbenau auf "mittel" (34 %) und Binsenfurt (60 und 62 %) liegen wieder weit auseinander, Quendelstein verliert mit Forschung weiter rund 7 bis 10 Punkte. Die neue Grabenregel ändert daran nichts Gesichertes: Auf denselben Ländern hatte Quendelstein vorher 44,8 und 46,9 % (Unterschied +3,6 ± 4,2 und -3,1 ± 4,3).
 
   **Marktrechte** (`rights_balance`): Ein Spieler, der nur Märkte hält, gewinnt ohne → mit Forschung 9 → 9 von 40 (mittel) und 5 → 6 von 40 (schwer). Zwischen zwei Computern (je 120 Partien) entschieden sie höchstens eine Partie, Median 36 → 37 min. **Früher Überfall** (`town_raid`, je 60 Partien, mittel / schwer): zwei Trupps mit Aufbau danach 19 → 21 / 8 → 10 Siege, einfacher Überfall 7 → 11 / 0 → 1, reiner Ansturm 0 → 0 / 0 → 1, keiner vor Minute 8. Alle Unterschiede liegen im Zufall.
 

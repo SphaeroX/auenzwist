@@ -5,10 +5,10 @@
 //! `tests/sim/storm.rs` keep watch over that.
 
 use crate::assault::arrow_fire;
-use crate::data::{GateMode, Kind, Stage, WallPart};
-use crate::math::Point;
+use crate::data::{GateMode, Kind, Stage, Troop, WallPart};
+use crate::math::{Point, UNIT};
 use crate::siege::GearKind;
-use crate::sim::{Building, Sim};
+use crate::sim::{Building, Foe, Sim};
 
 pub(crate) struct SeenBuilding {
     pub id: i32,
@@ -112,6 +112,29 @@ impl Sim {
     pub(crate) fn is_foe_near(&self, player: usize, place: Point, reach: i32) -> bool {
         let mut men = self.soldiers.iter();
         men.any(|man| man.owner != player && man.pos.within(place, reach))
+    }
+
+    /// Whoever of the other side strikes at the castle, a building or a wall of this player, or has
+    /// come so near to the middle of the castle. Sappers open it at once, so they count from farther
+    /// away, but not from the ring itself. Nobody who runs.
+    pub(crate) fn stormers(&self, player: usize, reach: i32) -> Vec<i32> {
+        const SAPPERS: i32 = 14 * UNIT;
+        let castle = self.castle_center(player);
+        let squads = self.squads.iter().enumerate();
+        let storming = squads.filter(|&(at, squad)| {
+            let strikes = match squad.foe {
+                Some(Foe::Building(id)) => self.building(id).is_some_and(|b| b.owner == player),
+                Some(Foe::Wall(id)) => self.piece(id).is_some_and(|p| p.owner == player),
+                _ => false,
+            };
+            let reach = match squad.kind {
+                Troop::Sapper => reach.max(SAPPERS),
+                _ => reach,
+            };
+            let is_near = || self.nearest_member(at, castle).within(castle, reach);
+            squad.owner != player && !squad.flees && (strikes || is_near())
+        });
+        storming.map(|(_, squad)| squad.id).collect()
     }
 
     /// Harm by towers and the castle to whoever stands at a place, in thousandths of a point of
