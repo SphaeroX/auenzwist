@@ -486,7 +486,7 @@ Der Bau wartet nicht darauf (Auftrag vom 2026-12-25), im Abschlussbericht stehen
 | `Kind::ALL` (`land_size.rs`, `town.rs`, `trade_layout.rs`) | zweite Liste, Abschnitt 6.2 |
 | 22 Kacheln (`ui-works-bar.test.ts`) | Schreibstube nur mit Forschung |
 | `KEY_IDS` 30 (`ui-settings.test.ts`) | zweite Liste |
-| `research-trade.spec.ts` ("a landing takes two wares"), Zeile 185 | **erledigt, Freigabe des Nutzers am 2027-01-01:** Der Test wählt den geladenen Stein jetzt zuerst ab. Die aufgezeichnete Partie erforscht das Zollrecht. Seit es wirkt, ist sie durch den Zoll 25 s früher am Speicherpunkt (Takt 14181 statt 14430) und hat Stein statt Holz geladen; der Test wählt Stein dann ab statt an |
+| `research-trade.spec.ts` ("a landing takes two wares"), Zeile 185 | **erledigt, Freigabe des Nutzers am 2027-01-01:** Der Test wählt den geladenen Stein jetzt zuerst ab. Vor dem Mauerbau wählt er ihn noch einmal ab, sonst räumen die Träger ohne GPU das Lager leer, bevor die Mauer bezahlt ist. Die aufgezeichnete Partie erforscht das Zollrecht. Seit es wirkt, ist sie durch den Zoll 25 s früher am Speicherpunkt (Takt 14181 statt 14430) und hat Stein statt Holz geladen; der Test wählt Stein dann ab statt an |
 | `research-trade.spec.ts`, Zeile 255 ("Zollrecht … Kommt noch") | **erledigt, Freigabe des Nutzers am 2027-01-01:** Zollrecht und Fallgatter stehen in `BUILT_ADVANCES`, ebenso angepasst sind `research.spec.ts` Zeile 108 und `ui-commerce.test.ts` ("can be studied now") |
 | `FORMAT` 1, letztes Wort `map_sum` (`save.rs`, `save_prove.rs`, `sim-save.test.ts`) | bedingte Marke davor |
 | `a_gate_never_shuts_on_somebody` (`walls_gate.rs`) | eigener Befehl |

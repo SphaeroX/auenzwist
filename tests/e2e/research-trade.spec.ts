@@ -203,6 +203,9 @@ test("a landing takes two wares, and coins stand for missing stone", async ({
 				path: test.info().outputPath(`staple-${size.width}.png`),
 			});
 		}
+		// Its carriers would empty the store before the wall is paid.
+		await clickOn(page, ware("Stein"));
+		await expect(ware("Stein")).toHaveAttribute("aria-pressed", "false");
 	});
 
 	await test.step("the exchange", async () => {
