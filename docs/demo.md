@@ -420,7 +420,7 @@ Auftrag des Nutzers vom 24.12.2026: selbständig weiterarbeiten, bis es eine ers
   Antwort auf den Fehdebrief, Siege des Spielers von je 800, annehmen / abtreten (Ziel höchstens 5 Punkte Unterschied): mittel 532 / 559 (+3,4 Punkte), schwer 336 / 340 (+0,5).
 - **Fehdebrief** (in Partien mit Häusern, also in jeder Partie der Startseite; ohne Antwort läuft die Frist einfach ab; vom Agenten entschieden, Auftrag vom 2026-12-25): Der Computer schickt ihn 30 Sekunden vor seiner ersten möglichen Fehde. Wann, hängt vom Haus ab (leicht / mittel / schwer): Sturmhut 7:30 / 5:00 / 4:00, Binsenfurt 7:30 / 5:30 / 5:00, Garbenau 8:30 / 6:00 / 6:00, Quendelstein 8:30 / 6:30 / 6:00. 90 Sekunden lang herrscht Friede: Niemand greift an, und niemand geht näher als 16 Felder an die fremde Burg oder hält dort an. Bauen, Ausbilden und Handeln gehen weiter. Wer die Weiden abtritt, zahlt 40 Münzen und bekommt 60 Sekunden mehr, dafür bringt seine Burg nie wieder Nahrung. Wer schon vorher angegriffen hat oder vor der fremden Burg steht, bekommt keine Frist.
 - **Anzeige des Briefs** (vom Agenten entschieden (Auftrag vom 2026-12-25)): Er öffnet sich beim Eintreffen, ohne den Fokus zu nehmen, und nicht über einer offenen Auflage oder beim Platzieren; dann erscheint nur die Lasche. Unter den Knöpfen steht immer, was Abtreten bringt und kostet. Ohne 40 Münzen ist "Weiden abtreten" gesperrt und nennt, was fehlt. Kreuz, Esc und L heißen "Später antworten". Endet der Friede, schließt der Brief und eine Meldung sagt es.
-- **Partien mit Forschung, Zwischenstand** (31.12.2026, Task_18 Schritt 3, `research_balance.rs`, 128 Felder). Seit Schritt 4 beginnt jede Partie der Startseite mit Forschung, wirksam sind Schmiedekunst, Marktordnung, Wechselstube, Stapelplatz, Marschordnung, Lanzenangriff, Spießwall, Bauhütte und Wassergraben (Stand Schritt 7); die übrigen 12 Möglichkeiten stehen auf "Kommt noch", darunter das fertige, aber noch nicht freigeschaltete Fallgatter, ohne das auch der Wassergraben nicht zu erforschen ist. Dieser Stand wird nicht hochgeladen. Der Computer baute bei dieser Messung auf "mittel" und "schwer" eine Schreibstube und erforschte nur die Schmiedekunst (seit Schritt 11 den Weg seines Hauses, grobe Messung im Bauplan, Abschnitt 17); auf "leicht" braucht er keine Schmiede und forscht nicht. Verglichen wurden dieselben Länder ohne und mit Forschung.
+- **Partien mit Forschung, Zwischenstand** (überholt durch "Forschungswege im Vergleich" darunter; 31.12.2026, Task_18 Schritt 3, `research_balance.rs`, 128 Felder). Seit Schritt 4 beginnt jede Partie der Startseite mit Forschung, wirksam sind Schmiedekunst, Marktordnung, Wechselstube, Stapelplatz, Marschordnung, Lanzenangriff, Spießwall, Bauhütte und Wassergraben (Stand Schritt 7); die übrigen 12 Möglichkeiten stehen auf "Kommt noch", darunter das fertige, aber noch nicht freigeschaltete Fallgatter, ohne das auch der Wassergraben nicht zu erforschen ist. Dieser Stand wird nicht hochgeladen. Der Computer baute bei dieser Messung auf "mittel" und "schwer" eine Schreibstube und erforschte nur die Schmiedekunst (seit Schritt 11 den Weg seines Hauses, grobe Messung im Bauplan, Abschnitt 17); auf "leicht" braucht er keine Schmiede und forscht nicht. Verglichen wurden dieselben Länder ohne und mit Forschung.
 
   Zwei Computer, 480 Partien je Zelle, Startwerte 1 806 000 bis 1 806 039 (nach dem Einstellen gezogen), jede Hauspaarung in beiden Rollen:
 
@@ -439,11 +439,80 @@ Auftrag des Nutzers vom 24.12.2026: selbständig weiterarbeiten, bis es eine ers
   | mittel | 91 → 90 % | 53 → 61 % | 88 → 93 % |
   | schwer | 58 → 58 % | 10 → 12 % | 72 → 61 % |
 
-  Der Zufallsfehler dieser Unterschiede liegt auf "mittel" bei 3 bis 5, auf "schwer" bei 4 bis 6 Punkten. Der Rückstand des Schmieds auf "schwer" ist damit nicht gesichert: Auf den Ländern 1 805 000 bis 1 805 029 lag er 3 Punkte vorn. In Schritt 12 mit mehr Ländern nachmessen.
+  Der Zufallsfehler dieser Unterschiede liegt auf "mittel" bei 3 bis 5, auf "schwer" bei 4 bis 6 Punkten. Der Rückstand des Schmieds auf "schwer" ist damit nicht gesichert: Auf den Ländern 1 805 000 bis 1 805 029 lag er 3 Punkte vorn. In Schritt 12 mit mehr Ländern nachgemessen: kein Rückstand, siehe unten.
 
   Eine zu frühe Schreibstube schadet: Baute der Schmied sie schon nach der Schenke, hatte er in Minute 10 auf "mittel" nur 22 statt 41 Leute und gewann auf "schwer" 40 statt 68 % (1 807 000 bis 1 807 029).
 
   Was die Forschung den Computer kostet, Waren ohne Münzen bis Minute 12: 32 von 1265 (mittel) und 54 von 1529 (schwer); bis Minute 20 39 und 53. Die Schreibstube selbst kostet 70. Zum Vergleich der Schreiber siehe `docs/research/Task_18-research.md`, Abschnitt 17.
+- **Forschungswege im Vergleich** (2027-01-01, Task_18 Schritt 12, 128 Felder, Abnahme auf Ländern, die beim Einstellen nicht vorkamen). Regeln, Bewertung und Startwerte: `docs/research/Task_18-research.md`, Abschnitt 18. "±" ist der Zufallsfehler.
+
+  **Wege gegeneinander**, zwei Computer, 1440 Partien je Stufe, 960 je Weg, ± 1,6 Punkte. Verdoppelt, weil die erste Hälfte zwischen 56 und 60 % lag:
+
+  | Stufe | Handel | Festungsbau | Kriegskunst | Median | mittlere Hälfte | vor Minute 40 |
+  |---|---|---|---|---|---|---|
+  | mittel | 47,7 % | 45,3 % | 57,0 % | 36,1 min | 30,1 bis 43,2 | 65 % |
+  | schwer | 45,5 % | 45,8 % | **58,6 %** | 36,5 min | 29,9 bis 44,7 | 61 % |
+
+  Die Grenze von 60 % hält, auf "schwer" aber knapp. Die letzte Stufe seines Wegs erreicht der Computer im Handel in 61 und 56 % der Partien (Median 31:20 und 30:10), im Festungsbau (F3a) in 83 und 86 % (22:20 und 19:55), im Krieg (K4) in 49 und 65 % (27:40 und 24:40).
+
+  **Jede Stufe geschenkt**, ab Minute 10 einer Seite, samt den Stufen davor, 96 Partien je Zelle, ± 6 Punkte, ohne Wirkung wären es 50 %:
+
+  | | Markt | H1 | H2 | H3a | H3b | H4 | H5a | H5b | F1 | F2 | F3a | K2 | K3a | K4 |
+  |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+  | mittel | 40 | 52 | 41 | 47 | 56 | 48 | **80** | 41 | 50 | 50 | 47 | 53 | 59 | 54 |
+  | schwer | 59 | 60 | 47 | 53 | 45 | 60 | **80** | 57 | 51 | 51 | 52 | 43 | 64 | 64 |
+
+  "Markt" schenkt nur den Markt, den die Handelsstufen brauchen. **Ziel verfehlt:** Die Soldverträge (H5a) sind auch nach dem Einstellen mit Abstand die stärkste Stufe (vorher 96 und 94 %). Bauhütte und Fallgatter bewirken beim Computer nichts.
+
+  **Was der Computer nicht nutzt**, feste Szenen, 24 Startwerte je Größe, gehaltene Szenen ohne → mit:
+
+  | Stufe | Ergebnis |
+  |---|---|
+  | F3b Zwinger | gegen 3, 4, 5 Trupps 20 → 24, 2 → 24, 0 → 7, ab 6 keine Hilfe |
+  | F4 Hurden | gegen 3, 4, 5 Trupps mit Ramme 7 → 24, 4 → 11, 1 → 4, ab 6 keine Hilfe |
+  | F5a Bergfried | im Verfall bis 450 Punkte Rückstand 0 oder 1 → 24, bei 600 0 → 12. **Ungünstig:** beim Warten auf Entsatz gegen 3 und 4 Trupps 19 → 12 und 22 → 8 |
+  | F5b Vorwerk | gegen einen Spießtrupp 0 → 24, mit Schützen dabei 0 → 0 |
+  | K5a Rüstmeister | Ramme wird unter Pfeilen von 1 bis 3 Schützentrupps fertig 12 → 24, bei 4 Trupps 12 → 20; Bauzeit 57 → 35 s |
+  | K5b Einschließung | Holz und Nahrung, die noch ankommen: ohne Außenlager 0 %, mit einem 18 % (Trupps frei) oder 70 % (auf "Halten"), mit zweien 28 oder 78 % |
+
+  Das Ergebnis der Wege sagt über diese sechs Stufen nichts.
+
+  **Spielprogramm mit eigener Forschung**, Schreibstube nach der Eisengrube, 120 Partien je Zelle, ± 4,6 Punkte. "Nebenbei" kauft weiter Eisen und Ritter, "zuerst" spart bis zur letzten Stufe:
+
+  | Weg | mittel, nebenbei | mittel, zuerst | schwer, nebenbei | schwer, zuerst | letzte Stufe, zuerst (mittel / schwer) |
+  |---|---|---|---|---|---|
+  | ohne Forschung und Schmiede | 95 % | | 80 % | | |
+  | nur Schmiedekunst | 93 % | 93 % | 68 % | 68 % | 14:10 / 14:20 |
+  | Handel bis Soldverträge | 93 % | 90 % | 68 % | 73 % | 26:10 / 26:35 |
+  | Handel bis Markttag | 89 % | 80 % | 65 % | 41 % | 26:20 / 26:35 |
+  | Festungsbau bis Bergfried | 94 % | 77 % | 72 % | 38 % | 27:00 / 27:55 |
+  | Kriegskunst | 86 % | 77 % | 65 % | 34 % | 26:20 / 26:55 |
+
+  Nebenbei bleibt das Programm meist nach der zweiten (Krieg) oder dritten Forschung stehen: Die letzte erreicht es nur in 5 bis 15 % der Partien. Wer alles auf die Forschung setzt, zahlt auf "schwer" dafür bis zu 46 Punkte, außer mit Söldnern. Das Programm setzt Lanzen, Spieße, Gräben und Ring nicht ein; die Zahlen zeigen also die Kosten eines Wegs, nicht seinen vollen Nutzen.
+
+  **Schmied auf "schwer"** (`players_report`, 480 Partien je Zelle): ohne → mit Forschung 70,8 → 69,6 %, Unterschied je Land -1,2 ± 2,5. Der frühere Rückstand (72 → 61 %) war Zufall. Aufbauer 56,0 → 62,1 (+6,0 ± 2,8), Anfänger 18,8 → 17,7 (-1,0 ± 2,3); beide forschen selbst nicht.
+
+  **Anfänger und Schreibstube**, 240 Partien je Zelle, ± 3,2 Punkte:
+
+  | Stufe | ohne Schreibstube | nach der Eisengrube | nach dem ersten Trupp | Leute in Minute 10 (Eisengrube / Trupp) |
+  |---|---|---|---|---|
+  | leicht | 99 % | 98 % | 94 % | 54 / 40 |
+  | mittel | 63 % | 56 % | **43 %** | 42 / 23 |
+
+  Der frühe Bau wirft Anfänger zurück. Die Einführung sagt deshalb jetzt "Baue eine Schreibstube nach der Eisengrube" und rät im Text, zuerst die Eisengrube zu bauen.
+
+  **Häuser**, zwei Computer, 240 Partien je Zelle, ± 4,6 Punkte, ohne → mit Forschung:
+
+  | Stufe | Garbenau | Sturmhut | Binsenfurt | Quendelstein | Median |
+  |---|---|---|---|---|---|
+  | mittel | 45 → 44 % | 38 → 52 % | 62 → 59 % | 55 → 45 % | 34,6 → 35,7 min |
+  | schwer | 53 → 51 % | 56 → 54 % | 39 → 57 % | 53 → 38 % | 37,6 → 37,9 min |
+
+  Alle liegen unter der Grenze von 75 %. Die Spreizung vor dem Einstellen (33 bis 69 % auf "mittel") ist weg, Quendelstein ist auf "schwer" das schwächste Haus.
+
+  **Marktrechte** (`rights_balance`): Ein Spieler, der nur Märkte hält, gewinnt ohne → mit Forschung 9 → 9 von 40 (mittel) und 5 → 6 von 40 (schwer). Zwischen zwei Computern (je 120 Partien) entschieden sie höchstens eine Partie, Median 36 → 37 min. **Früher Überfall** (`town_raid`, je 60 Partien, mittel / schwer): zwei Trupps mit Aufbau danach 19 → 21 / 8 → 10 Siege, einfacher Überfall 7 → 11 / 0 → 1, reiner Ansturm 0 → 0 / 0 → 1, keiner vor Minute 8. Alle Unterschiede liegen im Zufall.
+
+  **Rechenzeit** je Takt, nativ, je 4 Partien mit anderen Läufen nebenher, ohne Forschung → mit Forschung → beide Seiten kennen alles: 128 Felder im Mittel 0,057 → 0,051 → 0,051 ms, 256 Felder 0,080 → 0,077 → 0,087 ms. 99 % aller Takte liegen auf 256 Feldern unter 0,9 → 0,9 → 1,7 ms, der schlechteste bei 7,6 → 10,3 → 14,0 ms. Ein Takt dauert 100 ms.
 - **Rechenzeit mit Häusern** (30.12.2026, `houses-determinism.spec.ts`, vier Partien von 15 Minuten mit Brief, Antwort und Speichern, ungedrosselter Laptop): Ein Schritt dauert in Chrome im Mittel 0,02 bis 0,03 ms auf 128 und 0,04 ms auf 256 Feldern, in Firefox und WebKit höchstens 0,05 ms. Grenze sind 2 ms im Mittel. Der schlechteste einzelne Schritt lag in Chrome bei 4,4 ms, in WebKit bei 5 ms.
 - **Sprüche der Häuser** (vom Agenten entschieden (Auftrag vom 2026-12-25)): im Brief am ersten Tag, in der Auswertung (nicht nach dem Aufgeben) und als Meldung mit Wappen bei Aufbruch, Abzug und Bresche in Mauer, Tor oder Turm. Höchstens einer je Minute, jeder Anlass höchstens alle 5 Minuten, gezählt in echter Zeit ab dem Anzeigen. Ein Spruch wartet höchstens 20 Sekunden auf einen freien Platz und weicht jeder anderen Meldung.
 - **Meldungen**, die nur einmal kommen (Fehdebrief, mürbe Mauern, Verfall), warten bis zu 60 Sekunden, wenn gerade eine andere Meldung zu sehen ist.

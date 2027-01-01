@@ -48,7 +48,7 @@ Spieler prägen jede Partie durch wenige, spürbare Entscheidungen.
 - [x] 9. Krieg II: Einschließung, Rüstmeister, Feldlager.
 - [x] 10. Festung II: Hurden, Zwinger, Vorwerk, Bergfried. Im Spiel erst zu erforschen, wenn das Fallgatter freigegeben ist.
 - [x] 11. Computer wählt und nutzt die Wege seines Hauses und kommt mit allen fremden Stufen zurecht. "leicht" forscht noch nicht: Freigabe offen, siehe Notizen.
-- [ ] 12. Balance nach Messplan (Abschnitt 11), Werte festlegen, Screenshots vergleichen, ganze Suite, Doku, Task_19 anpassen.
+- [ ] 12. Balance nach Messplan (Abschnitt 11), Werte festlegen, Screenshots vergleichen, ganze Suite, Doku, Task_19 anpassen. **Teil Balance erledigt** (2027-01-01), siehe Notizen; der Rest ist offen.
 
 ## Tests
 
@@ -240,3 +240,11 @@ Vor der Archivierung vom Agenten auszufüllen. Schreibe so, dass ein Agent, der 
   - **Zählen statt glauben:** `uses_report` in `research_practice.rs` zeigt je Haus, welche Stufen er erreicht und nutzt. Ohne ihn wäre nicht aufgefallen, dass Binsenfurt ohne Markt nie zum Handel kam.
   - **Zwei Computer lassen sich nicht nachrechnen:** `Sim::prove` lehnt Partien mit `rival` ab. Tests dazu brauchen einen `Builder` als Spieler.
   - **Vom Agenten entschieden (Auftrag vom 2026-12-25):** Regeln im Bauplan, Abschnitt 7. Im Holztor des Computers fällt ein eigenes Gatter aus Pfählen und bleibt unten, bis er wieder öffnet.
+
+- **Aus Schritt 12, Teil Balance (2027-01-01):**
+  - **Annahmekriterium erfüllt, knapp:** stärkster Weg Krieg auf "schwer" 58,6 ± 1,6 %. Alle Zahlen in `docs/demo.md` ("Forschungswege im Vergleich"), Bewertung im Bauplan, Abschnitt 18.
+  - **Verfehlt:** Soldverträge bleiben zu stark (80 %, wenn geschenkt). Kosten und Ruhezeit stehen in committeten Tests; wer sie ändern will, braucht eine Freigabe.
+  - **Entscheidung nötig:** Bergfried schadet beim Warten auf Entsatz. Einschließung wirkt auf "Halten" mit Außenlagern unter dem geforderten Drittel, die Abhilfe widerspricht einem bestehenden Test.
+  - **Geklärt:** Der Schmied hat auf "schwer" keinen Nachteil (-1,2 ± 2,5). Zwei Schreiber schaden nicht. Die Einführung nennt jetzt die Eisengrube zuerst; ein eigener Schritt dafür bräuchte eine Teständerung.
+  - **Weiter offen:** die vier Freigaben von oben, Bildzeit auf der Intel UHD, Screenshots, Task_19.
+  - **Unter Last wackelt** `guide.spec.ts` (Finger): mit sechs Messfäden nebenher in die Zeitgrenze gelaufen, allein grün.

@@ -917,3 +917,107 @@ fn print_scenes() {
         sim.map.size
     );
 }
+
+// ---- Values from the balance, section 11 ----
+
+/// What it trains with all goods it can want, in this order. Whoever stands in the field is taken
+/// away every minute, so that it always lacks squads.
+fn trained(house: House, difficulty: Difficulty, advances: &[Advance], minutes: i32) -> Vec<Troop> {
+    let mut sim = town(house, difficulty, 0);
+    for kind in [
+        Kind::Barracks,
+        Kind::IronMine,
+        Kind::Smithy,
+        Kind::GrainField,
+    ] {
+        if kind == Kind::Smithy {
+            knows(&mut sim, advances);
+        }
+        put(&mut sim, FOE, kind);
+    }
+    // Nothing beyond what it is given.
+    sim.trials[FOE] = Some(&[]);
+    let mut kinds = std::collections::BTreeMap::new();
+    let end = sim.tick + minutes * MINUTE;
+    while sim.tick < end {
+        keep(&mut sim, [500, 500, 300, 500, 300]);
+        sim.players[FOE].residents = 90;
+        until_it_thinks(&mut sim);
+        let squads = sim.squads.iter().filter(|squad| squad.owner == FOE);
+        kinds.extend(squads.map(|squad| (squad.id, squad.kind)));
+        if sim.tick % MINUTE == 0 {
+            sim.squads.clear();
+            sim.soldiers.clear();
+        }
+    }
+    kinds.into_values().collect()
+}
+
+fn count_of(kind: Troop, kinds: &[Troop]) -> usize {
+    kinds.iter().filter(|&&other| other == kind).count()
+}
+
+/// With every fourth squad on horses the way of war won 68 % of all matches.
+#[test]
+fn only_every_eighth_squad_rides() {
+    let advances = [MarchOrder, LanceCharge];
+    let kinds = trained(House::Sturmhut, Difficulty::Hard, &advances, 30);
+    let rides = kinds.iter().enumerate();
+    let rides = rides.filter(|(_, kind)| **kind == Troop::MountedKnight);
+    let turns: Vec<usize> = rides.map(|(at, _)| at).collect();
+    println!("riders are {turns:?} of {}", kinds.len());
+    assert!(turns.len() >= 2, "{kinds:?}");
+    // Now and then it answers the other army out of turn, but here there is none.
+    assert!(turns.windows(2).all(|two| two[1] - two[0] == 8));
+}
+
+/// Carts bring more coins than a medium town can use otherwise.
+#[test]
+fn who_sends_carts_sends_one_more_squad_of_knights_on_medium() {
+    let escort = [MarketOrder, Staple, EscortRight];
+    let knights = |house, level, advances: &[Advance]| {
+        let kinds = trained(house, level, advances, 20);
+        let share = count_of(Troop::FootKnight, &kinds) * 100 / kinds.len();
+        println!("{house:?} {level:?}: {share} % of {}", kinds.len());
+        share
+    };
+    for house in [House::Garbenau, House::Quendelstein] {
+        let [without, with] =
+            [&escort[..2], &escort].map(|advances| knights(house, Difficulty::Medium, advances));
+        assert!(with >= without + 15, "{house:?}: {without} -> {with}");
+    }
+    let [without, with] = [&escort[..2], &escort]
+        .map(|advances| knights(House::Garbenau, Difficulty::Hard, advances));
+    assert_eq!(without, with, "a hard one has other ways to answer");
+}
+
+/// Mercenaries whenever somebody was missing won nine of ten matches. Now they save whoever has
+/// next to nobody left, one squad at a time.
+#[test]
+fn mercenaries_come_only_when_hardly_anybody_is_left() {
+    for (own, hired, hires) in [(0, 0, true), (1, 0, true), (2, 0, false), (0, 1, false)] {
+        let mut sim = town(House::Binsenfurt, Difficulty::Hard, 0);
+        let barracks = put(&mut sim, FOE, Kind::Barracks);
+        knows(&mut sim, &[MarketOrder, Staple, TollRight, HiredTroops]);
+        let (x, y) = sim.map.castles[FOE];
+        for at in 0..own {
+            stand(&mut sim, FOE, Troop::Spearman, (x + 5 * at, y + 9));
+        }
+        if hired > 0 {
+            sim.players[FOE].goods[COINS] = 120;
+            let troop = Troop::Spearman.id();
+            let done = sim.command(1, command::HIRE, barracks, troop, 0, 0);
+            assert_eq!(done, Reason::Ok);
+        }
+        // By now it should have five squads, and the barracks rest no more.
+        sim.tick = 13 * MINUTE;
+        sim.players[FOE].residents = 10 + 12 * own;
+        keep(&mut sim, [0, 0, 0, 200, 400]);
+        let before = sim.squads.len();
+        for _ in 0..10 {
+            sim.tick();
+        }
+        let has_hired = sim.squads.len() > before;
+        assert_eq!(has_hired, hires, "{own} own, {hired} hired");
+    }
+}

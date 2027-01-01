@@ -243,7 +243,7 @@ Je Eintrag: Weg, Stufe, Alternative (`Option<Advance>`), Münzen, Takte. Vorauss
 - Umstellt ist eine Burg, wenn 5 s lang in allen vier Vierteln (Diagonalen durch die Burgmitte) höchstens 18 Felder entfernt ein nicht fliehender Trupp ab 4 Mann steht. Es endet sofort, wenn ein Viertel frei ist. Nicht im Burgfrieden.
 - Dann nimmt kein Lager in diesen 18 Feldern Waren an, die Burg liefert nichts, der Markt verkauft dem Umstellten nichts, Flöße und Karren legen nicht ab (Ausnahme Geleitrecht). Träger behalten ihre Last oder gehen zu einem Lagerhaus außerhalb.
 - Orakel: drei Viertel reichen nicht. Warenbuch geht auf. In der Probe (alle Lager gesperrt, 8 Trupps, 3 Minuten) sank der Zugang an Holz von 105 auf 41, an Nahrung von 96 auf 28 [T]. Mit offenen Außenlagern ist die Wirkung kleiner und **nachzumessen**; bleibt sie unter einem Drittel, zählen auch Lagerhäuser außerhalb.
-- **Gemessen in Schritt 9** (`research_siege_effect.rs`, 4 Startwerte, Holz und Nahrung in 3 Minuten): ohne Außenlager 2037 auf 0, mit einem 2159 auf 267 (-88 %), mit zweien 2205 auf 346 (-84 %). Das ist weit über einem Drittel, Außenlager bleiben offen.
+- **Gemessen in Schritt 9** (`research_siege_effect.rs`, 4 Startwerte, Holz und Nahrung in 3 Minuten): ohne Außenlager 2037 auf 0, mit einem 2159 auf 267 (-88 %), mit zweien 2205 auf 346 (-84 %). Das ist weit über einem Drittel, Außenlager bleiben offen. **Berichtigt in Schritt 12:** Die Trupps liefen dabei von ihrer Seite weg und fingen Träger ab. Stehen sie auf "Halten", fehlen nur 30 und 22 %, siehe Abschnitt 18.
 - **Genauer in Schritt 9, vom Agenten entschieden (Auftrag vom 2026-12-25):** Der Markt kauft dem Umstellten weiter ab. Träger ohne offenes Lager warten mit ihrer Last und suchen jede Sekunde neu. Vorhandene Waren bleiben nutzbar. Die Einschließung gilt nur, wenn das Haus der Belagerer die Stufe kennt. Karren mit Geleitrecht zahlen auch im Ring nach genau 600 Takten (`a_cart_pays_after_a_minute_through_the_ring`).
 
 ## 6. Schnittstelle und Spielstand
@@ -310,16 +310,16 @@ Ohne eigenen Befehl wirken F1, K1, K2, K3a, K3b, K5a, K5b und H3a. Befehle mit S
 
 - **Nur Brauchbares:** Handelsstufen überspringt er ohne eigenen Markt, Festungsstufen ohne eigenes Tor, und nimmt so lange die nächste brauchbare. Ohne diese Regel zahlte er für Stufen, die bei ihm nichts bewirken. Ist als Nächstes eine Handelsstufe dran, baut er einen Markt. Ohne das erreichte Binsenfurt auf "mittel" in 0 von 8 Partien eine Handelsstufe, danach in 12 von 12.
 - **Berichtigt beim Bau:** Mit Markttag und einem Lager ab 260 Plätzen sind alle Reste 250 statt 150, sonst käme nie genug für einen Markttag zusammen. Söldner nur als Schützen oder Spießknechte und nur, wenn 40 Münzen bleiben. Der Graben entsteht in Stücken zu höchstens 5 Feldern. Sein Tor ist aus Holz, darum hat die Welt dafür ein eigenes Gatter. Das Fallgatter fällt bei ihm selten: Selbsttätige Tore lassen Feinde nicht ein, und er stellt seines nie auf "Offen". In den 48 Partien der Zählung unten fiel es nie.
-- **Gezählt** (1809000 bis 1809005, je Haus 12 Partien, mittel / schwer): Karren Garbenau 61 / 116, Quendelstein 38 / 60; Anlegestellen in allen Häusern; Söldnertrupps Binsenfurt 29 / 14; Lanzenangriffe Sturmhut 2 / 13; Feldlager Sturmhut 0 / 2; Grabenfelder Quendelstein 220 / 222; Markttage Garbenau 1 / 1. Lager und Markttag kommen also spät und selten. In Schritt 12 prüfen, ob ein früherer Platz in der Reihenfolge hilft.
+- **Gezählt** (1809000 bis 1809005, je Haus 12 Partien, mittel / schwer): Karren Garbenau 61 / 116, Quendelstein 38 / 60; Anlegestellen in allen Häusern; Söldnertrupps Binsenfurt 29 / 14; Lanzenangriffe Sturmhut 2 / 13; Feldlager Sturmhut 0 / 2; Grabenfelder Quendelstein 220 / 222; Markttage Garbenau 1 / 1. Lager und Markttag kommen also spät und selten. Die Reihenfolge ist durch `research_opponent.rs` festgeschrieben und blieb in Schritt 12 unverändert. **Nachgezählt nach dem Einstellen** (1813000 bis 1813005, schwer): Söldnertrupps Binsenfurt 7, Lanzenangriffe Sturmhut 4, Feldlager erforscht in 4 von 12 Partien, aufgeschlagen in keiner.
 - **Schreibstube:** `needs` Stufe 43 (nach Schenke, Waffenhaus, Markt und erster Eisenmine), neuer Zweck `Why::Study`. Geplant war 41, Grund der Änderung: Abschnitt 17. Auf "mittel" soll K1 im Median vor Minute 11 fertig sein. Heute beginnt die Schmiede dort bei 14:15, auf "schwer" bei 12:48 [T].
 - **Gesperrte Schmiede:** `answer` nennt vor K1 keine Truppe, die eine Schmiede braucht; `for_answer` und `missing_for_answer` folgen daraus, ebenso das Zurückhalten von Eisen. Sonst spart er auf ein verbotenes Bauwerk und rüstet nicht.
 - **Was er mit den Stufen tut:**
   - H1: merkt Holz und Stein zum Verkauf vor statt der Regel ab 210. H2, H3a: baut eine Anlegestelle (Stufe 47), lädt Holz und Stein mit Rest 150.
-  - H3b: Karren mit derselben Regel, Markt nötig.
+  - H3b: Karren mit derselben Regel, Markt nötig. Auf "mittel" will er dann einen Rittertrupp mehr (Schritt 12, Abschnitt 18).
   - H4: schaltet nur ein, wenn genau das nächste Ziel bezahlt wird und 60 Münzen bleiben, danach wieder aus.
-  - H5a: wirbt an, wenn ihm nach Plan Trupps, aber Leute fehlen. H5b: ruft aus, wenn 100 Holz **und** 100 Stein über dem Rest liegen oder 30 Tuch, und verkauft sie in dieser Minute. Mit 100 Holz allein bringt der Markttag 23, mit 100 Stein 40 Münzen mehr, er kostet aber 40 Münzen und 20 Nahrung [T, gerechnet].
+  - H5a: wirbt an, wenn er höchstens noch einen Trupp hat und kein Söldnertrupp steht (berichtigt in Schritt 12, vorher sobald ihm nach Plan Trupps, aber Leute fehlten). H5b: ruft aus, wenn 100 Holz **und** 100 Stein über dem Rest liegen oder 30 Tuch, und verkauft sie in dieser Minute. Mit 100 Holz allein bringt der Markttag 23, mit 100 Stein 40 Münzen mehr, er kostet aber 40 Münzen und 20 Nahrung [T, gerechnet].
   - F1 wirkt von selbst. F2: lässt fallen, wenn ein Feind im offenen Tor steht. F3a: zieht den Graben ein Feld vor seinem Palisadenring, Tor frei, erst wenn der Ring steht, mit 60 Holz Rücklage.
-  - K2 wirkt über `gather_campaign`. K3a: Sturmhut bildet mit Schmiede und Kornfeld einen von vier Trupps zu Pferd und befiehlt sie im Keil auf Schützen. K3b: Spießknechte daheim halten, wenn Reiter näher als 8 Felder sind. K4: schlägt das Lager am Sammelpunkt auf.
+  - K2 wirkt über `gather_campaign`. K3a: Sturmhut bildet mit Schmiede und Kornfeld jeden achten Trupp zu Pferd (berichtigt in Schritt 12, vorher jeden vierten) und befiehlt sie im Keil auf Schützen. K3b: Spießknechte daheim halten, wenn Reiter näher als 8 Felder sind. K4: schlägt das Lager am Sammelpunkt auf.
 - **Nicht für ihn:** F3b, F4 (er baut nie Stein, 0 von 288 Partien [T]), F5a und F5b (setzen F4 voraus), K5a (baut kein Gerät), K5b (hat selten vier Trupps übrig). Sie bleiben dem Spieler. Als **Gegner** muss er mit allen zurechtkommen: Zwinger und Vorwerk (Bresche suchen, nicht stehen bleiben), Besatzung (weiter auf die Burg schlagen), Einschließung (schwächstes Viertel angreifen).
 - Fremde Gräben, Hurden und Lager liest er nur über `sight.rs`.
 
@@ -550,3 +550,40 @@ Der Verlust kommt also vom Bau (70 Waren und die Zeit dafür), kaum von den Schr
 Die Dauer entgleist nicht, keine Partie überschreitet 60 Minuten, auch ohne Forschung nicht. **Ungünstig:** Auf "mittel" liegen die Häuser mit Forschung weit auseinander, Garbenau 33 und Binsenfurt 69 %. Das liegt außerhalb des Zufalls und ist die erste Aufgabe der Balance in Schritt 12.
 
 Spielprogramme, 40 Partien je Zelle auf 1809200 bis 1809209, Siege des Spielers ohne → mit (Zufallsfehler je Zelle bis 8 Punkte): mittel Aufbauer 32 → 38, Anfänger 22 → 27, Schmied 34 → 34; schwer 28 → 23, 9 → 9, 28 → 31. Der Schmied erforscht nur die Schmiedekunst, der Spieler nutzt die übrigen Stufen hier also nicht.
+
+## 18. Balance, Schritt 12 (2027-01-01)
+
+Alle Entscheidungen vom Agenten entschieden (Auftrag vom 2026-12-25). Tabellen: `docs/demo.md`, "Forschungswege im Vergleich".
+
+**Eingestellt** wurde nur das Verhalten des Computers. Kosten und Dauern (Regel "erst Kosten") sind durch committete Tests festgeschrieben; 180 oder 240 statt 120 Münzen für Söldner halfen im Versuch allein auch nicht.
+
+| Regel | vorher | jetzt | Grund |
+|---|---|---|---|
+| Reiter mit K3a | jeder 4. Trupp | jeder 8. (`RIDERS_EVERY`) | Ein Reitertrupp braucht 6 statt 12 Leute, und Leute sind der Engpass. Krieg gewann 68 % |
+| Söldner mit H5a | sobald Leute fehlen | höchstens 1 Trupp übrig, nur ein Söldnertrupp zugleich (`LAST_SQUADS`) | Brachliegende Münzen wurden zu rund 50 % mehr Soldaten |
+| Rittertrupps mit H3b auf "mittel" | wie ohne | einer mehr (`knights_by_carts`) | Karrengeld blieb ungenutzt, der Handel lag zurück |
+
+**Stand der Ziele**
+
+| Ziel | Ergebnis |
+|---|---|
+| Kein Weg über 60 % | **Erreicht, knapp.** Krieg auf "schwer" 58,6 ± 1,6 %, nach der Verdopplungsregel. Der wahre Wert kann über 60 liegen |
+| Median "schwer" höchstens 40 min | Erreicht: 36,5 (Wege), 37,9 (Häuser) |
+| Partien 30 bis 45 min | Für die mittlere Hälfte erreicht (30 bis 45), rund die Hälfte liegt außerhalb, längste 60 |
+| Keine Stufe allein entscheidend | **Verfehlt bei H5a:** ab Minute 10 geschenkt 80 % auf beiden Stufen (vorher 96 und 94). Im Spiel kommt sie erst als sechste Forschung |
+| Keine Stufe wirkungslos | **Verfehlt für den Computer bei F1 und F2** (50 bis 51 %). Für den Spieler wirken beide nachweislich (`research_mending`, `research_portcullis`) |
+
+**Ungünstig oder offen**
+
+- **F5a Bergfried** hilft im Wettlauf gegen den Verfall (bis 450 Punkte Rückstand 0 oder 1 → 24 von 24), schadet aber beim Warten auf Entsatz: gegen 3 und 4 Trupps 19 → 12 und 22 → 8 von 24. Der Trupp vor der Burg kämpft besser als in ihr, denn die Besatzung hält nur 720 Punkte. Nicht geändert, weil die Werte in Tests stehen.
+- **F5b Vorwerk** hält reines Fußvolk auf, gegen Gruppen mit Schützen hilft es nicht (0 → 0).
+- **K5b Einschließung** wirkt gegen Trupps auf "Halten" mit Außenlagern schwächer als das geforderte Drittel: Es kommen noch 70 % (ein Lager) und 78 % (zwei) an. Die vorgesehene Folge "auch Lager außerhalb zählen" widerspricht `carriers_go_to_a_store_outside_the_ring`; sie braucht eine Freigabe.
+- **Grenze:** F3b, F4, F5a, F5b, K5a und K5b nutzt der Computer nicht. Das 60-%-Ergebnis sagt über sie nichts, sie sind nur in Szenen geprüft.
+- **Ein Außenring ohne Lücke**, auch aus Palisaden, lässt Schützen mit Angriffsbefehl stehen, weil kein Weg hinführt. Das war schon vor Task_18 so. Der Spieler muss sie heranführen.
+- **Spielprogramme** nutzen Lanzen, Spieße, Gräben und Ring nicht. Ihre Zahlen zeigen, was ein Weg kostet, nicht was er einem geübten Spieler bringt.
+
+**Schreiber:** Ein Schreiber statt zwei bei gleicher Dauer ändert Leute, Waren und Trupps bis Minute 30 um höchstens 3 Leute und 16 Waren, ohne gleichbleibende Richtung. Zwei Schreiber schaden auch bei langen Forschungen nicht, es bleibt dabei.
+
+**Einführung:** Die Schreibstube gleich nach dem ersten Trupp wirft Anfänger zurück (43 statt 56 % Siege auf "mittel"). Titel und Text nennen jetzt die Eisengrube zuerst. Ein eigener Schritt "Eisengrube" davor geht nicht, ohne `ui-research.test.ts` ("leads from the first squad to scriptorium and smithcraft") zu ändern.
+
+**Startwerte.** Einstellen: 1810000 bis 1810101. Abnahme: 1811000 bis 1811019 (Wege), 1811020 bis 1811023 (Geschenke), 1811030 bis 1811049 (Häuser), 1811050 bis 1811169 (Spielprogramme), 1811900 bis 1811923 (Ring), 1812000 bis 1812029 (Spielerwege, verworfen: Das Vergleichsprogramm ohne Schreibstube wartete ewig auf seine Schmiede), 1812040 bis 1812099 (Anfänger), 1812100 bis 1812109 (Schreiber), 1812110 bis 1812119 (Marktrechte), 1812120 bis 1812179 (früher Überfall), 1812180 bis 1812183 (Rechenzeit), 1812200 bis 1812229 (Spielerwege), 1813000 bis 1813005 (Zählung). In festen Tests: 1810900, 1810901, 1810910, 1810911, 1811990. Neue Messungen ab 1814000.

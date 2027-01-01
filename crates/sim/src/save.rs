@@ -367,6 +367,7 @@ impl Sim {
             events: Vec::new(),
             opponent: Stored::from_words(opponent)?,
             rival: core.rival,
+            trials: [None; 2],
             mail: core.letter,
             rng: core.rng,
             next_id: core.next_id,

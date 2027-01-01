@@ -1626,8 +1626,8 @@
 	"guide.enemy.title": "Zieh gegen {house}",
 	"guide.enemy.text": "Wähle alle Trupps und klicke mit rechts auf die Marktburg von {house}. Geht gemeinsam: Mit etwa fünf Trupps, darunter Ritter, fällt sie. Pioniere reißen Mauern am schnellsten ein. Wechsle dabei die Formation{formation}: Der Keil bricht die Linie, der Schildwall hält den Keil auf.",
 	"guide.research": "Rat für die Forschung",
-	"guide.scriptorium.title": "Baue eine Schreibstube",
-	"guide.scriptorium.text": "Öffne „Bauen“{build} und wähle „Handwerk“. Zwei Schreiber kommen von selbst.",
+	"guide.scriptorium.title": "Baue eine Schreibstube nach der Eisengrube",
+	"guide.scriptorium.text": "Baue zuerst eine Eisengrube, sonst fehlen dir früh die Leute. Öffne dann „Bauen“{build} und wähle „Handwerk“. Zwei Schreiber kommen von selbst.",
 	"guide.smithcraft.title": "Erforsche die Schmiedekunst",
 	"guide.smithcraft.text": "Öffne „Forschung“{research}. Danach kannst du die Schmiede bauen.",
 

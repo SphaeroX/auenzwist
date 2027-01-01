@@ -62,6 +62,9 @@ stored!(Opponent {
 
 /// From so much bought iron on there is one more squad of knights among four.
 const IRON_ANSWERS: [i32; 2] = [40, 120];
+/// With the charge every so many squads ride. With every fourth one the way of war won two of
+/// three matches, `docs/research/Task_18-research.md`, section 18.
+const RIDERS_EVERY: i32 = 8;
 
 impl Opponent {
     pub(crate) fn player(&self) -> usize {
@@ -402,10 +405,10 @@ impl Opponent {
         } else {
             data.knights
         };
-        let knights = own + answers;
+        let knights = own + answers.max(self.knights_by_carts(sim));
         match self.trained % 4 {
             // They take the place of spearmen or knights, never that of archers.
-            2 if self.can_mount(sim) => Troop::MountedKnight,
+            2 if self.trained % RIDERS_EVERY == 2 && self.can_mount(sim) => Troop::MountedKnight,
             1 => Troop::Archer,
             3 if house.archers > 1 => Troop::Archer,
             // The third, the fourth and the first squad, in this order.

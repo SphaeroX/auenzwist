@@ -1001,6 +1001,6 @@ Die Schmiede ist die einzige gesperrt gezeigte Kachel. Alle anderen Kacheln und 
 ### 23.3 Schreibstube, Einführung, Auswertung
 
 - **Schreibstube:** „Erforscht neue Künste“, zwei Schreiber, „Zollrecht, noch 1:40“, „2 Schreiber, volles Tempo“. Mit einem Schreiber doppelte Restzeit und „Es fehlt ein Schreiber.“, ohne „Ruht: Niemand schreibt.“, sonst „Keine Forschung läuft“ oder „Alles erforscht“.
-- **Einführung:** nach dem ersten Trupp „Baue eine Schreibstube“, dann „Erforsche die Schmiedekunst“.
+- **Einführung:** nach dem ersten Trupp „Baue eine Schreibstube nach der Eisengrube“, dann „Erforsche die Schmiedekunst“. Der Text rät zuerst zur Eisengrube, weil eine frühe Schreibstube Anfänger messbar zurückwirft (`docs/demo.md`, vom Agenten entschieden, Auftrag vom 2026-12-25).
 - **Auswertung:** „Erforschte Stufen“ ersetzt „Gebäude am Ende“. Es bleiben sechs Zeilen, ohne Rollen bei 1280 x 720.
 - **Meldungen:** „Das Zollrecht ist erforscht.“, „In der Schreibstube schreibt niemand.“, „Sturmhut hat deine Burg eingeschlossen.“, „Der Weg zu deiner Burg ist wieder frei.“, „Die Besatzung hält den Bergfried.“, „Der Markttag ist vorbei.“

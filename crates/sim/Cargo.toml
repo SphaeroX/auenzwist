@@ -615,6 +615,18 @@ name = "research_balance"
 path = "../../tests/sim/research_balance.rs"
 
 [[test]]
+name = "research_players"
+path = "../../tests/sim/research_players.rs"
+
+[[test]]
+name = "research_scenes"
+path = "../../tests/sim/research_scenes.rs"
+
+[[test]]
+name = "research_ways"
+path = "../../tests/sim/research_ways.rs"
+
+[[test]]
 name = "research_recording"
 path = "../../tests/sim/research_recording.rs"
 

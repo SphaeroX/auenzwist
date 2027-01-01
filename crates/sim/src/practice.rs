@@ -17,6 +17,8 @@ const RESERVE: i32 = 150;
 /// The same while it waits for a market day, which pays only with so much above the reserve.
 const DAY_STOCK: i32 = RESERVE + 100;
 const DAY_CLOTH: i32 = 30;
+/// With more squads than this nobody hires mercenaries.
+const LAST_SQUADS: i32 = 1;
 /// Coins that must be left: for the next squad, and after the exchange for knights.
 const COINS_LEFT: i32 = 40;
 const COINS_AFTER_EXCHANGE: i32 = 60;
@@ -168,11 +170,22 @@ impl Opponent {
         sim.can_pay(me, &price) && self.order(sim, command::EXCHANGE, 1, 0, 0) == Reason::Ok
     }
 
-    /// Mercenaries for an army that lags behind its plan for lack of people.
+    /// Squads of knights among four that its carts pay for. A level that trades anyway has more of
+    /// them as soon as the other side buys iron, and needs none for this.
+    pub(crate) fn knights_by_carts(&self, sim: &Sim) -> i32 {
+        let has_carts = sim.has(self.player(), Advance::EscortRight);
+        i32::from(has_carts && !self.data(sim).trades)
+    }
+
+    /// Mercenaries for whoever has hardly a squad left and no people for another, one squad at a
+    /// time. Hired whenever the army lagged behind its plan, they decided nine of ten matches.
     pub(crate) fn hire(&mut self, sim: &mut Sim) {
         let me = self.player();
+        let has_hired = |squad: &Squad| squad.owner == me && sim.has_hired_men(squad.id);
         let is_short = sim.has(me, Advance::HiredTroops)
             && self.lacks_squads(sim)
+            && self.squad_count(sim) <= LAST_SQUADS
+            && !sim.squads.iter().any(has_hired)
             && sim.recruits(me) < LARGEST_SQUAD
             && sim.players[me].goods[COINS] >= HIRE_COINS + COINS_LEFT;
         if !is_short {

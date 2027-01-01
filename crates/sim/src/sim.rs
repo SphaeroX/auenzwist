@@ -16,7 +16,7 @@ use crate::opponent::Opponent;
 use crate::orders::{Pending, TimedCommand};
 use crate::path::Walk;
 use crate::reinforce::Refill;
-use crate::research::Research;
+use crate::research::{Advance, Research};
 use crate::rights::Rights;
 use crate::rng::Rng;
 use crate::save;
@@ -464,6 +464,9 @@ pub struct Sim {
     pub opponent: Option<Opponent>,
     /// A second computer that plays for player 0. Only for measurements.
     pub rival: Option<Opponent>,
+    /// What a computer studies instead of the way of its house. Index = player. Only for
+    /// measurements and no part of a save.
+    pub trials: [Option<&'static [Advance]>; 2],
     /// The letter that announces the first feud.
     pub(crate) mail: Mail,
     pub(crate) rng: Rng,
@@ -607,6 +610,7 @@ impl Sim {
             events: Vec::new(),
             opponent: Opponent::new(1, lineup),
             rival: Opponent::new(0, lineup),
+            trials: [None; 2],
             mail: Mail::default(),
             rng: Rng::new(u64::from(seed) ^ 0xa0e2),
             next_id: 1,

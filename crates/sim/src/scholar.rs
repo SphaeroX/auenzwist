@@ -14,6 +14,9 @@ const COINS_LEFT: i32 = 40;
 impl Opponent {
     /// What it studies, in this order.
     fn studies(&self, sim: &Sim) -> &'static [Advance] {
+        if let Some(advances) = sim.trials[self.player()] {
+            return advances;
+        }
         if self.level() == Difficulty::Easy {
             // It answers no army, and so it never needs a smithy. The rest is still to be allowed.
             return &[];
