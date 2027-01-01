@@ -71,6 +71,8 @@ Der Task gilt erst als fertig, wenn alle Punkte erfüllt und durch Tests oder ei
   - **Marktrechte zählen für genau zwei Seiten** (`held` in `crates/sim/src/rights.rs`, `RIGHT` in `protocol.ts`, Anzeige in `src/ui/rights.ts`). Für Teams und 3 oder 4 Häuser Regel, Schnittstelle, Lasche und Karte erweitern.
   - **Wiedereinstieg:** Nachrechnen dauert in Chrome für 40 Spielminuten 3,3 s (128 Felder) und 7,3 s (256), auf langsamen Rechnern bis zu einer halben Minute, und der Worker antwortet so lange nicht. Der Stand eines Mitspielers samt Prüfsumme ist schneller; `load` allein schützt aber nicht vor gefälschten Daten.
 
+- **Aus Task_18 (2027-01-01), Forschung:** Zoll und Karren rechnen mit genau zwei Seiten (`1 - owner` in `crates/sim/src/commerce.rs`), die Einschließung (`campaign.rs`) ist nur mit zweien geprüft. Für 3 und 4 Häuser festlegen, wer wem Zoll zahlt und wessen Trupps einen Ring schließen.
+
 Taskspezifische Informationen während der Arbeit hier festhalten. Taskübergreifendes gehört in `Roadmap/README.md`.
 
 ## Abschluss-Checkliste

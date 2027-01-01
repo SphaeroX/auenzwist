@@ -65,6 +65,8 @@ Der Task gilt erst als fertig, wenn alle Punkte erfüllt und durch Tests oder ei
 
 - **Aus Task_17 (2026-12-31):** Im Stimmungsfenster stehen "Wasser für dein Volk +5" und "Wasser fehlt" zugleich, wenn nur manche Häuser trocken sind. Zwei Tests legen "Wasser fehlt" fest, Änderung nur mit Freigabe des Nutzers. Neue Gründe wie Gerüchte so benennen, dass sie den Bewertungen darunter nicht widersprechen. Meldungen konkurrieren jetzt mit denen der Marktrechte (`src/ui/rights.ts`).
 
+- **Aus Task_18 (2027-01-01), Forschung:** Jedes Haus erforscht einen eigenen Weg (`crates/sim/src/scholar.rs`), nutzt ihn über `practice.rs`. Mit Forschung liegen die Häuser weit auseinander: Garbenau auf "mittel" 34 %, Binsenfurt 60 und 62 %. Nach neuen Fähigkeiten mit und ohne Forschung messen (`research_ways.rs`, `docs/demo.md`). Die Reihenfolge je Haus steht in `research_practice.rs`, Änderung nur mit Freigabe des Nutzers.
+
 Taskspezifische Informationen während der Arbeit hier festhalten. Taskübergreifendes gehört in `Roadmap/README.md`.
 
 ## Abschluss-Checkliste

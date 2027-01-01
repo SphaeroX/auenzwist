@@ -77,6 +77,8 @@ Der Task gilt erst als fertig, wenn alle Punkte erfüllt und durch Tests oder ei
   - **"Online spielen"** braucht auf der Startseite Platz; mit "Partie fortsetzen" ist sie bei 1280 x 720 voll. Vorher die Höhe prüfen (`settings-tabs.spec.ts`).
   - **Selbsttätiges Sichern** (`SaveKeeper` in `src/saves/keeper.ts`) darf online nicht laufen, es würde sonst den Stand der Einzelpartie überschreiben.
 
+- **Aus Task_18 (2027-01-01), Forschung:** Ob eine Partie mit Forschung läuft, ist eine Marke beim Start (`sim_new_research`). Die Lobby muss sie an alle gleich weitergeben.
+
 Taskspezifische Informationen während der Arbeit hier festhalten. Taskübergreifendes gehört in `Roadmap/README.md`.
 
 ## Abschluss-Checkliste

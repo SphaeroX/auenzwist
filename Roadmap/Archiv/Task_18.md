@@ -156,28 +156,6 @@ Der Task gilt erst als fertig, wenn alle Punkte erfüllt und durch Tests oder ei
 
 Taskspezifische Informationen während der Arbeit hier festhalten. Taskübergreifendes gehört in `Roadmap/README.md`.
 
-## Abschluss-Checkliste
-
-Reihenfolge und Details stehen in `AGENTS.md`, Abschnitt "Abschluss- und Archivierungs-Workflow".
-
-- [x] Falls vorhanden: "Research vorab" abgeschlossen und verlinkt
-- [ ] Alle Akzeptanzkriterien erfüllt, Tests liegen permanent in `tests/` und laufen grün
-- [ ] Abschnitt "Erkenntnisse für Folge-Agenten" unten ausgefüllt
-- [ ] Folge-Tasks und `Roadmap/README.md` geprüft und bei Bedarf angepasst
-- [ ] Datei ohne `RUN_` nach `Roadmap/Archiv/` verschoben
-
-## Erkenntnisse für Folge-Agenten
-
-<!-- ERKENNTNISSE-OFFEN: Vor der Archivierung ausfüllen und diese Zeile löschen. -->
-
-Vor der Archivierung vom Agenten auszufüllen. Schreibe so, dass ein Agent, der diesen Task nie gesehen hat, davon bei späteren Tasks profitiert:
-
-- **Umgesetzt (und Abweichungen vom Plan):**
-- **Learnings & Stolpersteine:**
-- **Wichtige Entscheidungen und ihre Gründe:**
-- **Auswirkungen auf Folge-Tasks:**
-- **Hinweise zu Tests und Befehlen:**
-
 - **Aus Schritt 6, Krieg I (2027-01-01):**
   - **Einstieg:** `field_craft.rs`, `docs/architecture.md`, "Simulation: Forschung" und "Oberfläche: Forschung". Noch immer nicht hochladen: 14 Möglichkeiten stehen auf "Kommt noch".
   - **Spielstand:** Der nächste freie Teilblock beginnt mit -4 (seit Schritt 7 mit -5).
@@ -270,3 +248,37 @@ Vor der Archivierung vom Agenten auszufüllen. Schreibe so, dass ein Agent, der 
   - Zweiter Lauf 53186372394: 208 von 209 in Ordnung, rot nur die Einführung mit dem Finger. Echter Fehler im Spiel: Eine Kampfmeldung kurz nach dem Schlusssatz der Einführung verdrängte ihn für immer. `News.advise` bringt ungelesenen Rat jetzt zurück (`ui-news-advice.test.ts`).
 
 - **Freigaben des Nutzers (2027-01-01):** Auf die Frage nach drei Teststellen "Ja, anpassen und danach hochladen", auf die Frage nach `ui-commerce.test.ts` "Ja, anpassen". Damit erledigt: `research-trade.spec.ts` (geladenen Stein zuerst abwählen; vor dem Mauerbau noch einmal abwählen, dafür eigene Freigabe "Ja, ergänzen", weil der Test ohne GPU sonst jedes Mal rot war; Zollrecht wird wie die anderen Handelsstufen geprüft), `research.spec.ts` Zeile 108 (am Fallgatter jetzt "Erforsche zuerst Stufe 1.") und `ui-commerce.test.ts` (Zollrecht ist freigeschaltet). Alle 21 Möglichkeiten stehen in `BUILT_ADVANCES`. Ältere Notizen oben, die diese Freigaben noch als offen nennen, sind damit überholt. **Nicht** freigegeben und unverändert: "leicht" forscht nicht, Werte von Soldverträgen und Bergfried, Außenlager bei der Einschließung, Reihenfolge je Haus, eigener Schritt "Eisengrube".
+
+## Abschluss-Checkliste
+
+Reihenfolge und Details stehen in `AGENTS.md`, Abschnitt "Abschluss- und Archivierungs-Workflow".
+
+- [x] Falls vorhanden: "Research vorab" abgeschlossen und verlinkt
+- [x] Alle Akzeptanzkriterien erfüllt, Tests liegen permanent in `tests/` und laufen grün
+- [x] Abschnitt "Erkenntnisse für Folge-Agenten" unten ausgefüllt
+- [x] Folge-Tasks und `Roadmap/README.md` geprüft und bei Bedarf angepasst
+- [x] Datei ohne `RUN_` nach `Roadmap/Archiv/` verschoben
+
+## Erkenntnisse für Folge-Agenten
+
+- **Umgesetzt (und Abweichungen vom Plan):** Drei Wege mit zusammen 21 Möglichkeiten auf je fünf Stufen, alle im Spiel zu erforschen. Regeln und Werte im Bauplan `docs/research/Task_18-research.md`, Aufbau in `docs/architecture.md` ("Simulation: Forschung", "Oberfläche: Forschung"). Der Computer geht auf "mittel" und "schwer" den Weg seines Hauses, "leicht" forscht nicht, weil ein bestehender Test das verlangt. Partien ohne Forschung laufen wortgleich wie vorher.
+- **Belege:** Rust 1233 und Vitest 2431 grün. Stärkster Weg ist Krieg auf "schwer" mit 57,7 ± 1,1 %, die Grenze von 60 % hält. Zahlen in `docs/demo.md` ("Forschungswege im Vergleich").
+- **Veröffentlicht:** 2027-01-01, Commit `374f3f5`, Lauf 53193190339 (208 Browser-Tests grün, 1 wie vorgesehen übersprungen, Firefox und WebKit grün). Zwei Läufe davor waren rot und haben die Demo nicht verändert. Danach auf https://sphaerox.github.io/auenzwist/ angespielt (1440 x 900, WebGPU): Schreibstube gebaut, Bauhütte erforscht, Fallgatter begonnen, gespeichert, neu geladen und fortgesetzt, keine Fehler in der Konsole.
+- **Learnings & Stolpersteine:**
+  - Eine Stufe, die nach außen wirkt, ändert auch aufgezeichnete Partien anderer Tests. Seit das Zollrecht wirkt, hat die Partie aus `research_trade.rs` andere Waren geladen, und ein Browser-Test passte nicht mehr. Nach jeder neuen Wirkung alle Forschungstests laufen lassen.
+  - Browser-Tests, in denen Träger oder Händler nebenher Waren bewegen, hängen vom Tempo des Rechners ab. Mit GPU grün sagt nichts über GitHub: immer auch `E2E_SOFTWARE=1`.
+  - Gemittelte Siegquoten verdecken schwache Zweige. Handel mit Söldnern gewinnt 56 und 52 %, mit Markttag 44 und 43 %. Zweige getrennt messen.
+  - Dass der Computer eine Stufe erforscht, heißt nicht, dass er sie nutzt. `uses_report` in `research_practice.rs` zählt das.
+  - Die unabhängigen Gegenprüfungen fanden Fehler, die alle Tests übersahen, zum Beispiel einen eingeschlossenen Computer, der seine Burg einreißen ließ.
+  - Texte laufen auf Linux etwas breiter. Was hier auf den Pixel passt, ist auf GitHub zu eng (`docs/testing.md` sagt, wie man es lokal nachstellt).
+  - Einen roten Test erst nachspielen und mitschreiben lassen. So fiel auf, dass der Rat zur Forschung den Ablauf der Einführung verschob und dass eine Kampfmeldung den Schlusssatz für immer verdrängte.
+  - Nach jeder Änderung an `crates/sim/src` neu bauen, sonst lehnt die Seite die Spielstände aus den Rust-Tests ab.
+- **Wichtige Entscheidungen und ihre Gründe:**
+  - Forschung hängt an einer Marke der Partie (`Sim::with_research`), damit alte Tests, Aufzeichnungen und Spielstände gültig bleiben.
+  - `BUILT_ADVANCES` sperrt, was noch nichts bewirkt. Niemand soll für etwas ohne Wirkung zahlen.
+  - Spielentscheidungen hat der Agent getroffen (Auftrag vom 2026-12-25), siehe "Offene Fragen / Annahmen" und Bauplan, Abschnitt 13.
+  - Browser-Tests laufen auf GitHub auf vier Rechnern, weil ihre Zahl von 131 auf 209 stieg (`docs/deployment.md`).
+- **Offen, nur mit Freigabe des Nutzers zu ändern (Werte oder Reihenfolgen stehen in Tests):** Soldverträge sind zu stark (85 und 86 % Siege, wenn geschenkt). Der Bergfried schadet beim Warten auf Entsatz. Die Einschließung wirkt bei Außenlagern schwächer als geplant. Quendelstein ist mit Forschung schwächer als ohne. "leicht" forscht nicht. Markttag, Fallgatter und Wechselstube nutzt der Computer selten.
+- **Offen, nicht untersucht:** Auf der RTX dauern mit allen neuen Bauten ein bis drei Bilder je halbe Minute 55 bis 73 ms. Zwinger, Hurden, Bergfried, Vorwerk, Rüstmeister, Einschließung und Spießwall nutzt der Computer nicht, sie sind nur in Szenen geprüft. In einem schmalen Fenster (rund 700 Pixel) überlappen die Stufen im Forschungsfenster; Ziel ist der Computer. Mit Menschen ist nichts davon erprobt.
+- **Auswirkungen auf Folge-Tasks:** In Task_19 bis Task_25 unter "Aus Task_18" eingetragen, Übergreifendes in `Roadmap/README.md`.
+- **Hinweise zu Tests und Befehlen:** Zuordnung in `docs/testing.md`. Einen Teil der Browser-Tests spielen: `E2E_SHARD=2/4`. Neue Startwerte ab 1815000, verbrauchte im Bauplan, Abschnitt 17 bis 19. Firefox startet auf dem Laptop nicht, diese Vergleiche prüft nur GitHub.

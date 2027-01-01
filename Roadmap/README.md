@@ -14,7 +14,7 @@ Auenzwist ist ein eigenständiges, kostenloses 3D-Aufbau- und Strategiespiel im 
 
 ## Aktueller Status
 
-Stand: 2026-12-31 – Task_01 bis Task_17 erledigt ("Ja alle Tasks weiter abarbeiten am Stück"), die Demo zeigt den Stand von Task_17. Task_18 läuft seit dem 31.12.2026 ("Fahre mit task 18 fort"), Bauplan in `docs/research/Task_18-research.md`. Offen ist das Probespiel des Nutzers. Der Quelltext liegt öffentlich unter https://github.com/SphaeroX/auenzwist. Die Spielseite hat der Nutzer am 2026-12-30 als Demo freigegeben ("nach Part 16 erstmal spielbare demo auf github bauen"); Impressum und Datenschutz folgen später von ihm (`docs/deployment.md`). Design-System und Kern-Screens sind abgenommen, die Engine ist Babylon.js. Eine vollständige kleine Partie gegen den Computer läuft lokal (`npm run dev`, Regeln in `docs/demo.md`). Task_04 wurde auf Wunsch des Nutzers ("und 4 abschließen") ohne Veröffentlichung abgeschlossen: Sie ist vorbereitet (`docs/deployment.md`) und liegt jetzt in Task_17, die Abnahme der vorläufigen Ansichten in Task_08, 09, 12 und 17.
+Stand: 2027-01-01 – Task_01 bis Task_18 erledigt, die Demo zeigt den Stand von Task_18. Danach ist auf Wunsch des Nutzers Pause ("nach dem task machen wir pause"); Task_19 erst auf Zuruf beginnen. Offen ist das Probespiel des Nutzers. Der Quelltext liegt öffentlich unter https://github.com/SphaeroX/auenzwist. Die Spielseite hat der Nutzer am 2026-12-30 als Demo freigegeben ("nach Part 16 erstmal spielbare demo auf github bauen"); Impressum und Datenschutz folgen später von ihm (`docs/deployment.md`). Design-System und Kern-Screens sind abgenommen, die Engine ist Babylon.js. Eine vollständige kleine Partie gegen den Computer läuft lokal (`npm run dev`, Regeln in `docs/demo.md`). Task_04 wurde auf Wunsch des Nutzers ("und 4 abschließen") ohne Veröffentlichung abgeschlossen: Sie ist vorbereitet (`docs/deployment.md`) und liegt jetzt in Task_17, die Abnahme der vorläufigen Ansichten in Task_08, 09, 12 und 17.
 
 **Auftrag des Nutzers vom 2026-12-24, im Wortlaut:** "Fahre selbständig immer weiter fort bis ich stop sage oder die erste brauche Demo zum spielen gibt" (mit "brauche" ist vermutlich "brauchbare" gemeint). Die Grenzen aus der Root-`AGENTS.md` gelten weiter, auch für Veröffentlichung und neue Laufzeit-Abhängigkeiten.
 
@@ -42,7 +42,7 @@ Stand: 2026-12-31 – Task_01 bis Task_17 erledigt ("Ja alle Tasks weiter abarbe
 | 15 | KI-Wirtschaft (Research) | erledigt |
 | 16 | KI-Kriegsführung und vier Häuser (Research) | erledigt |
 | 17 | Vollständige Partie gegen die KI | erledigt |
-| 18 | Forschungswege | läuft |
+| 18 | Forschungswege | erledigt |
 | 19 | Jahreszeiten und Ereignisse | offen |
 | 20 | Gerüchte und Adelshäuser | offen |
 | 21 | Wehre und Fluten | offen |
@@ -98,6 +98,7 @@ Globale Informationen, Architekturentscheidungen und Wissen, das für das gesamt
 - **Länder (Task_07):** Die Kartengröße ist veränderlich (96, 128, 256). Nie eine feste Breite einsetzen, immer die der Karte lesen; neue Regeln auf 128 und 256 Feldern prüfen. Aufbau: `docs/architecture.md`, "Simulation: Länder". Balance zählt auf dem kleinen Land mit 128 Feldern.
 - **Ältere Browser (Task_05):** V8 13.6 (um Chrome 136, auch Node 24) stürzte beim Optimieren von `sim.wasm` ab, weil Rust aus `zelle / breite` in einer Schleife ein Rückwärtszählen machte. Zeilen und Spalten daher mit zwei Schleifen durchlaufen. `build-wasm-optimizer.test.ts` fängt das ab, aber nur mit Node 24 auf GitHub; deshalb dort nicht hochsetzen und nach Rust-Änderungen den Lauf ansehen.
 - **Veröffentlichen (Task_04, freigegeben am 2026-12-30):** Jeder grüne Push auf `main` aktualisiert die öffentliche Demo. Nur Spielbares nach `main` hochladen (`docs/deployment.md`).
+- **Forschung (Task_18):** 21 Möglichkeiten auf drei Wegen, nur in Partien mit Marke (`Sim::with_research`); die Startseite schaltet sie ein. Regeln fragen allein `Sim::has`. Bauplan: `docs/research/Task_18-research.md`. Wer Kampf, Handel oder Mauern ändert, misst die Siegquoten der Wege neu (`research_ways.rs`); Krieg liegt auf "schwer" mit 57,7 % knapp unter der Grenze von 60 %.
 - **Marktrechte (Task_17):** Zweiter Siegweg, Regel in `crates/sim/src/rights.rs`, Computer in `claims.rs`. Neue Regeln dürfen keinen Markt für eine Seite unerreichbar machen. Wer Heer oder Märkte ändert, misst auch mit `rights_balance.rs`.
 - **Spielstände (Task_17):** Dateien und Stände älterer Fassungen gelten nur, wenn das Nachrechnen genau denselben Zustand ergibt (`Sim::prove`). Was eine Partie beeinflusst, ist deshalb immer ein Befehl oder steht in `Setup`. Jede Regeländerung kann laufende Partien der Spieler unladbar machen, also auch jeder Push auf `main`.
 - **Platz bei 1280 x 720 (Task_17):** Startseite und Auswertung sind dort voll. Wer etwas ergänzt, prüft die Höhe zuerst.

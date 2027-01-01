@@ -100,6 +100,8 @@ Der Task gilt erst als fertig, wenn alle Punkte erfüllt und durch Tests oder ei
   - **`Sim::prove` ist nur für Einzelpartien:** Es lehnt wartende Befehle, Partien ohne Computer und Befehle des Computers ab.
   - **Marktrechte brauchen den Fehdebrief,** den der Computer schreibt (`are_rights_open`). Zwischen zwei Menschen gäbe es sie heute nie; festlegen, wann sie dort beginnen.
 
+- **Aus Task_18 (2027-01-01), Forschung:** Alle Wirkungen der Forschung laufen über Befehle und sind deterministisch geprüft, auch in Firefox und WebKit. Fallgatter und Lanzenangriff wirken sofort; gegen Menschen prüfen, ob das fair ist. `Sim::prove` lehnt Partien mit zwei Computern ab. Einige Stufen (Einschließung, Spießwall, Rüstmeister) sind nie gegen einen Gegner gemessen, der sie klug nutzt.
+
 Taskspezifische Informationen während der Arbeit hier festhalten. Taskübergreifendes gehört in `Roadmap/README.md`.
 
 ## Abschluss-Checkliste

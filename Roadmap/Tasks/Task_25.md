@@ -77,6 +77,8 @@ Der Task gilt erst als fertig, wenn alle Punkte erfüllt und durch Tests oder ei
   - **Regeln der Gebiete und Boni** gehören in `Setup` (`crates/sim/src/save.rs`), sonst scheitert das Nachrechnen von Dateien; dann `FORMAT` erhöhen.
   - **Siege** gibt es auf zwei Wegen, `Match.isWonByRights` unterscheidet sie. Auf 256 Feldern ist das Spiel leichter als auf 128 (`docs/demo.md`), das ist bei der Größe der Gebiete zu bedenken.
 
+- **Aus Task_18 (2027-01-01), Forschung:** Forschung beginnt in jeder Partie neu. Soll die Eroberung Stufen mitbringen, gehören sie in `Setup`, sonst scheitert das Nachrechnen von Spielständen.
+
 Taskspezifische Informationen während der Arbeit hier festhalten. Taskübergreifendes gehört in `Roadmap/README.md`.
 
 ## Abschluss-Checkliste

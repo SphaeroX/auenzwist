@@ -30,7 +30,7 @@ Two noble houses share one river valley. You start with a castle, a handful of p
 
 Auenzwist (a working title) is in active development. A complete match against the computer is playable in the [demo](https://sphaerox.github.io/auenzwist/), which always shows the latest tested version. The game is currently in **German only**.
 
-Still to come: research, seasons, rumours, floods, online matches for up to four players and a conquest map. The [roadmap](Roadmap/README.md) (in German) shows where things stand.
+Still to come: seasons, rumours, floods, online matches for up to four players and a conquest map. The [roadmap](Roadmap/README.md) (in German) shows where things stand.
 
 It is and stays free: no purchases, no ads, no account.
 

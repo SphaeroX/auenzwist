@@ -17,7 +17,7 @@ Stand 30.12.2026: Der Nutzer hat die Spielseite am 30.12.2026 als Demo freigegeb
 
 Die Rechner von GitHub haben keine GPU. Chromium zeichnet dort WebGL2 in Software; der WebGPU-Test wird übersprungen.
 
-Die Browser-Tests sind seit dem 2027-01-01 auf vier Rechner verteilt: Mit Task_18 stieg ihre Zahl von 131 auf 209, auf einem Rechner wäre die Grenze von 90 Minuten je Job zu knapp geworden. Zahl der Teile ändern: `part` und `E2E_SHARD` im Workflow zusammen anpassen, `build-workflow-parts.test.ts` prüft das. Node bleibt auf Fassung 24, siehe `tests/unit/build-wasm-optimizer.test.ts`.
+Die Browser-Tests sind seit dem 2027-01-01 auf vier Rechner verteilt (der ganze Lauf dauerte zuletzt 29 bis 46 Minuten): Mit Task_18 stieg ihre Zahl von 131 auf 209, auf einem Rechner wäre die Grenze von 90 Minuten je Job zu knapp geworden. Zahl der Teile ändern: `part` und `E2E_SHARD` im Workflow zusammen anpassen, `build-workflow-parts.test.ts` prüft das. Node bleibt auf Fassung 24, siehe `tests/unit/build-wasm-optimizer.test.ts`.
 
 ## Entscheidungen des Nutzers
 
