@@ -52,7 +52,7 @@ Umgebungsvariablen für das Projekt `chromium`:
 - `tests/e2e/pages.spec.ts` spielt den Bau in einem Unterordner wie auf GitHub Pages: keine Konsolenfehler, keine fehlenden Dateien, keine fremden Anfragen, erster Download unter 25 MB.
 - `tests/e2e/graphics.spec.ts` setzt ein Gebäude mit WebGL2 und mit WebGPU und prüft die Meldung ohne beides. Ohne WebGPU, mit WebGPU nur in Software oder auf Intel wird der WebGPU-Test übersprungen, weil das Spiel dort WebGL2 nimmt.
 - `tests/e2e/loading.spec.ts` bricht das Laden ab, einmal vor der Simulation und einmal beim Malen der Landschaft, und beginnt danach eine Partie.
-- `tests/unit/build-workflow.test.ts` sichert die Schutzregeln des Workflows (Freigabe, Rechte, nur offizielle Actions).
+- `tests/unit/build-workflow.test.ts` sichert die Schutzregeln des Workflows (Freigabe, Rechte, nur offizielle Actions). `build-workflow-parts.test.ts` prüft, dass alle Teile der Browser-Tests laufen und die Veröffentlichung auf jeden Job wartet. Einen Teil lokal spielen: `E2E_SHARD=2/4`.
 - Ohne GPU brauchte der Demo-Test auf dem Laptop, begrenzt auf 4 Prozessor-Threads, 2 Minuten bei einer Grenze von 4. Mit 2 Threads waren es ebenfalls 2,0 Minuten. Auf den Rechnern von GitHub ist er noch nie gelaufen; reicht die Zeit dort nicht, zuerst das melden, nicht den Test kürzen.
 
 ## Demo von Hand und im Test

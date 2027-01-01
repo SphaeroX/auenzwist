@@ -8,12 +8,16 @@ Stand 30.12.2026: Der Nutzer hat die Spielseite am 30.12.2026 als Demo freigegeb
 
 `.github/workflows/check-and-publish.yml`:
 
-- **Job `check`** bei jedem Push und Pull Request: Pakete und Rust installieren, Lint, Bau, Größe und Lizenztexte, Typen, TypeScript-Tests, Rust-Tests, Browser-Tests in Chromium, Prüfsummen-Vergleich zusätzlich in Firefox und WebKit.
+- Bei jedem Push und Pull Request laufen nebeneinander:
+  - **Job `build`**: Lint, Bau, Größe und Lizenztexte, Typen, TypeScript-Tests. Er legt den Bau für die anderen ab.
+  - **Job `simulation`**: Lint, Format und Tests der Rust-Simulation.
+  - **Job `browsers`** nach `build`: Browser-Tests in Chromium auf vier Rechnern, jeder spielt ein Viertel (`E2E_SHARD`). Der erste vergleicht dazu die Prüfsummen in Firefox und WebKit.
+- **Job `check`** läuft nur, wenn alle drei bestanden sind, und gibt genau den gespielten Bau weiter.
 - **Job `publish`** stellt den geprüften Bau auf GitHub Pages. Er läuft nur bei einem Push auf `main`, nur nach bestandener Prüfung und nur, wenn die Repository-Variable `PAGES_FREIGEGEBEN` den Wert `ja` hat. Ohne diese Variable macht kein Push das Spiel öffentlich.
 
 Die Rechner von GitHub haben keine GPU. Chromium zeichnet dort WebGL2 in Software; der WebGPU-Test wird übersprungen.
 
-Der Lauf dauert dort rund 50 Minuten (Stand 31.12.2026), abgebrochen wird er nach 90. Node bleibt auf Fassung 24, siehe `tests/unit/build-wasm-optimizer.test.ts`.
+Die Browser-Tests sind seit dem 2027-01-01 auf vier Rechner verteilt: Mit Task_18 stieg ihre Zahl von 131 auf 209, auf einem Rechner wäre die Grenze von 90 Minuten je Job zu knapp geworden. Zahl der Teile ändern: `part` und `E2E_SHARD` im Workflow zusammen anpassen, `build-workflow-parts.test.ts` prüft das. Node bleibt auf Fassung 24, siehe `tests/unit/build-wasm-optimizer.test.ts`.
 
 ## Entscheidungen des Nutzers
 

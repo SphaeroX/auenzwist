@@ -10,9 +10,9 @@ permissions:
   contents: read
 
 jobs:
-  check:
+  build:
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
         with:
@@ -31,10 +31,6 @@ jobs:
 
       - name: Lint TypeScript
         run: npm run lint
-      - name: Lint Rust
-        run: npm run lint:sim
-      - name: Check Rust format
-        run: cargo fmt --all --check
       - name: Build
         run: npm run build
       - name: Check size and licences
@@ -43,9 +39,74 @@ jobs:
         run: npm run typecheck
       - name: Test TypeScript
         run: npm test
+      # The browsers play this build, and only this one gets published.
+      - name: Keep the build for the other jobs
+        uses: actions/upload-artifact@v7
+        with:
+          name: build
+          path: |
+            dist/
+            src/sim/generated/
+          if-no-files-found: error
+          retention-days: 7
+
+  simulation:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          # Keep 24: only this version shows optimizer errors of older Chrome versions,
+          # see tests/unit/build-wasm-optimizer.test.ts.
+          node-version: 24
+          cache: npm
+      - name: Install packages
+        run: npm ci
+      # Without arguments rustup takes version, components and target from rust-toolchain.toml.
+      - name: Install Rust
+        run: rustup toolchain install
+
+      - name: Lint Rust
+        run: npm run lint:sim
+      - name: Check Rust format
+        run: cargo fmt --all --check
       - name: Test simulation
         run: npm run test:sim
 
+  browsers:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      # One failure shall not hide those of the other parts.
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3, 4]
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          # Keep 24: only this version shows optimizer errors of older Chrome versions,
+          # see tests/unit/build-wasm-optimizer.test.ts.
+          node-version: 24
+          cache: npm
+      - name: Install packages
+        run: npm ci
+      # Without arguments rustup takes version, components and target from rust-toolchain.toml.
+      - name: Install Rust
+        run: rustup toolchain install
+      - name: Fetch the build
+        uses: actions/download-artifact@v8
+        with:
+          name: build
+      # The browser tests ask the native simulation. Compiling must not count as their time.
+      - name: Compile the native simulation
+        run: cargo test --workspace --no-run
       - name: Install browsers
         run: npx playwright install --with-deps chromium firefox webkit
       # These machines have no GPU: Chromium draws WebGL2 in software, WebGPU is skipped.
@@ -53,9 +114,11 @@ jobs:
         run: npx playwright test --project=chromium
         env:
           E2E_DIST: dist
+          E2E_SHARD: ${{ matrix.part }}/4
           E2E_SOFTWARE: "1"
       # Every browser must play the same match as the native simulation.
       - name: Compare matches in Firefox and WebKit
+        if: matrix.part == 1
         run: npx playwright test determinism --project=firefox --project=webkit
         env:
           E2E_DIST: dist
@@ -63,11 +126,21 @@ jobs:
         if: failure()
         uses: actions/upload-artifact@v7
         with:
-          name: test-results
+          name: test-results-${{ matrix.part }}
           path: test-results/
           if-no-files-found: ignore
           retention-days: 7
 
+  check:
+    # Runs only after all of them have passed.
+    needs: [build, simulation, browsers]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Fetch the build
+        uses: actions/download-artifact@v8
+        with:
+          name: build
       - name: Hand the checked build to the publishing job
         if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.PAGES_FREIGEGEBEN == 'ja'
         uses: actions/upload-pages-artifact@v5

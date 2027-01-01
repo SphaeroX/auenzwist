@@ -81,8 +81,20 @@ const chosen = [...process.argv.join(" ").matchAll(/--project[= ](\S+)/g)];
 const onlyBenchmarks =
 	chosen.length > 0 && chosen.every(([, name]) => name?.startsWith("bench"));
 
+/** E2E_SHARD=2/4 plays the second of four parts, as the machines of GitHub do side by side. */
+function shardOf(setting: string | undefined) {
+	if (!setting) return null;
+	const [, current = 0, total = 0] =
+		/^(\d+)\/(\d+)$/.exec(setting)?.map(Number) ?? [];
+	if (current < 1 || current > total) {
+		throw new Error(`E2E_SHARD is "${setting}", expected for example 2/4`);
+	}
+	return { current, total };
+}
+
 export default defineConfig<object, { gpu: string }>({
 	testDir: "tests/e2e",
+	shard: shardOf(process.env.E2E_SHARD),
 	// Drawing in software takes all cores; side by side the tests would run into their limits.
 	workers: process.env.E2E_SOFTWARE ? 1 : undefined,
 	webServer: onlyBenchmarks
