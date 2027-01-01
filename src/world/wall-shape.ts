@@ -6,8 +6,11 @@
 import type { Tile, WallPart, WallSide } from "../sim/protocol";
 import type { WayPoint } from "./ways";
 
+/** An outwall is no part of the high wall behind it. */
+export type NodePart = WallPart | "outwall";
+
 export interface WallNode extends Tile {
-	part: WallPart;
+	part: NodePart;
 	owner: number;
 	/** Where men get up: that side is the inner one. */
 	stairs: readonly WallSide[];
@@ -39,6 +42,8 @@ export interface WallShape {
 	floor: WayPoint | null;
 	/** Direction to the inner side of the first run. */
 	inner: WayPoint;
+	/** One of four pieces in a square that stand alone, as an outwork. */
+	isBlock?: true;
 }
 
 /** East, south, west, north: the opposite one is two further. */
@@ -57,7 +62,7 @@ const WAY_OF: Record<WallSide, number> = {
 const wayAt = (way: number): WayPoint => WAYS[way % 4] as WayPoint;
 const isAcross = (a: number, b: number): boolean => (a + b) % 2 === 1;
 
-const PILLARS: readonly WallPart[] = ["wall"];
+const PILLARS: readonly NodePart[] = ["wall"];
 
 interface Spot {
 	node: WallNode;
@@ -67,6 +72,7 @@ interface Spot {
 	next: (Spot | undefined)[];
 	/** Way to the inner side by arm. */
 	inner: (number | undefined)[];
+	isBlock?: true;
 }
 
 /** The inner side of another arm of a tile, when that of the arm `known` is clear. */
@@ -109,7 +115,12 @@ function connected(first: Spot, seen: Set<Spot>): Spot[] {
 
 /** Finds out where the inside of one wall is. */
 function settle(wall: readonly Spot[], home: Tile | undefined): void {
-	for (const spot of wall) {
+	const isBlock =
+		wall.length === 4 &&
+		wall.every((spot) => spot.node.part === "wall" && isStep(spot));
+	if (isBlock) for (const spot of wall) spot.isBlock = true;
+	// Of a block all four sides look at the enemy, also those where men get up.
+	for (const spot of isBlock ? [] : wall) {
 		for (const side of spot.node.stairs) {
 			const inner = WAY_OF[side];
 			const arm = spot.arms.find((way) => isAcross(way, inner));
@@ -167,6 +178,9 @@ function isDiagonal(spot: Spot): boolean {
 	return goesOn(a, b) || goesOn(b, a);
 }
 
+/** Without a walk: it bends without a pillar. */
+const isThin = ({ part }: WallNode): boolean =>
+	part === "palisade" || part === "outwall";
 const isWood = ({ part }: WallNode): boolean => part.startsWith("palisade");
 /** From the edge of a tile into the face of a stone wall on the next one, in tiles. */
 const INTO_STONE = 0.2;
@@ -192,8 +206,7 @@ function runOf(from: WayPoint, to: WayPoint, inner: WayPoint): Run {
 /** Whether a piece runs diagonally through its tile. */
 const cuts = (spot: Spot): boolean =>
 	isStep(spot) &&
-	(spot.node.part === "palisade" ||
-		(PILLARS.includes(spot.node.part) && isDiagonal(spot)));
+	(isThin(spot.node) || (PILLARS.includes(spot.node.part) && isDiagonal(spot)));
 
 /** Whether plain stone walls stand on both ways from a tile and on the tile between them. */
 function isInSquare({ next }: Spot, way: number, other: number): boolean {
@@ -273,7 +286,7 @@ function shapeOf(spot: Spot): WallShape {
 		}
 		return shape;
 	}
-	if (node.part === "palisade") {
+	if (isThin(node)) {
 		shape.runs = arms.map((way) =>
 			runOf(
 				middle,
@@ -284,6 +297,7 @@ function shapeOf(spot: Spot): WallShape {
 		return shape;
 	}
 	shape.kind = "corner";
+	if (spot.isBlock) shape.isBlock = true;
 	shape.runs = arms.map((way) =>
 		runOf(middle, along(middle, wayAt(way), 0.5), wayAt(spot.inner[way] ?? 1)),
 	);
@@ -320,6 +334,8 @@ export function shapeWalls(
 		for (const [way, { x, y }] of WAYS.entries()) {
 			const next = places.get(key(spot.node.x + x, spot.node.y + y));
 			if (!next || next.node.owner !== spot.node.owner) continue;
+			const isLow = next.node.part === "outwall";
+			if (isLow !== (spot.node.part === "outwall")) continue;
 			spot.next[way] = next;
 		}
 		const isStoneBeside = spot.next.some((next) => next && !isWood(next.node));

@@ -15,6 +15,7 @@ import {
 	type Ware,
 	type WorksDefinition,
 } from "../sim/protocol";
+import { holdsRafts, isCutOff } from "./campaign";
 import { formatSeconds } from "./format";
 
 /** Buildings that can be the reason why a chain stands still. */
@@ -91,7 +92,10 @@ export function purposeOf(kind: StandingKind): string | null {
 }
 
 /** Why a ware does not come, without a full stop. */
-export function causeText({ cause, kind, ware }: Omit<Cause, "stalled">) {
+export function causeText(
+	{ cause, kind, ware }: Omit<Cause, "stalled">,
+	isCutOff = false,
+) {
 	const link = kind as Link;
 	switch (cause) {
 		case "noBuilding":
@@ -105,7 +109,7 @@ export function causeText({ cause, kind, ware }: Omit<Cause, "stalled">) {
 		case "tooLittle":
 			return t("lack.tooLittle", { good: t(`good.${ware}`) });
 		default:
-			return t("lack.storeFull");
+			return t(isCutOff ? "lack.encircled" : "lack.storeFull");
 	}
 }
 
@@ -167,6 +171,7 @@ function viewOf(
 	chain: Chain,
 	buildings: readonly StandingBuilding[],
 	lacks: readonly LackState[],
+	isShut: boolean,
 ): ChainView {
 	const { id, kinds, wares } = chain;
 	const own = buildings.filter(({ kind }) => kinds.some((one) => one === kind));
@@ -177,7 +182,7 @@ function viewOf(
 		return {
 			...view,
 			state: "stalls",
-			sentence: t(`lack.chain.${id}`, { cause: causeText(cause) }),
+			sentence: t(`lack.chain.${id}`, { cause: causeText(cause, isShut) }),
 			stalled: cause.stalled,
 			cause: cause.cause,
 		};
@@ -207,7 +212,10 @@ export function goodsView(snapshot: Snapshot | null): GoodsView | null {
 	const trader = snapshot?.trade?.players[HUMAN];
 	if (!snapshot || !trader) return null;
 	const own = snapshot.buildings.filter(({ owner }) => owner === HUMAN);
-	const chains = CHAINS.map((chain) => viewOf(chain, own, trader.lacks));
+	const isShut = isCutOff(snapshot);
+	const chains = CHAINS.map((chain) =>
+		viewOf(chain, own, trader.lacks, isShut),
+	);
 	const first = (state: ChainView["state"]) =>
 		chains.find((chain) => chain.state === state) ?? null;
 	const stalled = first("stalls");
@@ -222,7 +230,10 @@ export function goodsView(snapshot: Snapshot | null): GoodsView | null {
 	return {
 		chains,
 		stalled,
-		remedy: lack ? remedyFor(lack, own) : null,
+		remedy:
+			lack && !(isShut && lack.cause === "storeFull")
+				? remedyFor(lack, own)
+				: null,
 		tone,
 		sentence: stalled?.sentence ?? open?.sentence ?? calm,
 	};
@@ -262,13 +273,16 @@ export function offers(
 	const player = snapshot?.players[HUMAN];
 	if (!snapshot?.trade || !trader || !player || !works) return [];
 	const { priceSteps } = snapshot.trade;
+	const isShut = isCutOff(snapshot);
 	return WARES.flatMap((ware) => {
 		const prices = works.prices[ware];
 		if (!prices) return [];
 		const steps = priceSteps[ware];
 		const stock = trader.stock[ware];
 		const cost = prices.buy[Math.max(steps, 0)] ?? 0;
-		const revenue = prices.sell[Math.max(-steps, 0)] ?? 0;
+		// On its day the market pays more.
+		const revenue =
+			snapshot.commerce?.sale[ware] ?? prices.sell[Math.max(-steps, 0)] ?? 0;
 		const isFull = stock + works.lot > player.storage;
 		const isPoor = cost > player.goods.coins;
 		return {
@@ -277,7 +291,13 @@ export function offers(
 			trend: steps > 0 ? "high" : steps < 0 ? "low" : "usual",
 			buy: {
 				coins: cost,
-				block: isFull ? t("market.full") : isPoor ? t("market.poor") : null,
+				block: isShut
+					? t("market.encircled")
+					: isFull
+						? t("market.full")
+						: isPoor
+							? t("market.poor")
+							: null,
 			},
 			sell: {
 				coins: revenue,
@@ -334,6 +354,7 @@ export function raftView(
 		return alone({ text: none, note: t("raft.noRiver"), isBad: true });
 	}
 	const { left, isAway } = timeOf(snapshot, works, site);
+	const isHeld = holdsRafts(snapshot);
 	if (isAway) {
 		const note = t("raft.next", { time: formatSeconds(left) });
 		return alone({ text: t("raft.away"), note });
@@ -357,16 +378,18 @@ export function raftView(
 		const key = isPlural ? "raft.nothingLeftOf" : "raft.nothingLeft";
 		return alone({ text, note: t(key, { good, reserve }), isBad: true });
 	}
-	const note = !isManned
-		? t("raft.unmanned")
-		: left > 0
-			? t("raft.leaves", { time: formatSeconds(left) })
-			: t("raft.leavesNow");
+	const note = isHeld
+		? t("ring.raft")
+		: !isManned
+			? t("raft.unmanned")
+			: left > 0
+				? t("raft.leaves", { time: formatSeconds(left) })
+				: t("raft.leavesNow");
 	return {
 		raft: {
 			text: t("raft.loaded", { amount: lots * lot, most: largestRaft }),
 			note,
-			isBad: !isManned,
+			isBad: isHeld || !isManned,
 		},
 		revenue: lots * (prices[cargo]?.raft ?? 0),
 	};
@@ -417,18 +440,21 @@ export function stapleView(
 			: alone(none, t("staple.nothing"), true);
 	}
 	const isPair = rafts > 1;
-	const note = !isManned
-		? t(isPair ? "staple.unmanned" : "raft.unmanned")
-		: left > 0
-			? t(isPair ? "staple.leave" : "raft.leaves", {
-					time: formatSeconds(left),
-				})
-			: t(isPair ? "staple.leaveNow" : "raft.leavesNow");
+	const isHeld = holdsRafts(snapshot);
+	const note = isHeld
+		? t("ring.raft")
+		: !isManned
+			? t(isPair ? "staple.unmanned" : "raft.unmanned")
+			: left > 0
+				? t(isPair ? "staple.leave" : "raft.leaves", {
+						time: formatSeconds(left),
+					})
+				: t(isPair ? "staple.leaveNow" : "raft.leavesNow");
 	return {
 		raft: {
 			text: t(isPair ? "staple.two" : "staple.one"),
 			note,
-			isBad: !isManned,
+			isBad: isHeld || !isManned,
 		},
 		revenue,
 	};

@@ -4,6 +4,7 @@ import {
 	type GearState,
 	HUMAN,
 	METERS_PER_TILE,
+	rulesOf,
 	type Siege,
 	type Snapshot,
 	type StandingBuilding,
@@ -141,10 +142,11 @@ const THICK = 1.6;
 /** Distance along the ray to a piece of a wall, or `null`. */
 function hitWall(
 	{ rig, ground, walls }: PickWorld,
-	{ x, y, part, isUp }: WallPiece,
+	piece: WallPiece,
 	ray: ArrayLike<number>,
 ): number | null {
 	if (!walls) return null;
+	const { x, y, isUp } = piece;
 	const half = METERS_PER_TILE / 2;
 	const middle = [(x + 0.5) * METERS_PER_TILE, (y + 0.5) * METERS_PER_TILE];
 	const [mx, mz] = middle as [number, number];
@@ -165,7 +167,7 @@ function hitWall(
 		isAlongX && !isAlongY ? THICK : half,
 	];
 	const base = ground.heightAt(x + 0.5, y + 0.5);
-	const top = isUp ? walls.parts[part].heightMeters + PARAPET : SITE;
+	const top = isUp ? rulesOf(walls, piece).heightMeters + PARAPET : SITE;
 	return hitBox(
 		position,
 		ray,

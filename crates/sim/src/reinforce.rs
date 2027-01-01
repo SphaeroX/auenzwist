@@ -49,6 +49,9 @@ impl Sim {
         if self.members(id).len() as i32 >= squad.kind.data().figures {
             return Err(Reason::SquadFull);
         }
+        if self.has_hired_men(id) {
+            return Err(Reason::HiredMen);
+        }
         if !stays(squad) || self.is_in_battle(at) {
             return Err(Reason::SquadBusy);
         }
@@ -167,7 +170,8 @@ impl Sim {
                 continue;
             };
             let is_full = self.members(squad.id).len() as i32 >= kind.data().figures;
-            let places = if is_full || !stays(squad) {
+            // Men may have joined who are not filled up.
+            let places = if is_full || !stays(squad) || self.has_hired_men(squad.id) {
                 Vec::new()
             } else {
                 self.places_to_join(at)

@@ -32,7 +32,7 @@ const CATEGORIES: Record<
 	| "gate"
 	| "postern"
 	| "wallTower"
-	| Exclude<StandingKind, "castle">,
+	| Exclude<StandingKind, "castle" | "camp">,
 	Exclude<Category, "all">
 > = {
 	way: "supply",
@@ -61,6 +61,7 @@ const CATEGORIES: Record<
 	gate: "defence",
 	postern: "defence",
 	moat: "defence",
+	outwall: "defence",
 	wallTower: "defence",
 	barracks: "defence",
 	tower: "defence",
@@ -75,8 +76,8 @@ export function buildBand(match: Match): VNode {
 	const kinds = ORDER.filter((kind) =>
 		kind === "postern"
 			? match.walls && match.siege
-			: kind === "moat"
-				? match.research?.knows("moat")
+			: kind === "moat" || kind === "outwall"
+				? match.research?.knows(kind)
 				: WALL_TILES.includes(kind)
 					? match.walls
 					: kind === "scriptorium"
@@ -161,7 +162,7 @@ function exchangeSwitch(match: Match, isOn: boolean): VNode {
 }
 
 /** What the preview costs in coins instead of goods. */
-function surcharge({ surcharge: swap }: Match): VNode | null {
+export function surcharge({ surcharge: swap }: Match): VNode | null {
 	if (!swap) return null;
 	const { coins, instead } = swap;
 	const goods = goodsInWords(instead);
@@ -186,6 +187,7 @@ function tileOf(match: Match, kind: Tile): VNode {
 		case "palisade":
 		case "wall":
 		case "moat":
+		case "outwall":
 			return lineTile(match, kind);
 		case "gate":
 			return partTile(match, "gate");

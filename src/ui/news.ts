@@ -8,6 +8,7 @@ import {
 	GEAR,
 	type House,
 	HUMAN,
+	OUTWALL_ID,
 	STANDARD_HOUSES,
 	WALL_PARTS,
 } from "../sim/protocol";
@@ -138,7 +139,8 @@ function describe(
 		case "wallLost": {
 			if (!own)
 				return { tone: "success", text: t("news.enemyWallLost", { house }) };
-			const part = WALL_PARTS[event.a] ?? "wall";
+			const part =
+				event.a === OUTWALL_ID ? "outwall" : (WALL_PARTS[event.a] ?? "wall");
 			const name = part === "palisadeGate" ? "gate" : part;
 			return { tone: "warning", text: t(`news.wallLost.${name}`) };
 		}
@@ -160,6 +162,20 @@ function describe(
 		}
 		case "researchHalted":
 			return own ? { tone: "warning", text: t("news.scribesMissing") } : null;
+		case "marketDayOver":
+			return own ? { tone: "info", text: t("news.marketDayOver") } : null;
+		case "encirclementBegins":
+			return own
+				? { tone: "warning", text: t("news.encircled", { house }) }
+				: { tone: "success", text: t("news.foeEncircled", { house }) };
+		case "encirclementEnds":
+			return own
+				? { tone: "success", text: t("news.ringOpen") }
+				: { tone: "warning", text: t("news.foeRingOpen", { house }) };
+		case "keepHolds":
+			return own
+				? { tone: "warning", text: t("news.keepHolds") }
+				: { tone: "warning", text: t("news.foeKeepHolds", { house }) };
 		case "wallMended":
 			return own ? { tone: "success", text: t("news.wallMended") } : null;
 		case "sappersWait":
@@ -198,8 +214,14 @@ function describeSiege(
 		case "ladderFell":
 			return { tone: "warning", text: t("news.ladderFell") };
 		case "wallBurns": {
-			const isPalisade = WALL_PARTS[event.a] === "palisade";
-			const key = isPalisade ? "news.palisadeBurns" : "news.gateBurns";
+			const part = WALL_PARTS[event.a];
+			// Stone does not burn, so it can only be what hangs on it.
+			const isHoarding = part === "wall" || part === "tower";
+			const key = isHoarding
+				? "news.hoardingBurns"
+				: part === "palisade"
+					? "news.palisadeBurns"
+					: "news.gateBurns";
 			return { tone: "warning", text: t(key) };
 		}
 		case "fireOut":

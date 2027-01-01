@@ -1,5 +1,6 @@
 //! State of a match, its step and its commands.
 
+use crate::blockade::is_open_store;
 use crate::data::{
     self, Activity, DISHES, Difficulty, Dish, EventKind, Formation, Goods, Kind, LineKind, Order,
     Reason, Stall, Troop, Ware, command,
@@ -165,7 +166,8 @@ impl Building {
     }
 
     pub fn max_workers(&self) -> i32 {
-        if self.is_finished() {
+        // A camp is the work of a squad.
+        if self.is_finished() || self.kind == Kind::Camp {
             self.kind.data().workers
         } else {
             data::BUILDERS
@@ -645,6 +647,7 @@ impl Sim {
             fields.begin_step(self.tick);
         }
         self.look(0);
+        self.step_bastions();
         self.step_walls();
         self.step_siege();
         self.step_lines();
@@ -663,12 +666,14 @@ impl Sim {
         self.step_masons();
         self.step_trade();
         self.step_training();
+        self.step_camps();
         self.step_refill();
         self.step_combat();
         self.step_decay();
         self.remove_lost();
         self.forget_shares();
         self.step_rights();
+        self.step_blockade();
     }
 
     /// Carries out a command without recording it.
@@ -736,9 +741,17 @@ impl Sim {
             command::RESEARCH => self.begin_research(player, a),
             command::PRESET => self.order_preset(player, [a, b, c, d]),
             command::STAPLE => self.order_staple(player, a, b, c),
+            command::CART => self.order_cart(player, a, b, c),
             command::EXCHANGE => self.order_exchange(player, a),
+            command::HIRE => self.hire_troop(player, a, b),
+            command::MARKET_DAY => self.call_market_day(player),
             command::DROP_GATE => self.drop_gate(player, a),
             command::BUILD_MOAT => self.build_moat(player, a, b),
+            command::BUILD_OUTWALL => self.build_outwall(player, a, b),
+            command::BUILD_HOARDING => self.order_hoardings(player, a),
+            command::GARRISON => self.order_garrison(player, a, b),
+            command::BUILD_OUTWORK => self.order_outwork(player, a, b),
+            command::BUILD_CAMP => self.order_camp(player, a, b),
             command::SURRENDER => {
                 self.winner = Some(1 - player);
                 Ok(())
@@ -844,6 +857,7 @@ impl Sim {
 
     pub(crate) fn field(&mut self, key: FieldKey) -> SharedField {
         let (size, buildings) = (self.map.size, &self.buildings);
+        let castles = self.map.castles.map(castle_center);
         self.fields[self.side].get(key, |ground| match key {
             FieldKey::Tile(tile) => vec![ground.place(0, tile)],
             FieldKey::Building(id) => buildings
@@ -853,6 +867,12 @@ impl Sim {
                 .map(|tile| ground.place(0, tile))
                 .collect(),
             FieldKey::Storages(player) => storage_sources(ground, buildings, size, player),
+            FieldKey::OpenStores(player) => buildings
+                .iter()
+                .filter(|store| store.owner == player && is_open_store(store, castles[player]))
+                .flat_map(|store| store.tiles_on(size))
+                .map(|tile| ground.place(0, tile))
+                .collect(),
         })
     }
 
@@ -892,7 +912,10 @@ impl Sim {
 
     /// Ways have changed: buildings or lines were added, finished or removed.
     pub(crate) fn ways_changed(&mut self) {
+        // Driveways ask which walls stand beside a gate, and not those of before the change.
+        self.walls.count(self.map.terrain.len());
         self.tidy_strongholds();
+        self.tidy_bastions();
         let mut walk = self.map.walk();
         let trodden = self.trails.iter().map(|trail| (LineKind::Way, trail));
         let laid = self.stretches.iter().filter(|s| s.is_finished(self.tick));
@@ -925,12 +948,16 @@ impl Sim {
             self.emit(EventKind::Decay, 0, castle, left / data::SECOND);
         }
         if left < 0 && left % data::DECAY_TICKS == 0 {
-            let is_castle = |building: &&mut Building| building.kind == Kind::Castle;
-            for castle in self.buildings.iter_mut().filter(is_castle) {
-                castle.hp -= data::DECAY_HP;
+            for at in 0..self.buildings.len() {
+                if self.buildings[at].kind == Kind::Castle {
+                    self.harm_building(at, data::DECAY_HP);
+                }
             }
         }
-        let is_lost = |player| self.castle(player).is_some_and(|castle| castle.hp <= 0);
+        let is_lost = |player| {
+            let castle = self.castle(player);
+            castle.is_some_and(|castle| !self.still_stands(castle))
+        };
         if is_lost(0) && is_lost(1) {
             self.winner = Some(self.better_side());
         }
@@ -951,7 +978,7 @@ impl Sim {
         let lost: Vec<i32> = self
             .buildings
             .iter()
-            .filter(|building| building.hp <= 0)
+            .filter(|building| !self.still_stands(building))
             .map(|building| building.id)
             .collect();
         for id in lost {

@@ -238,7 +238,7 @@ impl Opponent {
 
     /// Lets the sappers build a ram if there are some and he likes that better than swords.
     fn sends_ram(&self, sim: &mut Sim, spot: &Spot) -> bool {
-        let (Some(_), true) = (self.ram, spot.part.data().has_crown) else {
+        let (Some(_), true) = (self.ram, spot.part.is_stone()) else {
             return false;
         };
         if self.begun(sim).is_some() {
@@ -269,7 +269,7 @@ impl Opponent {
         let me = self.player();
         let is_mine = |squad: &Squad| squad.owner == me && squad.kind == Troop::Sapper;
         self.ram.is_some()
-            && sim.hostile_walls(me).any(|wall| wall.part.data().has_crown)
+            && sim.hostile_walls(me).any(|wall| wall.part.is_stone())
             && !sim.squads.iter().any(is_mine)
             && !sim
                 .own_buildings(me)

@@ -41,6 +41,11 @@ impl Troop {
         &TROOPS[self as usize]
     }
 
+    /// Riders keep more distance than anybody else.
+    pub(crate) fn is_on_foot(self) -> bool {
+        self.data().spacing <= 100
+    }
+
     /// Price, time, men, health, reach and speed, as the display gets them.
     pub(crate) fn write_words(self, out: &mut Vec<i32>) {
         let data = self.data();

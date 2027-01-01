@@ -405,7 +405,7 @@ Vorrang hat bewusst nur zwei Stufen. Rückfrage nach „Abreißen“ (Z7): „Wa
 - **Marktburg (`DeskKeep`):** Besatzung und „Ausrücken“; kein „Abreißen“, kein „Vorrang“.
 - **Feldlager (`DeskCamp`):** Zustand, Verwundete, „Abreißen“. Rückzug (X) führt in das nähere von Lager und Burg.
 - **Anlegestelle (`DeskStaple`):** Mit dem Stapelplatz sind bis zu zwei Waren gewählt; eine dritte ersetzt die zuerst gewählte. Jede hat ihren eigenen Rest. „Karte“ und „Burg“ stehen über der breiten Tafel.
-- **Markt (`DeskCart`):** Ist das Marktfenster geschlossen, zeigt die Tafel „Markt öffnen“, „Markttag ausrufen“ und den Karren.
+- **Markt (`DeskCart`):** Ist das Marktfenster geschlossen, zeigt die Tafel „Handeln“, „Markttag ausrufen“ und den Karren.
 - **Waffenhaus (`DeskHire`):** „Aus deinem Volk“ und „Für Sold anwerben“ wechseln die Auswahl. Ein Klick wirbt sofort an.
 
 Zustände von Feld 2: „Im Bau, noch 0:40“ / „Steht still: kein Korn“ / „Steht still: Lager voll“ / „Beschädigt“.
@@ -512,7 +512,7 @@ Bewegen und Angreifen haben keinen Knopf, weil Antippen der Grundbefehl ist. Bis
 
 **Kampfgeräusche, vom Agenten entschieden (Auftrag vom 2026-12-25).** Tafel `DeskSettingsSound`: ein Schalter im Kopf der Einstellungen, an ist Standard, daneben ein Regler für die Lautstärke (0 bis 100 in Fünferschritten, zuerst 50, gesperrt bei ausgeschaltetem Ton), keine Taste. Sonst gleicht das Fenster `DeskSettings`.
 
-**Aufträge der Stufen, vom Agenten entschieden (Auftrag vom 2026-12-25).** Tafeln `DeskFort`, `ResearchMarks`. Rechts in der Mannstärke stehen bei Trupps zu Fuß „In den Bergfried“, „Vorwerk bauen“ und „Lager aufschlagen“, je nach Forschung, ohne eigene Taste. Vorwerk und Lager öffnen eine Vorschau an Stelle der Mannstärke: Linksklick oder Pfeiltasten setzen, Eingabe baut, Esc bricht ab. „In den Bergfried“ wirkt sofort.
+**Aufträge der Stufen, vom Agenten entschieden (Auftrag vom 2026-12-25).** Tafeln `DeskFort`, `ResearchMarks`. Rechts in der Mannstärke stehen bei Trupps zu Fuß „In den Bergfried“, „Vorwerk bauen“ und „Lager aufschlagen“, je nach Forschung, ohne eigene Taste. Vorwerk und Lager öffnen eine Vorschau an Stelle der Mannstärke: Linksklick oder Pfeiltasten setzen, Eingabe baut, Esc bricht ab. „In den Bergfried“ wirkt sofort. Die Aufträge stehen im Spiel in einer eigenen Reihe unter der Mannstärke; die Knöpfe sind auch mit Tab und Eingabe zu erreichen, ebenso „Hurden bauen“ an der Mauer und „Ausrücken“ an der Marktburg.
 
 Moralstufen **[Annahme]**: ab 70 % „standhaft“, 40 bis 69 % „unruhig“, 20 bis 39 % „wankt“, darunter „flieht“.
 

@@ -87,7 +87,7 @@ Entschieden ist der Aufbau: drei Zweige mit je fünf Stufen, Wahl auf Stufe 3 un
 | 3, oder | 110 Münzen | 2:00 | **Geleitrecht.** „Deine Flöße und Karren fahren auch während einer Fehde unbehelligt.“ | **Zwinger.** „Vor der Mauer darf eine zweite, niedrige stehen. Schützen schießen über sie hinweg.“ | **Spießwall.** „Spießknechte setzen die Spieße ein und halten Reiter auf.“ |
 | 4 | 150 Münzen | 2:30 | **Wechselstube.** „Fehlt dir beim Bauen eine Ware, kannst du sie mit Münzen bezahlen.“ | **Hurden.** „Hölzerne Vorbauten auf der Mauer. Schützen treffen Feinde direkt am Mauerfuß.“ | **Feldlager.** „Trupps sammeln sich im Lager und müssen nicht zur Burg zurück.“ |
 | 5, entweder | 200 Münzen | 3:00 | **Soldverträge.** „Du wirbst Trupps für Münzen an statt aus deinem Volk.“ | **Bergfried.** „Eine Besatzung im Bergfried hält die Marktburg, auch wenn das Tor gefallen ist.“ | **Rüstmeister.** „Pioniere bauen Belagerungsgerät auch mitten im Gefecht.“ |
-| 5, oder | 200 Münzen | 3:00 | **Markttag.** „Du kannst selbst einen Markttag ausrufen, der Händler und Gäste bringt.“ | **Vorwerk.** „Du kannst einen befestigten Turm fern der Burg bauen und besetzen.“ | **Einschließung.** „Umstellst du eine Burg, kommen keine Waren mehr hinein.“ |
+| 5, oder | 200 Münzen | 3:00 | **Markttag.** „Du kannst an deinem Markt selbst einen Markttag ausrufen.“ (Händler und Gäste nennt der Text erst mit Task_19) | **Vorwerk.** „Du kannst einen befestigten Turm fern der Burg bauen und besetzen.“ | **Einschließung.** „Umstellst du eine Burg, kommen keine Waren mehr hinein.“ |
 
 Ein ganzer Weg kostet 570 Münzen und 10 Minuten. In einer Partie von 30 bis 45 Minuten schafft man also etwa zwei Wege, nicht alle.
 
@@ -992,6 +992,11 @@ Manche Tafeln fassen zwei Stufen zusammen. `DeskCart`, `DeskStaple` und `DeskWar
 **Im Spiel anders** (vom Agenten entschieden, Auftrag vom 2026-12-25): Die Tafel „Holz vormerken“ steht 108 px unter der Kopfzeile, damit zwei Zeilen Meldungen frei bleiben. Ist nichts vorgemerkt, steht dort „Der Markt handelt mit Holz nur auf dein Wort.“ Die Anlegestelle nennt außerdem „Der Stapel ist leer“, „Platz für 60“ (eine Ware), „Ein Floß“, „Flöße unterwegs“ mit „nächste in 1:48“ und „Kein Floß“ mit „nichts über dem Rest“.
 
 Die Schmiede ist die einzige gesperrt gezeigte Kachel. Alle anderen Kacheln und Knöpfe erscheinen erst mit ihrer Stufe.
+
+**Schritt 8, vom Agenten entschieden (Auftrag vom 2026-12-25):** Der Knopf am Markt heißt weiter „Handeln“, wie in Partien ohne Forschung. Das Waffenhaus zeigt beim Anwerben seine Warteschlange weiter. Eine zweite Anlegestelle sagt „Kein Zoll“, „nur an einem Steg“. Mit Zoll bricht der Satz unter „Anlegestelle“ um, damit die Zeile bei 1280 x 720 passt. Das Marktfenster nennt am Markttag „Markttag: Verkaufen bringt mehr, noch 0:45.“; bei 1280 x 720 verdeckt es „Abreißen“, der Knopf fehlt dann.
+
+**Schritt 9, vom Agenten entschieden (Auftrag vom 2026-12-25):** „Lager aufschlagen“ steht mit Preis oder Grund in einer eigenen Reihe unter der Mannstärke, denn neben „Belagerung“ reicht der Platz bei 1280 x 720 nicht. Während der Vorschau ist die Mannstärke ersetzt. Die Einschließung meldet sich am Trupp („Zur Einschließung fehlt noch der Westen.“, „Die Burg ist eingeschlossen.“), als Meldung und an der eigenen Marktburg („Burg eingeschlossen“, „Keine Waren kommen mehr hinein.“). Mit dem Rüstmeister nennt die Gerätetafel die Hände am Bauplatz.
+**Schritt 10, vom Agenten entschieden (Auftrag vom 2026-12-25):** „In den Bergfried“ und „Vorwerk bauen“ stehen wie das Lager in der Reihe unter der Mannstärke. Nach dem Einrücken zeigt das Spiel die Tafel der Marktburg mit Besatzung und „Ausrücken“, danach wieder den Trupp. Ist die Burg zugleich umstellt, steht die Besatzung in einer zweiten Zeile, sonst ragt die Tafel unter „Karte“ und „Burg“. Lässt sich an einer Mauer „Hurden bauen“, fällt dort die Höhe im Untertitel weg, sonst verdeckt die Tafel bei 1280 x 720 die Knöpfe „Karte“ und „Burg“. Das Vorwerk nennt „Platz für 16 Mann“ im Untertitel. Auf einem besetzten Bergfried brennen zwei Wachfeuer.
 
 ### 23.3 Schreibstube, Einführung, Auswertung
 

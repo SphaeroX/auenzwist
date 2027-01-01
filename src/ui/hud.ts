@@ -386,7 +386,7 @@ export class Hud {
 				? "preview"
 				: zone.type === "wallPart"
 					? "part"
-					: this.match.siege?.aim
+					: this.match.placing
 						? "siege"
 						: null;
 		// A chosen building is set in the world, not on its tile.

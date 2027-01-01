@@ -4,7 +4,6 @@
 
 use crate::buildings::Recipe;
 use crate::data::{FOOD, Kind, Reason, SECOND, Ware};
-use crate::field::FieldKey;
 use crate::sim::{Building, Sim, Task, Worker};
 
 /// Turns with input, and loads of the product, that fit into a workshop.
@@ -221,9 +220,11 @@ impl Sim {
         let (owner, pos) = (worker.owner, worker.pos);
         // Whoever has just set out is still in the gate and only turns round.
         let is_inside = self.is_in_gate(worker);
-        let storages = self.field(FieldKey::Storages(owner));
         let here = self.walk().tile_of(pos).filter(|_| !is_inside);
-        let route = here.map_or(Vec::new(), |here| self.route(&storages, here));
+        let route = here.map_or(Vec::new(), |here| {
+            let storages = self.stores_for(owner, here);
+            self.route(&storages, here)
+        });
         let worker = &mut self.workers[at];
         worker.task = Task::Carrying;
         worker.step = 0;
@@ -236,6 +237,7 @@ impl Sim {
             self.put_in(building.owner, ware, amount);
         }
         self.drop_staple(building.id);
+        self.forget_trade_of(building.id);
     }
 
     pub(crate) fn write_off(&mut self, building: &Building) {
@@ -243,6 +245,7 @@ impl Sim {
             self.trade.stores[building.owner].lost[ware as usize] += amount;
         }
         self.drop_staple(building.id);
+        self.forget_trade_of(building.id);
     }
 
     /// What lies in a workshop or before a landing.

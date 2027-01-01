@@ -5,11 +5,11 @@
  */
 
 import type {
+	AnyLine,
 	Definitions,
 	GameMap,
 	GearKind,
 	Houses,
-	LaidLine,
 	Siege,
 	Snapshot,
 	StandingKind,
@@ -78,7 +78,7 @@ export interface LinePreview {
 	tiles: readonly TileSpot[];
 	isAllowed: boolean;
 	/** Without it a way. */
-	kind?: LaidLine;
+	kind?: AnyLine;
 	/** It would lock somebody in, but may be built. */
 	isWarned?: boolean;
 	ends: readonly [LineEnd, LineEnd];
@@ -90,6 +90,11 @@ export interface WallPreview extends Tile {
 	isAllowed: boolean;
 	/** A small gate for the own people only. */
 	isPostern?: boolean;
+}
+
+/** An outwork that is only planned, by its north-west tile. */
+export interface OutworkPreview extends Tile {
+	isAllowed: boolean;
 }
 
 /** Gear, or the tile that a throw is meant for. */
@@ -152,6 +157,7 @@ export interface WorldView {
 	setLine?(line: LinePreview | null): void;
 	setWalls?(walls: Walls): void;
 	setWallPart?(preview: WallPreview | null): void;
+	setOutwork?(preview: OutworkPreview | null): void;
 	setSiege?(siege: Siege): void;
 	setSiegePreview?(preview: SiegePreview | null): void;
 	setHover?(target: HoverTarget | null): void;

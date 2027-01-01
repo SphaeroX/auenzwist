@@ -50,16 +50,17 @@ export interface RaftPlace {
 export const piles = (amount: number): readonly number[] =>
 	amount > PER_PILE ? [1.35, -0.75] : [0.4];
 
-/** Shifts a raft away from the piers of its owner: its way begins right before one. */
-function offPier(
-	{ owner }: RaftState,
+/** Shifts a raft away from the piers of its owner: its way begins right before one. `null`: from all. */
+export function offPier(
+	owner: number | null,
 	x: number,
 	y: number,
 	buildings: Snapshot["buildings"],
 	sizeOf: KindSize,
 ): { x: number; y: number } {
 	for (const pier of buildings) {
-		if (pier.kind !== "landing" || pier.owner !== owner) continue;
+		if (pier.kind !== "landing") continue;
+		if (owner !== null && pier.owner !== owner) continue;
 		const size = sizeOf(pier.kind);
 		const outside = (at: number, from: number): number =>
 			at - Math.min(from + size, Math.max(from, at));
@@ -100,6 +101,28 @@ const isBeside =
 		other.y === y &&
 		other.ticksLeft === ticksLeft;
 
+interface Course {
+	x: number;
+	y: number;
+	/** 0..1023 */
+	heading: number;
+}
+
+/** Place and direction `share` of the way from one state to the next. */
+export function betweenStates(now: Course, before: Course, share: number) {
+	const between = (from: number, to: number): number =>
+		from + (to - from) * share;
+	// The short way round.
+	const turn = ((now.heading - before.heading + 1536) % 1024) - 512;
+	const heading = (before.heading + turn * share) * TURN;
+	return {
+		x: between(before.x, now.x),
+		y: between(before.y, now.y),
+		sin: Math.sin(heading),
+		cos: Math.cos(heading),
+	};
+}
+
 /** Where the rafts are between two snapshots, `share` of the way from one to the next. */
 export function raftPlaces(
 	snapshot: Pick<Snapshot, "trade" | "buildings"> | null,
@@ -111,21 +134,16 @@ export function raftPlaces(
 	return rafts.map((raft, i) => {
 		const before =
 			previous?.trade?.rafts.find(({ id }) => id === raft.id) ?? raft;
-		const between = (from: number, to: number): number =>
-			from + (to - from) * share;
-		// The short way round.
-		const turn = ((raft.heading - before.heading + 1536) % 1024) - 512;
-		const heading = (before.heading + turn * share) * TURN;
-		const [sin, cos] = [Math.sin(heading), Math.cos(heading)];
+		const { x, y, sin, cos } = betweenStates(raft, before, share);
 		const back = rafts.slice(0, i).some(isBeside(raft)) ? BEHIND : 0;
 		return {
 			owner: raft.owner,
 			ware: raft.ware,
 			amount: raft.amount,
 			...offPier(
-				raft,
-				between(before.x, raft.x) - sin * back,
-				between(before.y, raft.y) - cos * back,
+				raft.owner,
+				x - sin * back,
+				y - cos * back,
 				snapshot?.buildings ?? [],
 				sizeOf,
 			),

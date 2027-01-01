@@ -85,6 +85,70 @@ export function fortressScenesNatively(): FortressScene[] {
 	return JSON.parse(printedBy("research_fortress", "print_scenes", "forts"));
 }
 
+/** Toll and hired men in the first, carts and days of the market in the second: `research_commerce.rs`. */
+export function commerceMatchesNatively(): ResearchMatch[] {
+	return JSON.parse(
+		printedBy("research_commerce", "print_matches", "commerce"),
+	);
+}
+
+export interface CommerceScene {
+	save: number[];
+	/** Tiles in the middle of the buildings. */
+	market: [number, number];
+	landing: [number, number];
+	barracks: [number, number];
+	size: number;
+}
+
+/** A quiet town: toll and contracts known in the first, carts and market day in the second. */
+export function commerceScenesNatively(): CommerceScene[] {
+	return JSON.parse(printedBy("research_commerce", "print_scenes", "wares"));
+}
+
+/** A camp and a ring in the first, a camp and many hands on gear in the second: `research_campaign.rs`. */
+export function campaignMatchesNatively(): ResearchMatch[] {
+	return JSON.parse(
+		printedBy("research_campaign", "print_matches", "campaign"),
+	);
+}
+
+export interface CampaignScene {
+	save: number[];
+	/** Tile of the own squad that gets the orders. */
+	squad: [number, number];
+	/** Tiles in the middle of the own castle and of the hostile one. */
+	castles: [[number, number], [number, number]];
+	size: number;
+}
+
+/** A hurt squad on a meadow; both castles surrounded, the hostile one but for its west. */
+export function campaignScenesNatively(): CampaignScene[] {
+	return JSON.parse(printedBy("research_campaign", "print_scenes", "camps"));
+}
+
+/** Outwall, hoardings and keep in the first, hoardings and an outwork in the second: `research_bastions.rs`. */
+export function bastionMatchesNatively(): ResearchMatch[] {
+	return JSON.parse(
+		printedBy("research_bastions", "print_matches", "bastions"),
+	);
+}
+
+export interface BastionScene {
+	save: number[];
+	/** Tile in the middle of a stone wall along x with two pieces to each side, or the meadow. */
+	place: [number, number];
+	squad: [number, number];
+	/** Tile in the middle of the own castle. */
+	castle: [number, number];
+	size: number;
+}
+
+/** A stone wall and a squad at the gate of its castle; a squad on a meadow; the first one surrounded. */
+export function bastionScenesNatively(): BastionScene[] {
+	return JSON.parse(printedBy("research_bastions", "print_scenes", "forts"));
+}
+
 export function researchSavesNatively(): ResearchSaves {
 	return JSON.parse(printedBy("research_recording", "print_saves", "saves"));
 }

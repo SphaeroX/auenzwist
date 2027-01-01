@@ -92,9 +92,11 @@ function demolition(match: Match, id: number): VNode | null {
 		const line = match.wallLine(piece);
 		const isFinished = line.some(({ isUp }) => isUp);
 		const what = isPlain(piece.part) ? "wall.gone" : "wall.gap";
-		name = t(`wall.${piece.part}.name`);
+		const { bastions } = match.snapshot ?? {};
+		const shown = match.nameOfPart(piece);
+		name = t(`wall.${shown === "postern" ? piece.part : shown}.name`);
 		text = t(isFinished ? what : "demolish.unfinished");
-		back = wallRefund(match.walls, line);
+		back = wallRefund(match.walls, line, bastions);
 		paidWith = line.map((one) => one.id);
 	} else return null;
 	const rights = match.snapshot?.tradeRights;

@@ -12,6 +12,7 @@ import {
 	PLANKS,
 	RUBBLE,
 	RUBBLE_DARK,
+	SHINGLE_WARM,
 } from "./building-parts";
 import {
 	ASHLAR,
@@ -70,6 +71,18 @@ export const WALL_MODELS = [
 	"palisadeGateScars",
 	"palisadeHeap",
 	"scaffold",
+	"outwall",
+	"outwallDamaged",
+	"outwallBrittle",
+	"outwallJoint",
+	"hoarding",
+	"hoardingArm",
+	"hoardingCorner",
+	"hoardingSide",
+	"hoardingGate",
+	"hoardingTower",
+	"turret",
+	"mast",
 ] as const;
 export type WallModelName = (typeof WALL_MODELS)[number];
 
@@ -1083,6 +1096,283 @@ function scaffold(b: ModelBuilder): void {
 	}
 }
 
+const OUTWALL = { height: 2.5, thickness: 1.1 } as const;
+
+/** Low wall without a walk, capped with sloping stone. */
+function outwall(b: ModelBuilder, isFine: boolean, stage: Stage): void {
+	const { height, thickness } = OUTWALL;
+	const z = thickness / 2;
+	const top = height - 0.2;
+	if (stage === "brittle") {
+		masonry(
+			b,
+			[
+				[-HALF, top],
+				[-1.3, top - 0.2],
+				[-0.7, 1.1],
+				[0.1, 0.8],
+				[0.8, 1.5],
+				[1.4, top],
+				[HALF, top],
+			],
+			thickness,
+			STONES,
+		);
+		stones(b, 51, isFine ? 12 : 5, (random) => [
+			random() * 2.8 - 1.4,
+			0.12,
+			z + 0.3 + random() * 0.8,
+		]);
+		return;
+	}
+	masonry(
+		b,
+		[
+			[-HALF, top],
+			[HALF, top],
+		],
+		thickness,
+		RUBBLE_DARK,
+	);
+	// The coping throws the rain off to both sides.
+	const gap = stage === "damaged" ? 0.5 : null;
+	for (const [from, to] of gap === null
+		? ([[-HALF, HALF]] as const)
+		: ([
+				[-HALF, -gap],
+				[gap + 0.3, HALF],
+			] as const)) {
+		for (const side of [-1, 1]) {
+			b.box(
+				[(from + to) / 2, top + 0.13, side * z * 0.5],
+				[to - from, 0.14, z + 0.16],
+				ASHLAR,
+				{ turn: [side * 0.3, 0, 0] },
+			);
+		}
+	}
+	if (stage === "damaged") {
+		dent(b, -0.9, 1.3, 0.46, z);
+		dent(b, 0.7, 1.7, 0.4, z);
+		stones(b, 53, isFine ? 7 : 3, (random) => [
+			random() * 2.4 - 1,
+			0.12,
+			z + 0.3 + random() * 0.6,
+		]);
+	}
+}
+
+/** Round core in a bend of an outwall. */
+function outwallJoint(b: ModelBuilder, isFine: boolean): void {
+	const { height, thickness } = OUTWALL;
+	const radius = thickness / 2 + 0.06;
+	b.round(
+		[0, -DEEP, 0],
+		height - 0.15 + DEEP,
+		radius,
+		radius,
+		isFine ? 12 : 8,
+		RUBBLE,
+		null,
+	);
+	b.round(
+		[0, height - 0.15, 0],
+		0.22,
+		radius + 0.06,
+		0,
+		isFine ? 12 : 8,
+		ASHLAR,
+		null,
+	);
+}
+
+const PLANKS_DARK: Surface = { layer: "planks", color: [0.66, 0.56, 0.48] };
+/** How far a hoarding hangs over, and the height of its front over the walk. */
+const HOARDING = { deep: 1.15, front: 1.75 } as const;
+
+/** Gallery of planks on slanting struts, its back at the wall at `z`. */
+function hoarding(
+	b: ModelBuilder,
+	isFine: boolean,
+	length: number,
+	z: number,
+	/** Higher over a gate, whose breastwork is higher. */
+	up = 0,
+): void {
+	const { deep, front } = HOARDING;
+	const y = WALL.walk + up * 0.3;
+	const out = z + deep;
+	const count = Math.max(1, Math.round(length / 1.4));
+	for (let i = 0; i < count; i++) {
+		const x = -length / 2 + (length * (i + 0.5)) / count;
+		b.bar(
+			[x, y - 1.55, z - 0.06],
+			[x, y - 0.1, out - 0.12],
+			0.09,
+			isFine ? 6 : 4,
+			OAK_DARK,
+		);
+		b.box([x, y - 0.08, z + deep / 2], [0.17, 0.17, deep + 0.1], OAK_DARK);
+	}
+	// The floor has a gap along the wall for stones.
+	b.box(
+		[0, y + 0.04, z + deep * 0.68],
+		[length, 0.08, deep * 0.64],
+		PLANKS_DARK,
+	);
+	// Front with a row of narrow openings.
+	const high = front + up * 0.7;
+	const sill = high * 0.48;
+	const lintel = high * 0.78;
+	b.box([0, y + sill / 2, out], [length, sill, 0.1], PLANKS);
+	b.box(
+		[0, y + (lintel + high) / 2, out],
+		[length, high - lintel, 0.1],
+		PLANKS_DARK,
+	);
+	const slits = Math.max(1, Math.round(length / 1.35));
+	const wide = length / slits;
+	for (let i = 0; i <= slits; i++) {
+		const isEnd = i === 0 || i === slits;
+		const size = isEnd ? (wide - 0.42) / 2 : wide - 0.42;
+		const x =
+			i === 0
+				? -length / 2 + size / 2
+				: i === slits
+					? length / 2 - size / 2
+					: -length / 2 + wide * i;
+		b.box(
+			[x, y + (sill + lintel) / 2, out],
+			[size, lintel - sill, 0.1],
+			PLANKS,
+		);
+	}
+	// Seen through the openings it is dark inside.
+	b.box(
+		[0, y + (sill + lintel) / 2, out - 0.12],
+		[length, lintel - sill, 0.02],
+		DARK,
+	);
+	const back = z - WALL.parapet - 0.1;
+	const over = out + 0.28;
+	const rise = 0.62;
+	const flat = over - back;
+	b.box(
+		[0, y + high + rise / 2, (back + over) / 2],
+		[length, 0.12, Math.hypot(flat, rise)],
+		SHINGLE_WARM,
+		{ turn: [Math.atan2(rise, flat), 0, 0] },
+	);
+}
+
+/** Closes the gallery between two free sides of a corner, to +z and +x. */
+function hoardingCorner(b: ModelBuilder, isFine: boolean): void {
+	const { deep, front } = HOARDING;
+	const near = WALL.pillar / 2;
+	const middle = near + deep / 2;
+	const y = WALL.walk;
+	b.bar(
+		[near - 0.1, y - 1.6, near - 0.1],
+		[near + deep - 0.1, y - 0.1, near + deep - 0.1],
+		0.11,
+		isFine ? 6 : 4,
+		OAK_DARK,
+	);
+	b.box(
+		[middle, y + front / 2, middle],
+		[deep + 0.1, front, deep + 0.1],
+		PLANKS,
+	);
+	b.box(
+		[middle + 0.05, y + front + 0.24, middle + 0.05],
+		[deep + 0.6, 0.48, deep + 0.6],
+		SHINGLE_WARM,
+		{ taper: 0.25 },
+	);
+}
+
+/** Ring of planks around the platform of a tower. */
+function hoardingTower(b: ModelBuilder, isFine: boolean): void {
+	const { walk, room, radius } = TOWER;
+	const parts = isFine ? 12 : 8;
+	const out = room + 0.95;
+	const wide = 2 * out * Math.tan(Math.PI / parts);
+	const y = walk - 0.1;
+	const high = 1.9;
+	const rise = 0.5;
+	for (let i = 0; i < parts; i++) {
+		b.at(0, 0, 0, (2 * Math.PI * i) / parts, () => {
+			b.bar(
+				[0, y - 1.7, radius - 0.05],
+				[0, y - 0.05, out - 0.15],
+				0.09,
+				isFine ? 6 : 4,
+				OAK_DARK,
+			);
+			b.box([0, y + 0.04, room + 0.55], [wide, 0.08, 0.85], PLANKS_DARK);
+			b.box([0, y + 0.45, out], [wide, 0.9, 0.1], PLANKS);
+			b.box([0, y + 1.65, out], [wide, 0.5, 0.1], PLANKS_DARK);
+			for (const side of [-1, 1]) {
+				const size = (wide - 0.4) / 2;
+				b.box(
+					[side * (wide / 2 - size / 2), y + 1.15, out],
+					[size, 0.5, 0.1],
+					PLANKS,
+				);
+			}
+			b.box([0, y + 1.15, out - 0.12], [wide, 0.5, 0.02], DARK);
+			const [back, over] = [room - 0.45, out + 0.28];
+			b.box(
+				[0, y + high + rise / 2, (back + over) / 2],
+				[wide * 1.04, 0.12, Math.hypot(over - back, rise)],
+				SHINGLE_WARM,
+				{ turn: [Math.atan2(rise, over - back), 0, 0] },
+			);
+		});
+	}
+}
+
+/** Platform of a turret and the pole on it, in metres. */
+export const TURRET_TOP = WALL.walk + 1.55;
+export const TURRET_POLE = 3.4;
+
+/** Slender round tower on the corner of an outwork, higher than its walk. */
+function turret(b: ModelBuilder, isFine: boolean): void {
+	const segments = isFine ? 14 : 8;
+	const radius = 1.05;
+	const top = TURRET_TOP;
+	b.round(
+		[0, -DEEP, 0],
+		DEEP + 1,
+		radius * 1.25,
+		radius,
+		segments,
+		RUBBLE,
+		null,
+	);
+	b.round([0, 1, 0], top - 1.4, radius, radius, segments, RUBBLE, null);
+	b.round(
+		[0, top - 0.4, 0],
+		0.4,
+		radius,
+		radius + 0.22,
+		segments,
+		RUBBLE_DARK,
+		PLANKS,
+	);
+	const parts = 12;
+	const edge = radius + 0.06;
+	const wide = 2 * (radius + 0.22) * Math.tan(Math.PI / parts);
+	for (let i = 0; i < parts; i++) {
+		b.at(0, 0, 0, (2 * Math.PI * i) / parts, () => {
+			const high = i % 2 ? 0.35 : 1;
+			b.box([0, top + high / 2, edge], [wide, high, 0.3], RUBBLE);
+			if (i % 2) return;
+			b.box([0, top + high + 0.05, edge], [wide * 1.15, 0.11, 0.42], ASHLAR);
+		});
+	}
+}
+
 const BUILDERS: Record<
 	WallModelName,
 	(b: ModelBuilder, isFine: boolean) => void
@@ -1126,6 +1416,20 @@ const BUILDERS: Record<
 	palisadeGateScars,
 	palisadeHeap,
 	scaffold,
+	outwall: (b, isFine) => outwall(b, isFine, "intact"),
+	outwallDamaged: (b, isFine) => outwall(b, isFine, "damaged"),
+	outwallBrittle: (b, isFine) => outwall(b, isFine, "brittle"),
+	outwallJoint,
+	hoarding: (b, isFine) => hoarding(b, isFine, METERS_PER_TILE, OUT),
+	hoardingArm: (b, isFine) => hoarding(b, isFine, HALF - WALL.armFrom, OUT),
+	hoardingCorner,
+	hoardingSide: (b, isFine) =>
+		hoarding(b, isFine, WALL.pillar, WALL.pillar / 2),
+	hoardingGate: (b, isFine) =>
+		hoarding(b, isFine, METERS_PER_TILE, GATE.depth / 2 + 0.35, 0.75),
+	hoardingTower,
+	turret,
+	mast: (b) => castlePole(b, [0, TURRET_TOP, 0], TURRET_POLE),
 };
 
 /** Without `isFine` a piece does without what weak graphics cannot afford. */

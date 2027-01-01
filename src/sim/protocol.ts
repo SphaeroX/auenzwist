@@ -157,7 +157,7 @@ export const ALL_BUILDINGS = [...BUILDINGS, ...WORKS] as const;
 export type BuildingKind = (typeof ALL_BUILDINGS)[number];
 
 /** Only in matches with research. Their ids go on behind `ALL_BUILDINGS`. */
-export const RESEARCH_BUILDINGS = ["scriptorium"] as const;
+export const RESEARCH_BUILDINGS = ["scriptorium", "camp"] as const;
 export type ResearchBuildingKind = (typeof RESEARCH_BUILDINGS)[number];
 /** Everything that can stand on the land. Index = id. */
 export const EVERY_BUILDING = [
@@ -373,10 +373,22 @@ export const RESEARCH_REASONS = [
 	"needsOwnWall",
 	/** Ladders and rams do not get across water. */
 	"moatStopsGear",
+	/** Mercenaries stay as many as were hired. */
+	"hiredMen",
+	/** The camp would stand before the hostile castle. */
+	"tooNearFoe",
+	/** Of a camp. */
+	"onlyOne",
+	/** Nothing comes into the castle and nothing leaves it. */
+	"encircled",
 ] as const;
 /** Everything an order can be answered with. Index = id. */
 export const EVERY_REASON = [...EVERY_ANSWER, ...RESEARCH_REASONS] as const;
-export type Reason = (typeof EVERY_REASON)[number];
+/** What outworks are refused with. */
+export const BASTION_REASONS = ["tooNearMarket"] as const;
+/** Everything the simulation answers in any match. Index = id. */
+export const NAMED_REASONS = [...EVERY_REASON, ...BASTION_REASONS] as const;
+export type Reason = (typeof NAMED_REASONS)[number];
 
 /** Command id and the meaning of a, b, c, d. */
 export const COMMANDS = {
@@ -460,12 +472,28 @@ export const COMMANDS = {
 	preset: 36,
 	/** a landing, b id of the second ware or -1, c pieces of it that stay in the store */
 	staple: 37,
+	/** a market, b id of the ware or -1, c pieces of it that stay in the store */
+	cart: 38,
 	/** a 0 or 1: missing wood and stone of a building site are paid with coins */
 	exchange: 39,
+	/** a barracks, b troop id. Spearmen or archers for coins, there at once. */
+	hire: 40,
+	/** Takes coins and food. Nobody can call it off. */
+	marketDay: 41,
 	/** a an own gate. Falls at once, whoever stands below it. */
 	dropGate: 42,
 	/** a and b the ends of a moat as `tileOperand` */
 	buildMoat: 43,
+	/** a and b the ends of an outwall as `tileOperand` */
+	buildOutwall: 44,
+	/** a a piece of an own stone wall: its whole stretch gets hoardings */
+	buildHoarding: 45,
+	/** a an own squad on foot, b 1 = into the keep, 0 = out of it */
+	garrison: 46,
+	/** a squad on foot, b north-west tile of the outwork as `tileOperand` */
+	buildOutwork: 47,
+	/** a squad on foot, b north-west tile of the camp as `tileOperand` */
+	buildCamp: 48,
 } as const;
 export type CommandKind = keyof typeof COMMANDS;
 
@@ -474,7 +502,10 @@ export const LINES = ["way", "palisade", "wall"] as const;
 export type LineKind = (typeof LINES)[number];
 /** The same with those that need research. Index = id for `planLine`. */
 export const EVERY_LINE = [...LINES, "moat"] as const;
+/** Every line there is. Index = id for `planLine`. */
+export const LAID_LINES = [...EVERY_LINE, "outwall"] as const;
 export type LaidLine = (typeof EVERY_LINE)[number];
+export type AnyLine = (typeof LAID_LINES)[number];
 
 /** What stands on a tile of a wall. Index = id. The last three are built into a wall. */
 export const WALL_PARTS = [
@@ -485,6 +516,8 @@ export const WALL_PARTS = [
 	"tower",
 ] as const;
 export type WallPart = (typeof WALL_PARTS)[number];
+/** An outwall is a low wall: `WallPiece.isOutwall`. */
+export const OUTWALL_ID = WALL_PARTS.length;
 
 /** Damage as one sees it, each a third of the strength. Index = id. */
 export const WALL_STAGES = [
@@ -663,9 +696,19 @@ export const RESEARCH_EVENTS = [
 	"researchDone",
 	/** Nobody has written for half a minute. */
 	"researchHalted",
+	"marketDayOver",
+	/** player = whose castle it is, as for the next one. */
+	"encirclementBegins",
+	"encirclementEnds",
 ] as const;
 export const EVENT_KINDS = [...EVERY_EVENT, ...RESEARCH_EVENTS] as const;
-export type EventKind = (typeof EVENT_KINDS)[number];
+/** Their ids go on behind `EVENT_KINDS`. */
+export const BASTION_EVENTS = [
+	/** The castle of the owner has lost its last hit points, but men hold the keep. */
+	"keepHolds",
+] as const;
+export const NAMED_EVENTS = [...EVENT_KINDS, ...BASTION_EVENTS] as const;
+export type EventKind = (typeof NAMED_EVENTS)[number];
 
 /** Index = id. */
 export const RESEARCH_WAYS = ["trade", "fortress", "war"] as const;
@@ -866,6 +909,227 @@ export interface Strongholds {
 	damaged: ReadonlyMap<number, Reason>;
 	/** Of both sides, by id. */
 	moats: readonly Stretch[];
+}
+
+/**
+ * `sim_commerce`. Behind the head come the coins for the next lot of each of `WARES`, then five
+ * lists, each with its number first: carts of the own markets, resting barracks, squads with
+ * hired men and whoever drives for trade. Empty without research.
+ */
+export const COMMERCE = {
+	/** Id of the landing that takes toll, or -1. */
+	landing: 0,
+	/** Index of `TOLL_STOPS` + 1, or 0. */
+	stop: 1,
+	toll: 2,
+	hireCoins: 3,
+	hireRest: 4,
+	cartJourney: 5,
+	cartPause: 6,
+	dayCoins: 7,
+	dayFood: 8,
+	dayTicks: 9,
+	dayLeft: 10,
+	dayRest: 11,
+	dayAnswer: 12,
+	foeDayLeft: 13,
+	prices: 14,
+	/** Market, ware or -1, reserve, steps until the next cart, 1 with a way. */
+	routeStride: 5,
+	/** Barracks, steps left. */
+	restStride: 2,
+	/** Squad, hired men. */
+	menStride: 2,
+	/** Id, owner or -1, 1 for a cart, ware or -1, amount, x, y as fixed point, heading. */
+	wagonStride: 8,
+} as const;
+
+/** Why no merchant pays toll. Index + 1 = id. */
+export const TOLL_STOPS = ["noWorkers", "enemyNear", "noWay"] as const;
+export type TollStop = (typeof TOLL_STOPS)[number];
+
+/** What a market sends over land. */
+export interface CartRoute {
+	ware: Ware | null;
+	/** Stays in the store. */
+	reserve: number;
+	/** Until the next cart may leave. */
+	ticksLeft: number;
+	hasWay: boolean;
+}
+
+export interface Wagon {
+	id: number;
+	/** `null` for a strange merchant. */
+	owner: number | null;
+	/** Otherwise a raft. */
+	isCart: boolean;
+	/** `null` for a strange merchant. */
+	ware: Ware | null;
+	amount: number;
+	/** Tiles. */
+	x: number;
+	y: number;
+	/** 0..1023 as for figures. */
+	heading: number;
+}
+
+export interface Commerce {
+	/** `landing`: the only one that takes toll, `null` without one or without the right. */
+	toll: { landing: number | null; stop: TollStop | null; coins: number };
+	hire: {
+		price: Goods;
+		restTicks: number;
+		/** Steps left, key = id of the barracks. */
+		rests: ReadonlyMap<number, number>;
+		/** Hired men, key = id of an own squad. */
+		men: ReadonlyMap<number, number>;
+	};
+	carts: {
+		journeyTicks: number;
+		pauseTicks: number;
+		/** Key = id of an own market. */
+		routes: ReadonlyMap<number, CartRoute>;
+	};
+	day: {
+		price: Goods;
+		/** How long it lasts. */
+		ticks: number;
+		ticksLeft: number;
+		/** Steps until the next one may be called, with the rest of the running one. */
+		rest: number;
+		/** What the order would be answered with now. */
+		answer: Reason;
+		foeTicksLeft: number;
+	};
+	/** Coins for the next lot that is sold at the own market, also on its day. */
+	sale: Record<Ware, number>;
+	/** Strange merchants and the carts of both sides. */
+	wagons: readonly Wagon[];
+}
+
+/** Bits of `CAMPAIGN.own` and `CAMPAIGN.foe`. */
+export const CASTLE_SIDES = ["north", "east", "south", "west"] as const;
+export type CastleSide = (typeof CASTLE_SIDES)[number];
+
+/**
+ * `sim_campaign`. Behind the head come the words of a camp as for every building, then the
+ * number of own sites of gear, and for each its id and the hands that work on it.
+ */
+export const CAMPAIGN = {
+	/** Steps until a ring is closed. */
+	closing: 0,
+	/** Three words: bits of `CASTLE_SIDES`, steps since all are held or -1, 1 = closed. */
+	own: 1,
+	foe: 4,
+	/** Id of the own camp or -1, how many are hurt there, 1 = a refuge. */
+	camp: 7,
+	wounded: 8,
+	isShelter: 9,
+	mostHands: 10,
+	definition: 11,
+} as const;
+
+/** How far the other side has closed in on a castle. */
+export interface Ring {
+	sides: Readonly<Record<CastleSide, boolean>>;
+	/** Since all sides are held, `null` before. */
+	heldTicks: number | null;
+	isClosed: boolean;
+}
+
+export interface Campaign {
+	closingTicks: number;
+	/** Around the own castle, if the other house knows how. */
+	own: Ring;
+	/** Around the hostile castle, if the own house knows how. */
+	foe: Ring;
+	/** The own one, also unfinished. */
+	camp: {
+		id: number;
+		wounded: number;
+		/** Finished, and no enemy before it. */
+		isShelter: boolean;
+	} | null;
+	/** So many build a device at most. */
+	mostHands: number;
+	/** Of the camp. */
+	definition: ResearchBuildingDefinition;
+	/** Hands at work, key = id of the gear under construction. */
+	hands: ReadonlyMap<number, number>;
+}
+
+/**
+ * `sim_bastions`: this head, then a number and the hoardings, a number and the outworks, a number
+ * and the garrisons, always of both sides. Prices are of wood and stone.
+ */
+export const BASTIONS = {
+	outwallStone: 0,
+	outwallHp: 1,
+	outwallTicks: 2,
+	/** Centimetres. */
+	outwallHeight: 3,
+	hoardingWood: 4,
+	hoardingTicks: 5,
+	outworkWood: 6,
+	outworkStone: 7,
+	outworkTicks: 8,
+	leastMen: 9,
+	lists: 10,
+	/** Id of the piece, steps until it is ready, steps that it still burns. */
+	hoardingStride: 3,
+	/** Owner, line of its pieces, steps until it is ready or -1, 1 = its squad builds. */
+	outworkStride: 4,
+	/** Owner, squad, troop, men, their strength, that of a whole man, answer to leaving. */
+	garrisonStride: 7,
+} as const;
+
+export interface Hoarding {
+	/** 0 once it stands. */
+	readyTicks: number;
+	/** 0 while it does not burn. */
+	burnTicks: number;
+}
+
+export interface Outwork {
+	owner: number;
+	/** `WallPiece.line` of its pieces. */
+	line: number;
+	/** Until it is ready, `null` once it stands. */
+	buildTicks: number | null;
+	hasBuilders: boolean;
+}
+
+/** Men in the keep. They are no squad while they are inside. */
+export interface Garrison {
+	owner: number;
+	/** Number that the squad had and gets again. */
+	squad: number;
+	kind: TroopKind;
+	men: number;
+	/** Of all men together, and of one who is whole. */
+	hp: number;
+	manHp: number;
+	/** What the order to leave would be answered with. */
+	answer: Reason;
+}
+
+interface Work {
+	cost: Goods;
+	buildTicks: number;
+}
+
+export interface Bastions {
+	outwall: WallPartRules;
+	/** For one piece. */
+	hoarding: Work;
+	outwork: Work;
+	/** So many men hold a keep at least. */
+	leastMen: number;
+	/** Key = id of the piece that carries it. */
+	hoardings: ReadonlyMap<number, Hoarding>;
+	outworks: readonly Outwork[];
+	garrisons: readonly Garrison[];
 }
 
 export interface FieldCraft {
@@ -2073,6 +2337,12 @@ export interface Snapshot {
 	fieldCraft?: ReadonlyMap<number, FieldCraft>;
 	/** As `research`. */
 	strongholds?: Strongholds;
+	/** As `research`. */
+	commerce?: Commerce;
+	/** As `research`. */
+	campaign?: Campaign;
+	/** As `research`. */
+	bastions?: Bastions;
 	/** Only after `watchWay`. */
 	wayField?: WayField;
 	/** Pieces of iron that each player bought at the market. From the real simulation always. */
@@ -2147,6 +2417,8 @@ export interface WallPiece extends Tile {
 	id: number;
 	owner: number;
 	part: WallPart;
+	/** A low wall before the high one. Its rules are `Walls.outwall`, those of `part` do not hold. */
+	isOutwall?: true;
 	stage: WallStage;
 	hp: number;
 	/** Pieces of one order have the same. They are torn down together, gates and towers alone. */
@@ -2165,6 +2437,8 @@ export interface WallPiece extends Tile {
 
 export interface Walls {
 	parts: Record<WallPart, WallPartRules>;
+	/** Only in a match with research. */
+	outwall?: WallPartRules;
 	rules: {
 		/** How much farther archers reach from a crown. */
 		reachMeters: number;
@@ -2182,6 +2456,12 @@ export interface Walls {
 	/** Ids of the soldiers on a crown. */
 	menOnTop: ReadonlySet<number>;
 }
+
+/** Strength, price and height of a piece. An outwall is a wall with rules of its own. */
+export const rulesOf = (
+	{ parts, outwall }: Walls,
+	{ part, isOutwall }: Pick<WallPiece, "part" | "isOutwall">,
+): WallPartRules => (isOutwall && outwall) || parts[part];
 
 /** A line laid out with one order. Of use once `begunTick + buildTicks` is reached. */
 export interface Stretch {
@@ -2252,7 +2532,7 @@ export type ToWorker =
 			rotation: number;
 	  }
 	/** Answer: `planned`. */
-	| { type: "planLine"; request: number; line: LaidLine; from: Tile; to: Tile }
+	| { type: "planLine"; request: number; line: AnyLine; from: Tile; to: Tile }
 	/** Answer: `answer`. */
 	| { type: "planPart"; request: number; part: "gate" | "tower"; at: Tile }
 	/** Answer: `answer`, what the order would be answered with. */
@@ -2319,6 +2599,12 @@ export type FromWorker =
 			fieldCraft?: Int32Array;
 			/** Layout: STRONGHOLDS. As `research`. */
 			strongholds?: Int32Array;
+			/** Layout: COMMERCE. As `research`. */
+			commerce?: Int32Array;
+			/** Layout: CAMPAIGN. As `research`. */
+			campaign?: Int32Array;
+			/** Layout: BASTIONS. As `research`. */
+			bastions?: Int32Array;
 			/** Layout: WAY_FIELD. Only after `watchWay`. */
 			wayField?: Int32Array;
 			/** Index = player. */
@@ -2393,7 +2679,7 @@ export interface LandSimClient extends SavingSimClient {
 
 export interface WaySimClient extends LandSimClient {
 	/** What `buildLine` would do. Changes nothing. */
-	planLine(line: LaidLine, from: Tile, to: Tile): Promise<LinePlan>;
+	planLine(line: AnyLine, from: Tile, to: Tile): Promise<LinePlan>;
 	/** Tells the present ways at once if a match has begun, then every change. */
 	onWays(listener: (ways: Ways) => void): () => void;
 	/** For finding mistakes: snapshots tell the field of this squad until it is `null`. */

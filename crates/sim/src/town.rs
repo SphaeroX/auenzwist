@@ -112,8 +112,7 @@ impl Opponent {
     /// Residents without arms.
     fn hands(&self, sim: &Sim) -> i32 {
         let me = self.player();
-        let soldiers = sim.soldiers.iter().filter(|man| man.owner == me).count() as i32;
-        sim.players[me].residents - soldiers - sim.in_training(me)
+        sim.players[me].residents - sim.levied(me) - sim.in_training(me)
     }
 
     /// Food and the tavern come first while there are fewer hands than places to work, or while

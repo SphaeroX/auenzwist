@@ -11,12 +11,18 @@ import {
 	TICKS_PER_SECOND,
 	UNITS_PER_TILE,
 } from "../../sim/protocol";
+import { isInCamp } from "../camp";
+import { ringBeforeFoe } from "../campaign";
+import { isHired } from "../commerce";
 import type { Match } from "../match";
-import { refillPrice } from "../reinforce";
+import { isThin, refillPrice } from "../reinforce";
 import { formationBlock, moraleLevel } from "../rules";
 import { difference, effectsOf } from "../troops";
 import { h, type VNode } from "../vdom";
+import { rulesOf } from "../walls";
 import { bar, percent } from "./bar";
+import { keepOrder, outworkOrder } from "./bastion-panel";
+import { campOrder, squadAimPanel } from "./camp-panel";
 import {
 	button,
 	closeButton,
@@ -94,7 +100,11 @@ export function squadPanel(match: Match, squads: SquadState[]): VNode {
 						onClick: () => match.act("retreat"),
 					}),
 					t("squad.retreat"),
-					isLost ? fleeing : t("squad.retreatHint"),
+					isLost
+						? fleeing
+						: t(
+								hasCamp(match) ? "squad.retreatHint.camp" : "squad.retreatHint",
+							),
 				),
 				tool({
 					label: t("several"),
@@ -119,6 +129,8 @@ export function squadPanel(match: Match, squads: SquadState[]): VNode {
 /** The siege takes the place of the strength while it is open or gear is served. */
 function upper(match: Match, squads: SquadState[]): VNode {
 	const { siege } = match;
+	const site = squadAimPanel(match);
+	if (site) return site;
 	if (siege?.aim) return aimPanel(match, siege, siege.aim);
 	if (siege?.isOpen && siege.able.length > 0) return siegePanel(match, siege);
 	const gear = siege?.served;
@@ -180,8 +192,20 @@ function notes(match: Match, squads: SquadState[]): VNode {
 				: t("squad.mergedMany", { count, figures });
 		list.push(note("war-rally", text));
 	}
-	const isAiming = !!match.siege?.aim;
-	if (isAiming) list.length = 0;
+	const ring = ringBeforeFoe(match.snapshot, squads);
+	if (ring) {
+		const tone = ring.isClosed ? "good" : undefined;
+		list.push(note("game-einschliessung", ring.text, tone));
+	}
+	if (match.placing) list.length = 0;
+	if (match.camp?.aim || match.outwork?.aim) {
+		const text = t(match.camp?.aim ? "camp.hint" : "outwork.hint");
+		return h(
+			"div",
+			{ class: "azs-war-notes" },
+			h("p", { class: "azs-game-hint label" }, text),
+		);
+	}
 	for (const { sign, text, tone } of siegeNotes(match, squads)) {
 		list.push(note(sign, text, tone));
 	}
@@ -347,7 +371,20 @@ function strength(match: Match, squads: SquadState[]): VNode {
 			...(flightLines(match, squads) ?? strengthLines(match, squads)),
 		),
 		inSiege(match) ?? work(match, squads) ?? effect(match, squads),
+		studied(match),
 	);
+}
+
+/** What the squad may do because somebody has studied it, in a row of its own. */
+function studied(match: Match): VNode | null {
+	const orders = [
+		...campOrder(match),
+		...outworkOrder(match),
+		...keepOrder(match),
+	];
+	return orders.length > 0
+		? h("div", { class: "azs-research-orders" }, ...orders)
+		: null;
 }
 
 const lines = (...children: (VNode | false)[]) =>
@@ -360,10 +397,18 @@ function inSiege(match: Match): VNode | null {
 	return parts && lines(...parts);
 }
 
+/** Whether squads may fall back to a camp. */
+const hasCamp = (match: Match): boolean =>
+	match.snapshot?.campaign?.camp?.isShelter ?? false;
+
 /** Where the simulation no longer lets a squad leave the field: `is_safe` in `war.rs`. */
-function isAtRefuge(match: Match, { order, x, y }: SquadState): boolean {
+function refugeOf(match: Match, squad: SquadState): "home" | "camp" | null {
+	const { campaign } = match.snapshot ?? {};
+	const camp = match.building(campaign?.camp?.id ?? -1);
+	if (isInCamp(campaign, camp, squad)) return "camp";
+	const { order, x, y } = squad;
 	const reach = order === "retreat" ? HOME_REACH_TILES : ALARM_TILES;
-	return match.distanceToCastle(x, y) <= reach;
+	return match.distanceToCastle(x, y) <= reach ? "home" : null;
 }
 
 /** If nobody else is chosen: morale of the first squad that flees, and when it obeys again. */
@@ -372,13 +417,16 @@ function flightLines(match: Match, squads: SquadState[]): VNode[] | null {
 	const goal = match.definitions.war?.rallyMorale;
 	if (!squad || goal === undefined) return null;
 	const text = t("squad.flight.morale", { amount: squad.morale });
+	const refuge = refugeOf(match, squad);
 	return [
 		h("span", { class: "label" }, text),
 		bar(squad.morale / 100, text, goal / 100),
 		dim(
-			isAtRefuge(match, squad)
-				? t("squad.flight.home")
-				: t("squad.flight.goal", { amount: goal }),
+			refuge
+				? t(`squad.flight.${refuge}`)
+				: t(hasCamp(match) ? "squad.flight.goalOrCamp" : "squad.flight.goal", {
+						amount: goal,
+					}),
 		),
 	];
 }
@@ -389,7 +437,7 @@ function work(match: Match, squads: SquadState[]): VNode | null {
 	if (!war) return null;
 	const [first] = squads;
 	if (first && squads.every(({ id }) => match.isFleeing(id))) {
-		if (isAtRefuge(match, first)) {
+		if (refugeOf(match, first)) {
 			const text = t("squad.flight.obeys", { amount: war.rallyMorale });
 			return lines(h("span", { class: "label" }, text));
 		}
@@ -402,9 +450,9 @@ function work(match: Match, squads: SquadState[]): VNode | null {
 	}
 	const { mendedWall: wall, walls } = match;
 	if (wall && walls) {
-		const name = t(`wall.${wall.part}.name`);
+		const name = t(`wall.${match.nameOfPart(wall)}.name`);
 		const text = t("squad.mends", { name });
-		const { cost, hp } = walls.parts[wall.part];
+		const { cost, hp } = rulesOf(walls, wall);
 		const good = t(cost.stone > 0 ? "good.stone" : "good.wood");
 		const amount = walls.rules.mendPerGood;
 		return lines(
@@ -495,7 +543,14 @@ function strengthLines(match: Match, squads: SquadState[]): VNode[] {
 		missing === 1
 			? t("squad.missingOne")
 			: t("squad.missing", { amount: missing });
-	const cost = refillPrice(squads, match.troops);
+	const { commerce } = match.snapshot ?? {};
+	const thin = squads.filter(
+		(squad) => isThin(squad) && !isHired(commerce, squad.id),
+	);
+	if (thin.length === 0) {
+		return [h("span", { class: "label" }, men), dim(t("squad.hired"))];
+	}
+	const cost = refillPrice(thin, match.troops);
 	const lines = [
 		h(
 			"span",

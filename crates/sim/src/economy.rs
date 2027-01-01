@@ -48,7 +48,7 @@ impl Sim {
     fn assign_workers(&mut self, player: usize) {
         self.clear_piles();
         let owner = &self.players[player];
-        let soldiers = self.soldiers.iter().filter(|s| s.owner == player).count() as i32;
+        let soldiers = self.levied(player);
         let mut available = owner.residents - soldiers - self.in_training(player);
 
         let mut order: Vec<usize> = (0..self.buildings.len())
@@ -119,6 +119,7 @@ impl Sim {
 
     fn release_workers(&mut self, building: i32, keep: i32) {
         let mut kept = 0;
+        let is_shut = [self.is_encircled(0), self.is_encircled(1)];
         let mut left_behind = Vec::new();
         self.workers.retain_mut(|worker| {
             if worker.building != building || worker.leaving {
@@ -129,7 +130,7 @@ impl Sim {
                 return true;
             }
             worker.leaving = true;
-            if worker.waits {
+            if worker.waits && !is_shut[worker.owner] {
                 // Nobody waits before a full store for the rest of his life. He puts his load
                 // down on top of the rest.
                 left_behind.push((worker.owner, worker.cargo(), worker.dish, worker.load));
@@ -327,7 +328,7 @@ impl Sim {
         let is_clogged = self.is_clogged(building);
         // Nobody is missing where nothing is to be written.
         let is_idle = building.kind == Kind::Scriptorium && !self.is_studied_in(building);
-        let stall = if !reachable {
+        let stall = if !reachable && building.kind != Kind::Camp {
             Stall::NoPath
         } else if !building.is_finished() {
             Stall::UnderConstruction
@@ -389,7 +390,7 @@ impl Sim {
                 }
                 Task::Working(left) => self.work(at, left),
                 Task::Carrying => {
-                    if self.walk_worker(at) && self.enter_gate(at) {
+                    if self.walk_worker(at) && self.enter_gate(at) && !self.is_turned_away(at) {
                         self.deliver(at, &limits);
                     }
                 }
@@ -501,7 +502,7 @@ impl Sim {
                 None => return,
             }
         } else {
-            let storages = self.field(FieldKey::Storages(worker.owner));
+            let storages = self.stores_for(worker.owner, here);
             self.route(&storages, here)
         };
         let worker = &mut self.workers[at];
@@ -660,7 +661,7 @@ impl Sim {
     }
 
     fn earn_castle_income(&mut self, player: usize) {
-        if self.tick % CASTLE_INCOME_TICKS != 0 {
+        if self.tick % CASTLE_INCOME_TICKS != 0 || self.is_encircled(player) {
             return;
         }
         let limit = self.storage_limit(player);
@@ -761,7 +762,7 @@ impl Sim {
     }
 
     fn pay_coins(&mut self, player: usize) {
-        let soldiers = self.soldiers.iter().filter(|s| s.owner == player).count() as i32;
+        let soldiers = self.levied(player);
         let owner = &mut self.players[player];
         owner.coin_fund += (owner.residents - soldiers).max(0) * owner.mood;
         let coins = owner.coin_fund / data::COIN_FUND;
@@ -874,7 +875,9 @@ impl Sim {
             is_hungry: owner.is_hungry,
             civilians: self.free_residents(player) + workers,
             free_beds: self.housing(player) - owner.residents,
-            is_safe: self.intruders(player).is_empty(),
+            // Nobody comes to a castle that lies in ruins around its keep.
+            is_safe: self.intruders(player).is_empty()
+                && self.castle(player).is_none_or(|castle| castle.hp > 0),
             unrest: owner.unrest_since.map_or(0, |since| self.tick - since),
         })
     }

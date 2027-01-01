@@ -22,7 +22,7 @@ const BUY_PERCENT: i32 = 120;
 const BUY_STEP: i32 = 8;
 /// Selling brings at most this share, and less with every step.
 const SELL_PERCENT: i32 = 80;
-const SELL_STEP: i32 = 4;
+pub(crate) const SELL_STEP: i32 = 4;
 /// Below `BUY_PERCENT`, else goods could be bought for the raft.
 const RAFT_PERCENT: i32 = 110;
 /// Farthest from rest a price gets, up and down.
@@ -217,6 +217,9 @@ impl Sim {
 
     pub(crate) fn buy(&mut self, player: usize, ware: i32, lots: i32) -> Result<(), Reason> {
         let ware = self.check_order(player, ware, lots)?;
+        if self.is_encircled(player) {
+            return Err(Reason::Encircled);
+        }
         let mut steps = self.trade.prices[ware as usize];
         let mut cost = 0;
         for _ in 0..lots {
@@ -244,7 +247,7 @@ impl Sim {
         let mut steps = self.trade.prices[ware as usize];
         let mut revenue = 0;
         for _ in 0..lots {
-            revenue += sell_price(ware, steps);
+            revenue += self.sale_price(player, ware, steps);
             steps = (steps - 1).max(-PRICE_STEPS);
         }
         self.take_out(player, ware, lots * LOT);
@@ -299,7 +302,7 @@ impl Sim {
     }
 
     /// The next tile on the way of the water.
-    fn downstream(&self, tile: usize) -> Option<usize> {
+    pub(crate) fn downstream(&self, tile: usize) -> Option<usize> {
         let course = *self.map.flow.get(tile)?;
         if course == 0 || course == END {
             return None;
@@ -353,7 +356,7 @@ impl Sim {
         let tick = self.tick;
         let arrived = self.trade.rafts.extract_if(.., |raft| raft.due <= tick);
         for raft in arrived.collect::<Vec<_>>() {
-            let revenue = raft.amount / LOT * raft_price(raft.ware);
+            let revenue = self.raft_revenue(&raft);
             self.put_in(raft.owner, Ware::Coins, revenue);
         }
     }
@@ -364,7 +367,8 @@ impl Sim {
         let Some(ware) = landing.cargo else {
             return;
         };
-        if !landing.is_finished() || self.tick < landing.next_raft {
+        let is_held_back = self.tick < landing.next_raft || !self.may_cast_off(owner);
+        if !landing.is_finished() || is_held_back {
             return;
         }
         let spare = (self.stock(owner, ware) - landing.reserve).min(LARGEST_RAFT);
@@ -420,11 +424,15 @@ impl Sim {
     // ---- Step and state ----
 
     pub(crate) fn step_trade(&mut self) {
+        self.step_commerce();
         self.drift();
         if self.tick % MINUTE == 0 {
             self.trade.recover();
             let mut armed = std::mem::take(&mut self.trade.armed);
-            armed.retain(|id| self.soldiers.iter().any(|soldier| soldier.id == *id));
+            armed.retain(|id| {
+                self.soldiers.iter().any(|soldier| soldier.id == *id)
+                    || self.guards().any(|(_, man)| man.id == *id)
+            });
             self.trade.armed = armed;
         }
         if self.tick % SECOND != 0 {

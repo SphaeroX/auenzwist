@@ -5,6 +5,9 @@
 //! Nothing is ever added up: every rule asks `Sim::has` in one place. So neither loading nor a
 //! second order can count an advance twice.
 
+use crate::bastions::Bastions;
+use crate::blockade::Blockade;
+use crate::commerce::Commerce;
 use crate::data::{COINS, EventKind, Goods, Kind, PROTOCOL_VERSION, Reason, SECOND, command, ids};
 use crate::field_craft::FieldCraft;
 use crate::opponent::Opponent;
@@ -254,6 +257,12 @@ pub struct Research {
     pub craft: FieldCraft,
     /// Behind the art of war, with a mark of its own.
     pub strongholds: Strongholds,
+    /// The later steps of trade, behind the fortress, with a mark of its own.
+    pub commerce: Commerce,
+    /// Who is encircled, behind the later steps of trade, with a mark of its own.
+    pub blockade: Blockade,
+    /// The later steps of the fortress, behind the blockade, with a mark of its own.
+    pub bastions: Bastions,
 }
 
 const BLOCK: i32 = -1;
@@ -266,6 +275,9 @@ impl Stored for Research {
             self.trade.write_block(out);
             self.craft.write_block(out);
             self.strongholds.write_block(out);
+            self.commerce.write_block(out);
+            self.blockade.write_block(out);
+            self.bastions.write_block(out);
             if self.desk_rests != [0; 2] {
                 self.desk_rests.write(out);
             }
@@ -283,6 +295,9 @@ impl Stored for Research {
         let trade = TradeRights::read_block(input)?;
         let craft = FieldCraft::read_block(input)?;
         let strongholds = Strongholds::read_block(input)?;
+        let commerce = Commerce::read_block(input)?;
+        let blockade = Blockade::read_block(input)?;
+        let bastions = Bastions::read_block(input)?;
         let desk_rests = if input.is_empty() {
             None
         } else {
@@ -294,6 +309,9 @@ impl Stored for Research {
             trade,
             craft,
             strongholds,
+            commerce,
+            blockade,
+            bastions,
         };
         // Neither the beginning nor a computer that does not rest has two ways to be written.
         let is_beginning = research == Self::default() || desk_rests == Some([0; 2]);
@@ -407,6 +425,8 @@ impl Sim {
     pub(crate) fn allows_kind(&self, player: usize, kind: Kind) -> Result<(), Reason> {
         let has_research = self.research.is_some();
         match kind {
+            // Only squads build a camp, see `camp.rs`.
+            Kind::Camp => Err(Reason::UnknownTarget),
             Kind::Scriptorium if !has_research => Err(Reason::UnknownTarget),
             Kind::Smithy if has_research && !self.has(player, Advance::Smithcraft) => {
                 Err(Reason::NotResearched)
@@ -490,6 +510,10 @@ impl Sim {
                     && self.are_trade_rights_sound(&research.trade)
                     && self.is_field_craft_sound(&research.craft)
                     && self.are_strongholds_sound(&research.strongholds)
+                    && self.is_commerce_sound(&research.commerce)
+                    && self.is_blockade_sound(&research.blockade)
+                    && self.are_bastions_sound(&research.bastions)
+                    && self.are_camps_sound()
                     && self.buildings.iter().all(is_allowed)
             }
             None => {
@@ -524,11 +548,12 @@ impl Study {
 }
 
 /// Version, number of advances and words of each, first kind that only exists with research,
-/// number of such kinds and words of each, scribes. Then for each `Advance` way, step,
+/// number of such kinds that a town builds and words of each, scribes. Then for each `Advance` way, step,
 /// alternative or -1, coins and steps, and for each kind the words of `definition_words`.
 pub fn research_definition_words() -> Vec<i32> {
     let mut kinds = Vec::new();
-    let new = &Kind::EVERY[Kind::ALL.len()..];
+    // The camp has words of its own, see `camp.rs`.
+    let new = &[Kind::Scriptorium];
     for &kind in new {
         write_kind(kind, &mut kinds);
     }

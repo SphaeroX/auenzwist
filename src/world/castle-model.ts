@@ -113,6 +113,8 @@ export interface CastleExtras {
 	smoke: Vec3[];
 	/** Roofs that catch fire when the castle is damaged. */
 	fires: Vec3[];
+	/** Watchfires on the keep while men hold it. */
+	lights?: Vec3[];
 }
 
 export function buildCastle(
@@ -557,6 +559,13 @@ function keep(
 		// Poles answer in the frame of the keep, flags hang in that of the plot.
 		const [, top] = own.castlePole(b, [0, h + 0.3 * f + rise, 0], 3.4 * f);
 		extras.flags.push([middle, top, z]);
+		// On the merlons of both front corners, where they can be seen from afar.
+		const last = own.lastMerlon(crown, f);
+		extras.lights = [-1, 1].map((side) => [
+			middle + side * last,
+			h + own.MERLON_TOP * f,
+			z + crown / 2 - 0.21 * f,
+		]);
 		// The only door lies high above the yard; its stair is made of wood.
 		b.at(0, 0, w / 2, 0, () => {
 			const deck = 1.5 * f;

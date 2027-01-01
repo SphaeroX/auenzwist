@@ -72,7 +72,8 @@ impl Sim {
         if !inside(x) || !inside(y) {
             return Err(Reason::OutsideMap);
         }
-        if !self.is_in_reach(player, x, y, size) {
+        // A camp stands wherever its squad is.
+        if kind != Kind::Camp && !self.is_in_reach(player, x, y, size) {
             return Err(Reason::TooFarFromCastle);
         }
         let plot = || self.map.footprint(x, y, size);
@@ -130,7 +131,7 @@ impl Sim {
 
     /// No building and no squad may be cut off from the castles. The computer looks ahead: it
     /// counts its pieces of walls that are `coming` as well, and needs a way to the plot itself.
-    fn leaves_ways_open(
+    pub(crate) fn leaves_ways_open(
         &self,
         player: usize,
         kind: Kind,
@@ -262,9 +263,13 @@ impl Sim {
     }
 
     pub(crate) fn remove_building(&mut self, id: i32) {
+        let camp = self.building(id).filter(|b| b.kind == Kind::Camp).cloned();
         self.buildings.retain(|building| building.id != id);
         self.dismiss_workers(id);
         self.ways_changed();
+        if let Some(camp) = camp {
+            self.forget_camp(&camp);
+        }
     }
 
     pub(crate) fn demolish(&mut self, player: usize, id: i32) -> Result<(), Reason> {
@@ -513,9 +518,11 @@ impl Sim {
     }
 
     pub(crate) fn free_residents(&self, player: usize) -> i32 {
-        let soldiers = self.soldiers.iter().filter(|s| s.owner == player).count();
         let workers = self.workers.iter().filter(|w| w.owner == player).count();
-        self.players[player].residents - (soldiers + workers) as i32 - self.in_training(player)
+        self.players[player].residents
+            - self.levied(player)
+            - workers as i32
+            - self.in_training(player)
     }
 }
 

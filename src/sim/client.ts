@@ -1,4 +1,7 @@
 import {
+	decodeBastions,
+	decodeCampaign,
+	decodeCommerce,
 	decodeDefinitions,
 	decodeFeudLetter,
 	decodeFieldCraft,
@@ -136,8 +139,9 @@ export function createSimClient(worker = startWorker()): ProvingSimClient {
 					ways = decodeWays(data.ways);
 					for (const listener of wayListeners) listener(ways);
 				}
+				const bastions = data.bastions && decodeBastions(data.bastions);
 				if (data.walls) {
-					walls = decodeWalls(data.walls);
+					walls = decodeWalls(data.walls, bastions?.outwall);
 					for (const listener of wallListeners) listener(walls);
 				}
 				if (data.siege) {
@@ -160,6 +164,9 @@ export function createSimClient(worker = startWorker()): ProvingSimClient {
 				if (data.strongholds) {
 					latest.strongholds = decodeStrongholds(data.strongholds);
 				}
+				if (data.commerce) latest.commerce = decodeCommerce(data.commerce);
+				if (data.campaign) latest.campaign = decodeCampaign(data.campaign);
+				if (bastions) latest.bastions = bastions;
 				const wayField = data.wayField && decodeWayField(data.wayField);
 				if (wayField) latest.wayField = wayField;
 				if (data.boughtIron) latest.boughtIron = data.boughtIron;

@@ -2,6 +2,7 @@
 
 import { METERS_PER_TILE, type StandingKind } from "../sim/protocol";
 import * as part from "./building-parts";
+import { camp } from "./camp-model";
 import { buildCastle } from "./castle-model";
 import { archedDoor, type Crest, woodenStair } from "./castle-parts";
 import {
@@ -40,6 +41,8 @@ export interface BuildingModel {
 	smoke: readonly Vec3[];
 	/** Where it burns when damaged, in the order in which that begins. At least three. */
 	fires: readonly Vec3[];
+	/** Watchfires of the men who hold a keep. */
+	lights?: readonly Vec3[];
 	/** Water wheel that turns while people work. */
 	wheel?: Wheel;
 }
@@ -56,6 +59,7 @@ export interface Extras {
 	crests: Crest[];
 	smoke: Vec3[];
 	fires: Vec3[];
+	lights?: Vec3[];
 	/** Water wheel that turns while people work. */
 	wheel?: Wheel;
 }
@@ -1306,7 +1310,14 @@ const ARCHITECTS: Record<StandingKind, Architect> = {
 	green,
 	...WORK_ARCHITECTS,
 	scriptorium,
+	camp,
 };
+
+/** A fire burns there as long as they stand, also without people at work. */
+export const HEARTHS: readonly StandingKind[] = ["house", "castle", "camp"];
+
+/** Tents are only pitched. */
+export const hasScaffold = (kind: StandingKind): boolean => kind !== "camp";
 
 /** Kinds whose buildings differ by `variant`. */
 export const VARIANTS: Partial<Record<StandingKind, number>> = {

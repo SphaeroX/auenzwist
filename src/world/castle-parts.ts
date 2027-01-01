@@ -120,6 +120,14 @@ export function curtainWall(
 	}
 }
 
+/** Top of a merlon above the walk, for a parapet of scale 1. */
+export const MERLON_TOP = 1.72;
+const merlons = (length: number, scale: number): number =>
+	Math.max(2, Math.round(length / (1.75 * scale)));
+/** From the middle of a parapet to its last merlon. */
+export const lastMerlon = (length: number, scale: number): number =>
+	(length / 2) * (1 - 1 / merlons(length, scale));
+
 /** Breastwork with merlons along x, its outside at `z`. */
 export function parapet(
 	b: ModelBuilder,
@@ -133,7 +141,7 @@ export function parapet(
 	b.box([0, y + 0.35 * scale, middle], [length, 0.7 * scale, thick], RUBBLE, {
 		open: true,
 	});
-	const count = Math.max(2, Math.round(length / (1.75 * scale)));
+	const count = merlons(length, scale);
 	const step = length / count;
 	for (let i = 0; i < count; i++) {
 		const x = -length / 2 + step * (i + 0.5);

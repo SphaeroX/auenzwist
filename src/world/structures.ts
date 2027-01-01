@@ -14,7 +14,13 @@ import {
 } from "../sim/protocol";
 import { Batch, createMesh } from "./batch";
 import { baseHeight, type Damage, damageOf, facing } from "./building-look";
-import { type BuildingModel, buildingModel, VARIANTS } from "./building-models";
+import {
+	type BuildingModel,
+	buildingModel,
+	HEARTHS,
+	hasScaffold,
+	VARIANTS,
+} from "./building-models";
 import { type Eye, type Obstacle, sphereInView } from "./camera-rig";
 import { castleSolids } from "./castle-model";
 import { castleRuinModel } from "./castle-ruin";
@@ -80,6 +86,8 @@ export interface Structures {
 	/** What the eye must not enter. */
 	obstacles(): Obstacle[];
 	setPreview(preview: Preview | null): void;
+	/** The houses whose keeps are held. */
+	setLitKeeps(owners: ReadonlySet<number>): void;
 	/** `isStill`: no wheel turns, for players who want less motion. */
 	update(
 		eye: Eye,
@@ -188,6 +196,7 @@ export function createStructures(
 	const sites = new Map<number, Site>();
 	const ruins = new Ruins(sizeOf);
 	let preview: Preview | null = null;
+	let lit: ReadonlySet<number> = new Set();
 	let drawnAt = 0;
 
 	/** Point of the model in world metres. */
@@ -268,14 +277,31 @@ export function createStructures(
 				);
 			}
 		}
-		if (
-			state.workers > 0 ||
-			state.kind === "house" ||
-			state.kind === "castle"
-		) {
+		if (state.workers > 0 || HEARTHS.includes(state.kind)) {
 			for (const mouth of model.smoke) {
 				toWorld(site, mouth, point);
 				puffs(sprites, eye, seconds, state.id, 5, 0.75, 0.82, 0.3);
+			}
+		}
+		if (state.kind === "castle" && lit.has(state.owner)) {
+			for (const [i, place] of (model.lights ?? []).entries()) {
+				toWorld(site, place, point);
+				const beat = seconds * 2.3 + i * 1.7;
+				const height = 1.9 + 0.3 * Math.sin(beat * 3.1) * Math.sin(beat * 1.9);
+				sprites.air.add(
+					Math.floor(beat * 2) % 2 === 0 ? "flame" : "flame2",
+					point[0] as number,
+					(point[1] as number) + height * 0.4,
+					point[2] as number,
+					eye.right,
+					1.2,
+					UP,
+					height,
+					1,
+					1,
+					1,
+					0.95,
+				);
 			}
 		}
 		if (!damage.smokes) return;
@@ -407,6 +433,9 @@ export function createStructures(
 		setPreview(next) {
 			preview = next;
 		},
+		setLitKeeps(owners) {
+			lit = owners;
+		},
 		update(eye, now, seconds, sprites, isStill) {
 			const passed = Math.min(0.2, Math.max(0, seconds - drawnAt));
 			drawnAt = seconds;
@@ -443,6 +472,7 @@ export function createStructures(
 					cloth,
 					stands,
 				);
+				if (!hasScaffold(state.kind)) continue;
 				const poles = Math.min(9, model.height * 0.75);
 				place(
 					batchOf(

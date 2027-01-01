@@ -1,6 +1,6 @@
 import { t } from "../../i18n";
 import { HUMAN } from "../../sim/protocol";
-import { formatNumber } from "../format";
+import { formatNumber, formatTicks } from "../format";
 import type { Match } from "../match";
 import { type Deal, type Offer, offers } from "../trade";
 import { h, type VNode } from "../vdom";
@@ -13,6 +13,7 @@ export function marketPanel(match: Match): VNode | null {
 	if (rows.length === 0) return null;
 	const hasPresets = match.research?.knows("marketOrder") === true;
 	const rivalIron = match.snapshot?.boughtIron?.[1 - HUMAN] ?? 0;
+	const dayLeft = match.snapshot?.commerce?.day.ticksLeft ?? 0;
 	return h(
 		"section",
 		{
@@ -38,6 +39,12 @@ export function marketPanel(match: Match): VNode | null {
 					t("building.market.name"),
 				),
 				h("p", { class: "body" }, t("market.hint")),
+				dayLeft > 0 &&
+					h(
+						"p",
+						{ class: "body azs-research-off" },
+						t("marketDay.hint", { time: formatTicks(dayLeft) }),
+					),
 				rivalIron > 0 &&
 					h(
 						"p",

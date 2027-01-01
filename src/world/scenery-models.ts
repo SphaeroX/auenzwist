@@ -46,7 +46,7 @@ const BLADES: Surface = { layer: "plain", color: [0.36, 0.46, 0.2] };
 const PETAL: Surface = { layer: "plain", house: true };
 
 /** Flat piece that looks towards `outward`, whatever the order of its corners. */
-function face(
+export function face(
 	b: ModelBuilder,
 	points: readonly Vec3[],
 	outward: Vec3,
@@ -418,9 +418,14 @@ export function cartModel(): ModelMesh {
 	] as const) {
 		sack(b, x, z, bed + y);
 	}
+	putCarter(b, bed);
+	return b.build();
+}
+
+/** The carter on his bench, `bed` metres above the ground. */
+export function putCarter(b: ModelBuilder, bed: number): void {
 	sitter(b, [0, bed + 0.42, 0.85], 0, MADDER, 0.38);
 	b.box([0, bed + 0.2, 0.85], [0.9, 0.36, 0.3], PLANKS);
-	return b.build();
 }
 
 /** Spoked wheel around the x axis, for the cart. */
@@ -714,6 +719,12 @@ const CROSS_STONE: Surface = { layer: "rubble", color: [1.12, 1.08, 1] };
 /** Stall with a sloping awning. The counter looks to +z, the tint colors the cloth. */
 export function stallModel(): ModelMesh {
 	const b = new ModelBuilder(false);
+	putStall(b);
+	return b.build();
+}
+
+/** The same as a part of a larger model. */
+export function putStall(b: ModelBuilder): void {
 	const [half, front, back] = [1.5, 1.05, -0.95];
 	for (const x of [-half, half]) {
 		b.box([x, 0.85, front], [0.1, 2.2, 0.1], OAK, { open: true });
@@ -796,7 +807,6 @@ export function stallModel(): ModelMesh {
 	}
 	barrel(b, -1.15, -0.55);
 	sack(b, 0.55, -0.5);
-	return b.build();
 }
 
 /** Stone cross on steps, the sign of market peace. */

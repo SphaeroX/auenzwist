@@ -7,6 +7,7 @@ import {
 	type StandingKind,
 	TICKS_PER_SECOND,
 } from "../sim/protocol";
+import { isHired } from "./commerce";
 import { countOf } from "./rights";
 import { wallDistance } from "./wall";
 
@@ -114,7 +115,9 @@ export class Guide {
 		const own = snapshot.squads.filter((s) => s.owner === HUMAN);
 		this.squads = own.length;
 		this.isHungry = snapshot.players[HUMAN]?.goods.food === 0;
-		this.hasWeakSquad = own.some(needsMen);
+		this.hasWeakSquad = own.some(
+			(squad) => needsMen(squad) && !isHired(snapshot.commerce, squad.id),
+		);
 		this.hasArmy =
 			this.squads >= ARMY || (this.hasArmy && this.squads > BEATEN);
 		for (const goal of GOALS) {

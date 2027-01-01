@@ -429,6 +429,59 @@
 	height: 44px;
 	min-height: 44px;
 }
+.azs-research-cost {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+}
+/* Orders of a squad that it has studied stand in a row of their own. */
+.azs-war-strength:has(> .azs-research-orders) {
+	flex-wrap: wrap;
+}
+.azs-research-orders {
+	display: flex;
+	align-items: center;
+	gap: 12px;
+	/* As wide as the row above, never wider. */
+	width: 0;
+	min-width: 100%;
+	padding-bottom: 4px;
+}
+.azs-research-orders > .az-btn {
+	height: 44px;
+	min-height: 44px;
+	white-space: nowrap;
+}
+/* The castle while enemies stand before it. */
+.azs-research-ring .azs-game-name {
+	max-width: 300px;
+}
+.azs-research-ring .azs-game-name .body {
+	line-height: 1.25;
+	white-space: normal;
+}
+/* Where the men of a squad come from. Board: `DeskHire`. */
+.azs-research-tabs {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 20px;
+	margin-bottom: 8px;
+}
+.azs-desk .azs-war-pick .azs-research-tabs h2 {
+	margin: 0;
+}
+.azs-research-tabs .azs-join {
+	margin: 0;
+}
+.azs-desk .azs-research-tabs .az-btn {
+	height: 44px;
+	min-height: 44px;
+	padding-inline: 14px;
+}
+.azs-research-sold .azs-war-grid {
+	grid-template-columns: repeat(2, 280px);
+}
 .azs-research-off {
 	color: var(--ink);
 	font-weight: 700;
@@ -466,7 +519,22 @@
 }
 /* The panel of a landing with two wares takes the whole width. */
 .azs-drest.azs-research-lift {
-	bottom: calc(174px + 2 * var(--azs-edge));
+	bottom: calc(184px + 2 * var(--azs-edge));
+}
+/* Staple and toll beside each other: the words below the name go on in a second line. */
+.azs-game-stack:has(> .azs-research-full) {
+	max-width: calc(100% - 2 * var(--azs-edge));
+}
+.azs-research-full .ui-work-line > * {
+	flex: none;
+}
+.azs-research-full .ui-work-line > .azs-game-name {
+	flex: 0 1 auto;
+	min-width: 220px;
+}
+.azs-research-full .azs-game-name .body {
+	line-height: 1.25;
+	white-space: normal;
 }
 /* Smithy before its research. */
 .az-build-lock {
@@ -492,6 +560,13 @@
 	stroke-linecap: round;
 }
 @media (max-width: 1360px) {
+	/* The open market reaches over the panel; Delete and Escape work on. */
+	.azs-research-market ~ .azs-game-stack .az-btn--danger {
+		display: none;
+	}
+	.azs-research-sold .azs-war-grid {
+		grid-template-columns: repeat(2, 268px);
+	}
 	.ui-market.azs-research-market {
 		width: 716px;
 	}

@@ -12,7 +12,8 @@ use crate::lines::unpack_tile;
 use crate::math::{Point, UNIT};
 use crate::movement::Crowd;
 use crate::path::{self, CROWN, GATE, NEIGHBOURS};
-use crate::sim::{Sim, Squad};
+use crate::research::Advance;
+use crate::sim::{Sim, Soldier, Squad};
 use crate::store::stored;
 use crate::walls::{CROWN_REACH, Piece, WallPart};
 
@@ -62,6 +63,8 @@ impl GearKind {
 
 /// Men who build or serve stand this near.
 pub const HANDS: i32 = 5 * UNIT / 2;
+/// So many find room around a site.
+pub const MOST_HANDS: i32 = 24;
 pub const CREW_MIN: i32 = 4;
 /// More men find no place to take hold.
 pub const CREW_MOST: i32 = 8;
@@ -497,6 +500,36 @@ impl Sim {
             .collect()
     }
 
+    /// Hands on a site. With a master armourer everybody of the house on foot who stands by lends
+    /// one, whatever else he does, as long as a sapper of the crew is there to tell him how.
+    fn workforce(&self, gear: &Gear, crew: i32) -> i32 {
+        if crew == 0 || !self.has(gear.owner, Advance::MasterArmourer) {
+            return crew;
+        }
+        let helps = |man: &&Soldier| {
+            man.owner == gear.owner
+                && man.hp > 0
+                && man.pos.within(gear.pos, HANDS)
+                && !self.walls.is_up(man.id)
+                && self
+                    .squad(man.squad)
+                    .is_some_and(|squad| !squad.flees && squad.kind.is_on_foot())
+        };
+        let all = self.soldiers.iter().filter(helps).count() as i32;
+        all.clamp(crew, MOST_HANDS.max(crew))
+    }
+
+    /// Own sites with the hands that work on them right now.
+    pub(crate) fn site_hands(&self, player: usize) -> Vec<(i32, i32)> {
+        let gear = self.walls.craft.gear.iter();
+        gear.filter(|gear| gear.owner == player && gear.site > 0)
+            .map(|gear| {
+                let crew = self.hands(gear).len() as i32;
+                (gear.id, self.workforce(gear, crew))
+            })
+            .collect()
+    }
+
     fn is_swarm_at(&self, at: Point) -> bool {
         let mut swarms = self.walls.craft.swarms.iter();
         swarms.any(|swarm| swarm.until > self.tick && swarm.at.within(at, BEES_REACH))
@@ -520,7 +553,7 @@ impl Sim {
                 continue;
             }
             for tile in self.around_fire(fire.tile as usize) {
-                let is_stone = |piece: &Piece| piece.is_up && piece.part.data().has_crown;
+                let is_stone = |piece: &Piece| piece.is_up && piece.part.is_stone();
                 if !self.walls.on(tile).is_some_and(is_stone) {
                     tiles.push(tile);
                 }
@@ -619,6 +652,10 @@ impl Sim {
             command::DOUSE => self.douse_for(player, a, b).map(|_| ()),
             command::DROP_STONES => self.stones_for(player, a).map(|_| ()),
             command::BUILD_POSTERN => self.postern_for(player, a).map(|_| ()),
+            command::BUILD_CAMP => self.camp_for(player, a, b).map(|_| ()),
+            command::BUILD_HOARDING => self.may_hoard(player, a),
+            command::GARRISON => self.garrison_for(player, a, b),
+            command::BUILD_OUTWORK => self.outwork_for(player, a, b).map(|_| ()),
             _ => Err(Reason::UnknownTarget),
         };
         self.side = side;
@@ -780,7 +817,7 @@ impl Sim {
         let number = self.own_gear(player, gear)?;
         let gear = &self.walls.craft.gear[number];
         let kind = self.squads[at].kind;
-        if kind.data().spacing > 100 {
+        if !kind.is_on_foot() {
             return Err(Reason::RidersServeNoGear);
         }
         if gear.site > 0 && kind != Troop::Sapper {
@@ -940,7 +977,7 @@ impl Sim {
         let price = match what {
             Thrown::Pitch => {
                 let is_open = match self.walls.on(tile).filter(|piece| piece.is_up) {
-                    Some(piece) => has_wood(piece.part),
+                    Some(piece) => has_wood(piece.part) || self.is_hoarded(piece.id),
                     None => walk[tile] > 0,
                 };
                 if self.map.terrain[tile].is_wet() || !is_open {
@@ -1034,12 +1071,16 @@ impl Sim {
             };
             let (id, owner, part) = (piece.id, piece.owner, piece.part.id());
             let catches = piece.is_up && has_wood(piece.part);
+            let has_hoarding = self.light_hoarding(id);
             let blazes = &mut self.walls.craft.blazes;
-            if catches && !blazes.iter().any(|blaze| blaze.piece == id) {
+            let is_new = catches && !blazes.iter().any(|blaze| blaze.piece == id);
+            if is_new {
                 blazes.push(Blaze {
                     piece: id,
                     until: self.tick + BURN,
                 });
+            }
+            if is_new || has_hoarding {
                 let at = self.walks[0].center(tile);
                 news.push((EventKind::WallBurns, owner, at, part));
             }
@@ -1066,6 +1107,10 @@ impl Sim {
                 .blazes
                 .iter()
                 .any(|blaze| self.piece_center(blaze.piece).is_some_and(is_near))
+            || self
+                .burning_hoardings()
+                .into_iter()
+                .any(|(_, at)| is_near(at))
     }
 
     fn piece_center(&self, id: i32) -> Option<Point> {
@@ -1130,7 +1175,7 @@ impl Sim {
     fn stones_for(&self, player: usize, squad: i32) -> Result<(), Reason> {
         self.own_squad(player, squad)?;
         let men = self.men_on_pieces(player, |id| id == squad);
-        let is_enough = men.iter().any(|(_, men)| *men >= STONES_MEN);
+        let is_enough = men.iter().any(|load| self.is_load(load));
         is_enough.then_some(()).ok_or(Reason::TooFewOnPiece)?;
         self.needs_war()
     }
@@ -1242,7 +1287,7 @@ impl Sim {
                 }))
     }
 
-    fn piece_at(&self, place: Point) -> Option<&Piece> {
+    pub(crate) fn piece_at(&self, place: Point) -> Option<&Piece> {
         let tile = self.walks[0].tile_of(place)?;
         self.walls.on(tile)
     }
@@ -1291,6 +1336,7 @@ impl Sim {
         let mut blazes = std::mem::take(&mut self.walls.craft.blazes);
         blazes.retain(|blaze| !self.piece_center(blaze.piece).is_some_and(is_near));
         self.walls.craft.blazes = blazes;
+        self.save_hoardings(place, DOUSE_REACH);
         has_changed
     }
 
@@ -1463,7 +1509,7 @@ impl Sim {
             for &man in &hands {
                 self.keep_busy(man);
             }
-            gear.site = (gear.site - crew).max(0);
+            gear.site = (gear.site - self.workforce(gear, crew)).max(0);
             if gear.site == 0 {
                 self.emit(EventKind::GearReady, gear.owner, gear.pos, gear.kind.id());
                 outcome.finished.push(gear.id);
@@ -1782,6 +1828,11 @@ impl Sim {
         found
     }
 
+    /// Whether the men on a piece can drop a stone. From a hoarding a single one does.
+    fn is_load(&self, &(piece, men): &(i32, usize)) -> bool {
+        men >= STONES_MEN || (men > 0 && self.is_hoarded(piece))
+    }
+
     fn drop_stones(&mut self) {
         if self.walls.craft.droppers.is_empty() || self.is_truce() {
             return;
@@ -1789,7 +1840,7 @@ impl Sim {
         for side in 0..2 {
             let droppers = &self.walls.craft.droppers;
             let mut loads = self.men_on_pieces(side, |id| droppers.binary_search(&id).is_ok());
-            loads.retain(|load| load.1 >= STONES_MEN);
+            loads.retain(|load| self.is_load(load));
             for (piece, _) in loads {
                 let Some(above) = self.piece_center(piece).filter(|&at| !self.is_swarm_at(at))
                 else {
@@ -2158,7 +2209,7 @@ fn is_same_hand(one: GearKind, other: GearKind) -> bool {
 
 /// The leaves of a gate burn in a stone wall as well.
 fn has_wood(part: WallPart) -> bool {
-    !part.data().has_crown || part == WallPart::Gate
+    !part.is_stone() || part == WallPart::Gate
 }
 
 /// What one blow of a man does to gear of wood.

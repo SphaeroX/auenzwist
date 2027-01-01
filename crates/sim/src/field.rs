@@ -306,6 +306,8 @@ pub enum FieldKey {
     Building(i32),
     /// Castle and storehouses of a player.
     Storages(usize),
+    /// Only his stores that stay open while his castle is encircled.
+    OpenStores(usize),
 }
 
 pub(crate) type SharedField = Rc<RefCell<Field>>;

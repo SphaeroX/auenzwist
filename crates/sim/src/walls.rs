@@ -3,6 +3,7 @@
 //! A piece is no building. Stone pieces carry a crown the own side walks on, so each side has
 //! its own view of the land (`Sim::look`). Without walls and rubble both share one view.
 
+use crate::bastions::OUTWALL_WALK;
 use crate::buildings::LINES;
 use crate::data::{
     ALERT_TICKS, DEMOLISH_REFUND_PERCENT, EventKind, Goods, LineKind, MEND, MORALE_PER_SQUAD_LOST,
@@ -12,6 +13,7 @@ use crate::ground::Ground;
 use crate::lines::unpack_tile;
 use crate::math::{Point, UNIT};
 use crate::path::{CROWN, FAR, GATE, NEIGHBOURS, Walk, joined};
+use crate::research::Advance;
 use crate::siege::{Craft, POSTERN_COST};
 use crate::sim::{Foe, Sim, Squad};
 use crate::store::{Damaged, Reader, Stored, stored};
@@ -38,7 +40,7 @@ pub struct PartData {
 const STONE_HARM: i32 = 32;
 
 /// Index = `WallPart`. Gates and towers are paid on top of the piece they replace.
-const PARTS: [PartData; 5] = [
+const PARTS: [PartData; 6] = [
     PartData {
         cost: LINES[LineKind::Palisade as usize].cost,
         hp: 600,
@@ -79,6 +81,15 @@ const PARTS: [PartData; 5] = [
         height: 800,
         has_crown: true,
     },
+    // Outwall
+    PartData {
+        cost: [0, 14, 0, 0, 0],
+        hp: 900,
+        harm: STONE_HARM,
+        build_ticks: 4 * SECOND,
+        height: 250,
+        has_crown: false,
+    },
 ];
 
 /// Whoever stands on a crown shoots 6 m farther, wherever it is.
@@ -118,8 +129,14 @@ impl WallPart {
         matches!(self, Self::PalisadeGate | Self::Gate)
     }
 
-    fn is_stone(self) -> bool {
-        self.data().has_crown
+    /// Masons need stone for it, and fire does nothing to it.
+    pub(crate) fn is_stone(self) -> bool {
+        self.data().has_crown || self == Self::Outwall
+    }
+
+    /// Laid out in a line and torn down with it.
+    fn is_plain(self) -> bool {
+        matches!(self, Self::Palisade | Self::Wall | Self::Outwall)
     }
 
     pub fn stage(self, hp: i32) -> Stage {
@@ -188,6 +205,15 @@ impl Piece {
                 GateMode::Open => true,
                 GateMode::Shut => false,
             }
+    }
+
+    /// Whom it does not shut out once it stands.
+    fn closing_mode(&self) -> GateMode {
+        if self.part == WallPart::Outwall {
+            GateMode::Automatic
+        } else {
+            GateMode::Shut
+        }
     }
 
     pub(crate) fn is_damaged(&self) -> bool {
@@ -343,7 +369,7 @@ impl Walls {
     }
 
     /// Pieces were added or removed.
-    fn count(&mut self, tiles: usize) {
+    pub(crate) fn count(&mut self, tiles: usize) {
         self.on.clear();
         if !self.pieces.is_empty() {
             self.on.resize(tiles, 0);
@@ -423,6 +449,8 @@ impl Sim {
             for piece in &self.walls.pieces {
                 if piece.lets_pass(side) {
                     walk[piece.tile as usize] = GATE_COST;
+                } else if piece.is_up && piece.part == WallPart::Outwall && piece.owner == side {
+                    walk[piece.tile as usize] = OUTWALL_WALK;
                 }
             }
             let crowns = self.crowns_seen_by(side, &bare);
@@ -474,7 +502,8 @@ impl Sim {
 
     /// Crowns of a side with the doors to the ground beside them. Empty without stone walls.
     fn crowns(&self, side: usize, bare: &Walk) -> Vec<u8> {
-        let is_mine = |piece: &&Piece| piece.is_up && piece.owner == side && piece.part.is_stone();
+        let is_mine =
+            |piece: &&Piece| piece.is_up && piece.owner == side && piece.part.data().has_crown;
         let own: Vec<&Piece> = self.walls.pieces.iter().filter(is_mine).collect();
         if own.is_empty() {
             return Vec::new();
@@ -595,6 +624,7 @@ impl Sim {
     pub(crate) fn remove_squad(&mut self, at: usize) -> Squad {
         let squad = self.squads.remove(at);
         self.soldiers.retain(|soldier| soldier.squad != squad.id);
+        self.forget_hired();
         self.clear_crowns();
         self.forget_charges();
         squad
@@ -652,19 +682,19 @@ impl Sim {
     pub(crate) fn wall_spot(&self, player: usize, line: LineKind, tile: usize) -> Option<Spot> {
         let piece = self.walls.on(tile)?;
         Some(match line {
-            LineKind::Way if piece.owner == player && piece.part.is_gate() => Spot::Crossing,
+            LineKind::Way
+                if piece.owner == player
+                    && (piece.part.is_gate() || piece.part == WallPart::Outwall) =>
+            {
+                Spot::Crossing
+            }
             LineKind::Palisade | LineKind::Wall if piece.owner == player => Spot::Paved,
             _ => Spot::Blocked,
         })
     }
 
     /// Result: the ids of the pieces in their order.
-    pub(crate) fn lay_walls(&mut self, player: usize, line: LineKind, tiles: &[u32]) -> Vec<i32> {
-        let part = match line {
-            LineKind::Way => return Vec::new(),
-            LineKind::Palisade => WallPart::Palisade,
-            LineKind::Wall => WallPart::Wall,
-        };
+    pub(crate) fn lay_walls(&mut self, player: usize, part: WallPart, tiles: &[u32]) -> Vec<i32> {
         let data = part.data();
         let mut ids = Vec::with_capacity(tiles.len());
         for (at, &tile) in tiles.iter().enumerate() {
@@ -739,6 +769,9 @@ impl Sim {
         if piece.part.is_gate() || piece.becomes.is_some_and(WallPart::is_gate) {
             return Err(Reason::GateStandsHere);
         }
+        if piece.part == WallPart::Outwall || self.is_outwork(piece.line) {
+            return Err(nothing);
+        }
         if piece.part == WallPart::Tower || piece.becomes.is_some() {
             return Err(if is_tower {
                 Reason::NothingToBuild
@@ -759,7 +792,7 @@ impl Sim {
             let is_wall = |&(dx, dy): &(i32, i32)| {
                 let near = self.walks[0].index(x + dx, y + dy);
                 near.and_then(|tile| self.walls.on(tile))
-                    .is_some_and(|near| near.owner == player)
+                    .is_some_and(|near| near.owner == player && near.part != WallPart::Outwall)
             };
             let [south, east, north, west] = [0, 1, 2, 3].map(|at| is_wall(&NEIGHBOURS[at]));
             if south != north || east != west || south == east {
@@ -821,12 +854,9 @@ impl Sim {
         if owner != player {
             return Some(Err(Reason::NotYours));
         }
-        let is_plain = |part| matches!(part, WallPart::Palisade | WallPart::Wall);
         let goes = |piece: &Piece| {
-            piece.id == id || (is_plain(part) && is_plain(piece.part) && piece.line == line)
+            piece.id == id || (part.is_plain() && piece.part.is_plain() && piece.line == line)
         };
-        // What does not stand yet is paid back in full.
-        let mut back = [[0; 5]; 2];
         let going: Vec<Piece> = self
             .walls
             .pieces
@@ -834,7 +864,11 @@ impl Sim {
             .filter(|p| goes(p))
             .cloned()
             .collect();
-        for piece in &going {
+        // What does not stand yet is paid back in full.
+        let mut back = self.refund_of_hoardings(&going);
+        let outwork = self.refund_of_outwork(&going);
+        let simple = if outwork.is_some() { &[][..] } else { &going };
+        for piece in simple {
             let parts = [(piece.part, piece.is_up)];
             for (part, is_up) in parts
                 .into_iter()
@@ -857,6 +891,9 @@ impl Sim {
         self.walls.pieces.retain(|piece| !goes(piece));
         let [sites, standing] = back;
         self.receive(player, &sites);
+        if let Some(goods) = outwork {
+            self.receive(player, &goods);
+        }
         self.receive(
             player,
             &standing.map(|amount| amount * DEMOLISH_REFUND_PERCENT / 100),
@@ -885,7 +922,7 @@ impl Sim {
                     piece.part = part;
                     piece.hp = part.data().hp;
                     has_changed = true;
-                } else if !piece.is_up && self.is_empty_for(piece, GateMode::Shut) {
+                } else if !piece.is_up && self.is_empty_for(piece, piece.closing_mode()) {
                     self.walls.pieces[at].is_up = true;
                     has_changed = true;
                 }
@@ -1004,8 +1041,10 @@ impl Sim {
             .into_iter()
             .map(place)
             .collect();
-        // Sites close their tile sooner or later.
-        let sites = self.walls.pieces.iter().filter(|piece| !piece.is_up);
+        // Sites close their tile sooner or later, but the own people climb over an outwall.
+        let stays_open = |piece: &Piece| piece.part == WallPart::Outwall && piece.owner == player;
+        let sites = self.walls.pieces.iter();
+        let sites = sites.filter(|piece| !piece.is_up && !stays_open(piece));
         let sites: Vec<usize> = sites.map(|piece| place(piece.tile as usize)).collect();
         let before = ground.reached_without(&castle, &sites);
         let all = closed.iter().map(|&tile| place(tile)).chain(sites);
@@ -1621,7 +1660,9 @@ impl Sim {
             && pieces.is_sorted_by(|a, b| a.id < b.id)
             && pieces.iter().all(|piece| {
                 let is_plain = !piece.part.is_gate();
+                let is_outwall = piece.part == WallPart::Outwall;
                 piece.owner < 2
+                    && (!is_outwall || self.has(piece.owner, Advance::Outwall))
                     && (1..self.next_id).contains(&piece.id)
                     && (1..=piece.id).contains(&piece.line)
                     && (1..=piece.part.data().hp).contains(&piece.hp)
@@ -1629,7 +1670,8 @@ impl Sim {
                         && (piece.mode, piece.state) != (GateMode::Automatic, GateMode::Automatic))
                     && piece.becomes.is_none_or(|part| {
                         let is_built_in = part == WallPart::Tower || part.is_gate();
-                        is_plain && is_built_in && part.is_stone() == piece.part.is_stone()
+                        let fits = part.is_stone() == piece.part.is_stone();
+                        is_plain && !is_outwall && is_built_in && fits
                     })
             })
             && sieges.is_sorted_by(|a, b| a.squad < b.squad)
@@ -1646,7 +1688,7 @@ impl Sim {
                         let is_welcome =
                             piece.owner == man.owner || self.walls.craft.shown[man.owner];
                         let is_there = piece.tile == tile && is_welcome;
-                        is_there && piece.is_up && piece.part.is_stone()
+                        is_there && piece.is_up && piece.part.data().has_crown
                     })
                 })
             })

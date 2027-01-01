@@ -661,3 +661,71 @@ path = "../../tests/sim/research_moat.rs"
 [[test]]
 name = "research_fortress"
 path = "../../tests/sim/research_fortress.rs"
+
+[[test]]
+name = "research_hired"
+path = "../../tests/sim/research_hired.rs"
+
+[[test]]
+name = "research_toll"
+path = "../../tests/sim/research_toll.rs"
+
+[[test]]
+name = "research_carts"
+path = "../../tests/sim/research_carts.rs"
+
+[[test]]
+name = "research_market_day"
+path = "../../tests/sim/research_market_day.rs"
+
+[[test]]
+name = "research_profit"
+path = "../../tests/sim/research_profit.rs"
+
+[[test]]
+name = "research_commerce"
+path = "../../tests/sim/research_commerce.rs"
+
+[[test]]
+name = "research_encirclement"
+path = "../../tests/sim/research_encirclement.rs"
+
+[[test]]
+name = "research_armourer"
+path = "../../tests/sim/research_armourer.rs"
+
+[[test]]
+name = "research_camp"
+path = "../../tests/sim/research_camp.rs"
+
+[[test]]
+name = "research_campaign"
+path = "../../tests/sim/research_campaign.rs"
+
+[[test]]
+name = "research_siege_effect"
+path = "../../tests/sim/research_siege_effect.rs"
+
+[[test]]
+name = "research_outwall"
+path = "../../tests/sim/research_outwall.rs"
+
+[[test]]
+name = "research_hoardings"
+path = "../../tests/sim/research_hoardings.rs"
+
+[[test]]
+name = "research_driveways"
+path = "../../tests/sim/research_driveways.rs"
+
+[[test]]
+name = "research_outwork"
+path = "../../tests/sim/research_outwork.rs"
+
+[[test]]
+name = "research_bastions"
+path = "../../tests/sim/research_bastions.rs"
+
+[[test]]
+name = "research_keep"
+path = "../../tests/sim/research_keep.rs"

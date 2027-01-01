@@ -53,6 +53,9 @@ struct Session {
     trade_rights: Vec<i32>,
     field_craft: Vec<i32>,
     strongholds: Vec<i32>,
+    commerce: Vec<i32>,
+    campaign: Vec<i32>,
+    bastions: Vec<i32>,
     town_plan: Vec<i32>,
     setup: Vec<i32>,
 }
@@ -483,6 +486,54 @@ pub extern "C" fn sim_strongholds() -> *const i32 {
 #[unsafe(no_mangle)]
 pub extern "C" fn sim_strongholds_len() -> u32 {
     with(|session| session.strongholds.len() as u32)
+}
+
+/// Layout: `Sim::commerce_words`.
+#[unsafe(no_mangle)]
+pub extern "C" fn sim_commerce() -> *const i32 {
+    with(|session| {
+        let sim = session.sim.as_ref();
+        session.commerce = sim.map(Sim::commerce_words).unwrap_or_default();
+        session.commerce.as_ptr()
+    })
+}
+
+/// Length of the last state of the later steps of trade, 0 without research.
+#[unsafe(no_mangle)]
+pub extern "C" fn sim_commerce_len() -> u32 {
+    with(|session| session.commerce.len() as u32)
+}
+
+/// Layout: `Sim::campaign_words`.
+#[unsafe(no_mangle)]
+pub extern "C" fn sim_campaign() -> *const i32 {
+    with(|session| {
+        let sim = session.sim.as_ref();
+        session.campaign = sim.map(Sim::campaign_words).unwrap_or_default();
+        session.campaign.as_ptr()
+    })
+}
+
+/// Length of the last state of camps and encirclements, 0 without research.
+#[unsafe(no_mangle)]
+pub extern "C" fn sim_campaign_len() -> u32 {
+    with(|session| session.campaign.len() as u32)
+}
+
+/// Layout: `Sim::bastion_words`.
+#[unsafe(no_mangle)]
+pub extern "C" fn sim_bastions() -> *const i32 {
+    with(|session| {
+        let sim = session.sim.as_ref();
+        session.bastions = sim.map(Sim::bastion_words).unwrap_or_default();
+        session.bastions.as_ptr()
+    })
+}
+
+/// Length of the last state of hoardings, outworks and garrisons, 0 without research.
+#[unsafe(no_mangle)]
+pub extern "C" fn sim_bastions_len() -> u32 {
+    with(|session| session.bastions.len() as u32)
 }
 
 /// The houses of the running match, as they were given or loaded: `Sim::house_words`.

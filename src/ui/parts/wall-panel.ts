@@ -9,11 +9,13 @@ import {
 	type WallPiece,
 	type Walls,
 } from "../../sim/protocol";
+import { type HoardedLine, hoardingsOn, timesOf } from "../bastions";
 import { formatSeconds } from "../format";
 import type { Match } from "../match";
+import { goodsInWords } from "../rules";
 import { masonsText, thrownText } from "../strongholds";
 import { h, type VNode } from "../vdom";
-import { isGate, isPlain, menOn } from "../walls";
+import { isGate, isPlain, menOn, rulesOf } from "../walls";
 import { bar } from "./bar";
 import { demolishButton } from "./building-panel";
 import {
@@ -36,6 +38,8 @@ export const WALL_PICTURES = {
 	gate: "gate",
 	tower: "wallTower",
 	postern: "postern",
+	outwall: "outwall",
+	outwork: "outwork",
 } as const;
 
 const MODE_ICONS = {
@@ -55,12 +59,16 @@ export function wallPanel(match: Match, chosen: WallPiece): VNode | null {
 	const name = t(`wall.${shown}.name`);
 	const left = match.wallSecondsLeft(line);
 	const isLine = isPlain(part);
-	const { heightMeters: height } = walls.parts[part];
+	const { bastions } = match.snapshot ?? {};
+	const hung =
+		bastions && isLine && left === 0
+			? hoardingsOn(bastions, walls, chosen)
+			: null;
 	const portcullis = hasModes && left === 0 ? dropping(match, chosen) : null;
 	return h(
 		"div",
 		{ class: "azs-game-stack" },
-		notes(match, chosen, line, hasModes),
+		notes(match, chosen, line, hasModes, hung),
 		tafel(
 			name,
 			portcullis,
@@ -69,16 +77,13 @@ export function wallPanel(match: Match, chosen: WallPiece): VNode | null {
 				picture: `buildings/${WALL_PICTURES[shown]}.jpg`,
 				lines: [
 					h("span", { class: "title-sm" }, name),
-					h(
-						"span",
-						{ class: "body azs-dim" },
-						t(`wall.${shown}.does`, { height }),
-					),
+					h("span", { class: "body azs-dim" }, purpose(match, chosen, hung)),
 				],
 				onExplain: (x, y) => match.explainWall(shown, x, y),
 			}),
 			left > 0 ? construction(walls, line, left) : strength(walls, line),
 			isLine &&
+				shown !== "outwork" &&
 				fact(
 					null,
 					[value(line.length * METERS_PER_TILE), ` ${t("line.long")}`],
@@ -87,6 +92,7 @@ export function wallPanel(match: Match, chosen: WallPiece): VNode | null {
 						: t("wall.pieces", { count: line.length }),
 				),
 			hasModes && left === 0 && !portcullis && modes(match, chosen),
+			hung && hoarding(match, hung),
 			...(part === "tower" && left === 0 ? crew(match, walls, chosen) : []),
 			h(
 				"div",
@@ -109,7 +115,7 @@ export function wallPanel(match: Match, chosen: WallPiece): VNode | null {
 function tafel(
 	name: string,
 	below: VNode | null,
-	...parts: (VNode | false)[]
+	...parts: (VNode | false | null)[]
 ): VNode {
 	return h(
 		"section",
@@ -156,6 +162,7 @@ function notes(
 	chosen: WallPiece,
 	line: readonly WallPiece[],
 	hasModes: boolean,
+	hung: HoardedLine | null,
 ): VNode | null {
 	const { strongholds } = match.snapshot ?? {};
 	const thrown = hasModes ? thrownText(match.portcullis) : null;
@@ -164,6 +171,14 @@ function notes(
 		thrown && note("game-fallgatter", thrown, "good"),
 		hasModes && !thrown && modeNote(chosen),
 		masons && note("tools", masons),
+		hung?.burns && note("game-hurden", t("hoarding.burns"), "warn"),
+		hung &&
+			hung.done > 0 &&
+			!hung.burns &&
+			note("game-hurden", t("hoarding.helps"), "good"),
+		match.nameOfPart(chosen) === "outwork" &&
+			!chosen.isUp &&
+			outworkNote(match, chosen),
 	].filter((one) => !!one);
 	return list.length > 0 ? h("div", { class: "azs-war-notes" }, ...list) : null;
 }
@@ -185,7 +200,7 @@ function note(sign: string, text: string, tone?: string): VNode {
 function strength(walls: Walls, line: readonly WallPiece[]): VNode {
 	const weakest = line.reduce((a, b) => (b.hp < a.hp ? b : a));
 	const { hp } = weakest;
-	const { hp: max } = walls.parts[weakest.part];
+	const { hp: max } = rulesOf(walls, weakest);
 	const text = t(line.length > 1 ? "wall.weakest" : "wall.hp", { hp, max });
 	return h(
 		"div",
@@ -205,11 +220,13 @@ function strength(walls: Walls, line: readonly WallPiece[]): VNode {
 }
 
 function construction(
-	{ parts }: Walls,
+	walls: Walls,
 	line: readonly WallPiece[],
 	left: number,
 ): VNode {
-	const ticks = line.map(({ part, becomes }) => parts[becomes ?? part]);
+	const ticks = line.map((piece) =>
+		piece.becomes ? walls.parts[piece.becomes] : rulesOf(walls, piece),
+	);
 	const all = ticks.reduce((sum, { buildTicks }) => sum + buildTicks, 0);
 	const text = t("building.site", { time: formatSeconds(left) });
 	return h(
@@ -278,4 +295,75 @@ function crew(match: Match, walls: Walls, tower: WallPiece): VNode[] {
 			t("wall.range.more", { amount: reachMeters }),
 		),
 	];
+}
+
+/** Orders hoardings, or tells how far they are. Boards: `DeskHoard`, `DeskHoardDone`. */
+function hoarding(match: Match, hung: HoardedLine): VNode | null {
+	const { bastions, research } = match.snapshot ?? {};
+	if (!bastions || (!research?.known.has("hoardings") && hung.done === 0)) {
+		return null;
+	}
+	const { all, done, missing, seconds } = hung;
+	const { cost, buildTicks } = bastions.hoarding;
+	const isBuilding = seconds > 0;
+	const block =
+		missing > 0 ? match.hoardBlock : t("hoarding.count", { done, all });
+	const price = goodsInWords(timesOf(cost, missing));
+	const time = (missing * buildTicks) / TICKS_PER_SECOND;
+	const name = t(
+		missing > 0
+			? "hoarding.build"
+			: isBuilding
+				? "hoarding.rises"
+				: "hoarding.stands",
+	);
+	const text =
+		missing === 0 && isBuilding
+			? t("building.site", { time: formatSeconds(seconds) })
+			: (block ?? t("hoarding.price", { goods: price, seconds: time }));
+	return h(
+		"div",
+		{ class: "azs-research-act" },
+		button({
+			label: name,
+			icon: icon("game-hurden"),
+			blocked: block !== null,
+			onClick: () => match.hoard(),
+			extra: { "aria-label": `${name}, ${text}`, "data-hoard": true },
+		}),
+		h(
+			"span",
+			{ class: `caption ${block ? "azs-research-off" : "azs-dim"}` },
+			text,
+		),
+	);
+}
+
+/** Only a squad beside it builds. */
+function outworkNote(match: Match, { line }: WallPiece): VNode {
+	const all = match.snapshot?.bastions?.outworks ?? [];
+	const isBusy = all.some((one) => one.line === line && one.hasBuilders);
+	return isBusy
+		? note("game-vorwerk", t("outwork.bySquad"))
+		: note("game-vorwerk", t("outwork.rests"), "warn");
+}
+
+/** What a piece is good for, in few words: beside the hoardings there is little room. */
+function purpose(
+	match: Match,
+	piece: WallPiece,
+	hung: HoardedLine | null,
+): string {
+	const { walls } = match;
+	const shown = match.nameOfPart(piece);
+	if (!walls) return "";
+	if (shown === "outwork") {
+		return t("wall.outwork.does", { men: 4 * walls.rules.menPerPiece });
+	}
+	if (hung && hung.done > 0) return t("hoarding.carries");
+	const isOffered =
+		match.snapshot?.research?.known.has("hoardings") && shown === "wall";
+	if (hung && isOffered) return t("hoarding.bare");
+	const height = rulesOf(walls, piece).heightMeters.toLocaleString("de");
+	return t(`wall.${shown}.does`, { height });
 }

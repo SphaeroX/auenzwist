@@ -1,7 +1,7 @@
 //! What a fight needs besides blows: high ground, the arc of arrows, flight and rallying, and
 //! the work of sappers.
 
-use crate::combat::{CASTLE_ALARM, REFUGE};
+use crate::combat::CASTLE_ALARM;
 use crate::data::{
     DECAY_FROM, EventKind, Formation, HEIGHT_PERCENT, HELP, HIGHER_BY, Kind, LOST_AFTER, MEND,
     MEND_PER_WOOD, Order, PROTOCOL_VERSION, RALLY_MORALE, SECOND, Troop, WEDGE_ON_SHIELDS,
@@ -114,9 +114,14 @@ impl Sim {
             self.look(self.squads[at].owner);
             if self.is_safe(at) {
                 let tick = self.tick;
+                let is_in_camp = self.is_in_camp(self.squads[at].owner, self.squads[at].anchor);
                 let squad = &mut self.squads[at];
                 squad.flight_since = tick;
                 squad.flees = squad.morale < RALLY_MORALE;
+                if is_in_camp {
+                    // The camp may fall, and then the castle is farther away.
+                    squad.flight_way = i32::MAX;
+                }
                 continue;
             }
             // The way was closed and may be open again.
@@ -145,7 +150,7 @@ impl Sim {
         let squad = &self.squads[at];
         let castle = self.castle_center(squad.owner);
         let has_stopped = squad.order != Order::Retreat;
-        squad.anchor.within(castle, REFUGE)
+        self.is_in_refuge(squad.owner, squad.anchor)
             || (has_stopped && squad.anchor.within(castle, CASTLE_ALARM))
     }
 
@@ -187,9 +192,10 @@ impl Sim {
 
     /// The men are gone for good, but nobody has slain them.
     fn leave_field(&mut self, at: usize) {
-        let men = self.soldiers.len();
+        let owner = self.squads[at].owner;
+        let men = self.levied(owner);
         let squad = self.remove_squad(at);
-        self.players[squad.owner].residents -= (men - self.soldiers.len()) as i32;
+        self.players[owner].residents -= men - self.levied(owner);
         self.emit(
             EventKind::SquadLost,
             squad.owner,

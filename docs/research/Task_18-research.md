@@ -113,12 +113,14 @@ Je Eintrag: Weg, Stufe, Alternative (`Option<Advance>`), Münzen, Takte. Vorauss
 - Kommt ein Floß des Gegners auf höchstens 3 Felder heran, gehen 10 % seines Erlöses (abgerundet) an den Inhaber, einmal je Floß. Sie gehen **vom Erlös des Gegners ab**. Mit Geleitrecht ist er frei.
 - Grund für fremde Kaufleute: Flöße des Gegners kämen bei vorgeschlagenen Plätzen in 0 von 120 Burgen je Kartengröße vorbei [T].
 - Orakel: Die ersten beiden Kaufleute kommen im Abstand von 450 Takten und bringen genau 16 Münzen, gleich viel bei 1 und 30 Feldern Fluss. Mit Feind, ohne Mann oder an der zweiten Anlegestelle 0. Zoll und Resterlös des Gegners ergeben zusammen den vollen Floßpreis.
+- **Genauer in Schritt 8, vom Agenten entschieden (Auftrag vom 2026-12-25):** Die Uhr beginnt, sobald die Anlegestelle besetzt und frei ist, und läuft danach im Takt von 450 weiter; wer wegen Feind oder leerem Steg ausbleibt, wird nicht nachgeholt. Es zählt die älteste besetzte Anlegestelle, an anderen steht "Kein Zoll, nur an einem Steg". Der Karren kommt höchstens 40 Felder vorher in Sicht und fährt denselben Weg zurück. Ein See hat keine Strömung, dort kommt immer der Karren. Flöße des Gegners zahlen beim Vorbeifahren, der Inhaber bekommt seinen Teil sofort, dem Gegner fehlt er bei der Ankunft.
 
 **H3b Geleitrecht.** *Ausfuhr über Land, auch ohne Ufer und bei Belagerung.*
 - Jeder eigene Markt schickt alle 120 s einen Karren mit 10 oder 20 Stück einer gewählten Ware zum nächsten Markt der Karte, zum Floßpreis. Erlös 600 Takte nach der Abfahrt. Der Karren zieht je 10 Takte ein Feld und bleibt am Ziel stehen, bis er bezahlt ist. Ist der Markt weiter als 60 Felder entfernt (große Karte), wird er unterwegs bezahlt und verschwindet dann; der Erlös hängt nie am Weg. Nahrung fährt nicht mit.
 - Eigene Flöße und Karren sind frei von Zoll und fahren trotz Einschließung (K5b). Niemand kann sie angreifen.
 - Ohne Weg zum Markt wartet der Karren mit der Ware im Lager.
 - Orakel: 20 Holz bringen 16 Münzen nach genau 600 Takten, auch während der Fehde und bei Einschließung. Ein Gegner ohne Geleitrecht schickt bei Einschließung nichts ab.
+- **Genauer in Schritt 8, vom Agenten entschieden (Auftrag vom 2026-12-25):** Eine neu gewählte Ware lädt 15 s. Abwählen verkürzt die Pause von 120 s nicht. Der Weg steht bei der Abfahrt fest. Die Ausnahme von der Einschließung ist seit Schritt 9 gebaut und geprüft.
 
 **H4 Wechselstube.** *Bauen, was das Lager nicht hergibt oder nie fassen könnte.*
 - Schalter "Fehlendes mit Münzen bezahlen", Vorgabe aus. Ist er an, wird beim Bauen das Fehlende an Holz und Stein bezahlt (Eisen kostet heute kein Bau): aufgerundet `Menge x Wert x 140 / 1000`, je Ware einzeln. Kein Einfluss auf den Marktpreis, kein Markt nötig.
@@ -131,12 +133,14 @@ Je Eintrag: Weg, Stufe, Alternative (`Option<Advance>`), Münzen, Takte. Vorauss
 - Söldner stehen in einer Liste von Soldaten-Ids. Sie sind **keine Bewohner**: An jeder Stelle, die Soldaten von `residents` abzieht oder Gefallene dort bucht, zählen sie nicht. Stellen [P]: `economy.rs` 51 und 758, `construction.rs` 517, `town.rs` 104, `combat.rs` 1409, `war.rs` 192, dazu Entlassen in `reinforce.rs`, `snapshot.rs` 99 (Soldaten in der Anzeige) und der minütliche Bestand von `trade.armed`. Alle fragen dieselben zwei Funktionen: "Soldaten aus dem Volk" (mit Besatzung aus F5a, ohne Söldner) und "alle Soldaten" (Anzeige, Auswertung). Gefallene Söldner zählen bei "Gefallene", drücken aber die Stimmung nicht (`last_loss`). Beim Entlassen gehen sie ohne Erstattung.
 - Auffüllen ist gesperrt, sobald ein Söldner im Trupp steht, auch nach dem Zusammenlegen. Zusammenlegen ist erlaubt, gezählt wird je Mann.
 - Orakel: Bewohnerzahl und Nahrungsverbrauch bleiben bei Anwerben, Tod, Flucht und Entlassen gleich. Messung bei 120 Münzen: 113 statt 111 (mittel) und 92 statt 86 (schwer) von 120 Siegen, nicht belegt [T].
+- **Genauer in Schritt 8, vom Agenten entschieden (Auftrag vom 2026-12-25):** Nur die 120 Münzen, keine Waffen und keine Nahrung. Die Söldner stehen sofort vor dem Haus. Auffüllen antwortet mit dem neuen Grund `HiredMen`. Die Warteschlange des Hauses läuft daneben weiter.
 
 **H5b Markttag.** *Ein selbst gewählter Zeitpunkt für Verkauf und Fest.*
 - Kosten 40 Münzen und 20 Nahrung, Dauer 60 s, danach 8 Minuten Ruhe. Braucht einen eigenen fertigen Markt, nicht bei einem Feind näher als 14 Felder.
 - Der eigene Verkauf bringt 110 statt 80 %, Preisstufen wirken weiter. Er zählt als Fest (`last_feast`, vorhandene Ursache).
 - Das ist der Stand bis Task_19. Dort kommen Händler und Gäste als Ereignis dazu, die Vorschau sagt bis dahin nur, was gilt.
 - Orakel: Holz in Ruhe bringt 8 statt 6 Münzen je Los, ab Takt 600 wieder nach der alten Regel. Zweiter Aufruf vor Ablauf der Ruhe: `NotReady`.
+- **Genauer in Schritt 8, vom Agenten entschieden (Auftrag vom 2026-12-25):** Ein Markt ohne Feind in der Nähe genügt. Gründe in dieser Folge: `NeedsMarket`, `NotReady`, `EnemyNear`, `NotEnoughGoods`. Er zählt auch ohne Anger als Fest und verschiebt das nächste dort.
 
 ### 5.2 Festungsbau
 
@@ -172,12 +176,14 @@ Je Eintrag: Weg, Stufe, Alternative (`Option<Advance>`), Münzen, Takte. Vorauss
 - Zu ergänzen, weil "Stein" heute "hat Krone" heißt [P]: `is_stone`, `is_plain`, `demolish_wall`, `lets_pass`.
 - 900 statt 1200 Punkte, weil mit 1200 kein Verteidiger fiel [T].
 - Orakel: Ein eigener Trupp geht geradeaus hinüber, ein feindlicher sucht den Umweg oder bricht durch. Der Computer bricht erst außen, dann innen und steht dazwischen nicht still. Freie Doppelmauern bleiben erlaubt.
+- **Gebaut, vom Agenten entschieden (Auftrag vom 2026-12-25):** Im Zwinger gibt es weder Tor noch Turm noch Hurden. Mit hoher Mauer verbindet er sich nicht. In der Anzeige heißt das Stück "Zwinger".
 
 **F4 Hurden.** *Der Mauerfuß wird auch unter dem Schirm tödlich.*
 - Aufsatz je eigenes Mauerstück mit Krone, 10 Holz, 8 s. Der Befehl nennt ein Stück und gilt für die ganze gewählte Strecke (`line`): Alles wird sofort bezahlt, gebaut wird ein Stück nach dem anderen, fünf Stücke also 50 Holz und 40 s. Fertige zählen nicht mit. Reicht das Holz nicht für alle: `NotEnoughGoods`. Liste von Stück-Ids wie `craft.posterns`. Er verschwindet mit dem Stück und brennt in Pech nach 20 s ab.
 - Wer höchstens 1,5 Felder vor dem Stück steht: Pfeile von dort gehen voll durch Schirm und Schildwall. Steine wirft dort schon 1 Mann statt 3. Steine treffen wie heute zuerst Schirm und Gerät (`drop_load` [P]), Männer erst, wenn keines mehr darunter steht.
 - Heute treffen Schützen den Mauerfuß schon ohne Schirm voll (12 von 12 tot in 30 s), unter dem Schirm nur 2 von 12 [T].
 - Orakel: Pfeilschaden am Fuß mit und ohne Schirm gleich; 3 Felder entfernt lässt der Schirm weiter 5 % durch.
+- **Gebaut, vom Agenten entschieden (Auftrag vom 2026-12-25):** Gebaut wird nur an stehenden Stücken mit Krone, auch an Turm und Tor derselben Strecke. Gründe: `NotFinished` (Baustelle), `NeedsStoneWall` (keine Krone), `NothingToBuild` (alle haben sie). Voll trifft, wer von einem eigenen Stück mit Hurden auf einen Mann höchstens 1,5 Felder vor irgendeinem eigenen Stück mit Hurden schießt. Pech lässt sich auch auf ein Steinstück mit Hurden werfen, Löschen rettet sie. Beim Abreißen kommt das halbe Holz zurück, von noch nicht begonnenen Stücken alles.
 
 **F5a Bergfried.** *Die Burg fällt erst mit ihrer Besatzung; Zeit für Entsatz.*
 - Ein Trupp zu Fuß ab 4 Mann, höchstens 3 Felder vom Burgtor, rückt ein. Er verlässt die Karte, gemerkt werden Art, Lebenspunkte, Waffen und Sold. Höchstens eine Besatzung. Sie zählt weiter als Soldaten und Bewohner. Kein Auffüllen, keine Heilung, kein Marktrecht.
@@ -186,12 +192,14 @@ Je Eintrag: Weg, Stufe, Alternative (`Option<Advance>`), Münzen, Takte. Vorauss
 - **Verfall** ab Minute 40 trifft auch die Besatzung. Verloren ist, wer 0 Punkte **und** keine Besatzung hat. Diese eine Abfrage ("steht noch") ersetzt die Prüfung auf Lebenspunkte an **allen** Stellen: `sim.rs` 897 und 918, dazu `combat.rs` 473 (`exists`) und 686 (`building_in_sight`). Sonst ließen die Angreifer bei 0 Punkten von der Burg ab, und die Besatzung wäre unbesiegbar. `hurt_building` leitet den Schaden weiter, auch von Pfeilen und Rammen; `harm_done` zählt ihn normal.
 - Die Männer verlassen `soldiers`. Jede Rechnung "Bewohner minus Soldaten" muss sie mitzählen (dieselben Stellen wie bei H5a), sonst arbeiten sie nebenher. Marktrechte und Aufgabe beenden die Partie wie bisher.
 - Orakel: 12 Spießknechte halten genau 720 weitere Schadenspunkte. Ein angreifender Trupp schlägt nach dem Fall auf 0 ohne neuen Befehl weiter. Freie Bewohner sind vor und nach dem Einrücken gleich viele. Beide Burgen im selben Takt auf 0, eine mit Besatzung: Diese Seite gewinnt. Jede Partie endet durch Verfall spätestens 5 Minuten später als ohne Besatzung (stärkste Besatzung 1040 Punkte, 42 je 10 s).
+- **Gebaut, vom Agenten entschieden (Auftrag vom 2026-12-25):** Gemessen wird von der Mitte des Trupps zum Burgtor. Gründe: `SquadBusy` beim Auffüllen, `TooFewMen`, `NotNearCastle`, `OnlyOne`, beim Ausrücken `NotReady` bei 0 Punkten und `NoRoomForFormation`. Der Trupp behält Nummer, Formation, Moral und Männer. In der Welt brennen auf dem Bergfried zwei Wachfeuer; die Fahne weht dort immer.
 
 **F5b Vorwerk.** *Ein eigener Stützpunkt ohne Lagerhaus.*
 - Ein eigener Trupp zu Fuß, höchstens 4 Felder entfernt, baut 2 x 2 Mauerstücke mit gemeinsamer Krone als einen Auftrag: 120 Stein, 30 Holz, 25 s. Platz für 16 Mann. Einer je Haus.
 - Mindestens 14 Felder zu jedem Markt (sonst hielte es das Marktrecht unangreifbar), 20 zur feindlichen Burg, kein Feind in 10 Feldern. Keine Baureichweite nötig, es gibt auch keine.
 - Ausbessern, Pech, Leitern, Rammen wie bei jeder Mauer. Der Ring des Computers (`begun_ring`) überspringt Stücke eines Vorwerks.
 - Orakel: Bogenschützen (10) besetzen es; ein Spießtrupp allein scheitert daran [T]. Jeder Markt bleibt für beide Seiten einnehmbar.
+- **Gebaut, vom Agenten entschieden (Auftrag vom 2026-12-25):** Gebaut wird nur, solange der eigene Trupp zu Fuß höchstens 4 Felder entfernt ist, nicht flieht und nicht kämpft. Ohne Tore und Türme. Reihenfolge der Gründe: `UnknownTarget` (Reiter), `OnlyOne`, Boden, `TooFarAway`, `TooNearMarket`, `TooNearFoe`, `EnemyNear`, `Unreachable`, `NotEnoughGoods`. Der Abstand zu Märkten gilt auch ohne Häuser. Abreißen gibt die Hälfte des noch stehenden Anteils zurück. Steht jemand auf dem letzten Platz und bleibt ein Stück darum offen, kommt nur dessen Viertel ganz zurück.
 
 ### 5.3 Kriegskunst
 
@@ -223,16 +231,20 @@ Je Eintrag: Weg, Stufe, Alternative (`Option<Advance>`), Münzen, Takte. Vorauss
 - Rückzug, Flucht, Heilung und Moral nutzen die nähere Zuflucht. Steht ein Feind ab 4 Mann in 7 Feldern um das Lager, gilt die Burg. Fällt das Lager während der Flucht, geht es zur Burg weiter.
 - **Kein Auffüllen, keine Ausbildung, keine Baureichweite.**
 - Orakel: Der Trupp zieht sich zum Lager zurück und erholt sich dort mit den Werten der Burg. Heute kostet ein Rückzug auf 128 Feldern gut 2 Minuten Weg [T].
+- **Genauer in Schritt 9, vom Agenten entschieden (Auftrag vom 2026-12-25):** Der Trupp baut, solange ein Mann höchstens 4 Felder entfernt steht; sonst ruht der Bau. Reiter dürfen es nicht (`UnknownTarget`), der Knopf fehlt ihnen. Gründe in dieser Folge: `OnlyOne`, Boden, `TooFarAway`, `TooNearFoe`, `EnemyNear`, `Unreachable`, `NotEnoughGoods`. Sicher und heilend ist der Umkreis von 6 Feldern. Die Wechselstube gilt auch hier. Die Vorschau beginnt auf dem ersten freien von acht Plätzen neben dem Trupp.
 
 **K5a Rüstmeister.** *Ein bedrängter Bau wird mit dem ganzen Heer fertig.*
 - Heute bauen Pioniere im Gefecht weiter, sterben aber dabei [T]. Mit der Stufe zählt jeder eigene Trupp zu Fuß in `HANDS` (2,5 Felder) als Hand mit, auch während er kämpft. Mindestens ein lebender Pionier muss dabei sein. Höchstens 24 Hände.
 - Beginnen, tragen und bedienen dürfen weiter nur die, die es heute dürfen.
 - Orakel: Ramme (4500 Mann-Takte) mit 10 Pionieren und 12 Spießknechten nach 205 statt 450 Takten. Ohne Pionier kein Fortschritt. Ohne die Stufe zählt der Begleittrupp nicht.
+- **Genauer in Schritt 9, vom Agenten entschieden (Auftrag vom 2026-12-25):** Es zählen Männer, nicht Trupps, auch Söldner. Wer flieht oder auf einer Mauer steht, zählt nicht. Die Gerätetafel nennt die Hände am Bauplatz.
 
 **K5b Einschließung.** *Aushungern statt Stürmen.*
 - Umstellt ist eine Burg, wenn 5 s lang in allen vier Vierteln (Diagonalen durch die Burgmitte) höchstens 18 Felder entfernt ein nicht fliehender Trupp ab 4 Mann steht. Es endet sofort, wenn ein Viertel frei ist. Nicht im Burgfrieden.
 - Dann nimmt kein Lager in diesen 18 Feldern Waren an, die Burg liefert nichts, der Markt verkauft dem Umstellten nichts, Flöße und Karren legen nicht ab (Ausnahme Geleitrecht). Träger behalten ihre Last oder gehen zu einem Lagerhaus außerhalb.
 - Orakel: drei Viertel reichen nicht. Warenbuch geht auf. In der Probe (alle Lager gesperrt, 8 Trupps, 3 Minuten) sank der Zugang an Holz von 105 auf 41, an Nahrung von 96 auf 28 [T]. Mit offenen Außenlagern ist die Wirkung kleiner und **nachzumessen**; bleibt sie unter einem Drittel, zählen auch Lagerhäuser außerhalb.
+- **Gemessen in Schritt 9** (`research_siege_effect.rs`, 4 Startwerte, Holz und Nahrung in 3 Minuten): ohne Außenlager 2037 auf 0, mit einem 2159 auf 267 (-88 %), mit zweien 2205 auf 346 (-84 %). Das ist weit über einem Drittel, Außenlager bleiben offen.
+- **Genauer in Schritt 9, vom Agenten entschieden (Auftrag vom 2026-12-25):** Der Markt kauft dem Umstellten weiter ab. Träger ohne offenes Lager warten mit ihrer Last und suchen jede Sekunde neu. Vorhandene Waren bleiben nutzbar. Die Einschließung gilt nur, wenn das Haus der Belagerer die Stufe kennt. Karren mit Geleitrecht zahlen auch im Ring nach genau 600 Takten (`a_cart_pays_after_a_minute_through_the_ring`).
 
 ## 6. Schnittstelle und Spielstand
 
@@ -259,7 +271,7 @@ Letzte Nummer heute ist 34 [P]. Alle laufen durch `execute`, für Spieler und Co
 
 Ohne eigenen Befehl wirken F1, K1, K2, K3a, K3b, K5a, K5b und H3a. Befehle mit Schaden oder Angriffscharakter achten den Burgfrieden (`needs_war`): Das betrifft `DROP_GATE`, wenn ein Feind darunter steht. K5b prüft ihn in der Regel.
 
-**Gründe** hinter `Truce`, in TypeScript als `RESEARCH_REASONS`: `NotResearched`, `NeedsScriptorium`, `ResearchRunning`, `EarlierStep`, `Excluded`, `AlreadyKnown`, `NotReady` (Ruhezeit), `EnemyNear`, `NeedsOwnWall`, `MoatStopsGear`, `TooNearMarket`, `TooNearFoe`, `OnlyOne`.
+**Gründe** hinter `Truce`, in TypeScript als `RESEARCH_REASONS`: `NotResearched`, `NeedsScriptorium`, `ResearchRunning`, `EarlierStep`, `Excluded`, `AlreadyKnown`, `NotReady` (Ruhezeit), `EnemyNear`, `NeedsOwnWall`, `MoatStopsGear`, `TooNearMarket`, `TooNearFoe`, `OnlyOne`. Seit Schritt 8 steht `HiredMen` hinter den bis dahin gebauten, seit Schritt 9 `TooNearFoe`, `OnlyOne` und `Encircled`; jeder Schritt hängt seine Gründe hinten an.
 **Ereignisse** hinter dem Fehdebrief als `RESEARCH_EVENTS`: `ResearchDone`, `ResearchHalted` (30 s ohne Schreiber), `EncirclementBegins`, `EncirclementEnds`, `KeepHolds`, `MarketDayOver`.
 
 ### 6.2 Spielstand
@@ -277,6 +289,8 @@ Ohne eigenen Befehl wirken F1, K1, K2, K3a, K3b, K5a, K5b und H3a. Befehle mit S
 - `sim_new_research(seed, level, size, seats, house, foe)` neben `sim_new_houses`; `sim_research_definitions()` und `sim_research()` (Stand des Spielers, Gründe je Stufe, Zustände der Stufen). Keine neuen Spalten in vorhandenen Puffern (`layout.rs`, `trade_layout.rs` legen die Länge fest); Definitionen der neuen Gebäude stehen im eigenen Puffer (`sim_research_definitions`), nicht in `works_definition_words`; die Zahl der Arten steht im Kopf, das Feldlager kommt erst mit K4 dazu. `sim_has_research()` nennt die Marke.
 - **Berichtigt in Schritt 5:** Vormerke, Schalter, Stapel und Münzanteile stehen im eigenen Puffer `sim_trade_rights`, nicht in `sim_research`, dessen Länge Tests festlegen. Im Zustand ist es das Feld `tradeRights` neben `research`.
 - **Ergänzt in Schritt 6:** Gesetzte Spieße, Anlauf und Lanzenangriff stehen im Puffer `sim_field_craft`, im Zustand als `fieldCraft`. Laufende Angriffe liegen im Teilblock -3 des Forschungsblocks.
+- **Ergänzt in Schritt 8:** Zoll, Karren, Söldner und Markttag stehen im Puffer `sim_commerce`, im Zustand als `commerce`, im Spielstand im Teilblock -5.
+- **Ergänzt in Schritt 9:** Ring, Lager und Hände am Bauplatz stehen im Puffer `sim_campaign`, im Zustand als `campaign`; der Beginn der Einschließung liegt im Teilblock -6. **Abweichung:** Die Werte des Feldlagers stehen ebenfalls dort und nicht in `sim_research_definitions`, denn committete Tests legen die Zahl der Arten dort auf eine fest.
 - `client.start({ ..., research?: boolean })`, Vorgabe aus. Nur die Startseite schaltet ein.
 - Zustand mit optionalem Feld `research` wie `rights`. Die Stufen des Gegners stehen erst nach dem Ende darin.
 - Neue Gebäude, Linien und Mauerteile in eigene Listen (`RESEARCH_BUILDINGS`, `RESEARCH_LINES`, `RESEARCH_WALL_PARTS`) hinter den alten.
@@ -383,14 +397,15 @@ Bei 1280 x 720 sind noch 12,8 px frei, eine Zeile braucht 28 [T]. In Partien mit
 | Schreibstube | eigenes Modell: steinernes Erdgeschoss, Fachwerk, Pultfenster, Schild mit Federkiel; mindestens 3 Brandstellen und eigener Umriss, wie `world-works.test.ts` es für andere verlangt |
 | Kaufleute, Karren | Floß- und Ochsenkarrenmodell sind da (`raft-models.ts`, `scenery-models.ts`), graue Plane statt Hausfarbe |
 | Zwei Flöße | zweites mit einer Floßlänge Abstand gezeichnet, Simulation bleibt gleich |
-| Stapel, Markttag | Kisten und Ballen am Steg; Tücher und Stände am Markt |
+| Stapel, Markttag | Kisten und Ballen am Steg; vier Stangen mit Tüchern, Wimpelschnüre zum Kreuz und ein weiterer Stand am Markt, in Hausfarbe |
 | Bauhütte | vorhandenes Gerüst, es erscheint bei steigenden Punkten schon |
 | Fallgatter | vorhandenes Gatter, schnelle Fallbewegung (0,3 s) und Staub, nur am eigenen Tor; ein fremdes springt auf "zu" |
 | Graben | flaches Wasserband zwischen niedrigen Erdrändern, Gelände bleibt; Schilf am Rand; im Bau Pflöcke, Schnur und Erde wie beim Weg |
 | Zwingermauer, Hurden | aus Bausteinen in `wall-models.ts` (`course`, `battlement`; `railing`) |
-| Bergfried | Fahne und Licht oben, Burg mit 0 Punkten beschädigt mit stehendem Turm |
+| Bergfried | Fahne oben (weht immer), mit Besatzung zwei Wachfeuer auf den Zinnen, Burg mit 0 Punkten beschädigt mit stehendem Turm |
 | Vorwerk | Krone über 2 x 2 gibt es (`floor`), dazu Turmecken und Fahne |
-| Feldlager | drei Zelte, Feuerstelle, Banner |
+| Feldlager | drei Zelte mit Band in Hausfarbe, Feuerstelle mit Kessel und Rauch, Banner; kein Gerüst |
+| Einschließung, Rüstmeister | keine eigenen Modelle: Die Trupps vor der Burg und am Gerät sind das Bild, Hinweise und Tafeln nennen den Stand |
 
 Alle neuen Modelle in `warm-up.ts`. Fabelwesen und Schmuck ohne Zweck kommen nicht vor. Nach dem Bau die Bildzeit in einer gewachsenen Partie messen, auf der Intel UHD ist kein Spielraum.
 
@@ -423,9 +438,9 @@ Jeder Abschnitt endet grün, mit aktueller Doku, und lässt sich in einem eigene
 | 5 | **Handel I:** H1, H4, H2 | `trade_rights.rs`, `trade.rs`, `construction.rs`, `lines.rs`, `walls.rs`, `market-panel.ts`, `work-panel.ts` | `research_market.rs`, `research_exchange.rs`, `research_staple.rs` |
 | 6 | **Krieg I:** K2, dann K3a und K3b als Paar | `field_craft.rs`, `movement.rs`, `combat.rs`, `squad-panel.ts`, `skeleton.ts`, `figure-look.ts`, `crowd.ts` | `research_march.rs`, `research_riders.rs`, `research_field.rs`, `research-war.spec.ts`, `research-war-determinism.spec.ts` |
 | 7 | **Festung I:** F1, F2, F3a | `strongholds.rs`, `walls.rs`, `siege.rs`, `lines.rs`, `wall-panel.ts`, `line-view.ts`, `wall-view.ts` | `research_mending.rs`, `research_portcullis.rs`, `research_moat.rs` |
-| 8 | **Handel II:** H5a, H3a, H3b, H5b | `trade_rights.rs`, `economy.rs`, `reinforce.rs`, `rafts.ts`, `training-panel.ts` | `research_hired.rs`, `research_toll.rs`, `research_carts.rs`, `research_market_day.rs`, `research_profit.rs` |
-| 9 | **Krieg II:** K5b, K5a, K4 | `field_craft.rs`, `economy.rs`, `trade.rs`, `siege.rs`, `combat.rs`, `war.rs`, `squad-panel.ts` | `research_encirclement.rs`, `research_armourer.rs`, `research_camp.rs` |
-| 10 | **Festung II:** F4, F3b, F5b, F5a | `strongholds.rs`, `siege.rs`, `walls.rs`, `fortify.rs`, `sim.rs`, `wall-models.ts`, `castle-ruin.ts` | `research_hoardings.rs`, `research_outwall.rs`, `research_outwork.rs`, `research_keep.rs` |
+| 8 | **Handel II:** H5a, H3a, H3b, H5b | `commerce.rs`, `economy.rs`, `reinforce.rs`, `traders.ts`, `commerce-panel.ts`, `training-panel.ts` | `research_hired.rs`, `research_toll.rs`, `research_carts.rs`, `research_market_day.rs`, `research_profit.rs`, `research_commerce.rs`, `research-commerce.spec.ts`, `research-commerce-determinism.spec.ts` |
+| 9 | **Krieg II:** K5b, K5a, K4 | `blockade.rs`, `camp.rs`, `economy.rs`, `trade.rs`, `siege.rs`, `combat.rs`, `war.rs`, `ui/camp.ts`, `ui/campaign.ts`, `camp-panel.ts`, `squad-panel.ts`, `camp-model.ts` | `research_encirclement.rs`, `research_armourer.rs`, `research_camp.rs`, `research_siege_effect.rs`, `research_campaign.rs`, `research-campaign.spec.ts`, `research-campaign-determinism.spec.ts` |
+| 10 | **Festung II:** F4, F3b, F5b, F5a | `bastions.rs`, `walls.rs`, `fortify.rs`, `siege.rs`, `combat.rs`, `sim.rs`, `squad-work.ts`, `bastions.ts`, `bastion-panel.ts`, `wall-models.ts`, `wall-view.ts`, `structures.ts` | `research_hoardings.rs`, `research_outwall.rs`, `research_outwork.rs`, `research_keep.rs`, `research_bastions.rs` |
 | 11 | **Computer, Wege:** Abschnitt 7 ganz, auch als Gegner der Stufen, die er nicht nutzt | `scholar.rs`, `opponent.rs`, `storm.rs`, `sight.rs`, `fortify.rs` | `research_opponent.rs` erweitert, `research_foes.rs` |
 | 12 | **Balance und Abschluss:** Messplan, Werte, Screenshots gegen Tafeln, ganze Suite, Doku, Task_19 anpassen | – | `research_balance.rs` |
 
@@ -467,6 +482,8 @@ Der Bau wartet nicht darauf (Auftrag vom 2026-12-25), im Abschlussbericht stehen
 | `Kind::ALL` (`land_size.rs`, `town.rs`, `trade_layout.rs`) | zweite Liste, Abschnitt 6.2 |
 | 22 Kacheln (`ui-works-bar.test.ts`) | Schreibstube nur mit Forschung |
 | `KEY_IDS` 30 (`ui-settings.test.ts`) | zweite Liste |
+| `research-trade.spec.ts` ("a landing takes two wares"), Zeile 185 | **offen seit Schritt 8, Freigabe nötig:** Die aufgezeichnete Partie erforscht das Zollrecht. Seit es wirkt, ist sie durch den Zoll 25 s früher am Speicherpunkt (Takt 14181 statt 14430) und hat Stein statt Holz geladen; der Test wählt Stein dann ab statt an |
+| `research-trade.spec.ts`, Zeile 255 ("Zollrecht … Kommt noch") | **offen seit Schritt 8, Freigabe nötig:** Zollrecht ist gebaut, fehlt aber deshalb in `BUILT_ADVANCES` |
 | `FORMAT` 1, letztes Wort `map_sum` (`save.rs`, `save_prove.rs`, `sim-save.test.ts`) | bedingte Marke davor |
 | `a_gate_never_shuts_on_somebody` (`walls_gate.rs`) | eigener Befehl |
 | Marsch ohne Forschung (`tactics.rs`), freier Gerätebau (`siege_gear.rs`) | nichts weggenommen |
@@ -484,7 +501,7 @@ Der Bau wartet nicht darauf (Auftrag vom 2026-12-25), im Abschlussbericht stehen
 - **Computer auf "schwer":** kommt K1 zu spät, werden Partien länger (49 statt 37 Minuten [T]).
 - **Handel zu stark:** Er bezahlt sich selbst. Zuerst Zoll (8) und Sold (120) anfassen. Der Zoll allein bringt rund 11 Münzen je Minute, also gut ein Drittel des üblichen Einkommens, und hat seinen Preis nach etwa 10 Minuten eingespielt.
 - **Umfang:** 21 Regeln mit Bedienung und Bild. Teuerste Stücke sind F5a, K4 und die Karren. Gekürzt wird bei der Darstellung, nicht bei den Regeln.
-- **Nicht gemessen:** Zoll, Karren, Stapel, Wechselstube, Markttag, Zwinger mit eigenem Durchgang, Hurden, Bergfried, Rüstmeister mit Begleittrupp, Einschließung mit offenen Außenlagern, ein forschender Computer.
+- **Nicht gemessen:** Zoll, Karren, Stapel, Wechselstube, Markttag, Zwinger mit eigenem Durchgang, Hurden, Bergfried, ein forschender Computer.
 
 ## 16. Gegenprüfung vom 31.12.2026
 
@@ -496,7 +513,7 @@ Am Code gelesen und in einer Kopie versucht (Marke, Block, zwei neue Arten, gesp
 
 **Bestätigt [T]:** Mit bedingter Marke und Block laden Stände ohne Marke und werden von `prove` angenommen, Stände mit Marke laden wortgleich (0 oder 3 Wörter mehr plus Marke; Dateien der veröffentlichten Fassung wurden nicht probiert); ein von Hand veränderter Block fällt bei `prove` durch. Verkauf und Floß liegen bei allen zehn Waren unter dem kleinsten Kaufpreis, die Wechselstube nie darunter. Eine überall gesperrte Schmiede bricht 8 bestehende Tests, die Marke ist also nötig.
 
-**Weiter ungeprüft:** Wirkung und Rechenzeit der Stufen selbst, vor allem Zoll und Einschließung mit offenen Außenlagern. Der Durchbruch der Reiter ist seit Schritt 6 geprüft.
+**Weiter ungeprüft:** Wirkung und Rechenzeit der Stufen selbst, vor allem Zoll. Der Durchbruch der Reiter ist seit Schritt 6 geprüft.
 
 ## 17. Messung nach Schritt 3 (31.12.2026)
 

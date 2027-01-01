@@ -3,7 +3,7 @@
  * tile, the picture leads them up, along and down again.
  */
 
-import type { Tile, WallSide, Walls } from "../sim/protocol";
+import { rulesOf, type Tile, type WallSide, type Walls } from "../sim/protocol";
 import type { FigureTracker } from "./figure-tracker";
 import { clamp } from "./noise";
 import { type Station, TO_WALL } from "./siege-motion";
@@ -236,10 +236,15 @@ export function createCrown(ground: Heights): Crown {
 		setWalls(walls: Walls, homes: readonly Tile[]) {
 			decks.clear();
 			onTop = walls.menOnTop;
-			const standing = walls.pieces.filter(({ isUp }) => isUp);
-			for (const shape of shapeWalls(standing, homes)) {
-				const { part, x, y } = shape.node;
-				const { hasCrown, heightMeters } = walls.parts[part];
+			// An outwall stands for itself and bears nobody.
+			const standing = walls.pieces.filter(
+				({ isUp, isOutwall }) => isUp && !isOutwall,
+			);
+			for (const [i, shape] of shapeWalls(standing, homes).entries()) {
+				const { x, y } = shape.node;
+				const piece = standing[i];
+				if (!piece) continue;
+				const { hasCrown, heightMeters } = rulesOf(walls, piece);
 				if (hasCrown) decks.set(key(x, y), { shape, height: heightMeters });
 			}
 		},

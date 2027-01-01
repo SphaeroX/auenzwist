@@ -274,8 +274,11 @@ impl Sim {
         self.assign_slots(at);
     }
 
-    /// A place before the castle, if there is a way to one.
+    /// A place before the castle, or before a camp that is nearer, if there is a way to one.
     fn refuge(&self, at: usize) -> Option<Point> {
+        if let Some(place) = self.camp_refuge(at) {
+            return Some(place);
+        }
         let squad = &self.squads[at];
         let castle = self.castle_center(squad.owner);
         self.free_target(at, castle.towards(squad.anchor, 4 * UNIT + CASTLE_EXTRA))
@@ -475,7 +478,9 @@ impl Sim {
     fn exists(&self, foe: Foe) -> bool {
         match foe {
             Foe::Squad(id) => self.squad(id).is_some(),
-            Foe::Building(id) => self.building(id).is_some_and(|building| building.hp > 0),
+            Foe::Building(id) => self
+                .building(id)
+                .is_some_and(|building| self.still_stands(building)),
             Foe::Wall(id) => self.piece(id).is_some(),
             Foe::Gear(id) => self.gear(id).is_some(),
         }
@@ -688,7 +693,7 @@ impl Sim {
         let owner = self.squads[at].owner;
         self.buildings
             .iter()
-            .filter(|building| building.owner != owner && building.hp > 0)
+            .filter(|building| building.owner != owner && self.still_stands(building))
             .map(|building| (center.dist(building.nearest_point(center)), building))
             .filter(|(distance, building)| {
                 *distance <= SIGHT - UNIT
@@ -1350,7 +1355,10 @@ impl Sim {
                         if is_at_wall {
                             harm = harm.max(100);
                         }
-                        let roof = self.roof_over(at);
+                        let mut roof = self.roof_over(at);
+                        if self.falls_from_hoarding(arrow.owner, arrow.from, soldier.pos) {
+                            (harm, roof) = (harm.max(100), 100);
+                        }
                         let harm = harm * self.cover(soldier.id, arrow.squad) / 100 * roof / 100;
                         let damage = arrow.damage * soldier.kind.data().arrow_harm * harm;
                         self.hurt(at, damage / 10_000);
@@ -1380,11 +1388,11 @@ impl Sim {
         }
     }
 
-    fn hurt_building(&mut self, id: i32, damage: i32) {
+    pub(crate) fn hurt_building(&mut self, id: i32, damage: i32) {
         let Some(at) = self.building_index(id) else {
             return;
         };
-        self.buildings[at].hp -= damage;
+        self.harm_building(at, damage);
         let (owner, center) = (self.buildings[at].owner, self.buildings[at].center());
         self.players[1 - owner].harm_done += damage;
         self.alert(EventKind::UnderAttack, owner, center);
@@ -1414,10 +1422,13 @@ impl Sim {
     fn bury(&mut self) {
         let mut shaken: Vec<i32> = Vec::new();
         for soldier in self.soldiers.iter().filter(|soldier| soldier.hp <= 0) {
+            let is_hired = self.is_hired(soldier.id);
             let owner = &mut self.players[soldier.owner];
             owner.fallen += 1;
-            owner.residents -= 1;
-            owner.last_loss = Some(self.tick);
+            if !is_hired {
+                owner.residents -= 1;
+                owner.last_loss = Some(self.tick);
+            }
             if shaken.last() != Some(&soldier.squad) {
                 shaken.push(soldier.squad);
             }
@@ -1426,6 +1437,7 @@ impl Sim {
             return;
         }
         self.soldiers.retain(|soldier| soldier.hp > 0);
+        self.forget_hired();
         self.clear_crowns();
         for id in shaken {
             let Some(at) = self.squad_index(id) else {
@@ -1439,10 +1451,9 @@ impl Sim {
                 self.forget_charges();
                 continue;
             }
-            let castle = self.castle_center(squad.owner);
             let flees = squad.morale < ROUT_MORALE
                 && squad.order != Order::Retreat
-                && !squad.anchor.within(castle, REFUGE);
+                && !self.is_in_refuge(squad.owner, squad.anchor);
             self.assign_slots(at);
             if flees {
                 self.rout(at);
@@ -1457,7 +1468,7 @@ impl Sim {
             return;
         }
         let (id, owner, full) = (squad.id, squad.owner, squad.kind.data().hp);
-        let at_home = center.within(self.castle_center(owner), REFUGE);
+        let at_home = self.is_in_refuge(owner, center);
         let pause = if at_home { 5 } else { 20 };
         if self.tick % pause == 0 {
             let squad = &mut self.squads[at];
@@ -1493,7 +1504,9 @@ impl Sim {
         const NEAR_BUILDING: i32 = 7 * UNIT;
         place.within(self.castle_center(player), CASTLE_ALARM)
             || self.buildings.iter().any(|building| {
-                building.owner == player && building.center().within(place, NEAR_BUILDING)
+                building.owner == player
+                    && building.kind != Kind::Camp
+                    && building.center().within(place, NEAR_BUILDING)
             })
     }
 }

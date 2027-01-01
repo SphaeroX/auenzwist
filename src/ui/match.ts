@@ -59,8 +59,25 @@ import {
 import { raftCourse } from "../world/raft-course";
 import type { HoverTarget, Pick, WorldView } from "../world/view";
 import { housesToServe } from "../world/water-reach";
+import {
+	garrisonBlock,
+	hoardingsOn,
+	isOutwork,
+	KeepWork,
+	OutworkWork,
+	ownGarrison,
+	timesOf,
+} from "./bastions";
 import { BESIDE_END, castleZoom, END_RIDE_MS } from "./camera";
+import { CampWork } from "./camp";
 import { Chronicle } from "./chronicle";
+import {
+	hireBlock,
+	isHired,
+	type MarketDayView,
+	marketDayView,
+	wareId,
+} from "./commerce";
 import { type Feud, feudOf, isInPeace } from "./feud";
 import { formatSeconds } from "./format";
 import { type Goal, Guide } from "./guide";
@@ -77,6 +94,7 @@ import { formationBlock, goodsBlock, trainBlock } from "./rules";
 import { Sayings } from "./sayings";
 import { SiegeWork } from "./siege";
 import { type SiteTrouble, siteTrouble, steepGround, steepTiles } from "./site";
+import type { SquadAround, SquadWork } from "./squad-work";
 import { type Portcullis, portcullisOf } from "./strongholds";
 import { finishedMarket, isOpenMarket, offers, purposeOf } from "./trade";
 import { TradeNews } from "./trade-news";
@@ -102,9 +120,13 @@ import {
 	lineOf,
 	nearestPiece,
 	pieceTowards,
+	rulesOf,
 	type SetPart,
 } from "./walls";
 import { WarNews } from "./war-news";
+
+/** Words and picture that a piece of a wall goes by. */
+export type NamedPart = WallPiece["part"] | "postern" | "outwall" | "outwork";
 
 type Zone =
 	| { type: "rest" }
@@ -253,6 +275,7 @@ export class Match {
 	readonly keys: KeyBindings;
 	overlay: Overlay | null = null;
 	private presetWare: Ware | null = null;
+	private wantsHired = false;
 	/** Presets on their way to the simulation: quick presses build on each other. */
 	private sentPresets = new Map<Ware, { preset: Preset | null }>();
 	/** The letter has opened by itself and leaves the focus where it is. */
@@ -304,6 +327,10 @@ export class Match {
 	walls: Walls | null = null;
 	/** `null` for a simulation without sieges. */
 	readonly siege: SiegeWork | null;
+	/** `null` for a simulation without sieges. */
+	readonly camp: CampWork | null;
+	readonly outwork: OutworkWork | null;
+	readonly keep: KeepWork | null;
 	/** `null` in a match without research. */
 	readonly research: ResearchWork | null;
 	/** Keys were used last, not the mouse: only then a ring shows what they steer. */
@@ -357,6 +384,9 @@ export class Match {
 		this.warNews = new WarNews(this.news, this.sizeOf);
 		this.sayings = this.newSayings();
 		this.siege = this.newSiege();
+		this.camp = this.newCamp();
+		this.outwork = this.newOutwork();
+		this.keep = this.newKeep();
 		this.research = this.newResearch(options.builtAdvances ?? FIRST_ADVANCES);
 		this.unsubscribe = this.sim.onSnapshot((snapshot) =>
 			this.receive(snapshot),
@@ -409,6 +439,114 @@ export class Match {
 			hearing: () => this.hearing(),
 			isOnWall: (squad) => this.isOnWall(squad),
 		});
+	}
+
+	private newCamp(): CampWork | null {
+		const { planSiege } = this.sim;
+		if (!planSiege) return null;
+		return new CampWork({
+			...this.squadAround(planSiege),
+			state: () => this.snapshot?.campaign,
+			knowsHow: () => this.research?.knows("fieldCamp") ?? false,
+		});
+	}
+
+	private newOutwork(): OutworkWork | null {
+		const { planSiege } = this.sim;
+		if (!planSiege) return null;
+		return new OutworkWork({
+			...this.squadAround(planSiege),
+			state: () => this.snapshot?.bastions,
+			knowsHow: () => this.research?.knows("outwork") ?? false,
+		});
+	}
+
+	/** What everything that a squad puts up has in common. */
+	private squadAround(
+		planSiege: NonNullable<MatchSim["planSiege"]>,
+	): Omit<SquadAround, "knowsHow"> {
+		return {
+			plan: (command) => planSiege.call(this.sim, command),
+			send: (command) => this.send(command),
+			refuse: (text) => this.refuse(text),
+			succeed: () => this.news.succeed(),
+			world: this.world,
+			map: this.map,
+			player: () => this.player,
+			owed: (cost) => this.owed(cost),
+			chosen: () => this.selectedSquads,
+			hearing: () => this.hearing(),
+		};
+	}
+
+	private newKeep(): KeepWork | null {
+		const { planSiege } = this.sim;
+		if (!planSiege) return null;
+		return new KeepWork({
+			plan: (command) => planSiege.call(this.sim, command),
+			knowsHow: () => this.research?.knows("keep") ?? false,
+			chosen: () => this.selectedSquads.filter(({ id }) => !this.isFleeing(id)),
+			distance: ({ x, y }) => this.distanceToCastle(x, y),
+			changed: () => this.onChosen?.(),
+		});
+	}
+
+	/** Sends the chosen squad into the keep and shows the castle that holds it. */
+	async enterKeep(): Promise<void> {
+		const { keep } = this;
+		const squad = keep?.candidate;
+		if (!keep || !squad) return;
+		if (keep.block) {
+			this.refuse(keep.block);
+			return;
+		}
+		const order = { kind: "garrison", a: squad.id, b: 1 } as const;
+		if ((await this.sendAndClear(order)) !== "ok") return;
+		const castle = this.ownBuildings.find(({ kind }) => kind === "castle");
+		if (castle) this.setZone({ type: "building", id: castle.id });
+	}
+
+	/** Brings the men out before the gate and chooses them. */
+	async leaveKeep(): Promise<void> {
+		const garrison = ownGarrison(this.snapshot);
+		if (!garrison) return;
+		const block = garrisonBlock(garrison);
+		if (block) {
+			this.refuse(block);
+			return;
+		}
+		const order = { kind: "garrison", a: garrison.squad, b: 0 } as const;
+		if ((await this.sendAndClear(order)) !== "ok") return;
+		if (this.squad(garrison.squad)) this.chooseSquads([garrison.squad]);
+	}
+
+	/** Hoardings for the whole stretch of the chosen wall. */
+	hoard(): void {
+		const { selectedWall: wall } = this;
+		const block = this.hoardBlock;
+		if (!wall) return;
+		if (block) this.refuse(block);
+		else void this.sendAndClear({ kind: "buildHoarding", a: wall.id });
+	}
+
+	/** What is missing for the hoardings of the chosen wall, or `null`. */
+	get hoardBlock(): string | null {
+		const { selectedWall: wall, walls, snapshot } = this;
+		const { bastions } = snapshot ?? {};
+		const line =
+			wall && walls && bastions && hoardingsOn(bastions, walls, wall);
+		if (!line || !bastions) return null;
+		if (line.missing === 0) return t("reason.nothingToBuild");
+		return this.costBlock(timesOf(bastions.hoarding.cost, line.missing));
+	}
+
+	/** Whatever a squad looks a place for right now: gear, a throw, a camp or an outwork. */
+	get placing(): SiegeWork | SquadWork | null {
+		return (
+			[this.siege, this.camp, this.outwork].find(
+				(work) => work?.aim !== undefined && work?.aim !== null,
+			) ?? null
+		);
 	}
 
 	private newResearch(built: readonly Advance[]): ResearchWork | null {
@@ -467,7 +605,7 @@ export class Match {
 		if (this.snapshot && this.snapshot.winner !== null) return "Z9";
 		if (this.dialog) return "Z7";
 		if (this.research?.isOpen) return "Z8";
-		if (this.siege?.aim) return "Z2";
+		if (this.placing) return "Z2";
 		if (this.several) return "Z6";
 		switch (this.zoneNow.type) {
 			case "build":
@@ -567,8 +705,8 @@ export class Match {
 	get hasOwnCrown(): boolean {
 		const { walls } = this;
 		return !!walls?.pieces.some(
-			({ owner, isUp, part }) =>
-				owner === HUMAN && isUp && walls.parts[part].hasCrown,
+			(piece) =>
+				piece.owner === HUMAN && piece.isUp && rulesOf(walls, piece).hasCrown,
 		);
 	}
 
@@ -591,6 +729,7 @@ export class Match {
 			return this.snapshot?.strongholds?.moatPrice ?? null;
 		}
 		if (line === "way") return this.ways?.pricePerTile ?? null;
+		if (line === "outwall") return this.walls?.outwall?.cost ?? null;
 		return this.walls?.parts[line].cost ?? null;
 	}
 
@@ -866,6 +1005,8 @@ export class Match {
 			...buildings,
 			...(works?.buildings ?? []),
 			...(research?.buildings ?? []),
+			// A squad pitches it, so that it has no place among those of the scribes.
+			...(this.snapshot?.campaign ? [this.snapshot.campaign.definition] : []),
 		];
 		const definition = plans.find((plan) => plan.kind === kind);
 		if (!definition) throw new Error(`no definition of ${kind}`);
@@ -916,9 +1057,12 @@ export class Match {
 			this.askPlace();
 			this.line?.refresh();
 		}
-		this.siege?.refresh(
-			second !== Math.floor((before?.tick ?? 0) / TICKS_PER_SECOND),
-		);
+		const isNewSecond =
+			second !== Math.floor((before?.tick ?? 0) / TICKS_PER_SECOND);
+		this.siege?.refresh(isNewSecond);
+		this.camp?.refresh(isNewSecond);
+		this.outwork?.refresh(isNewSecond);
+		if (isNewSecond) void this.keep?.ask();
 		this.onStep?.();
 	}
 
@@ -1139,14 +1283,20 @@ export class Match {
 		this.explanation = null;
 		this.zoneNow = zone;
 		this.placeRequest += 1;
-		if (zone.type !== "squads") this.siege?.leave();
+		if (zone.type !== "squads") {
+			this.siege?.leave();
+			this.camp?.leave();
+			this.outwork?.leave();
+		}
 		if (zone.type !== "squads" && this.overlay === "groups")
 			this.overlay = null;
 		const isMarket =
 			zone.type === "building" && this.building(zone.id)?.kind === "market";
 		if (this.overlay === "market" && !isMarket) this.overlay = null;
 		if (zone.type !== "squads" && zone.type !== "rest") this.several = false;
-		if (zone.type !== "preview") this.world.setPreview(null);
+		if (zone.type !== "preview" && !this.camp?.aim) {
+			this.world.setPreview(null);
+		}
 		if (zone.type !== "line") {
 			this.line?.close();
 			this.line = null;
@@ -1154,6 +1304,7 @@ export class Match {
 		if (zone.type !== "wallPart") this.world.setWallPart?.(null);
 		this.showSelection();
 		if (this.showsWayField) this.watchWay(this.squads[0] ?? null);
+		void this.keep?.ask();
 	}
 
 	private showSelection(): void {
@@ -1230,9 +1381,10 @@ export class Match {
 			void this.setPart();
 			return;
 		}
-		if (this.siege?.aim) {
-			this.siege.hover(x, y);
-			void this.siege.confirm();
+		const { placing } = this;
+		if (placing) {
+			placing.hover(x, y);
+			void placing.confirm();
 			return;
 		}
 		if (this.line) {
@@ -1420,7 +1572,9 @@ export class Match {
 	}
 
 	/** Words for a piece: a postern is a gate to the simulation. */
-	nameOfPart(piece: WallPiece): WallPiece["part"] | "postern" {
+	nameOfPart(piece: WallPiece): NamedPart {
+		if (piece.isOutwall) return "outwall";
+		if (isOutwork(this.snapshot?.bastions, piece)) return "outwork";
 		return this.isPostern(piece) ? "postern" : piece.part;
 	}
 
@@ -1437,7 +1591,7 @@ export class Match {
 	}
 
 	/** The same for a part of a wall. */
-	explainWall(part: WallPiece["part"] | "postern", x: number, y: number): void {
+	explainWall(part: NamedPart, x: number, y: number): void {
 		if (this.explanation?.stays) {
 			this.explanation = null;
 			return;
@@ -1448,7 +1602,7 @@ export class Match {
 		this.explanation = { title, text, x, y, stays: true };
 	}
 
-	wallAdvice(part: WallPiece["part"] | "postern"): string {
+	wallAdvice(part: NamedPart): string {
 		const { menPerPiece = 0, reachMeters = 0 } = this.walls?.rules ?? {};
 		return t(`wall.${part}.advice`, { men: menPerPiece, reach: reachMeters });
 	}
@@ -1733,6 +1887,9 @@ export class Match {
 		const troop = this.troopDefinition(squad.kind);
 		const { player, snapshot } = this;
 		if (!troop || !player || !snapshot) return null;
+		if (isHired(snapshot.commerce, squad.id) && isThin(squad)) {
+			return t("reason.hiredMen");
+		}
 		if (this.isFleeing(squad.id)) return t("reason.fleeing");
 		return refillBlock(squad, troop, player, snapshot.buildings, this.sizeOf);
 	}
@@ -1973,12 +2130,14 @@ export class Match {
 		const reason = await this.send(
 			line.line === "moat"
 				? { kind: "buildMoat", a: first, b: last }
-				: {
-						kind: "buildLine",
-						a: LINES.indexOf(line.line),
-						b: first,
-						c: last,
-					},
+				: line.line === "outwall"
+					? { kind: "buildOutwall", a: first, b: last }
+					: {
+							kind: "buildLine",
+							a: LINES.indexOf(line.line),
+							b: first,
+							c: last,
+						},
 		);
 		this.isBuildingLine = false;
 		if (reason !== "ok") return;
@@ -2206,8 +2365,8 @@ export class Match {
 		if (this.world.setHover) this.showHover(this.targetAt(x, y));
 		this.setCrosshair(null);
 		this.line?.hover(x, y);
-		if (this.siege?.aim) {
-			this.siege.hover(x, y);
+		if (this.placing) {
+			this.placing.hover(x, y);
 			return;
 		}
 		if (this.zoneNow.type === "wallPart" && this.walls) {
@@ -2432,6 +2591,28 @@ export class Match {
 		void this.sendAndClear(restOrder(landing, ware, isSecond, reserve));
 	}
 
+	/** What a market sends over land, and how much of it stays at home. */
+	loadCart(market: number, ware: Ware | null, reserve: number): void {
+		if (reserve < 0) return;
+		const c = ware ? reserve : 0;
+		void this.sendAndClear({ kind: "cart", a: market, b: wareId(ware), c });
+	}
+
+	/** The day of the market, `null` while nobody knows how to call it. */
+	get marketDay(): MarketDayView | null {
+		const commerce = this.snapshot?.commerce;
+		if (!commerce || !this.player) return null;
+		if (!this.research?.knows("marketDay")) return null;
+		return marketDayView(commerce, this.player);
+	}
+
+	callMarketDay(): void {
+		const { marketDay: day } = this;
+		if (!day) return;
+		if (day.block) this.refuse(day.block);
+		else void this.sendAndClear({ kind: "marketDay" });
+	}
+
 	/** Whether coins stand for missing goods, `null` while nobody knows how. */
 	get exchange(): boolean | null {
 		if (!this.research?.knows("exchange")) return null;
@@ -2472,6 +2653,9 @@ export class Match {
 			cost = this.definition(zone.building).cost;
 		} else if (zone.type === "wallPart" && !zone.isSet && setting) {
 			cost = this.partCost(zone.part, setting);
+		} else {
+			const works = [this.camp, this.outwork];
+			cost = works.find((work) => work?.aim)?.cost;
 		}
 		const swap = cost && this.swap(cost);
 		return swap && swap.coins > 0 ? swap : null;
@@ -2487,6 +2671,30 @@ export class Match {
 	/** The barracks explain the kind that was touched last. */
 	touchTroop(kind: TroopKind): void {
 		this.touchedTroop = kind;
+	}
+
+	/** Whether the barracks hire men for coins, `null` while nobody knows how. */
+	get isHiring(): boolean | null {
+		return this.research?.knows("hiredTroops") ? this.wantsHired : null;
+	}
+
+	chooseHiring(wantsHired: boolean): void {
+		this.wantsHired = wantsHired;
+	}
+
+	hireBlock(barracks: number): string | null {
+		const commerce = this.snapshot?.commerce;
+		if (!commerce || !this.player) return null;
+		return hireBlock(commerce, this.player, barracks);
+	}
+
+	hire(barracks: number, kind: TroopKind): void {
+		const block = this.hireBlock(barracks);
+		if (block) this.refuse(block);
+		else {
+			const b = ALL_TROOPS.indexOf(kind);
+			void this.sendAndClear({ kind: "hire", a: barracks, b });
+		}
 	}
 
 	train(kind: TroopKind): void {
@@ -2571,8 +2779,8 @@ export class Match {
 				this.setZone({ type: "rest" });
 				break;
 			case "rotatePreview":
-				if (this.siege?.aim) {
-					this.siege.next();
+				if (this.placing) {
+					this.placing.next();
 					break;
 				}
 				if (this.zoneNow.type === "squads") this.toggleSiege();
@@ -2658,6 +2866,8 @@ export class Match {
 	private toggleSiege(): void {
 		this.explanation = null;
 		if (this.overlay === "groups") this.overlay = null;
+		this.camp?.leave();
+		this.outwork?.leave();
 		this.siege?.toggle();
 	}
 
@@ -2701,7 +2911,7 @@ export class Match {
 		const wasExplained = this.explanation?.stays;
 		this.explanation = null;
 		if (wasExplained) return;
-		if (this.siege?.aim) this.siege.back();
+		if (this.placing) this.placing.back();
 		else if (this.openPreset) this.presetWare = null;
 		else if (this.overlay) this.overlay = null;
 		else if (this.several) this.several = false;
@@ -2758,8 +2968,8 @@ export class Match {
 		const cos = Math.cos(angle);
 		const sin = Math.sin(angle);
 		const step = { x: x * cos - y * sin, y: x * sin + y * cos };
-		if (this.siege?.aim) {
-			return this.siege.step(Math.round(step.x), Math.round(step.y));
+		if (this.placing) {
+			return this.placing.step(Math.round(step.x), Math.round(step.y));
 		}
 		if (this.line) {
 			this.line.step(Math.round(step.x), Math.round(step.y));
@@ -2823,8 +3033,8 @@ export class Match {
 			void this.setPart();
 			return;
 		}
-		if (this.siege?.aim) {
-			void this.siege.confirm();
+		if (this.placing) {
+			void this.placing.confirm();
 			return;
 		}
 		if (this.line) {

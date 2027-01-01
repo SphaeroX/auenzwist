@@ -9,15 +9,17 @@ import type { StandardMaterial } from "@babylonjs/core/Materials/standardMateria
 import type { RawTexture2DArray } from "@babylonjs/core/Materials/Textures/rawTexture2DArray";
 import type { Scene } from "@babylonjs/core/scene";
 import {
+	type Bastions,
 	type Houses,
 	HUMAN,
 	METERS_PER_TILE,
+	rulesOf,
 	type Strongholds,
 	type Tile,
-	type WallPart,
 	type WallPiece,
 	type Walls,
 } from "../sim/protocol";
+import { hoardingPlan, turretPlaces } from "./bastions";
 import { Batch, createMesh } from "./batch";
 import { type Eye, sphereInView } from "./camera-rig";
 import { hoistFlag } from "./flags";
@@ -29,16 +31,19 @@ import { createGroundSigns, pixelAt, plate, type Tone } from "./sign-tools";
 import type { SpriteName } from "./sprite-atlas";
 import type { SpriteLayers } from "./sprites";
 import { createSurfaceMaterial } from "./surface-material";
-import type { LinePreview, WallPreview } from "./view";
+import type { LinePreview, OutworkPreview, WallPreview } from "./view";
 import {
 	GRATE_FALL,
 	TOWER_FLAG,
+	TURRET_POLE,
+	TURRET_TOP,
 	WALL,
 	type WallModelName,
 	wallModel,
 } from "./wall-models";
 import {
 	builtStairs,
+	type NodePart,
 	type Run,
 	shapeWalls,
 	type WallNode,
@@ -90,7 +95,8 @@ const SIGN = 54;
 const SIGN_UP = 26;
 const CREST = { wide: 0.7, shape: 1.17, y: 4.21, z: 1.84, visibleTo: 170 };
 /** Metres over the ground up to which a piece is built. */
-const TOP: Record<WallPart, number> = {
+const TOP: Record<NodePart, number> = {
+	outwall: 2.9,
 	palisade: 3.4,
 	wall: 6.8,
 	palisadeGate: 3.9,
@@ -115,6 +121,7 @@ export interface WallInput {
 export interface WallView {
 	line: LinePreview | null;
 	part: WallPreview | null;
+	outwork: OutworkPreview | null;
 	/** Ids of pieces. */
 	selected: readonly number[];
 	hovered: number | null;
@@ -125,14 +132,19 @@ export interface WallView {
 	setWalls(walls: Walls, now: number): void;
 	/** Own gates with a portcullis: one that begins to rest has just fallen. */
 	setDrops(gates: Strongholds["gates"], now: number): void;
+	/** Hoardings, and which blocks are outworks. */
+	setBastions(bastions: Bastions): void;
 	/** Tick of the last snapshot: sites grow. */
 	watch(tick: number): void;
 	update(input: WallInput): void;
 }
 
 const keyOf = ({ x, y }: Tile): number => y * 4096 + x;
-const isStone = (part: WallPart): boolean =>
-	part !== "palisade" && part !== "palisadeGate";
+const partOf = ({ part, isOutwall }: WallPiece): NodePart =>
+	isOutwall ? "outwall" : part;
+/** With a walk, so that a breach leaves a stump beside it. */
+const isStone = (part: NodePart): boolean =>
+	part !== "palisade" && part !== "palisadeGate" && part !== "outwall";
 
 export function createWallView(
 	scene: Scene,
@@ -206,16 +218,22 @@ export function createWallView(
 	let sites: { piece: WallPiece; bits: Bit[] }[] = [];
 	let falls: Fall[] = [];
 	const bitsOf = new Map<number, Bit[]>();
-	const parts = new Map<number, { part: WallPart; owner: number }>();
+	const parts = new Map<number, { part: NodePart; owner: number }>();
+	let bastions: Bastions | null = null;
+	/** What the hoardings and outworks looked like when their models were placed. */
+	let bastionKey = "";
+	let hung: { id: number; owner: number; isTower: boolean; bits: Bit[] }[] = [];
+	let turrets: { bits: Bit[]; owner: number; line: number }[] = [];
 	const hits = new Map<number, number>();
 	const gains = new Map<number, number>();
 	/** When the portcullis of a gate fell, by id. */
 	const drops = new Map<number, number>();
 	let rests: Strongholds["gates"] | null = null;
 	let plans: Bit[] = [];
-	let planned: { line: LinePreview | null; part: WallPreview | null } = {
+	let planned: Pick<WallView, "line" | "part" | "outwork"> = {
 		line: null,
 		part: null,
+		outwork: null,
 	};
 
 	/** Leads a model along a run, sheared with the slope. Its outside is right of the way. */
@@ -275,7 +293,8 @@ export function createWallView(
 	/** Everything that shows a standing or planned piece. */
 	const build = (
 		shape: WallShape,
-		piece: Pick<WallPiece, "part" | "stage" | "state"> & {
+		piece: Pick<WallPiece, "stage" | "state"> & {
+			part: NodePart;
 			isPostern?: boolean;
 		},
 		look: Look,
@@ -310,18 +329,19 @@ export function createWallView(
 				const back = { from: run.to, to: run.from };
 				if (isBrittle) list.push(bent(`${wood}Scars`, back, look, tone));
 			}
-		} else if (part === "palisade") {
-			const model = isBrittle
-				? "palisadeBrittle"
+		} else if (part === "palisade" || part === "outwall") {
+			const post = part === "outwall" ? "outwallJoint" : "post";
+			const model: WallModelName = isBrittle
+				? `${part}Brittle`
 				: isDamaged
-					? "palisadeDamaged"
-					: "palisade";
+					? `${part}Damaged`
+					: part;
 			for (const each of runs) list.push(bent(model, each, look, tone));
 			for (const { x, y, out } of joints) {
-				list.push(upright("post", { x, y }, out, look, tone));
+				list.push(upright(post, { x, y }, out, look, tone));
 			}
 			if (runs.length > 2) {
-				list.push(upright("post", middleOf(node), { x: 0, y: 1 }, look, tone));
+				list.push(upright(post, middleOf(node), { x: 0, y: 1 }, look, tone));
 			}
 		} else if (kind === "run" && run) {
 			const hasSlit = (node.x * 2 + node.y) % 3 === 0;
@@ -384,7 +404,7 @@ export function createWallView(
 				list.push(upright(model, middle, way, look, tone));
 			}
 		}
-		if (part !== "palisade" && part !== "palisadeGate" && !isBrittle) {
+		if (isStone(part) && !isBrittle) {
 			for (const side of node.stairs) {
 				const inner = {
 					x: side === "east" ? 1 : side === "west" ? -1 : 0,
@@ -396,6 +416,8 @@ export function createWallView(
 					(run.from.x === run.to.x || run.from.y === run.to.y);
 				const aside = kind === "tower" ? 0.24 : kind === "corner" ? 0.03 : 0;
 				if (kind === "gate") continue;
+				// Men get up inside a block, not through its battlements.
+				if (shape.isBlock && kind === "corner") continue;
 				list.push(
 					bent(
 						"stairs",
@@ -411,19 +433,16 @@ export function createWallView(
 		return list;
 	};
 
-	const nodeOf = ({ x, y, part, owner, stairs }: WallPiece): WallNode => ({
-		x,
-		y,
-		part,
-		owner,
-		stairs,
-	});
+	const nodeOf = (piece: WallPiece): WallNode => {
+		const { x, y, owner, stairs } = piece;
+		return { x, y, part: partOf(piece), owner, stairs };
+	};
 
 	const ruin = (
 		{ node, runs, kind }: WallShape,
 		standing: ReadonlyMap<number, WallPiece>,
 	): Bit[] => {
-		const isWood = !isStone(node.part);
+		const isWood = node.part.startsWith("palisade");
 		const run = runs[0];
 		const middle =
 			kind === "run" && run
@@ -433,7 +452,7 @@ export function createWallView(
 		const list = [
 			upright(isWood ? "palisadeHeap" : "heap", middle, out, "done", 1),
 		];
-		if (isWood) return list;
+		if (!isStone(node.part)) return list;
 		const centre = middleOf(node);
 		for (const { from, to } of runs) {
 			for (const [end, other] of [
@@ -447,7 +466,11 @@ export function createWallView(
 						y: Math.floor(2 * end.y - centre.y),
 					}),
 				);
-				if (!beside?.isUp || !isStone(beside.part) || beside.part === "tower") {
+				if (
+					!beside?.isUp ||
+					!isStone(partOf(beside)) ||
+					beside.part === "tower"
+				) {
 					continue;
 				}
 				const [dx, dy] = [end.x - other.x, end.y - other.y];
@@ -502,11 +525,17 @@ export function createWallView(
 				continue;
 			}
 			if (!piece.isUp) {
-				sites.push({ piece, bits: build(shape, piece, "rising", 0) });
+				const look = { ...piece, part: partOf(piece) };
+				sites.push({ piece, bits: build(shape, look, "rising", 0) });
 				continue;
 			}
 			const isPostern = posterns.has(piece.id);
-			const own = build(shape, { ...piece, isPostern }, "done", 1);
+			const own = build(
+				shape,
+				{ ...piece, part: partOf(piece), isPostern },
+				"done",
+				1,
+			);
 			bitsOf.set(keyOf(piece), own);
 			bits.push(...own);
 			if (piece.becomes === "tower") {
@@ -522,16 +551,91 @@ export function createWallView(
 				});
 			} else if (piece.becomes) sites.push({ piece, bits: [] });
 		}
+		hang();
 		plan(true);
+	};
+
+	/** A turret at each corner of an outwork whose piece is not about to fall. */
+	const turretBits = (tiles: readonly Tile[], look: Look): Bit[] => {
+		const out = { x: 0, y: 1 };
+		return turretPlaces(tiles).map((at) => upright("turret", at, out, look, 1));
+	};
+
+	/** Places the models of hoardings and turrets. */
+	const hang = (): void => {
+		hung = [];
+		turrets = [];
+		if (!walls || !bastions) return;
+		const { pieces } = walls;
+		const { hoardings, outworks } = bastions;
+		for (const [i, piece] of pieces.entries()) {
+			const own = hoardings.get(piece.id);
+			const shape = shapes[i];
+			if (!own || !shape) continue;
+			const look = own.readyTicks > 0 ? "rising" : "done";
+			const isTower = piece.part === "tower";
+			const made = hoardingPlan(shape).map((one) =>
+				"run" in one
+					? bent(one.model, one.run, look, 1, one.length)
+					: upright(one.model, one.at, one.out, look, 1),
+			);
+			hung.push({ id: piece.id, owner: piece.owner, isTower, bits: made });
+		}
+		for (const { line, owner, buildTicks } of outworks) {
+			const block = pieces.filter((piece) => piece.line === line);
+			if (block.length === 0) continue;
+			const look = buildTicks === null ? "done" : "rising";
+			const all = turretBits(block, look);
+			const firm = all.filter((_, i) => block[i]?.stage !== "brittle");
+			const [lead] = turretPlaces(block);
+			const isLeadUp = firm[0] !== undefined && firm[0] === all[0];
+			if (lead && isLeadUp && look === "done") {
+				firm.unshift(upright("mast", lead, { x: 0, y: 1 }, look, 1));
+			}
+			turrets.push({ bits: firm, owner, line });
+		}
 	};
 
 	/** Works out the pale shape of what is planned. */
 	const plan = (isForced = false): void => {
-		const { line, part } = view;
-		if (!isForced && planned.line === line && planned.part === part) return;
-		planned = { line, part };
+		const { line, part, outwork } = view;
+		if (
+			!isForced &&
+			planned.line === line &&
+			planned.part === part &&
+			planned.outwork === outwork
+		) {
+			return;
+		}
+		planned = { line, part, outwork };
 		plans = [];
-		if (line && (line.kind === "wall" || line.kind === "palisade")) {
+		if (outwork) {
+			const { x, y } = outwork;
+			const nodes = [0, 1, 2, 3].map(
+				(i): WallNode => ({
+					x: x + (i % 2),
+					y: y + (i >> 1),
+					part: "wall",
+					owner: HUMAN,
+					stairs: [],
+				}),
+			);
+			const look = {
+				part: "wall",
+				stage: "intact",
+				state: "automatic",
+			} as const;
+			for (const shape of shapeWalls(nodes, homes)) {
+				plans.push(...build(shape, look, "ghost", 1));
+			}
+			plans.push(...turretBits(nodes, "ghost"));
+		}
+		if (
+			line &&
+			(line.kind === "wall" ||
+				line.kind === "palisade" ||
+				line.kind === "outwall")
+		) {
 			const own = (walls?.pieces ?? []).filter(({ owner }) => owner === HUMAN);
 			const taken = new Set(own.map(keyOf));
 			const fresh = line.tiles.filter(
@@ -770,9 +874,91 @@ export function createWallView(
 		return falling;
 	};
 
+	/** Flames and smoke on a hoarding; its wall stands on unharmed. */
+	const blaze = (
+		{ eye, seconds, sprites }: WallInput,
+		{ x, z }: Bit,
+		y: number,
+		seed: number,
+	): void => {
+		for (let i = 0; i < 4; i++) {
+			const own = (seed * 0.37 + i * 0.618) % 1;
+			const beat = seconds * (1.7 + own) + i * 1.9;
+			const high = 2.2 * (0.75 + 0.25 * Math.sin(beat * 4.3));
+			const [px, pz] = [x + (own - 0.5) * 2.6, z + ((own * 7.1) % 1) - 0.5];
+			sprites.air.add(
+				Math.floor(beat * 2) % 2 === 0 ? "flame" : "flame2",
+				px,
+				y + high * 0.4,
+				pz,
+				eye.right,
+				1.3,
+				[0, 1, 0],
+				high,
+				1,
+				1,
+				1,
+				0.9,
+			);
+			const age = (seconds * 0.22 + own) % 1;
+			sprites.air.add(
+				"smoke",
+				px + age * age * 3,
+				y + 1.5 + age * 6,
+				pz,
+				eye.right,
+				1.2 + 2.6 * age,
+				eye.up,
+				1.2 + 2.6 * age,
+				0.3,
+				0.29,
+				0.28,
+				0.5 * (1 - age),
+			);
+		}
+	};
+
+	const drawBastions = (input: WallInput, cloth: Tone): void => {
+		if (!bastions) return;
+		const { hoarding, hoardings, outwork, outworks } = bastions;
+		for (const { id, isTower, bits: own } of hung) {
+			const state = hoardings.get(id);
+			if (!state) continue;
+			const walk = isTower ? 8 : WALL.walk;
+			const share = Math.min(1, 1 - state.readyTicks / hoarding.buildTicks);
+			if (share <= 0) continue;
+			// It grows from its struts up to the ridge of its roof.
+			const height = walk - 1.7 + 4.6 * share;
+			const isUp = state.readyTicks === 0;
+			for (const bit of own) show(bit, input, cloth, 0, isUp ? 1 : height);
+			const [first] = own;
+			if (state.burnTicks > 0 && first) {
+				if (sphereInView(input.eye, first.x, first.y + walk, first.z, 7)) {
+					blaze(input, first, first.y + walk + 0.6, id);
+				}
+			}
+		}
+		for (const { bits: own, owner, line } of turrets) {
+			const state = outworks.find((one) => one.line === line);
+			if (!state) continue;
+			const { buildTicks } = state;
+			const share = 1 - (buildTicks ?? 0) / outwork.buildTicks;
+			const height =
+				buildTicks === null ? 1 : FOOTING + (TOP.wall + 1.2) * share;
+			for (const bit of own) show(bit, input, cloth, 0, height);
+			const [mast] = own;
+			if (mast?.model !== "mast") continue;
+			const { eye, sprites } = input;
+			const y = mast.y + TURRET_TOP + TURRET_POLE - 0.15;
+			if (!sphereInView(eye, mast.x, y, mast.z, 5)) continue;
+			hoistFlag(sprites, owner, mast.x, y, mast.z, eye.distance);
+		}
+	};
+
 	const view: WallView = {
 		line: null,
 		part: null,
+		outwork: null,
 		selected: [],
 		hovered: null,
 		opens: () => false,
@@ -805,7 +991,7 @@ export function createWallView(
 			}
 			walls = next;
 			for (const piece of next.pieces) {
-				parts.set(keyOf(piece), { part: piece.part, owner: piece.owner });
+				parts.set(keyOf(piece), { part: partOf(piece), owner: piece.owner });
 			}
 			settle();
 		},
@@ -815,6 +1001,21 @@ export function createWallView(
 				if (rests && rest > (rests.get(id)?.rest ?? 0)) drops.set(id, now);
 			}
 			rests = gates;
+		},
+		setBastions(next) {
+			bastions = next;
+			const key = [
+				...[...next.hoardings].map(([id, { readyTicks }]) =>
+					readyTicks > 0 ? -id : id,
+				),
+				"|",
+				...next.outworks.map(({ line, buildTicks }) =>
+					buildTicks === null ? line : -line,
+				),
+			].join();
+			if (key === bastionKey) return;
+			bastionKey = key;
+			hang();
 		},
 		watch(next) {
 			tick = next;
@@ -843,9 +1044,17 @@ export function createWallView(
 			}
 			if (walls) {
 				for (const { piece, bits: own } of sites) {
-					const part = piece.becomes ?? piece.part;
-					const { buildTicks } = walls.parts[part];
-					const share = 1 - (piece.readyTick - tick) / buildTicks;
+					const part = piece.becomes ?? partOf(piece);
+					const block = bastions?.outworks.find(
+						({ line }) => line === piece.line,
+					);
+					const { buildTicks } = piece.becomes
+						? walls.parts[piece.becomes]
+						: rulesOf(walls, piece);
+					const share =
+						block && bastions
+							? 1 - (block.buildTicks ?? 0) / bastions.outwork.buildTicks
+							: 1 - (piece.readyTick - tick) / buildTicks;
 					const height =
 						share <= 0 ? FOOTING : FOOTING + TOP[part] * Math.min(1, share);
 					for (const bit of own) show(bit, input, cloth, 0, height);
@@ -885,6 +1094,7 @@ export function createWallView(
 					if (shape.kind === "tower" && isWhole) flag(input, shape);
 				}
 			}
+			drawBastions(input, cloth);
 			falls = falls.filter(({ at }) => now - at < FALL_SIGN_MS);
 			for (const fall of falls) {
 				const age = now - fall.at;
@@ -917,7 +1127,7 @@ export function createWallView(
 				if (gain !== undefined) {
 					if (now - gain >= MEND_MS) gains.delete(piece.id);
 					else if (piece.owner === HUMAN) {
-						signAt(input, "signMend", middleOf(piece), TOP[piece.part]);
+						signAt(input, "signMend", middleOf(piece), TOP[partOf(piece)]);
 					}
 				}
 				if (piece.id === view.hovered && !view.selected.includes(piece.id)) {
@@ -929,7 +1139,8 @@ export function createWallView(
 			const isFree =
 				view.line?.isAllowed ||
 				view.line?.tiles.some(({ spot }) => spot === "new");
-			const pale = view.part ? view.part.isAllowed : isFree;
+			const single = view.part ?? view.outwork;
+			const pale = single ? single.isAllowed : isFree;
 			const breath = isStill ? 1 : 0.94 + 0.06 * Math.sin(seconds * 2.4);
 			const tint = (pale ? WOAD : MADDER).map(
 				(c) => c * breath,
@@ -938,6 +1149,11 @@ export function createWallView(
 			if (view.part) {
 				const sign = view.part.isAllowed ? "signFree" : "signBlocked";
 				signAt(input, sign, middleOf(view.part), TOP[view.part.part]);
+			}
+			if (view.outwork) {
+				const { x, y, isAllowed } = view.outwork;
+				const sign = isAllowed ? "signFree" : "signBlocked";
+				signAt(input, sign, { x: x + 1, y: y + 1 }, TOP.wall + 1.5);
 			}
 			for (const batch of batches.values()) batch.upload();
 		},

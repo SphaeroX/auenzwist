@@ -121,6 +121,9 @@ export interface ResearchAccess {
 	tradeRights(): Int32Array | undefined;
 	fieldCraft(): Int32Array | undefined;
 	strongholds(): Int32Array | undefined;
+	commerce(): Int32Array | undefined;
+	campaign(): Int32Array | undefined;
+	bastions(): Int32Array | undefined;
 	researchDefinitions(): Int32Array | undefined;
 }
 
@@ -184,6 +187,12 @@ interface SimExports {
 	sim_field_craft_len(): number;
 	sim_strongholds(): number;
 	sim_strongholds_len(): number;
+	sim_commerce(): number;
+	sim_commerce_len(): number;
+	sim_campaign(): number;
+	sim_campaign_len(): number;
+	sim_bastions(): number;
+	sim_bastions_len(): number;
 	sim_places(): number;
 	sim_places_len(): number;
 	sim_preview(seed: number, size: number, seats: number): number;
@@ -408,6 +417,21 @@ export async function loadEngine(
 			if (!hasResearch()) return undefined;
 			const pointer = sim.sim_strongholds();
 			return copy(pointer, sim.sim_strongholds_len());
+		},
+		commerce: () => {
+			if (!hasResearch()) return undefined;
+			const pointer = sim.sim_commerce();
+			return copy(pointer, sim.sim_commerce_len());
+		},
+		campaign: () => {
+			if (!hasResearch()) return undefined;
+			const pointer = sim.sim_campaign();
+			return copy(pointer, sim.sim_campaign_len());
+		},
+		bastions: () => {
+			if (!hasResearch()) return undefined;
+			const pointer = sim.sim_bastions();
+			return copy(pointer, sim.sim_bastions_len());
 		},
 		researchDefinitions: () => {
 			if (!hasResearch()) return undefined;

@@ -119,7 +119,8 @@ export function movedLimit(
 
 /**
  * What a new preset begins with: the price at rest and the stock of now as its limit, so that
- * nothing is traded before the player has chosen the limit himself.
+ * nothing is traded before the player has chosen the limit himself. One that turns round keeps
+ * the limit that the player has named.
  */
 export function newPreset(
 	prices: Prices,
@@ -132,8 +133,10 @@ export function newPreset(
 		namedPrices(prices, isSale).find(({ coins }) => coins === atRest)?.steps ??
 		0;
 	const lots = stock / LIMIT_STEP;
-	const limit = (isSale ? Math.ceil(lots) : Math.floor(lots)) * LIMIT_STEP;
-	return { isSale, steps, stock: old?.stock ?? limit };
+	const limitFor = (sells: boolean) =>
+		(sells ? Math.ceil(lots) : Math.floor(lots)) * LIMIT_STEP;
+	const isNamed = old !== null && old.stock !== limitFor(old.isSale);
+	return { isSale, steps, stock: isNamed ? old.stock : limitFor(isSale) };
 }
 
 export function presetOrder(ware: Ware, preset: Preset | null): Command {

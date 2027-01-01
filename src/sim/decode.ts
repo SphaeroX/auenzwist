@@ -8,18 +8,25 @@ import {
 	ALL_REASONS,
 	ALL_TROOPS,
 	ARROW,
+	BASTION_REASONS,
+	BASTIONS,
+	type Bastions,
 	BUILDING,
 	BUILDING_DEFINITION_STRIDE,
 	BUILDINGS,
 	type BuildingDefinition,
+	CAMPAIGN,
+	CASTLE_SIDES,
 	CAUSES,
+	type Campaign,
+	type CartRoute,
+	COMMERCE,
+	type Commerce,
 	DEFINITION_HEADER,
 	type Definitions,
 	DISHES,
 	EVENT,
-	EVENT_KINDS,
 	EVERY_BUILDING,
-	EVERY_REASON,
 	FEUD_ANSWERS,
 	FEUD_LETTER,
 	type FeudLetter,
@@ -54,7 +61,10 @@ import {
 	type MarketRights,
 	METERS_PER_TILE,
 	MOVEMENTS,
+	NAMED_EVENTS,
+	NAMED_REASONS,
 	ORDERS,
+	OUTWALL_ID,
 	PLACES_HEADER,
 	PLAYER,
 	type PlayerState,
@@ -74,6 +84,7 @@ import {
 	type ResearchRules,
 	type ResearchState,
 	RIGHT,
+	type Ring,
 	SHORTAGES,
 	SIEGE,
 	SIEGE_DEFINITIONS,
@@ -96,6 +107,7 @@ import {
 	type Strongholds,
 	TICKS_PER_SECOND,
 	type Tile,
+	TOLL_STOPS,
 	TOWN_NEED,
 	TOWN_PLAN,
 	TOWN_REASONS,
@@ -123,6 +135,8 @@ import {
 	WARES,
 	WAY_FIELD,
 	WAYS,
+	type Wagon,
+	type WallPartRules,
 	type WallPiece,
 	type Walls,
 	type War,
@@ -172,16 +186,16 @@ function namedOrNull<T>(list: readonly T[], id: number): T | null {
 }
 
 /** One value for each name, from `start` on. */
-function valuesAt<T extends string>(
+function valuesAt<T extends string, V = number>(
 	names: readonly T[],
-	read: Read,
+	read: (at: number) => V,
 	start: number,
-): Record<T, number> {
-	const values: Partial<Record<T, number>> = {};
+): Record<T, V> {
+	const values: Partial<Record<T, V>> = {};
 	names.forEach((name, i) => {
 		values[name] = read(start + i);
 	});
-	return values as Record<T, number>;
+	return values as Record<T, V>;
 }
 
 function goodsAt(read: Read, start: number): Goods {
@@ -525,7 +539,7 @@ function refill(read: Read): RefillState {
 
 function event(read: Read): GameEvent {
 	return {
-		kind: named(EVENT_KINDS, read(EVENT.kind)),
+		kind: named(NAMED_EVENTS, read(EVENT.kind)),
 		owner: read(EVENT.owner),
 		x: read(EVENT.x) / UNITS_PER_TILE,
 		y: read(EVENT.y) / UNITS_PER_TILE,
@@ -749,8 +763,12 @@ function tileAt(tile: number, size: number): Tile {
 
 /** Lines are refused for what every match knows or for what research adds, never as a siege. */
 function lineReason(id: number): Reason {
-	const reason = named(EVERY_REASON, id);
-	const list: readonly Reason[] = [...ALL_REASONS, ...RESEARCH_REASONS];
+	const reason = named(NAMED_REASONS, id);
+	const list: readonly Reason[] = [
+		...ALL_REASONS,
+		...RESEARCH_REASONS,
+		...BASTION_REASONS,
+	];
 	if (!list.includes(reason)) throw new Error(`line plan: ${reason}`);
 	return reason;
 }
@@ -776,11 +794,14 @@ export function decodeLinePlan(data: Int32Array): LinePlan {
 
 function decodeWallPiece(read: Read, size: number): WallPiece {
 	const stairs = read(WALL_PIECE.stairs);
+	const part = read(WALL_PIECE.part);
+	const isOutwall = part === OUTWALL_ID;
 	return {
 		...tileAt(read(WALL_PIECE.tile), size),
 		id: read(WALL_PIECE.id),
 		owner: read(WALL_PIECE.owner),
-		part: named(WALL_PARTS, read(WALL_PIECE.part)),
+		part: isOutwall ? "wall" : named(WALL_PARTS, part),
+		...(isOutwall && { isOutwall }),
 		stage: named(WALL_STAGES, read(WALL_PIECE.stage)),
 		hp: read(WALL_PIECE.hp),
 		line: read(WALL_PIECE.line),
@@ -793,7 +814,8 @@ function decodeWallPiece(read: Read, size: number): WallPiece {
 	};
 }
 
-export function decodeWalls(data: Int32Array): Walls {
+/** What an outwall is like comes with `Bastions`. */
+export function decodeWalls(data: Int32Array, outwall?: WallPartRules): Walls {
 	const head = reader(data, 0);
 	const size = head(WALLS.size);
 	if (head(WALLS.parts) !== WALL_PARTS.length) {
@@ -827,6 +849,7 @@ export function decodeWalls(data: Int32Array): Walls {
 	check(data, at, "walls");
 	return {
 		parts: parts as Walls["parts"],
+		...(outwall && { outwall }),
 		rules: {
 			reachMeters: (head(WALLS.reach) / UNITS_PER_TILE) * METERS_PER_TILE,
 			coverPercent: head(WALLS.cover),
@@ -1068,7 +1091,7 @@ export function decodeResearch(data: Int32Array): ResearchState {
 		hasDesk: read(RESEARCH.hasDesk) === 1,
 		foe: foe === -1 ? null : known(foe),
 		answers: byAdvance(
-			(id): Reason => named(EVERY_REASON, read(RESEARCH.answers + id)),
+			(id): Reason => named(NAMED_REASONS, read(RESEARCH.answers + id)),
 		),
 	};
 }
@@ -1144,12 +1167,12 @@ export function decodeStrongholds(data: Int32Array): Strongholds {
 			return entry;
 		});
 	const gates = each((read) => {
-		const answer = named(EVERY_REASON, read(2));
+		const answer = named(NAMED_REASONS, read(2));
 		const drop: GateDrop = { rest: read(1), answer, thrown: read(3) };
 		return [[read(0), drop] as const, gateStride];
 	});
 	const damaged = each((read) => [
-		[read(0), named(EVERY_REASON, read(1))] as const,
+		[read(0), named(NAMED_REASONS, read(1))] as const,
 		damageStride,
 	]);
 	const moats = each((read): [Stretch, number] => {
@@ -1179,6 +1202,83 @@ export function decodeStrongholds(data: Int32Array): Strongholds {
 		gates: new Map(gates),
 		damaged: new Map(damaged),
 		moats,
+	};
+}
+
+export function decodeCommerce(data: Int32Array): Commerce {
+	const head = reader(data, 0);
+	const { routeStride, restStride, menStride, wagonStride } = COMMERCE;
+	let at = COMMERCE.prices + WARES.length;
+	/** Reads a number, then so many entries. */
+	const each = <T>(stride: number, take: (read: Read) => T): T[] => {
+		const first = at + 1;
+		const count = head(at);
+		at = first + count * stride;
+		return Array.from({ length: count }, (_, i) =>
+			take(reader(data, first + i * stride)),
+		);
+	};
+	const routes = each(routeStride, (read) => {
+		const route: CartRoute = {
+			ware: namedOrNull(WARES, read(1)),
+			reserve: read(2),
+			ticksLeft: read(3),
+			hasWay: read(4) !== 0,
+		};
+		return [read(0), route] as const;
+	});
+	const pair = (read: Read) => [read(0), read(1)] as const;
+	const rests = each(restStride, pair);
+	const men = each(menStride, pair);
+	const wagons = each(
+		wagonStride,
+		(read): Wagon => ({
+			id: read(0),
+			owner: read(1) < 0 ? null : read(1),
+			isCart: read(2) !== 0,
+			ware: namedOrNull(WARES, read(3)),
+			amount: read(4),
+			x: read(5) / UNITS_PER_TILE,
+			y: read(6) / UNITS_PER_TILE,
+			heading: read(7),
+		}),
+	);
+	check(data, at, "commerce");
+	const price = (coins: number, food: number): Goods => ({
+		wood: 0,
+		stone: 0,
+		iron: 0,
+		food,
+		coins,
+	});
+	const landing = head(COMMERCE.landing);
+	return {
+		toll: {
+			landing: landing < 0 ? null : landing,
+			stop: namedOrNull(TOLL_STOPS, head(COMMERCE.stop) - 1),
+			coins: head(COMMERCE.toll),
+		},
+		hire: {
+			price: price(head(COMMERCE.hireCoins), 0),
+			restTicks: head(COMMERCE.hireRest),
+			rests: new Map(rests),
+			men: new Map(men),
+		},
+		carts: {
+			journeyTicks: head(COMMERCE.cartJourney),
+			pauseTicks: head(COMMERCE.cartPause),
+			routes: new Map(routes),
+		},
+		day: {
+			price: price(head(COMMERCE.dayCoins), head(COMMERCE.dayFood)),
+			ticks: head(COMMERCE.dayTicks),
+			ticksLeft: head(COMMERCE.dayLeft),
+			rest: head(COMMERCE.dayRest),
+			answer: named(NAMED_REASONS, head(COMMERCE.dayAnswer)),
+			foeTicksLeft: head(COMMERCE.foeDayLeft),
+		},
+		sale: valuesAt(WARES, head, COMMERCE.prices),
+		wagons,
 	};
 }
 
@@ -1269,5 +1369,111 @@ export function decodeTownPlan(data: Int32Array): TownPlan | undefined {
 			const start = TOWN_PLAN.needs + index * TOWN_NEED.stride;
 			return { ...needAt(start), rest: read(start + TOWN_NEED.rest) };
 		}),
+	};
+}
+
+function ring(read: Read): Ring {
+	const bits = read(0);
+	const held = read(1);
+	return {
+		sides: valuesAt(CASTLE_SIDES, (id) => ((bits >> id) & 1) !== 0, 0),
+		heldTicks: held < 0 ? null : held,
+		isClosed: read(2) === 1,
+	};
+}
+
+export function decodeCampaign(data: Int32Array): Campaign {
+	const head = reader(data, 0);
+	const sites = CAMPAIGN.definition + BUILDING_DEFINITION_STRIDE;
+	const count = data[sites] ?? 0;
+	check(data, sites + 1 + 2 * count, "campaign");
+	const site = reader(data, sites + 1);
+	const camp = head(CAMPAIGN.camp);
+	return {
+		closingTicks: head(CAMPAIGN.closing),
+		own: ring(reader(data, CAMPAIGN.own)),
+		foe: ring(reader(data, CAMPAIGN.foe)),
+		camp:
+			camp < 0
+				? null
+				: {
+						id: camp,
+						wounded: head(CAMPAIGN.wounded),
+						isShelter: head(CAMPAIGN.isShelter) === 1,
+					},
+		mostHands: head(CAMPAIGN.mostHands),
+		definition: {
+			kind: "camp",
+			...plainDefinition(reader(data, CAMPAIGN.definition)),
+			produces: null,
+		},
+		hands: new Map(
+			Array.from({ length: count }, (_, i) => [site(2 * i), site(2 * i + 1)]),
+		),
+	};
+}
+
+export function decodeBastions(data: Int32Array): Bastions {
+	const head = reader(data, 0);
+	const b = BASTIONS;
+	const price = (wood: number, stone: number) => ({
+		wood,
+		stone,
+		iron: 0,
+		food: 0,
+		coins: 0,
+	});
+	let at: number = b.lists;
+	/** Reads a number, then so many entries. */
+	const each = <T>(stride: number, take: (read: Read) => T): T[] => {
+		const count = head(at);
+		const first = at + 1;
+		at = first + count * stride;
+		if (at > data.length) throw new Error("bastions: list is too short");
+		return Array.from({ length: count }, (_, i) =>
+			take(reader(data, first + i * stride)),
+		);
+	};
+	if (data.length < b.lists + 3) throw new Error("bastions: too short");
+	const hoardings = each(
+		b.hoardingStride,
+		(read) => [read(0), { readyTicks: read(1), burnTicks: read(2) }] as const,
+	);
+	const outworks = each(b.outworkStride, (read) => ({
+		owner: read(0),
+		line: read(1),
+		buildTicks: read(2) < 0 ? null : read(2),
+		hasBuilders: read(3) === 1,
+	}));
+	const garrisons = each(b.garrisonStride, (read) => ({
+		owner: read(0),
+		squad: read(1),
+		kind: named(ALL_TROOPS, read(2)),
+		men: read(3),
+		hp: read(4),
+		manHp: read(5),
+		answer: named(NAMED_REASONS, read(6)),
+	}));
+	check(data, at, "bastions");
+	return {
+		outwall: {
+			cost: price(0, head(b.outwallStone)),
+			hp: head(b.outwallHp),
+			buildTicks: head(b.outwallTicks),
+			heightMeters: head(b.outwallHeight) / 100,
+			hasCrown: false,
+		},
+		hoarding: {
+			cost: price(head(b.hoardingWood), 0),
+			buildTicks: head(b.hoardingTicks),
+		},
+		outwork: {
+			cost: price(head(b.outworkWood), head(b.outworkStone)),
+			buildTicks: head(b.outworkTicks),
+		},
+		leastMen: head(b.leastMen),
+		hoardings: new Map(hoardings),
+		outworks,
+		garrisons,
 	};
 }

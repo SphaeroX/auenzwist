@@ -1,9 +1,13 @@
 /** What the interface derives from the walls of the match. */
+export { rulesOf } from "../sim/protocol";
+
 import {
+	type Bastions,
 	FIGURE,
 	GOODS,
 	type Goods,
 	HUMAN,
+	rulesOf,
 	type Snapshot,
 	type Tile,
 	UNITS_PER_TILE,
@@ -101,10 +105,10 @@ export function isSlanting(walls: Walls, piece: WallPiece): boolean {
  */
 export function canCarry(
 	walls: Walls,
-	{ x, y, owner, part, isUp, becomes }: WallPiece,
+	{ x, y, owner, part, isUp, becomes, isOutwall }: WallPiece,
 	wanted: SetPart,
 ): boolean {
-	if (!isUp || becomes || !isPlain(part)) return false;
+	if (!isUp || becomes || isOutwall || !isPlain(part)) return false;
 	if (wanted === "tower") return part === "wall";
 	if (wanted === "postern" && part !== "wall") return false;
 	const has = (dx: number, dy: number) =>
@@ -117,24 +121,51 @@ export function canCarry(
 	return west === east && north === south && west !== north;
 }
 
+/** Pieces of an outwork. */
+const OUTWORK_PIECES = 4;
+
 /** What comes back for pieces that go together, as the simulation counts it. */
-export function wallRefund(walls: Walls, pieces: readonly WallPiece[]): Goods {
+export function wallRefund(
+	walls: Walls,
+	pieces: readonly WallPiece[],
+	bastions?: Bastions,
+): Goods {
 	const none = (): Goods => ({ wood: 0, stone: 0, iron: 0, food: 0, coins: 0 });
 	const [standing, sites] = [none(), none()];
-	const add = (sum: Goods, part: WallPart) => {
-		for (const good of GOODS) sum[good] += walls.parts[part].cost[good];
+	const add = (sum: Goods, cost: Goods) => {
+		for (const good of GOODS) sum[good] += cost[good];
 	};
-	for (const { part, isUp, becomes } of pieces) {
-		add(isUp ? standing : sites, part);
-		if (becomes) add(sites, becomes);
+	const isOutwork = bastions?.outworks.some(
+		({ line }) => line === pieces[0]?.line,
+	);
+	for (const piece of pieces) {
+		const hung = bastions?.hoardings.get(piece.id);
+		if (bastions && hung) {
+			add(hung.readyTicks > 0 ? sites : standing, bastions.hoarding.cost);
+		}
+		if (isOutwork) continue;
+		add(piece.isUp ? standing : sites, rulesOf(walls, piece).cost);
+		if (piece.becomes) add(sites, walls.parts[piece.becomes].cost);
 	}
 	const back = refundOf(standing, true);
-	for (const good of GOODS) back[good] += sites[good];
+	add(back, sites);
+	if (bastions && isOutwork) {
+		const { cost } = bastions.outwork;
+		// A piece stays open while somebody stands in its place.
+		for (const stands of [true, false]) {
+			const count = pieces.filter(({ isUp }) => isUp === stands).length;
+			const share = { ...cost };
+			for (const good of GOODS) share[good] *= count / OUTWORK_PIECES;
+			const part = refundOf(share, stands);
+			for (const good of GOODS) part[good] = Math.floor(part[good]);
+			add(back, part);
+		}
+	}
 	return back;
 }
 
-export const isDamaged = (walls: Walls, { part, hp, isUp }: WallPiece) =>
-	isUp && hp < walls.parts[part].hp;
+export const isDamaged = (walls: Walls, piece: WallPiece) =>
+	piece.isUp && piece.hp < rulesOf(walls, piece).hp;
 
 /** Troop ids and squads of the men on a piece. */
 export function menOn(
@@ -182,8 +213,10 @@ export function crownGoals(
 	const crowns = new Map(
 		walls.pieces
 			.filter(
-				({ part, isUp, owner }) =>
-					isUp && owner === from.owner && walls.parts[part].hasCrown,
+				(piece) =>
+					piece.isUp &&
+					piece.owner === from.owner &&
+					rulesOf(walls, piece).hasCrown,
 			)
 			.map((piece) => [key(piece), piece] as const),
 	);

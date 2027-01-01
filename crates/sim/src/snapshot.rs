@@ -96,7 +96,7 @@ impl Sim {
 
     fn write_players(&self, out: &mut Vec<i32>) {
         for (at, player) in self.players.iter().enumerate() {
-            let soldiers = self.soldiers.iter().filter(|s| s.owner == at).count() as i32;
+            let soldiers = self.armed_men(at);
             out.extend(player.goods);
             out.extend([
                 player.residents,

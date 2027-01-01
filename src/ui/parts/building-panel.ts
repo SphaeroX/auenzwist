@@ -5,10 +5,14 @@ import {
 	HUMAN,
 	type StandingBuilding,
 } from "../../sim/protocol";
+import { isCutOff, ringAtHome } from "../campaign";
 import { formatSeconds, formatTicks } from "../format";
 import type { Match } from "../match";
 import { h, type VNode } from "../vdom";
 import { bar, percent } from "./bar";
+import { keepFacts, keepNote } from "./bastion-panel";
+import { campPanel } from "./camp-panel";
+import { marketDayButton, tollFact } from "./commerce-panel";
 import {
 	button,
 	closeButton,
@@ -29,9 +33,20 @@ export { warning } from "./common";
 
 export function buildingPanel(match: Match, building: StandingBuilding): VNode {
 	const { kind } = building;
+	if (kind === "camp") {
+		return campPanel(match, building, demolishButton(match));
+	}
 	const isFinished = building.progress >= 1;
 	const label = t(`building.${kind}.name`);
-	const more = isFinished ? workLine(match, building) : null;
+	const toll = isFinished && tollFact(match, building);
+	const ring = kind === "castle" && ringFact(match);
+	const garrison = kind === "castle" ? keepFacts(match) : [];
+	// Ring and garrison beside each other would be wider than the window.
+	const isKeepBelow = ring && garrison.length > 0;
+	const work = isFinished ? workLine(match, building) : null;
+	const more = isKeepBelow
+		? h("div", { class: "ui-work-line" }, ...garrison)
+		: work;
 	const line = [
 		nameField({
 			label: t("building.explain", { name: label }),
@@ -51,10 +66,13 @@ export function buildingPanel(match: Match, building: StandingBuilding): VNode {
 		}),
 		!isFinished && construction(match, building),
 		isFinished && !more && output(match, building),
+		ring,
+		...(isKeepBelow ? [] : garrison),
 		...(isFinished ? folkFacts(match, building) : []),
 		...(isFinished && kind === "barracks" ? orders(match, building) : []),
 		isFinished && building.maxWorkers > 0 && crew(match, building),
 		isFinished && stapleFact(match, building),
+		toll,
 		h(
 			"div",
 			{ class: "azs-row azs-end" },
@@ -67,6 +85,7 @@ export function buildingPanel(match: Match, building: StandingBuilding): VNode {
 							key: match.keys.sign("togglePriority"),
 							onClick: () => match.act("togglePriority"),
 						}),
+			kind === "market" && isFinished && marketDayButton(match),
 			demolishButton(match, kind === "castle"),
 			closeButton(t("deselect"), () => match.act("cancel")),
 		),
@@ -75,14 +94,23 @@ export function buildingPanel(match: Match, building: StandingBuilding): VNode {
 		"div",
 		{ class: "azs-game-stack" },
 		kind === "barracks" && isFinished && training(match, building),
+		kind === "castle" && keepNote(match),
 		h(
 			"section",
 			{
-				class: more ? "azs-game-tafel ui-work" : "azs-game-tafel",
+				class: `azs-game-tafel${more ? " ui-work" : ""}${toll ? " azs-research-full" : ""}${ring || garrison.length > 0 ? " azs-research-ring" : ""}`,
 				"aria-label": label,
 			},
 			...(more ? [h("div", { class: "ui-work-line" }, ...line), more] : line),
 		),
+	);
+}
+
+/** Who stands before the castle. */
+function ringFact(match: Match): VNode | null {
+	const ring = ringAtHome(match.snapshot);
+	return (
+		ring && fact(icon("game-einschliessung", 40), [ring.text], ring.note, true)
 	);
 }
 
@@ -272,6 +300,9 @@ function stallText(
 		const makes = match.snapshot?.trade?.sites.get(id)?.makes ?? produces;
 		const good = t(`good.${makes ?? "tools"}`);
 		return t("building.stall.enough", { good });
+	}
+	if (stall === "storageFull" && isCutOff(match.snapshot)) {
+		return t("building.stall.encircled");
 	}
 	return t(`building.stall.${stall}`);
 }

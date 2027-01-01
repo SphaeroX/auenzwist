@@ -3,6 +3,7 @@
 //! A line is planned and built by the same function, so the preview never promises anything
 //! else than what the order does.
 
+use crate::bastions::OUTWALL_LINE;
 use crate::data::{
     DEMOLISH_REFUND_PERCENT, Goods, LONGEST_LINE, LineKind, MAX_SLOPE_PER_TILE, Reason, Spot,
 };
@@ -11,6 +12,7 @@ use crate::path::passable;
 use crate::sim::Sim;
 use crate::store::stored;
 use crate::strongholds::MOAT_LINE;
+use crate::walls::WallPart;
 
 type Tile = (i32, i32);
 
@@ -123,6 +125,9 @@ impl Sim {
         let owner = usize::try_from(player).ok().filter(|player| *player < 2);
         if let (Some(player), MOAT_LINE) = (owner, line) {
             return self.plan_moat(player, from, to);
+        }
+        if let (Some(player), OUTWALL_LINE) = (owner, line) {
+            return self.plan_outwall(player, from, to);
         }
         let (Some(player), Some(line)) = (owner, LineKind::from_id(line)) else {
             return LinePlan::refused(Reason::UnknownTarget, self.map.size);
@@ -291,8 +296,13 @@ impl Sim {
         let new = plan.tiles.into_iter().filter(|(_, s)| *s == Spot::New);
         let tiles: Vec<u32> = new.map(|(tile, _)| tile).collect();
         self.clear_rubble(&tiles.iter().map(|&tile| tile as usize).collect::<Vec<_>>());
-        if line != LineKind::Way {
-            let pieces = self.lay_walls(player, line, &tiles);
+        let part = match line {
+            LineKind::Way => None,
+            LineKind::Palisade => Some(WallPart::Palisade),
+            LineKind::Wall => Some(WallPart::Wall),
+        };
+        if let Some(part) = part {
+            let pieces = self.lay_walls(player, part, &tiles);
             self.settle(player, &bill, &pieces, &share);
             return Ok(());
         }

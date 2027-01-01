@@ -790,7 +790,7 @@ impl Sim {
     /// Where a new squad gathers and where its men stand: all of them on ground that hangs
     /// together. A yard without room for everybody is passed over for the next open ground,
     /// else the rest would be lost, or cut off from the others.
-    fn muster(&self, near: Point, count: usize) -> (Point, Vec<Point>) {
+    pub(crate) fn muster(&self, near: Point, count: usize) -> (Point, Vec<Point>) {
         let crowd = Crowd::new(self.map.size, &self.soldiers);
         let mut seen = vec![false; self.walk().len()];
         let mut best = (near, Vec::new());

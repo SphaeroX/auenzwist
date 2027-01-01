@@ -13,6 +13,7 @@ import type {
 	Tile,
 	Walls,
 } from "../sim/protocol";
+import { litKeeps } from "./bastions";
 import { baseHeight, facing } from "./building-look";
 import { bystanders, hasResidents, undisturbed, visitors } from "./bystanders";
 import { CameraRig, FIELD_OF_VIEW } from "./camera-rig";
@@ -47,6 +48,7 @@ import {
 	createSurfaceTexture,
 } from "./surface-material";
 import { layerSteps } from "./surface-textures";
+import { createTraders, festivePlaces, wagonPlaces } from "./traders";
 import type { CreateWorldView, WorldView } from "./view";
 import { createWallView } from "./wall-view";
 import { drawHidden, WARM_BUILDINGS } from "./warm-up";
@@ -311,6 +313,12 @@ export const createWorldView: CreateWorldView = async ({
 	const footOf = ({ kind, x, y }: StandingBuilding) =>
 		baseHeight(ground, kind, x, y, sizeOf(kind));
 
+	const traders = createTraders(scene, ground, matt, lighting.shadows, houses, {
+		size: sizeOf("market"),
+		angleOf: frontOf,
+		footOf,
+	});
+
 	const draw = (now: number): void => {
 		const seconds = now / 1000;
 		const { eye } = rig;
@@ -332,6 +340,13 @@ export const createWorldView: CreateWorldView = async ({
 				...pile,
 				height: footOf(pile.landing),
 			})),
+		);
+		traders.update(
+			eye,
+			seconds,
+			wagonPlaces(snapshot, previous, share, sizeOf),
+			festivePlaces(snapshot),
+			lessMotion.matches,
 		);
 		const viewHeight = canvas.clientHeight || 1;
 		wayField.update(eye, rig.pose(), snapshot?.wayField, sprites.ground);
@@ -411,6 +426,10 @@ export const createWorldView: CreateWorldView = async ({
 			lines.watch(next.tick, moats);
 			wallView.watch(next.tick);
 			if (gates) wallView.setDrops(gates, at);
+			if (next.bastions) {
+				wallView.setBastions(next.bastions);
+				structures.setLitKeeps(litKeeps(next.bastions.garrisons));
+			}
 			siegeView.watch(next, at);
 		},
 		render(now) {
@@ -454,6 +473,9 @@ export const createWorldView: CreateWorldView = async ({
 		},
 		setWallPart(part) {
 			wallView.part = part;
+		},
+		setOutwork(outwork) {
+			wallView.outwork = outwork;
 		},
 		setHover(target) {
 			marks.hovered = target?.type === "building" ? target.id : null;

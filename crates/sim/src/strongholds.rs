@@ -191,11 +191,7 @@ impl Sim {
         }) {
             return Err(Reason::EnemyNear);
         }
-        let good = if piece.part.data().has_crown {
-            STONE
-        } else {
-            WOOD
-        };
+        let good = if piece.part.is_stone() { STONE } else { WOOD };
         if self.players[piece.owner].goods[good] <= MASONS_RESERVE {
             return Err(Reason::NotEnoughGoods);
         }
@@ -382,7 +378,8 @@ impl Sim {
         let walls = |tiles: [Option<usize>; 2]| {
             let mut count = 0;
             for tile in tiles.into_iter().flatten() {
-                count += i32::from(self.walls.on(tile).is_some());
+                let wall = self.walls.on(tile);
+                count += i32::from(wall.is_some_and(|piece| piece.part != WallPart::Outwall));
             }
             count
         };

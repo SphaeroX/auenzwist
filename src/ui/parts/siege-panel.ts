@@ -19,7 +19,7 @@ import type { Match } from "../match";
 import { costText, goodsInWords } from "../rules";
 import { type AimKind, isThrow, type SiegeAim, type SiegeWork } from "../siege";
 import { h, type VNode } from "../vdom";
-import { isGate } from "../walls";
+import { isGate, rulesOf } from "../walls";
 import { bar } from "./bar";
 import {
 	button,
@@ -391,7 +391,10 @@ function workOf(match: Match, siege: SiegeWork, gear: GearState): Work {
 				isBad: true,
 			};
 		}
-		if (crew === 0) {
+		const { campaign, research } = match.snapshot ?? {};
+		const isHelped = research?.known.has("masterArmourer");
+		const hands = (isHelped && campaign?.hands.get(gear.id)) || crew;
+		if (hands === 0) {
 			return {
 				text: t("siege.site.waits"),
 				note: t("siege.site.waits.note"),
@@ -399,8 +402,11 @@ function workOf(match: Match, siege: SiegeWork, gear: GearState): Work {
 			};
 		}
 		return {
-			text: t("siege.site", { time: time(gear.workLeft / crew) }),
-			note: t("siege.site.men", { men: crew }),
+			text: t("siege.site", { time: time(gear.workLeft / hands) }),
+			note:
+				isHelped && campaign
+					? t("siege.site.helpers", { men: hands, most: campaign.mostHands })
+					: t("siege.site.men", { men: hands }),
 			share,
 		};
 	}
@@ -456,7 +462,7 @@ function workOf(match: Match, siege: SiegeWork, gear: GearState): Work {
 				Math.max(1, Math.min(crew, rules.crewMost)) /
 				TICKS_PER_SECOND,
 		);
-		const most = match.walls?.parts[wall.part].hp ?? wall.hp;
+		const most = match.walls ? rulesOf(match.walls, wall).hp : wall.hp;
 		return {
 			text: t(isGate(wall.part) ? "siege.ram.gate" : "siege.ram.wall"),
 			note:

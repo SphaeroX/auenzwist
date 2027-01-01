@@ -21,11 +21,11 @@ import {
 	COMMANDS,
 	DIFFICULTIES,
 	EVERY_BUILDING,
-	EVERY_LINE,
-	EVERY_REASON,
 	type FromWorker,
 	HUMAN,
+	LAID_LINES,
 	type Land,
+	NAMED_REASONS,
 	type Reason,
 	SAVE_PROBLEMS,
 	SNAPSHOT_HEADER,
@@ -132,7 +132,7 @@ export class SimHost {
 			case "command": {
 				const { kind, a = 0, b = 0, c = 0, d = 0 } = message.command;
 				const id = this.engine.command(HUMAN, COMMANDS[kind], a, b, c, d);
-				const isDone = EVERY_REASON[id] === "ok";
+				const isDone = NAMED_REASONS[id] === "ok";
 				// Whoever reacts to the answer shall already see the new numbers.
 				if (isDone) this.sendSnapshot();
 				this.answer(message.request, id);
@@ -163,7 +163,7 @@ export class SimHost {
 				const { request, line, from, to } = message;
 				const data = this.state?.planLine?.(
 					HUMAN,
-					EVERY_LINE.indexOf(line),
+					LAID_LINES.indexOf(line),
 					tileOperand(from),
 					tileOperand(to),
 				);
@@ -238,7 +238,7 @@ export class SimHost {
 	}
 
 	private answer(request: number, id: number): void {
-		const reason: Reason | undefined = EVERY_REASON[id];
+		const reason: Reason | undefined = NAMED_REASONS[id];
 		if (!reason) throw new Error(`unknown reason ${id}`);
 		this.send({ type: "answer", request, reason });
 	}
@@ -280,6 +280,9 @@ export class SimHost {
 		const tradeRights = this.state?.tradeRights?.();
 		const fieldCraft = this.state?.fieldCraft?.();
 		const strongholds = this.state?.strongholds?.();
+		const commerce = this.state?.commerce?.();
+		const campaign = this.state?.campaign?.();
+		const bastions = this.state?.bastions?.();
 		const { watched } = this;
 		const wayField =
 			watched === null ? undefined : this.state?.wayField?.(watched);
@@ -303,6 +306,9 @@ export class SimHost {
 			...(tradeRights && { tradeRights }),
 			...(fieldCraft && { fieldCraft }),
 			...(strongholds && { strongholds }),
+			...(commerce && { commerce }),
+			...(campaign && { campaign }),
+			...(bastions && { bastions }),
 			...(wayField && { wayField }),
 			...(boughtIron && { boughtIron }),
 			...(townPlan && { townPlan }),

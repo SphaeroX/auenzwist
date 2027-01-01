@@ -44,9 +44,9 @@ Spieler prägen jede Partie durch wenige, spürbare Entscheidungen.
 - [x] 5. Handel I: Marktordnung, Wechselstube, Stapelplatz.
 - [x] 6. Krieg I: Marschordnung, Lanzenangriff und Spießwall.
 - [x] 7. Festung I: Bauhütte, Fallgatter, Wassergraben. Das Fallgatter ist gebaut, im Spiel aber noch nicht zu erforschen: Freigabe offen, siehe Notizen.
-- [ ] 8. Handel II: Soldverträge, Zollrecht, Geleitrecht, Markttag.
-- [ ] 9. Krieg II: Einschließung, Rüstmeister, Feldlager.
-- [ ] 10. Festung II: Hurden, Zwinger, Vorwerk, Bergfried.
+- [ ] 8. Handel II: Soldverträge, Zollrecht, Geleitrecht, Markttag. Gebaut, aber nicht abgeschlossen: Ein bestehender Browser-Test braucht Freigabe, siehe Notizen.
+- [x] 9. Krieg II: Einschließung, Rüstmeister, Feldlager. Fertig im Arbeitsordner, aber nicht committet, solange die Freigabe aus Schritt 8 fehlt.
+- [x] 10. Festung II: Hurden, Zwinger, Vorwerk, Bergfried. Fertig im Arbeitsordner, aber nicht committet, solange die Freigabe aus Schritt 8 fehlt. Im Spiel erst zu erforschen, wenn das Fallgatter freigegeben ist.
 - [ ] 11. Computer wählt und nutzt die Wege seines Hauses und kommt mit allen fremden Stufen zurecht.
 - [ ] 12. Balance nach Messplan (Abschnitt 11), Werte festlegen, Screenshots vergleichen, ganze Suite, Doku, Task_19 anpassen.
 
@@ -195,3 +195,40 @@ Vor der Archivierung vom Agenten auszufüllen. Schreibe so, dass ein Agent, der 
   - **Computer (Schritt 11):** nutzt keine der drei Stufen. Sein Fallgatter hätte in der Welt noch keine Fallbewegung, `sim_strongholds` nennt nur eigene Tore.
   - **Wackliger Test:** `saves-page-end.test.ts` wartet feste 40 ms und fällt in der vollen Suite unter Last gelegentlich um, auch auf dem Stand vor diesem Schritt (`17a2f32`). Mit `npx vitest run --maxWorkers=4` lief alles grün.
   - **Vom Agenten entschieden (Auftrag vom 2026-12-25):** Einzelheiten stehen im Bauplan, Abschnitt 5.2, unter F1, F2 und F3a.
+
+- **Aus Schritt 8, Handel II (2027-01-01):**
+  - **Freigabe nötig, sonst bleibt `tests/e2e/research-trade.spec.ts` rot:** Zeile 164 bis 185 ("a landing takes two wares") erwartet, dass in der Partie aus `research_trade.rs` Stein nicht geladen ist. Diese Partie erforscht das Zollrecht; seit es wirkt, erreicht sie ihren Speicherpunkt 25 s früher und hat Stein geladen. Vorschlag: im Test die geladene zweite Ware zuerst abwählen. An der Simulation zu drehen, bis der Zufall wieder passt, wäre keine Lösung.
+  - **Freigabe nötig für das Zollrecht im Spiel:** Zeile 255 derselben Datei erwartet dort "Kommt noch". Darum fehlt `tollRight` in `BUILT_ADVANCES`. Mit Freigabe genügt dieser eine Eintrag; die Bedienung ist geprüft (`research-commerce.spec.ts`).
+  - **Einstieg:** `commerce.rs`, `ui/commerce.ts`, `world/traders.ts`, `docs/architecture.md`. Der nächste freie Teilblock im Spielstand beginnt mit -6.
+  - **Einschließung (Schritt 9):** Karren und Flöße mit Geleitrecht müssen trotz K5b fahren, auch das Orakel dazu fehlt noch.
+  - **Söldner (Schritt 9, 10):** Wer Soldaten zählt (Besatzung, Rüstmeister), entscheidet zwischen "aus dem Volk" und "alle". Auffüllen ist für ihre Trupps gesperrt.
+  - **Markttag (Task_19):** Händler und Gäste fehlen noch, die Vorschau nennt nur, was gilt.
+  - **Computer (Schritt 11):** nutzt keine der vier Stufen.
+  - **Der Grund `NotReady`** heißt jetzt "Das ist noch nicht wieder bereit.", weil ihn auch Waffenhaus und Markttag geben.
+  - **Vom Agenten entschieden (Auftrag vom 2026-12-25):** Einzelheiten stehen im Bauplan, Abschnitt 5.1, und in `SCREENS.md` 23.2.
+
+- **Aus Schritt 9, Krieg II (2027-01-01):**
+  - **Nicht committet:** Schritt 8 und 9 liegen zusammen im Arbeitsordner. Der rote Test aus Schritt 8 (`research-trade.spec.ts`, Zeile 185) braucht weiter Freigabe.
+  - **Einstieg:** `blockade.rs`, `camp.rs`, `ui/camp.ts`, `ui/campaign.ts`, `docs/architecture.md`. Der nächste freie Teilblock im Spielstand beginnt mit -7.
+  - **Vorwerk (Schritt 10):** kann Vorschau und Auftragsreihe des Lagers mitnutzen (`CampWork`, `.azs-research-orders`, `Match.placing`).
+  - **Zuflucht:** Rückzug, Flucht, Heilung und Moral fragen `camp.rs`. Wer dort die Burg direkt abfragt, übergeht das Lager.
+  - **Söldner** zählen beim Rüstmeister als Hände mit.
+  - **Einschließung gemessen:** -84 bis -88 % Holz und Nahrung mit offenen Außenlagern, siehe Bauplan K5b.
+  - **Computer (Schritt 11):** nutzt keine der drei Stufen und wehrt sich noch nicht gezielt gegen einen Ring.
+  - **Vom Agenten entschieden (Auftrag vom 2026-12-25):** Einzelheiten stehen im Bauplan, Abschnitt 5.3 und 6.3, und in `SCREENS.md` 23.2.
+
+- **Aus Schritt 10, Festung II (2027-01-01):**
+  - **Drei Freigaben offen, sonst stehen zwei Stufen weiter auf "Kommt noch":** `research-trade.spec.ts` Zeile 185 (rot: erwartet 2, erhalten 0) und Zeile 255 (Zollrecht), `research.spec.ts` Zeile 108 (Fallgatter). Danach `"portcullis"` und `"tollRight"` in `BUILT_ADVANCES` eintragen. Schritt 8, 9 und 10 liegen zusammen uncommittet im Arbeitsordner.
+  - **Folge im Spiel:** Zwinger, Hurden, Bergfried und Vorwerk setzen das Fallgatter voraus. Bis zur Freigabe sind sie nur in geladenen Partien zu sehen.
+  - **Einstieg:** `bastions.rs`, `ui/bastions.ts`, `ui/squad-work.ts`, `world/bastions.ts`, `docs/architecture.md`. Der nächste freie Teilblock im Spielstand beginnt mit -8.
+  - **Szenen für Browser-Tests** brauchen einen Computergegner (`difficulty`), sonst speichert die Seite nicht, ohne etwas zu melden.
+  - **Computer (Schritt 11):** nutzt keine der vier Stufen und soll es laut Bauplan auch nicht. Als Gegner geprüft bei Zwinger, Bergfried und Vorwerk (Tests `research_outwall`, `research_keep`, `research_outwork`), bei Hurden nicht eigens.
+  - **Balance (Schritt 12):** Wirkung der vier Stufen auf Siegquoten nicht gemessen, Bildzeit auf der Intel UHD auch nicht.
+  - **Vom Agenten entschieden (Auftrag vom 2026-12-25):** Einzelheiten stehen im Bauplan, Abschnitt 5.2, unter F3b, F4, F5a und F5b, und in `SCREENS.md` 23.2.
+
+- **Aus der Gegenprüfung der Schritte 5 bis 10 (2027-01-01):**
+  - **Behoben, je mit Test:** Laden und jede Änderung an Mauern konnten fertigen Graben neben einem Tor löschen (`research_driveways.rs`); ein abgewählter Karren machte Spielstände bis zu 0,9 s lang ungültig (`research_carts.rs`); ein Vorwerk mit einem blockierten Stück gab beim Abriss alles zurück (`research_outwork.rs`); die Tafel der umstellten Marktburg mit Besatzung ragte unter "Karte" und "Burg" (`research-bastions.spec.ts`).
+  - **Ebenfalls behoben:** Ein neuer Vermerk, der gleich von Verkaufen auf Kaufen wechselt, rundet die Grenze neu (`ui-preset-turn.test.ts`). Eine selbst gewählte Grenze bleibt, das verlangt ein bestehender Test. Der Text zum Markttag verspricht keine Händler und Gäste mehr, Task_19 ergänzt sie.
+  - **Weiter offen:** die drei Freigaben aus Schritt 10. Ohne sie bleibt `research-trade.spec.ts` rot, darum kein Commit.
+  - **Wackelt:** `saves.spec.ts` ("goes on after the page was loaded anew") fällt manchmal um eine Münze um. Er liest die Waren sofort nach dem Anhalten, die Anzeige zieht binnen 100 ms nach. Der Spielstand stimmt. Auf `d93ceb6` 12 von 12 grün, mit Schritt 8 bis 10 rund jeder sechste Lauf rot; ob es vorher auch vorkam, ist offen.
+  - **Offen, klein:** Wird ein Vorwerk oder eine Hurde mit Münzen statt Stein oder Holz bezahlt und im Bau abgerissen, nennt die Rückfrage Waren, zurück kommen richtig die Münzen. Der Anteil hängt an der Id des Baus, die `sim_bastions` nicht liefert.

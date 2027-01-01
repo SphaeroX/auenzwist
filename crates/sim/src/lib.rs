@@ -3,10 +3,14 @@
 #![deny(unsafe_code)]
 
 pub mod assault;
+pub mod bastions;
+pub mod blockade;
 mod buildings;
+pub mod camp;
 pub mod checksum;
 mod claims;
 mod combat;
+pub mod commerce;
 mod construction;
 pub mod data;
 mod economy;

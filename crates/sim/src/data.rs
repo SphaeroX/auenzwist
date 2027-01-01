@@ -92,6 +92,8 @@ ids!(Kind {
 } later {
     /// Only in matches with research, see `research.rs`.
     Scriptorium,
+    /// Built by a squad, see `camp.rs`.
+    Camp,
 });
 
 /// Kinds in `definition_words`. Later ones are in `folk_definition_words`.
@@ -283,6 +285,15 @@ ids!(Reason {
     NeedsOwnWall,
     /// Ladders and rams do not get across water.
     MoatStopsGear,
+    /// Mercenaries cannot be filled up.
+    HiredMen,
+    TooNearFoe,
+    /// Each house has a single one.
+    OnlyOne,
+    /// The market sells nothing to a castle that is cut off, see `blockade.rs`.
+    Encircled,
+    /// From here on the later steps of fortification, see `bastions.rs`.
+    TooNearMarket,
 });
 
 ids!(
@@ -379,6 +390,12 @@ ids!(EventKind {
     ResearchDone,
     /// Nobody has written for half a minute.
     ResearchHalted,
+    MarketDayOver,
+    /// `owner` is the one whose castle it is.
+    EncirclementBegins,
+    EncirclementEnds,
+    /// The castle has no hit points left, but its garrison holds out.
+    KeepHolds,
 });
 
 ids!(GearKind {
@@ -398,6 +415,9 @@ ids!(
         PalisadeGate,
         Gate,
         Tower,
+    } later {
+        /// Low, without a crown, and only the own people climb over it, see `bastions.rs`.
+        Outwall,
     }
 );
 

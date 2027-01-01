@@ -7,7 +7,7 @@ import type { ShadowGenerator } from "@babylonjs/core/Lights/Shadows/shadowGener
 import type { StandardMaterial } from "@babylonjs/core/Materials/standardMaterial";
 import type { Scene } from "@babylonjs/core/scene";
 import {
-	type LaidLine,
+	type AnyLine,
 	METERS_PER_TILE,
 	type Stretch,
 	type Tile,
@@ -34,11 +34,12 @@ const SIGN = 54;
 /** From the ground to the middle of the sign. */
 const SIGN_UP = 39;
 /** What is planned stands so high, in metres: the sign floats above it. */
-const HEIGHTS: Record<LaidLine, number> = {
+const HEIGHTS: Record<AnyLine, number> = {
 	way: 0,
 	palisade: 3,
 	wall: 6.4,
 	moat: 0,
+	outwall: 2.7,
 };
 const WHITE: Tone = [1, 1, 1];
 const WOAD: Tone = [0.153, 0.286, 0.427];

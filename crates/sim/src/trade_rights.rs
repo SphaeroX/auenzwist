@@ -327,6 +327,9 @@ impl Sim {
         if let Some(moat) = self.moats().iter().find(|moat| moat.id == id) {
             return (!moat.is_finished(self.tick)).then(|| moat.cost());
         }
+        if let Some(cost) = self.unfinished_bastion(id) {
+            return Some(cost);
+        }
         let &Piece {
             part,
             is_up,
@@ -483,7 +486,7 @@ impl Sim {
             }
             is_loading |= *pile < each && spare > load;
         }
-        if self.tick >= landing.next_raft && !is_loading {
+        if self.tick >= landing.next_raft && !is_loading && self.may_cast_off(owner) {
             for (ware, pile) in wares.into_iter().zip(&mut staple.piles) {
                 let Some((ware, _)) = ware else {
                     continue;
@@ -578,7 +581,8 @@ impl Sim {
                 moats
                     .find(|moat| moat.id == share.id)
                     .map(|moat| moat.owner)
-            });
+            })
+            .or_else(|| self.owner_of_bastion(share.id));
         let is_allowed = owner.is_some_and(|owner| self.has(owner, Advance::Exchange));
         let Some(cost) = self.unfinished_cost(share.id).filter(|_| is_allowed) else {
             return false;

@@ -69,7 +69,8 @@ impl Sim {
     fn begun_ring(&self, player: usize) -> Option<i32> {
         let (left, top) = self.map.castles[player];
         let (right, bottom) = (left + CASTLE_SIZE - 1, top + CASTLE_SIZE - 1);
-        let piece = self.walls.pieces.iter().find(|p| p.owner == player)?;
+        let mut pieces = self.walls.pieces.iter();
+        let piece = pieces.find(|p| p.owner == player && !self.is_outwork(p.line))?;
         let (x, y) = self.walks[0].place_of(piece.tile as usize);
         Some((left - x).max(x - right).max(top - y).max(y - bottom))
     }
