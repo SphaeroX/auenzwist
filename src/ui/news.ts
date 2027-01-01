@@ -23,6 +23,8 @@ export interface Message {
 	place: { x: number; y: number } | null;
 	/** Milliseconds of the page clock. */
 	until: number;
+	/** How long it is shown, where that is not the time of its tone. */
+	shownMs?: number;
 	/** Told only once in a match: waits when something else is shown. */
 	once?: boolean;
 	/** Words of a house. `title` tells what it does. Gives way to everything else. */
@@ -254,6 +256,8 @@ function describeAttack(
 	};
 }
 
+const lengthOf = ({ shownMs, tone }: Message) => shownMs ?? SHOWN_MS[tone];
+
 /** Shows at most one message, the most urgent and newest. */
 export class News {
 	private message: Message | null = null;
@@ -321,10 +325,18 @@ export class News {
 		);
 	}
 
-	/** Advice that waits until nothing else is shown. */
+	/** Advice that waits until nothing else is shown, and comes back when pushed away unread. */
 	advise(text: string, now: number): void {
-		const until = now + SHOWN_MS.warning;
-		const message: Message = { tone: "info", text, place: null, until };
+		const shownMs = SHOWN_MS.warning;
+		const until = now + shownMs;
+		const message: Message = {
+			tone: "info",
+			text,
+			place: null,
+			until,
+			shownMs,
+			once: true,
+		};
 		const shown = this.current(now);
 		if (shown && !shown.saying) this.waiting.push({ message, since: now });
 		else this.message = message;
@@ -379,7 +391,7 @@ export class News {
 		if (this.message && now < this.message.until) return this.message;
 		this.waiting = this.waiting.filter(({ since }) => now - since < WAIT_MS);
 		const next = this.waiting.shift()?.message ?? null;
-		this.message = next && { ...next, until: now + SHOWN_MS[next.tone] };
+		this.message = next && { ...next, until: now + lengthOf(next) };
 		return this.message;
 	}
 
@@ -390,7 +402,7 @@ export class News {
 			return;
 		}
 		const isUnread =
-			shown?.once && shown.until - now > SHOWN_MS[shown.tone] - READ_MS;
+			shown?.once && shown.until - now > lengthOf(shown) - READ_MS;
 		if (isUnread) this.waiting.push({ message: shown, since: now });
 		this.message = message;
 	}
