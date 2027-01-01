@@ -50,6 +50,7 @@ Umgebungsvariablen für das Projekt `chromium`:
 
 - `npm run check:build` prüft den fertigen Bau in `dist/`: alle Dateien zusammen unter 25 MB, Lizenztexte vorhanden (`scripts/check-build.mjs`, Test `build-check`).
 - `tests/e2e/pages.spec.ts` spielt den Bau in einem Unterordner wie auf GitHub Pages: keine Konsolenfehler, keine fehlenden Dateien, keine fremden Anfragen, erster Download unter 25 MB.
+- Auf den Rechnern von GitHub (Linux) laufen Texte ein paar Pixel breiter als unter Windows. Tafeln, die eng neben anderen liegen, brauchen deshalb Reserve. Lokal nachstellen: in einer Kopie des Tests vor dem Messen `* { letter-spacing: 0.12px !important }` einfügen.
 - `tests/e2e/graphics.spec.ts` setzt ein Gebäude mit WebGL2 und mit WebGPU und prüft die Meldung ohne beides. Ohne WebGPU, mit WebGPU nur in Software oder auf Intel wird der WebGPU-Test übersprungen, weil das Spiel dort WebGL2 nimmt.
 - `tests/e2e/loading.spec.ts` bricht das Laden ab, einmal vor der Simulation und einmal beim Malen der Landschaft, und beginnt danach eine Partie.
 - `tests/unit/build-workflow.test.ts` sichert die Schutzregeln des Workflows (Freigabe, Rechte, nur offizielle Actions). `build-workflow-parts.test.ts` prüft, dass alle Teile der Browser-Tests laufen und die Veröffentlichung auf jeden Job wartet. Einen Teil lokal spielen: `E2E_SHARD=2/4`.

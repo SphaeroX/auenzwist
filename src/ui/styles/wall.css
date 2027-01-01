@@ -10,6 +10,18 @@
 .azs-wall-hp .ui-bar {
 	width: 176px;
 }
+/* Ends before the buttons on the right. Letters run wider on some systems; then the line below the name breaks. */
+@media (min-width: 1000px) {
+	.azs-game-stack:has(.azs-wall-hp) {
+		max-width: calc(100% - 180px);
+	}
+	.azs-game-stack:has(.azs-wall-hp) :is(.azs-row, .azs-game-fact) {
+		flex: none;
+	}
+	.azs-game-stack:has(.azs-wall-hp) .azs-game-name .body {
+		white-space: normal;
+	}
+}
 .azs-wall-hp [data-stage="1"] {
 	color: var(--ochre-800);
 }

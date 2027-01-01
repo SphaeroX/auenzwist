@@ -328,7 +328,7 @@
 /* News stay above the window, between the longest line below its title and the cross. */
 @media (min-width: 1000px) {
 	.azs-desk .azs-dnews.ui-beside-research {
-		left: 530px;
+		left: 540px;
 		right: 90px;
 	}
 	.azs-desk .azs-dnews.ui-beside-research > .az-message {
@@ -337,7 +337,7 @@
 }
 @media (min-width: 1361px) {
 	.azs-desk .azs-dnews.ui-beside-research {
-		left: 548px;
+		left: 558px;
 	}
 }
 /* Scriptorium. */
