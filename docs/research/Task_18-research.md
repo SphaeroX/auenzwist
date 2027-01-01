@@ -385,7 +385,7 @@ Gesperrt sichtbar ist nur die Schmiede, alle anderen Bedienteile erscheinen mit 
 | K3b | „Befiehl „Halten“. Von hinten bleiben sie verwundbar.“ |
 | K4 | „Ein Trupp zu Fuß schlägt es auf. Hier heilen Verwundete, neue Männer kommen nicht.“ |
 | K5a | „Jeder Trupp zu Fuß in der Nähe packt mit an.“ |
-| K5b | „Stelle auf allen vier Seiten einen Trupp auf. Ein freies Viertel hebt sie auf.“ |
+| K5b | „Stelle auf allen vier Seiten einen Trupp auf. Ein freies Viertel hebt sie auf. Lager außerhalb nehmen weiter Waren an.“ (letzter Satz ergänzt in Schritt 12, weil mit Außenlagern noch 18 bis 78 % ankommen; vom Agenten entschieden, Auftrag vom 2026-12-25) |
 
 **Meldungen:** „Das Zollrecht ist erforscht.“ / „In der Schreibstube schreibt niemand.“ / „Sturmhut hat deine Burg eingeschlossen.“ / „Der Weg zu deiner Burg ist wieder frei.“ / „Die Besatzung hält den Bergfried.“ / „Der Markttag ist vorbei.“
 **Neue Gründe:** „Noch nicht erforscht.“ / „Noch 12 Sekunden.“ / „Feinde sind zu nahe.“ / „Nur dicht vor deiner Mauer.“ / „Gerät kommt nicht über den Graben.“ / „Zu nah an einem Markt.“ / „Zu nah an der feindlichen Burg.“ / „Davon gibt es nur eines.“ Die übrigen stehen in `SCREENS.md` 3.3.
@@ -587,3 +587,9 @@ Alle Entscheidungen vom Agenten entschieden (Auftrag vom 2026-12-25). Tabellen: 
 **Einführung:** Die Schreibstube gleich nach dem ersten Trupp wirft Anfänger zurück (43 statt 56 % Siege auf "mittel"). Titel und Text nennen jetzt die Eisengrube zuerst. Ein eigener Schritt "Eisengrube" davor geht nicht, ohne `ui-research.test.ts` ("leads from the first squad to scriptorium and smithcraft") zu ändern.
 
 **Startwerte.** Einstellen: 1810000 bis 1810101. Abnahme: 1811000 bis 1811019 (Wege), 1811020 bis 1811023 (Geschenke), 1811030 bis 1811049 (Häuser), 1811050 bis 1811169 (Spielprogramme), 1811900 bis 1811923 (Ring), 1812000 bis 1812029 (Spielerwege, verworfen: Das Vergleichsprogramm ohne Schreibstube wartete ewig auf seine Schmiede), 1812040 bis 1812099 (Anfänger), 1812100 bis 1812109 (Schreiber), 1812110 bis 1812119 (Marktrechte), 1812120 bis 1812179 (früher Überfall), 1812180 bis 1812183 (Rechenzeit), 1812200 bis 1812229 (Spielerwege), 1813000 bis 1813005 (Zählung). In festen Tests: 1810900, 1810901, 1810910, 1810911, 1811990. Neue Messungen ab 1814000.
+
+**Teil Oberfläche (2027-01-01)**
+
+- **Bildzeit und Rechenzeit:** gemessen gegen den Bau vor Task_18, `docs/demo.md`, "Bildrate einer großen Partie mit Forschung". Intel UHD fern 15,3 → 15,9 ms, nah unverändert; je Takt 0,22 → 0,25 ms. Keine neuen Startwerte verbraucht, der Spielstand stammt aus Task_17.
+- **Texte:** gegen die Werte nach der Balance geprüft. Nur K5b war zu ergänzen: Lager außerhalb nehmen weiter Waren an.
+- **Münzen beim Abriss:** Die Rückfrage nennt bei Hurden und Vorwerk jetzt Münzen. Der Puffer der Handelsrechte nennt Anteile unter der Id eines Mauerstücks, `sim_bastions` bleibt unverändert, weil Tests seine Breite festhalten.

@@ -557,6 +557,33 @@ Mit Bildratengrenze. Der Browser zeigte hier alle 10,8 ms ein Bild, deshalb spri
 - **Offen:** Das wäre eine Stufe unter "Einfach" (Bauplan, Abschnitt 8). Sie ist nicht gebaut, denn sie berührt Einstellungen und Automatik, und `world-governor.test.ts` hält "Einfach" als niedrigste Stufe fest.
 - **Automatik:** Intel blieb auf "Einfach", RTX auf "Hoch", beides richtig. Gegenprobe: Der Intel UHD wurde der Name einer schnellen Karte vorgetäuscht. Die Partie begann auf "Hoch" und war in zwei Läufen 21 s nach dem Start auf "Einfach". Der Wechsel kostete ein Bild von 0,12 s. In derselben Partie blieb sie trotzdem langsam (Median 26 bis 31 ms), weil Kantenglättung und Schattenkarte seit dem Laden feststehen; erst die nächste Partie wird schnell.
 
+### Bildrate einer großen Partie mit Forschung
+
+Gemessen am 01.01.2027 (Task_18, Schritt 12) auf demselben Laptop, Netzbetrieb, fertiger Bau, laufende Simulation, 1920 x 1080, ohne Bildratengrenze, je 30 s, zwei Durchgänge, sonst lief nichts. Ausgangspunkt ist die sehr große Siedlung auf 128 Feldern von oben. Drei Fälle:
+
+- **vorher:** Bau vor Task_18 (`aa11c7a`).
+- **jetzt ohne Forschung:** derselbe Spielstand im heutigen Bau.
+- **jetzt mit allem:** dazu vier Schreibstuben, vier Anlegestellen mit Stapeln, Zoll beim Spieler und Karren beim Gegner, 211 Felder Wassergraben, 120 Hurden, zwei Feldlager und 16 weitere Trupps (zusammen 91 Gebäude, 370 Mauerteile, 265 Soldaten).
+
+| Karte | Blick | Wert in ms | vorher | jetzt ohne Forschung | jetzt mit allem |
+| --- | --- | --- | --- | --- | --- |
+| Intel UHD, "Einfach" | nah | Mittel | 13,0 / 13,0 | 12,9 / 13,0 | 12,5 / 12,5 |
+| | | 95 % unter | 18,8 / 18,8 | 18,9 / 19,0 | 18,7 / 19,1 |
+| | fern | Mittel | 15,3 / 15,4 | 15,3 / 15,3 | **15,9 / 16,0** |
+| | | 95 % unter | 23,9 / 29,5 | 20,5 / 30,0 | 31,4 / 31,5 |
+| RTX 4080, "Hoch" | nah | Mittel | 1,2 / 1,2 | 1,6 / 1,5 | 1,8 / 1,8 |
+| | fern | Mittel | 1,3 / 1,3 | 1,8 / 1,7 | 1,9 / 1,9 |
+| | nah und fern | schlechtestes | 18 bis 20 | 19 bis 37 | 55 bis 73 |
+
+| Rechenzeit je Takt (WebAssembly, 3000 Takte, drei Durchgänge) | vorher | jetzt ohne Forschung | jetzt mit allem |
+| --- | --- | --- | --- |
+| Mittel | 0,22 bis 0,23 ms | 0,22 bis 0,23 ms | 0,24 bis 0,25 ms |
+| schlechtester Takt | 10 bis 12 ms | 12 bis 13 ms | 15 ms |
+
+- **Ergebnis:** Auf der Intel UHD kosten die neuen Dinge fern rund 0,6 ms, nah nichts Messbares. Das Mittel bleibt unter 16,7 ms. Die Simulation braucht rund 10 % mehr je Takt, bei 100 ms Platz ohne Folgen.
+- **Ungünstig:** Auf der RTX kostet jedes Bild 0,3 bis 0,5 ms mehr als vor Task_18, auch ohne Forschung. Mit allem dauerten dort in jedem Durchgang ein bis drei Bilder 55 bis 73 ms, auf der Intel UHD nicht. Die Ursache ist nicht untersucht; ähnlich lange Einzelbilder gab es schon am 31.12. (25 bis 110 ms).
+- **Nicht vergleichbar** mit der Tabelle darüber: Dort waren alle Werte höher, auch im Bau vor Task_18. Vergleiche gelten nur innerhalb eines Messtags.
+
 **Speicher über 20 echte Minuten,** ein Skript baut, klickt, öffnet Fenster und bewegt Trupps, 1280 x 720, Tempo 1. Alle Prozesse des Browsers zusammen, eigener Speicher in MB, dahinter nur der Prozess der Seite:
 
 | Partie | Minute 1 | Minute 5 | Minute 10 | Minute 15 | Minute 20 |

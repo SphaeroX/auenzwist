@@ -322,6 +322,8 @@ export class Match {
 	onLineMoved: (() => void) | null = null;
 	/** The same after a click into the world, which may choose something else. */
 	onChosen: (() => void) | null = null;
+	/** The same when time stands still, and for each state that arrives after that. */
+	onHalted: (() => void) | null = null;
 	ways: Ways | null = null;
 	/** `null` for a simulation without walls. */
 	walls: Walls | null = null;
@@ -1064,6 +1066,7 @@ export class Match {
 		this.outwork?.refresh(isNewSecond);
 		if (isNewSecond) void this.keep?.ask();
 		this.onStep?.();
+		if (this.isHalted) this.onHalted?.();
 	}
 
 	warn(text: string): void {
@@ -2733,6 +2736,7 @@ export class Match {
 		const speed = still ? "paused" : this.speed;
 		if (speed !== this.sentSpeed) this.sim.setSpeed(speed);
 		this.sentSpeed = speed;
+		if (this.isHalted) this.onHalted?.();
 	}
 
 	setSpeed(speed: Match["speed"]): void {

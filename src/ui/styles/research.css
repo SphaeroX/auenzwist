@@ -460,6 +460,12 @@
 	line-height: 1.25;
 	white-space: normal;
 }
+/* The picture is larger there, and the line under the name would break twice. */
+@media (min-width: 1440px) {
+	.azs-research-ring .azs-game-name {
+		max-width: 360px;
+	}
+}
 /* Where the men of a squad come from. Board: `DeskHire`. */
 .azs-research-tabs {
 	display: flex;

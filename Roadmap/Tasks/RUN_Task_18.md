@@ -48,7 +48,7 @@ Spieler prägen jede Partie durch wenige, spürbare Entscheidungen.
 - [x] 9. Krieg II: Einschließung, Rüstmeister, Feldlager.
 - [x] 10. Festung II: Hurden, Zwinger, Vorwerk, Bergfried. Im Spiel erst zu erforschen, wenn das Fallgatter freigegeben ist.
 - [x] 11. Computer wählt und nutzt die Wege seines Hauses und kommt mit allen fremden Stufen zurecht. "leicht" forscht noch nicht: Freigabe offen, siehe Notizen.
-- [ ] 12. Balance nach Messplan (Abschnitt 11), Werte festlegen, Screenshots vergleichen, ganze Suite, Doku, Task_19 anpassen. **Teil Balance erledigt** (2027-01-01), siehe Notizen; der Rest ist offen.
+- [x] 12. Balance nach Messplan (Abschnitt 11), Werte festlegen, Screenshots vergleichen, ganze Suite, Doku, Task_19 anpassen. Erledigt am 2027-01-01 in zwei Teilen, offene Freigaben und verfehlte Ziele stehen in den Notizen.
 
 ## Tests
 
@@ -230,8 +230,8 @@ Vor der Archivierung vom Agenten auszufüllen. Schreibe so, dass ein Agent, der 
   - **Behoben, je mit Test:** Laden und jede Änderung an Mauern konnten fertigen Graben neben einem Tor löschen (`research_driveways.rs`); ein abgewählter Karren machte Spielstände bis zu 0,9 s lang ungültig (`research_carts.rs`); ein Vorwerk mit einem blockierten Stück gab beim Abriss alles zurück (`research_outwork.rs`); die Tafel der umstellten Marktburg mit Besatzung ragte unter "Karte" und "Burg" (`research-bastions.spec.ts`).
   - **Ebenfalls behoben:** Ein neuer Vermerk, der gleich von Verkaufen auf Kaufen wechselt, rundet die Grenze neu (`ui-preset-turn.test.ts`). Eine selbst gewählte Grenze bleibt, das verlangt ein bestehender Test. Der Text zum Markttag verspricht keine Händler und Gäste mehr, Task_19 ergänzt sie.
   - **Weiter offen:** die drei Freigaben aus Schritt 10. Ohne sie bleibt `research-trade.spec.ts` rot.
-  - **Wackelt:** `saves.spec.ts` ("goes on after the page was loaded anew") fällt manchmal um eine Münze um. Er liest die Waren sofort nach dem Anhalten, die Anzeige zieht binnen 100 ms nach. Der Spielstand stimmt. Auf `d93ceb6` 12 von 12 grün, mit Schritt 8 bis 10 rund jeder sechste Lauf rot; ob es vorher auch vorkam, ist offen.
-  - **Offen, klein:** Wird ein Vorwerk oder eine Hurde mit Münzen statt Stein oder Holz bezahlt und im Bau abgerissen, nennt die Rückfrage Waren, zurück kommen richtig die Münzen. Der Anteil hängt an der Id des Baus, die `sim_bastions` nicht liefert.
+  - **Behoben in Schritt 12, wackelte:** `saves.spec.ts` ("goes on after the page was loaded anew") fällt manchmal um eine Münze um. Er liest die Waren sofort nach dem Anhalten, die Anzeige zieht binnen 100 ms nach. Der Spielstand stimmt. Auf `d93ceb6` 12 von 12 grün, mit Schritt 8 bis 10 rund jeder sechste Lauf rot; ob es vorher auch vorkam, ist offen.
+  - **Behoben in Schritt 12:** Wird ein Vorwerk oder eine Hurde mit Münzen statt Stein oder Holz bezahlt und im Bau abgerissen, nennt die Rückfrage Waren, zurück kommen richtig die Münzen. Der Anteil hängt an der Id des Baus, die `sim_bastions` nicht liefert.
 
 - **Aus Schritt 11, Computer (2027-01-01):**
   - **Einstieg:** `scholar.rs` (was er erforscht), `practice.rs` (was er damit tut), `breaks_out` gegen einen Ring, `world/grates.ts`; `docs/architecture.md`, "Simulation: Forschung". Der nächste freie Teilblock im Spielstand beginnt weiter mit -8, Schritt 11 brauchte keinen.
@@ -246,5 +246,14 @@ Vor der Archivierung vom Agenten auszufüllen. Schreibe so, dass ein Agent, der 
   - **Verfehlt:** Soldverträge bleiben zu stark (80 %, wenn geschenkt). Kosten und Ruhezeit stehen in committeten Tests; wer sie ändern will, braucht eine Freigabe.
   - **Entscheidung nötig:** Bergfried schadet beim Warten auf Entsatz. Einschließung wirkt auf "Halten" mit Außenlagern unter dem geforderten Drittel, die Abhilfe widerspricht einem bestehenden Test.
   - **Geklärt:** Der Schmied hat auf "schwer" keinen Nachteil (-1,2 ± 2,5). Zwei Schreiber schaden nicht. Die Einführung nennt jetzt die Eisengrube zuerst; ein eigener Schritt dafür bräuchte eine Teständerung.
-  - **Weiter offen:** die vier Freigaben von oben, Bildzeit auf der Intel UHD, Screenshots, Task_19.
+  - **Weiter offen:** die vier Freigaben von oben.
   - **Unter Last wackelt** `guide.spec.ts` (Finger): mit sechs Messfäden nebenher in die Zeitgrenze gelaufen, allein grün.
+
+- **Aus Schritt 12, Teil Oberfläche (2027-01-01):**
+  - **Abriss mit Münzen:** Die Rückfrage nennt jetzt auch bei Hurden und Vorwerk im Bau die Münzen (`shown_share` in `bastions.rs`, Tests `research_shown_refund`, `ui-demolish-coins`).
+  - **Ursache des wackligen Tests in `saves.spec.ts`:** Nach dem Anhalten zeigte die Kopfzeile noch einen Stand von vorher, bis das nächste Bild kam. Jetzt zeichnet sie beim Anhalten sofort (`Match.onHalted`, Test `halted-display.spec.ts`). Danach 20 von 20 Läufen grün, der Test ist unverändert.
+  - **Bilder:** ein Unterschied behoben (Zeilenumbruch an der besetzten Marktburg bei 1440 x 900), übrige Begründungen in `SCREENS.md` 23.4.
+  - **Bildzeit:** Intel UHD fern 15,3 → 15,9 ms im Mittel, `docs/demo.md`. Offen: Auf der RTX dauern mit allen neuen Bauten ein bis drei Bilder je halbe Minute 55 bis 73 ms, die Ursache ist nicht untersucht.
+  - **Einführung nach dem Frieden:** `guide.spec.ts` war mit der Maus schon auf `111c307` rot (2 von 2). Der Rat zur Schreibstube stand noch, als Sturmhut die Burg bestürmte; der Rat zur Fehde kam erst bei Hunger. Jetzt geht nach dem Ende des Friedens das Heer vor, bis fünf Trupps stehen (`ui-guide-feud.test.ts`, vom Agenten entschieden, Auftrag vom 2026-12-25). Danach 4 von 4 grün, der Test ist unverändert.
+  - **Nach jeder Änderung an `crates/sim/src`, auch durch `format:sim`, neu bauen:** Die Regelsumme entsteht aus dem Quelltext. Sonst lehnt die Seite die Spielstände aus den Rust-Tests ab ("Die Partie wurde unterbrochen.").
+  - **Große Stadt messen:** Ein alter Spielstand lädt erst, wenn Regelsumme und Blocksumme angepasst sind (`save.rs`, `rules`), und nur ohne Forschung; die Forschung kommt danach im Programm dazu.

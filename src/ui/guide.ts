@@ -50,6 +50,8 @@ export class Guide {
 	private isHungry = false;
 	/** The way to the smithy, in a match with research. */
 	private toStudy: "scriptorium" | "smithcraft" | null = null;
+	/** The peace is over, so squads come before studies. */
+	private isFeud = false;
 	/** The markets were not free yet when this was last looked at. */
 	private awaitsRights = false;
 	/** The markets became free, but the defence of the castle came first. */
@@ -95,7 +97,7 @@ export class Guide {
 		if (this.explainsRights) return "rights";
 		if (this.current !== "enemy") return this.current;
 		if (this.isHungry) return "hunger";
-		if (this.toStudy) return this.toStudy;
+		if (this.toStudy && (this.hasArmy || !this.isFeud)) return this.toStudy;
 		if (this.hasArmy) return this.current;
 		return this.hasWeakSquad ? "refill" : "army";
 	}
@@ -124,6 +126,7 @@ export class Guide {
 			if (this.isReached(goal, snapshot)) this.reached.add(goal);
 		}
 		this.toStudy = studyOf(snapshot);
+		this.isFeud = snapshot.rights?.isOpen === true;
 		this.followRights(snapshot);
 	}
 

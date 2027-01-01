@@ -13,6 +13,7 @@ use crate::research::Advance;
 use crate::siege::BURN;
 use crate::sim::{Sim, Soldier};
 use crate::store::{Damaged, Reader, Stored, stored};
+use crate::trade_rights::Share;
 use crate::walls::{Piece, WallPart};
 
 /// `LineKind` belongs to matches without research as well, so an outwall goes by this number.
@@ -494,6 +495,37 @@ impl Sim {
         Some(std::array::from_fn(|good| {
             all[good] * open / OUTWORK_PIECES + standing[good]
         }))
+    }
+
+    /// The share of a hoarding or an outwork as the player finds it: under the id of a piece, and
+    /// of an outwork only what its open pieces would give back.
+    pub(crate) fn shown_share(&self, share: &Share) -> Share {
+        if let Some(one) = self.hoardings().iter().find(|one| one.id == share.id) {
+            return Share {
+                id: one.piece,
+                ..*share
+            };
+        }
+        let Some(one) = self.outworks().iter().find(|one| one.id == share.id) else {
+            return *share;
+        };
+        let open = self
+            .pieces_of(one.line)
+            .filter(|piece| !piece.is_up)
+            .count() as i32;
+        let part = |amount: i32| amount * open / OUTWORK_PIECES;
+        // Rounded as in `refund_of_outwork`.
+        let missing =
+            |good: usize, by: i32| part(OUTWORK_COST[good]) - part(OUTWORK_COST[good] - by);
+        Share {
+            id: self
+                .pieces_of(one.line)
+                .next()
+                .map_or(share.id, |piece| piece.id),
+            wood: missing(WOOD, share.wood),
+            stone: missing(STONE, share.stone),
+            coins: part(share.coins),
+        }
     }
 
     // ---- Keep ----

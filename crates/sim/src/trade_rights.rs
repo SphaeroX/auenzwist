@@ -644,8 +644,19 @@ impl Sim {
             out.extend([staple.landing, second, staple.reserve]);
             out.extend(staple.piles);
         }
-        out.push(rights.shares.len() as i32);
-        for share in &rights.shares {
+        // A tower and the hoardings on the same piece have a share each.
+        let mut shares: Vec<Share> = Vec::with_capacity(rights.shares.len());
+        for share in rights.shares.iter().map(|share| self.shown_share(share)) {
+            if let Some(same) = shares.iter_mut().find(|one| one.id == share.id) {
+                same.wood += share.wood;
+                same.stone += share.stone;
+                same.coins += share.coins;
+            } else {
+                shares.push(share);
+            }
+        }
+        out.push(shares.len() as i32);
+        for share in &shares {
             out.extend([share.id, share.wood, share.stone, share.coins]);
         }
         out

@@ -127,8 +127,12 @@ export class Hud {
 	) {
 		canvas.addEventListener("keydown", (event) => this.tabToPanel(event));
 		root.addEventListener("focusin", showFocusedTile);
-		// Else the page would show the line or the choice before for up to 50 ms.
-		match.onLineMoved = match.onChosen = () => this.draw(performance.now());
+		// Else the page would show the line or the choice before for up to 50 ms, and a match that
+		// halts a state that is not its last one.
+		match.onLineMoved =
+			match.onChosen =
+			match.onHalted =
+				() => this.draw(performance.now());
 	}
 
 	render(now: number): void {

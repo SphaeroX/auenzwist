@@ -1001,6 +1001,16 @@ Die Schmiede ist die einzige gesperrt gezeigte Kachel. Alle anderen Kacheln und 
 ### 23.3 Schreibstube, Einführung, Auswertung
 
 - **Schreibstube:** „Erforscht neue Künste“, zwei Schreiber, „Zollrecht, noch 1:40“, „2 Schreiber, volles Tempo“. Mit einem Schreiber doppelte Restzeit und „Es fehlt ein Schreiber.“, ohne „Ruht: Niemand schreibt.“, sonst „Keine Forschung läuft“ oder „Alles erforscht“.
-- **Einführung:** nach dem ersten Trupp „Baue eine Schreibstube nach der Eisengrube“, dann „Erforsche die Schmiedekunst“. Der Text rät zuerst zur Eisengrube, weil eine frühe Schreibstube Anfänger messbar zurückwirft (`docs/demo.md`, vom Agenten entschieden, Auftrag vom 2026-12-25).
+- **Einführung:** nach dem ersten Trupp „Baue eine Schreibstube nach der Eisengrube“, dann „Erforsche die Schmiedekunst“. Ist der Friede vorbei und steht noch kein Heer, kommt stattdessen der Rat für die Fehde (vom Agenten entschieden, Auftrag vom 2026-12-25). Der Text rät zuerst zur Eisengrube, weil eine frühe Schreibstube Anfänger messbar zurückwirft (`docs/demo.md`, vom Agenten entschieden, Auftrag vom 2026-12-25).
 - **Auswertung:** „Erforschte Stufen“ ersetzt „Gebäude am Ende“. Es bleiben sechs Zeilen, ohne Rollen bei 1280 x 720.
 - **Meldungen:** „Das Zollrecht ist erforscht.“, „In der Schreibstube schreibt niemand.“, „Sturmhut hat deine Burg eingeschlossen.“, „Der Weg zu deiner Burg ist wieder frei.“, „Die Besatzung hält den Bergfried.“, „Der Markttag ist vorbei.“
+
+### 23.4 Vergleich mit dem Spiel (2027-01-01)
+
+Alle Forschungsansichten wurden bei 1280 x 720 und 1440 x 900 im Spiel aufgenommen und neben die Tafeln gelegt, in 1440 x 900 eine Auswahl (Fenster, Vormerken, Söldner, Zoll, Hurden, Bergfried, Vorwerk, Lager). Dazu gehören zu wenig Münzen, ausgeschlossen, gesperrt, ohne Schreibstube und die Auswertung mit „Erforschte Stufen“. Aufbau, Texte und Zustände stimmen überein. Behoben: Bei 1440 x 900 brach die Zeile unter „Marktburg“ mit Besatzung auf drei Zeilen um, jetzt auf zwei (`research-keep-name.spec.ts`). Es bleiben, außer dem oben Genannten (vom Agenten entschieden, Auftrag vom 2026-12-25):
+
+- Der Blick in die Welt ist das Spielbild von oben, nicht die nahe Szene der Tafel.
+- „Vorrang“ steht gesperrt auch an fertigen Mauern und an der Marktburg, wie in allen Tafeln des Spiels.
+- Den Schaden der besetzten Marktburg nennt der Untertitel in Prozent statt eines Balkens, wie bei jedem Gebäude.
+- Preise nennen zuerst Holz, dann Stein („30 Holz und 120 Stein“). Das Nebentor kostet 10 Holz und 20 Stein, die Tafeln zeigen noch 8 und 25.
+- Der rote Rahmen um ein Feld ist der Tastaturfokus.

@@ -852,7 +852,10 @@ export interface TradeRights {
 	pile: number;
 	/** Key = id of the own landing. */
 	staples: ReadonlyMap<number, StapleState>;
-	/** Wood and stone that were paid with coins, and the coins. Key = id of the site. */
+	/**
+	 * Wood and stone that were paid with coins, and the coins. Key = id of the site; for hoardings
+	 * and an outwork that of a piece.
+	 */
 	shares: ReadonlyMap<number, Goods>;
 }
 

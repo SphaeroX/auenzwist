@@ -1571,7 +1571,7 @@
 	"research.encirclement.at": "an der Einschließung",
 	"research.encirclement.done": "Die Einschließung ist erforscht.",
 	"research.encirclement.does": "Umstellst du eine Burg, kommen keine Waren mehr hinein.",
-	"research.encirclement.how": "Stelle auf allen vier Seiten einen Trupp auf. Ein freies Viertel hebt sie auf.",
+	"research.encirclement.how": "Stelle auf allen vier Seiten einen Trupp auf. Ein freies Viertel hebt sie auf. Lager außerhalb nehmen weiter Waren an.",
 	"camp.pitch": "Lager aufschlagen",
 	"camp.seconds": "{seconds} s",
 	"camp.freePlace": "Freier Grund, genug Abstand.",

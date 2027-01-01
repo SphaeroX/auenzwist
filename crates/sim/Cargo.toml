@@ -735,6 +735,10 @@ name = "research_outwork"
 path = "../../tests/sim/research_outwork.rs"
 
 [[test]]
+name = "research_shown_refund"
+path = "../../tests/sim/research_shown_refund.rs"
+
+[[test]]
 name = "research_bastions"
 path = "../../tests/sim/research_bastions.rs"
 
